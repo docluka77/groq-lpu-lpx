@@ -20,7 +20,9 @@ package uvm_spec_power_scrub_pkg;
   // ---------------------------------------------------------------------------
   import "DPI-C" function void dpi_spec_power_scrub_reset();
   import "DPI-C" function int unsigned dpi_get_calls();
+`ifdef VERILATOR
   import "DPI-C" function void dpi_set_status(input int status);
+`endif
 
   import "DPI-C" function void dpi_spec_sampler_step(
  input int unsigned valid_i,
@@ -255,7 +257,7 @@ package uvm_spec_power_scrub_pkg;
  (c % 6 == 1) ? 16'hFFFF : 16'(128 + ((c * 97) % 3500));
  it.spec_rng_seed_step = (c % 3 != 0);
  it.spec_rng_threshold = 8'(c * 29 + 7);
- it.spec_tree_draft_tok = gen_entropy_128(c, 13)[63:0];
+ it.spec_tree_draft_tok = 64'(gen_entropy_128(c, 13));
  it.spec_bonus_tok = 8'(c * 17 ^ 8'hA5);
 
  if (c >= 400 && c < 720) begin
@@ -307,16 +309,16 @@ package uvm_spec_power_scrub_pkg;
  default: begin
  // Probabilistic acceptance (p_d < q_d, lhs_p >= rhs_uq) + tie-breaking
  it.spec_tree_parent_idx = (24'd4 << 18) | (24'd2 << 12) | (24'd1 << 9) | (24'd0 << 6) | (24'd0 << 3);
- it.spec_tree_target_prob = gen_entropy_128(c, 14)[63:0];
- it.spec_tree_draft_prob = gen_entropy_128(c, 15)[63:0];
- it.spec_tree_rand_u = gen_entropy_128(c, 16)[63:0];
+ it.spec_tree_target_prob = 64'(gen_entropy_128(c, 14));
+ it.spec_tree_draft_prob = 64'(gen_entropy_128(c, 15));
+ it.spec_tree_rand_u = 64'(gen_entropy_128(c, 16));
  end
  endcase
  end else begin
- it.spec_tree_parent_idx = gen_entropy_128(c, 17)[23:0];
- it.spec_tree_target_prob = gen_entropy_128(c, 18)[63:0];
- it.spec_tree_draft_prob = gen_entropy_128(c, 19)[63:0];
- it.spec_tree_rand_u = gen_entropy_128(c, 20)[63:0];
+ it.spec_tree_parent_idx = 24'(gen_entropy_128(c, 17));
+ it.spec_tree_target_prob = 64'(gen_entropy_128(c, 18));
+ it.spec_tree_draft_prob = 64'(gen_entropy_128(c, 19));
+ it.spec_tree_rand_u = 64'(gen_entropy_128(c, 20));
  end
  endfunction
 
@@ -369,10 +371,10 @@ package uvm_spec_power_scrub_pkg;
         it.pwr_prewarm_target_level = 8'd0;
         it.pwr_max_didt_step        = 8'd8;
       end else begin
-        it.pwr_slice_active         = gen_entropy_128(c, 21)[7:0];
-        it.pwr_mxm_zero_skip_cnt    = gen_entropy_128(c, 22)[5:0];
+        it.pwr_slice_active         = 8'(gen_entropy_128(c, 21));
+        it.pwr_mxm_zero_skip_cnt    = 6'(gen_entropy_128(c, 22));
         it.pwr_prewarm_hint         = c[1];
-        it.pwr_prewarm_target_level = gen_entropy_128(c, 23)[7:0];
+        it.pwr_prewarm_target_level = 8'(gen_entropy_128(c, 23));
         it.pwr_max_didt_step        = 8'(4 + (c % 64));
       end
     endfunction
@@ -1196,7 +1198,9 @@ package uvm_spec_power_scrub_pkg;
       $fdisplay(fd, "}");
       $fclose(fd);
 
+`ifdef VERILATOR
       dpi_set_status(pass_gate ? 0 : 1);
+`endif
       if (!pass_gate) begin
         `uvm_fatal("UVM_SPEC_POWER_SCRUB_FAIL", $sformatf(
           "Gate failed: driven=%0d checked=%0d mismatches=%0d (spec=%0d pwr=%0d sram=%0d) cov=%0.2f%%",

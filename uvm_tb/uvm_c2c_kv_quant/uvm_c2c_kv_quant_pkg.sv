@@ -14,7 +14,9 @@ package uvm_c2c_kv_quant_pkg;
   import uvm_pkg::*;
   import groq_pkg::*;
 
+`ifdef VERILATOR
   import "DPI-C" function void dpi_set_status(input int status);
+`endif
 
   // ---------------------------------------------------------------------------
   // 1. UVM Sequence Item (Transaction)
@@ -1003,7 +1005,9 @@ package uvm_c2c_kv_quant_pkg;
       $fdisplay(fd, "}");
       $fclose(fd);
 
+`ifdef VERILATOR
       dpi_set_status(pass_gate ? 0 : 1);
+`endif
       if (!pass_gate) begin
         `uvm_fatal("UVM_C2C_KV_QUANT_FAIL", $sformatf(
           "Gate failed: driven=%0d checked=%0d mismatches=%0d (quant=%0d dot=%0d) cov=%0.2f%%",

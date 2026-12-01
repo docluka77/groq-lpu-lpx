@@ -418,6 +418,13 @@ package uvm_dragonfly_8chip_pkg;
         end
       end
 
+      // The ECC phase reads these addresses on the east slice as well.
+      // Initialize complete codewords via the same host DMA path as the device.
+      for (int row = 0; row < 4; row++) begin
+        dma_transfer_word(0, 1'b1, 3'd0, 2'b10, 3'd0, 16'(row),
+                          {16{8'(row + 1)}}, 1'b0, 1'b0);
+      end
+
       // Re-ensure row 0..3 in SRAM_WEST on all 8 chips hold deterministic per-chip signatures
       for (int row = 0; row < 4; row++) begin
         for (int c = 0; c < P_NUM_CHIPS; c++) begin
