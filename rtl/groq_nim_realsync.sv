@@ -173,10 +173,12 @@ module groq_nim_realsync #(
   logic [P_DESKEW_DEPTH-1:0]       buf_valid;
   logic [P_STREAM_WIDTH-1:0]       buf_data         [0:P_DESKEW_DEPTH-1];
   logic [15:0]                     buf_target_cycle [0:P_DESKEW_DEPTH-1];
-  logic [$clog2(P_DESKEW_DEPTH)-1:0] wr_ptr;
+  localparam int SLOT_BITS = (P_DESKEW_DEPTH > 1) ? $clog2(P_DESKEW_DEPTH) : 1;
+  logic free_slot;
+  logic [SLOT_BITS-1:0] enqueue_idx;
 
   logic                            slot_match_valid;
-  logic [$clog2(P_DESKEW_DEPTH)-1:0] slot_match_idx;
+  logic [SLOT_BITS-1:0] slot_match_idx;
   logic [P_STREAM_WIDTH-1:0]       deskew_released_data;
   logic [15:0]                     incoming_target_cycle;
 
@@ -191,9 +193,22 @@ module groq_nim_realsync #(
     for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
       if (!slot_match_valid && buf_valid[s] && (buf_target_cycle[s] == realsync_aligned_time_i)) begin
         slot_match_valid               = 1'b1;
-        slot_match_idx                 = s[$clog2(P_DESKEW_DEPTH)-1:0];
+        slot_match_idx                 = SLOT_BITS'(s);
         deskew_released_data           = buf_data[s];
         deskew_released_target_cycle_o = buf_target_cycle[s];
+      end
+    end
+  end
+
+  // Arrival order and target-time order can differ. A retired entry may
+  // be reused on the same edge, but an outstanding entry must survive.
+  always_comb begin
+    free_slot = 1'b0;
+    enqueue_idx = '0;
+    for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
+      if (!free_slot && (!buf_valid[s] || (slot_match_valid && slot_match_idx == SLOT_BITS'(s)))) begin
+        free_slot = 1'b1;
+        enqueue_idx = SLOT_BITS'(s);
       end
     end
   end
@@ -203,7 +218,6 @@ module groq_nim_realsync #(
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       buf_valid <= '0;
-      wr_ptr    <= '0;
       for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
         buf_data[s]         <= '0;
         buf_target_cycle[s] <= '0;
@@ -214,11 +228,10 @@ module groq_nim_realsync #(
         buf_valid[slot_match_idx] <= 1'b0;
       end
       // Enqueue valid error-free incoming C2C flit into elastic deskew buffer
-      if (c2c_rx_valid_i && !rx_crc_err && !(op_valid_i && (nim_op_i == groq_pkg::NIM_FORWARD))) begin
-        buf_valid[wr_ptr]        <= 1'b1;
-        buf_data[wr_ptr]         <= c2c_rx_data_i;
-        buf_target_cycle[wr_ptr] <= incoming_target_cycle;
-        wr_ptr                   <= wr_ptr + 1'b1;
+      if (free_slot && c2c_rx_valid_i && !rx_crc_err && !(op_valid_i && (nim_op_i == groq_pkg::NIM_FORWARD))) begin
+        buf_valid[enqueue_idx]        <= 1'b1;
+        buf_data[enqueue_idx]         <= c2c_rx_data_i;
+        buf_target_cycle[enqueue_idx] <= incoming_target_cycle;
       end
     end
   end
