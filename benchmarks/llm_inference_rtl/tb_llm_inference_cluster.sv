@@ -275,11 +275,19 @@ module tb_llm_inference_cluster (
     c0_dma_wr_en = 1'b0; c0_dma_bank = '0; c0_dma_addr = '0; c0_dma_data = '0;
     c1_dma_wr_en = 1'b0; c1_dma_bank = '0; c1_dma_addr = '0; c1_dma_data = '0;
 
-    for (int s = 0; s < P_NUM_SLICES; s++) begin
-      $readmemh($sformatf("chip0_imem_s%0d.hex", s), chip0_imem_rom[s]);
-      $readmemh($sformatf("chip1_imem_s%0d.hex", s), chip1_imem_rom[s]);
+    for (int chip=0; chip<2; chip++) begin
+      for (int slice=0; slice<P_NUM_SLICES; slice++) begin
+        int f; logic [143:0] word;
+        f=$fopen($sformatf("chip%0d_imem_s%0d.hex",chip,slice),"r");
+        if(!f) $fatal(1,"instruction file missing");
+        for(int pc=0;pc<MAX_IMEM_PC;pc++) begin
+          if($fscanf(f,"%h",word)!=1 || $isunknown(word)) $fatal(1,"instruction word missing");
+          if(chip==0) chip0_imem_rom[slice][pc]=word;
+          else chip1_imem_rom[slice][pc]=word;
+        end
+        $fclose(f);
+      end
     end
-
     @(posedge rst_n);
     @(posedge clk);
 
@@ -287,8 +295,7 @@ module tb_llm_inference_cluster (
     fd0 = $fopen("chip0_sram_preload.txt", "r");
     fd1 = $fopen("chip1_sram_preload.txt", "r");
     if ((fd0 == 0) || (fd1 == 0)) begin
-      $display("FATAL: Could not open chip0/chip1_sram_preload.txt");
-      $finish;
+      $fatal(1, "Could not open chip0/chip1_sram_preload.txt");
     end
     while (!$feof(fd0) && !$feof(fd1)) begin
       r0 = $fscanf(fd0, "%d %d %h\n", b0, a0, d0);
@@ -317,7 +324,7 @@ module tb_llm_inference_cluster (
       end
       begin
         repeat (600) @(posedge clk);
-        $display("ERROR: Timeout waiting for cluster ICU_HALT!");
+        $fatal(1, "Timed out waiting for both chips to halt");
       end
     join_any
     disable fork;

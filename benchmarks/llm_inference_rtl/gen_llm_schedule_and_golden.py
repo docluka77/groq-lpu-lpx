@@ -561,9 +561,10 @@ def compile_vliw_schedule(chip_id: int) -> List[List[str]]:
     return imem
 
 
-def export_all(out_dir: str):
+def export_all(out_dir: str, model=None):
     os.makedirs(out_dir, exist_ok=True)
-    model = build_model_tensors()
+    if model is None:
+        model = build_model_tensors()
     golden = compute_golden_pipeline(model)
 
     for cid in (0, 1):
