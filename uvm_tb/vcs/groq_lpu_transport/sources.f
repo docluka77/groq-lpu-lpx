@@ -1,0 +1,16 @@
++incdir+rtl
++incdir+sram_ip
++incdir+uvm_tb/uvm_full_chip
+rtl/groq_pkg.sv
+sram_ip/groq_sram_macro_sp.sv
+sram_ip/groq_sram_ecc_secded.sv
+sram_ip/groq_mem_agu.sv
+sram_ip/groq_mem_slice.sv
+rtl/groq_stream_fabric.sv
+rtl/groq_icu_slice.sv
+rtl/groq_nim_realsync.sv
+rtl/groq_sxm_slice.sv
+rtl/groq_vxm_slice.sv
+rtl/groq_mxm_slice.sv
+rtl/groq_lpu_top.sv
+uvm_tb/vcs/groq_lpu_transport/tb.sv

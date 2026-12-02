@@ -161,3 +161,7 @@ python3 audit_quantitative_metrics_vs_papers.py
 python3 audit_every_github_file.py
 python3 verify_all_marathon_artifacts.py
 ```
+
+## VCS/UVM regression
+
+[Dual-chip program and link VCS/UVM regression](uvm_tb/vcs/README.md)

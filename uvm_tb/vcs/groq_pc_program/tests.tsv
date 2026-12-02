@@ -1,0 +1,3 @@
+program_test	1620
+program_test	1621	+LINK_DELAY=2
+program_test	1622	+CHECK_PROGRAM_FLIP	EXPECTED_FAIL	PROGRAM_RESULT

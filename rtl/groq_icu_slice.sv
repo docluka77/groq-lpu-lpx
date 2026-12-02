@@ -81,7 +81,7 @@ module groq_icu_slice #(
   logic [P_NUM_SLICES-1:0]                 slice_entering_sync;
   logic [P_NUM_SLICES-1:0]                 slice_sync_active;
   logic [P_NUM_SLICES-1:0]                 active_sync_mask;
-  logic signed [15:0]                      abs_deskew;
+  logic [15:0]                             abs_deskew; // unsigned magnitude includes abs(-32768)
 
   // ---------------------------------------------------------------------------
   // Combinational Per-Slice Decode & Hardware Barrier Resolution

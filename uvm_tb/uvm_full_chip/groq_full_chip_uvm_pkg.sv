@@ -926,6 +926,8 @@ package groq_full_chip_uvm_pkg;
     endfunction
   endclass : full_chip_test
 
+`include "dual_pc_test.svh"
+
 endpackage : groq_full_chip_uvm_pkg
 
 `endif // GROQ_FULL_CHIP_UVM_PKG_SV

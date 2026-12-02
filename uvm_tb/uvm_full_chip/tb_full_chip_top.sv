@@ -24,6 +24,7 @@ module tb_full_chip_top;
     bus.inject_full_chip_bug = $test$plusargs("INJECT_FULL_CHIP_BUG") ||
                                $test$plusargs("INJECT_DUT_BUG");
     uvm_config_db#(virtual groq_full_chip_if)::set(null, "uvm_test_top.env.*", "vif", bus);
+    uvm_config_db#(virtual groq_full_chip_if)::set(null,"uvm_test_top","vif",bus);
     run_test("full_chip_test");
   end
 

@@ -89,6 +89,8 @@ interface groq_full_chip_if (
   logic [1:0]          chip0_ecc_double_err_o;
   logic [1:0]          chip1_ecc_single_err_o;
   logic [1:0]          chip1_ecc_double_err_o;
+  logic [1:0][63:0] chip_aligned_time;
+  logic [1:0] chip_drift_fault;
   logic                chip0_barrier_release_pulse_o;
   logic [15:0]         chip0_barrier_release_cnt_o;
   logic                chip1_barrier_release_pulse_o;
@@ -174,6 +176,8 @@ module groq_full_chip_dut_wrap (
   assign bus.chip0_ecc_double_err_o       = u_cluster.c0_ecc2_unused;
   assign bus.chip1_ecc_single_err_o       = u_cluster.c1_ecc1_unused;
   assign bus.chip1_ecc_double_err_o       = u_cluster.c1_ecc2_unused;
+  assign bus.chip_aligned_time = {u_cluster.c1_rstime_unused,u_cluster.c0_rstime_unused};
+  assign bus.chip_drift_fault = {u_cluster.c1_drift_unused,u_cluster.c0_drift_unused};
   assign bus.chip0_barrier_release_pulse_o= u_cluster.c0_brel_unused;
   assign bus.chip0_barrier_release_cnt_o  = u_cluster.c0_bcnt_unused;
   assign bus.chip1_barrier_release_pulse_o= u_cluster.c1_brel_unused;
