@@ -8,3 +8,11 @@ Run from the repository root with Synopsys VCS and its bundled UVM 1.2 configure
 python3 -B uvm_tb/vcs/run.py groq_pc_program dual_pc_test --out build/vcs_directed --jobs 2
 python3 -B uvm_tb/vcs/run.py groq_c2c_pins groq_lpu_transport --out build/vcs_extended --jobs 2 --coverage
 ```
+
+## VXM arithmetic
+
+`vxm_arithmetic` drives the registered slice and checks all 128 result bits, the sixteen 32-bit accumulator outputs and the two scalar reductions on every valid cycle. Six binary operations exercise every ordered pair of signed INT8 inputs. FMA alternates between its two addend sources. ReLU, reduction sum and reduction max use the same lane permutation. Quantization covers both rounding modes, shifts 0 through 7, 32-bit extrema and half-step cases. The negative case flips one expected lane bit.
+
+```sh
+python3 -B uvm_tb/vcs/run.py vxm_arithmetic --out build/vxm_arithmetic
+```
