@@ -16,3 +16,18 @@ python3 -B uvm_tb/vcs/run.py groq_c2c_pins groq_lpu_transport --out build/vcs_ex
 ```sh
 python3 -B uvm_tb/vcs/run.py vxm_arithmetic --out build/vxm_arithmetic
 ```
+
+## External operator library regression
+
+The oracle uses ONNX 1.16.2 (`onnx.reference.ReferenceEvaluator`). It loads the upstream TensorProto inputs and outputs for `test_add_uint8`, `test_sub_uint8`, `test_mul_uint8` and `test_quantizelinear` from the wheel. The three unsigned arithmetic fixtures have operands and outputs in the signed VXM range. Zero-padding fills the last 16-lane transfer. The quantizer fixture subtracts the unsigned zero point of 128 when comparing with the signed hardware encoding.
+
+Each software seed also generates 256 sets of 16-lane inputs for ten instructions. ONNX performs wide integer arithmetic and reductions. A Clip node models signed byte saturation, Mul followed by Add models FMA, and scalar symmetric QuantizeLinear checks nearest-even scaling. The checker compares both the packed stream and 32-bit lane accumulators. This mapping covers these instruction forms and operand layouts.
+
+The tested Python dependencies are listed in `uvm_tb/vcs/onnx_vxm/requirements.txt`. The following example runs three reproducible batches from the repository root. Each batch uses two different CPU seeds. Use an unused output directory for each run. The build directory retains the generated vectors and software seed/version receipt alongside the VCS logs.
+
+```sh
+set -e
+for seed in 40517 40519 40521; do
+  OPLIB_SEED="$seed" python3 -B uvm_tb/vcs/run.py onnx_vxm --out "build/onnx_vxm-$seed" --jobs 1
+done
+```
