@@ -37,14 +37,14 @@ def sources(manifest):
 
 
 def simulate(entry):
-    number, row, build, coverage = entry
+    number, row, build, coverage, pass_tag, runtime = entry
     test, seed = row[:2]
     flags = shlex.split(row[2]) if len(row) >= 3 else []
     flags = [arg.replace("{work}", str(build)) for arg in flags]
     case = build / ("%02d_%s_%s" % (number, test, seed))
     case.mkdir()
     command = [str(build / "simv"), "+UVM_TESTNAME=" + test, "+ntb_random_seed=" + seed,
-               "+UVM_VERBOSITY=UVM_LOW"] + flags
+               "+UVM_VERBOSITY=UVM_LOW"] + flags + runtime
     if coverage:
         command.extend(["-cm", METRICS, "-cm_dir", str(case / "case.vdb"), "-cm_name", case.name])
     status = invoke(command, case, "sim.log", 300)
@@ -59,7 +59,7 @@ def simulate(entry):
                     r"^UVM_(?:ERROR|FATAL) [^\n]*\[" + re.escape(row[4]) + r"\]", log, re.M):
                 verdict = "EXPECTED_FAIL"
         elif status == 0 and errors == 0 and re.search(
-                r"^UVM_INFO [^\n]*\[NEW_UVM_PASS\]", log, re.M) and not re.search(
+                r"^UVM_INFO [^\n]*\[" + re.escape(pass_tag) + r"\]", log, re.M) and not re.search(
                 r"^(?:Error-|Fatal-|Assertion .*?\bfailed\b)", log, re.M | re.I):
             verdict = "PASS"
     return test, seed, verdict, str(case / "sim.log")
@@ -94,6 +94,20 @@ def main():
             if args.coverage:
                 command.extend(["-cm", METRICS, "-cm_dir", str(build / "compile.vdb")])
             command.extend(sources(suite / "sources.f"))
+            runtime = []
+            dpi = suite / "dpi.txt"
+            if dpi.exists():
+                simulator = Path(os.environ["VCS_HOME"])
+                library = build / "libreference.so"
+                compiler = [os.environ.get("CXX", "c++"), "-std=c++17", "-O1", "-shared", "-fPIC",
+                            "-I" + str(simulator / "include"), str(REPO / dpi.read_text().strip()),
+                            "-o", str(library)]
+                if invoke(compiler, build, "dpi.log", 120):
+                    writer.writerow((name, "dpi", "-", "FAIL", build / "dpi.log"))
+                    print("DPI compile failed: " + str(build / "dpi.log"), flush=True)
+                    passed = False
+                    continue
+                runtime = ["-sv_root", str(build), "-sv_lib", "libreference"]
             if invoke(command, build, "compile.log", 360):
                 writer.writerow((name, "compile", "-", "FAIL", build / "compile.log"))
                 print("Compile failed: " + str(build / "compile.log"), flush=True)
@@ -107,7 +121,9 @@ def main():
                 rows = [r for r in csv.reader(manifest, delimiter="\t") if r and not r[0].startswith("#")]
             if not rows:
                 raise ValueError("empty manifest: " + name)
-            entries = [(i, row, build, args.coverage) for i, row in enumerate(rows, 1)]
+            tag_file = suite / "pass_tag.txt"
+            pass_tag = tag_file.read_text().strip() if tag_file.exists() else "NEW_UVM_PASS"
+            entries = [(i, row, build, args.coverage, pass_tag, runtime) for i, row in enumerate(rows, 1)]
             with ThreadPoolExecutor(max_workers=args.jobs) as pool:
                 for test, seed, verdict, log in pool.map(simulate, entries):
                     writer.writerow((name, test, seed, verdict, log))
