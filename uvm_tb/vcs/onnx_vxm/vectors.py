@@ -8,6 +8,9 @@ import onnx
 from onnx import helper, numpy_helper
 from onnx.reference import ReferenceEvaluator
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/"compiler"))
+from groq_deterministic_compiler import RtlBitExactHelper
+
 
 def evaluator(op, count, **attrs):
     names = ["arg%d" % i for i in range(count)]
@@ -60,8 +63,43 @@ def fixtures():
             yield row(op,int(quant),zero if quant else x,z,zero,x if quant else zero,x if quant else w,w)
 
 
+def activation_vectors(seed):
+    # Native LUTs form part of the compiler contract. ONNX Gather replays
+    # those tables independently of the VCS model; the fused path uses Mul.
+    table_functions = {4:RtlBitExactHelper.silu_lut_int8,5:RtlBitExactHelper.gelu_lut_int8,
+                       6:RtlBitExactHelper.rsqrt_lut_int8,7:RtlBitExactHelper.exp_lut_int8}
+    tables = {k:np.array([f(x) for x in range(-128,128)],dtype=np.int32)
+              for k,f in table_functions.items()}
+    gather = evaluator("Gather",2)
+    zero = np.zeros(16,dtype=np.int32)
+    for op in (4,5,6,7,8):
+        for i in range(4096 if op==8 else 16):
+            key = ((i*16+np.arange(16,dtype=np.int32))*40503+seed)%65536
+            a = key//256-128 if op==8 else key%256-128
+            b = key%256-128
+            act = gather.run(None,dict(arg0=tables[4 if op==8 else op],arg1=(a+128).astype(np.int64)))[0]
+            full = np.floor_divide(apply("Mul",act,b),64) if op==8 else act
+            yield row(op,0,a,b,zero,zero,full,apply("Clip",full,np.int32(-128),np.int32(127)))
+
+
+def activation_errors():
+    # Characterize the two Q1.6 nonlinear tables independently of their native encoding.
+    x = np.arange(-128,128,dtype=np.float64)/64
+    sigmoid = evaluator("Sigmoid",1).run(None,dict(arg0=x))[0]
+    erf = evaluator("Erf",1).run(None,dict(arg0=x/np.sqrt(2.0)))[0]
+    gelu = apply("Mul",0.5*x,apply("Add",np.ones_like(x),erf))
+    stats = {}
+    for name,fn,ideal in (("SiLU",RtlBitExactHelper.silu_lut_int8,x*sigmoid),
+                         ("GELU",RtlBitExactHelper.gelu_lut_int8,gelu)):
+        native = np.array([fn(i) for i in range(-128,128)])
+        error = np.abs(native-np.rint(64*ideal))
+        stats[name] = dict(peak_codes=int(error.max()), mean_abs_codes=float(error.mean()))
+    return stats
+
+
 def vectors(seed):
     yield from fixtures()
+    yield from activation_vectors(seed)
     rng=np.random.default_rng(seed)
     names={1:"Add",10:"Sub",2:"Mul",11:"Max",12:"Min",13:"Relu",14:"ReduceSum",15:"ReduceMax"}
     lo,hi=np.int32(-128),np.int32(127)
@@ -92,4 +130,4 @@ if __name__=="__main__":
             for values in vectors(seed+i):
                 print(*(format(v,"x") for v in values),file=out)
     (build/"oracle.json").write_text(json.dumps(dict(onnx=onnx.__version__,seeds=[seed,seed+1],
-        fixtures=list(FIXTURES),opset=18),indent=2))
+        fixtures=list(FIXTURES),opset=18,activation_error=activation_errors()),indent=2))

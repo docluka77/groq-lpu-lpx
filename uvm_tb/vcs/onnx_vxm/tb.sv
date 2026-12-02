@@ -31,7 +31,7 @@ interface operator_if(input logic clk);
       n++; @(negedge clk);
     end
     $fclose(fd);
-    if (n!=2573 || bad) `uvm_fatal("ONNX_ROWS",$sformatf("vectors=%0d errors=%0d",n,bad))
+    if (n!=6733 || bad) `uvm_fatal("ONNX_ROWS",$sformatf("vectors=%0d errors=%0d",n,bad))
     `uvm_info("NEW_UVM_PASS",$sformatf("vectors=%0d lanes=%0d",n,16*n),UVM_LOW)
   endtask
 endinterface
