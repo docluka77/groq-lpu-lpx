@@ -7,7 +7,7 @@
 `timescale 1ns/1ps
 `include "groq_pkg.sv"
 
-module tb_llm_inference_cluster (
+module tb_llm_inference_cluster #(parameter int MAX_IMEM_PC = 276) (
   input logic clk,
   input logic rst_n
 );
@@ -15,7 +15,7 @@ module tb_llm_inference_cluster (
 
   localparam int P_NUM_SLICES = 8;
   localparam int P_STREAM_W   = 128;
-  localparam int MAX_IMEM_PC  = 276;
+
 
   // Instruction Memory ROMs for Chip 0 and Chip 1 (8 slices x 276 PCs)
   logic [143:0] chip0_imem_rom [0:P_NUM_SLICES-1][0:MAX_IMEM_PC-1];

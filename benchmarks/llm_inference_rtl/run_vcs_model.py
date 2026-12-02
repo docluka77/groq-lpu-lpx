@@ -11,11 +11,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", required=True, type=Path, help="unused run directory")
-    out = parser.parse_args().out.resolve()
-    out.mkdir(parents=True, exist_ok=False)
+def compile_model(out, extra=()):
     manifest = REPO / "uvm_tb/vcs/groq_pc_program/sources.f"
     sources = []
     for line in manifest.read_text().splitlines():
@@ -25,11 +21,29 @@ def main():
             sources.append(str(REPO / line))
     command = ["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-cc",
                os.environ.get("VCS_CC", "gcc"), "-cpp", os.environ.get("VCS_CXX", "g++"),
-               *sources, str(HERE / "tb_llm_inference_cluster.sv"),
+               *extra, *sources, str(HERE / "tb_llm_inference_cluster.sv"),
                str(HERE / "tb_vcs_model_driver.sv"), "-top", "model_driver", "-o", "simv"]
     with (out / "compile.log").open("w") as log:
         subprocess.run(command, cwd=out, stdout=log, stderr=subprocess.STDOUT,
                        check=True, timeout=240)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", required=True, type=Path, help="unused run directory")
+    parser.add_argument("--digits", action="store_true", help="run the trained ten-class UCI digits model (requires scikit-learn)")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    compile_model(out, ["+define+GROQ_DIGITS"] if args.digits else [])
+    if args.digits:
+        from digits_classifier import export_classifier, check_outputs
+        export_classifier(out)
+        with (out / "sim.log").open("w") as log:
+            subprocess.run([str(out / "simv")], cwd=out, stdout=log,
+                           stderr=subprocess.STDOUT, check=True, timeout=120)
+        check_outputs(out)
+        return
     finals = []
     for name in ("original", "changed"):
         case = out / name
