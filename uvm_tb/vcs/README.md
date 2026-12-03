@@ -21,7 +21,7 @@ python3 -B uvm_tb/vcs/run.py vxm_arithmetic --out build/vxm_arithmetic
 
 The oracle uses ONNX 1.16.2 (`onnx.reference.ReferenceEvaluator`). It loads the upstream TensorProto inputs and outputs for `test_add_uint8`, `test_sub_uint8`, `test_mul_uint8` and `test_quantizelinear` from the wheel. The three unsigned arithmetic fixtures have operands and outputs in the signed VXM range. Zero-padding fills the last 16-lane transfer. The quantizer fixture subtracts the unsigned zero point of 128 when comparing with the signed hardware encoding.
 
-Each software seed also generates 256 sets of 16-lane inputs for ten instructions. ONNX performs wide integer arithmetic and reductions. A Clip node models signed byte saturation, Mul followed by Add models FMA, and scalar symmetric QuantizeLinear checks nearest-even scaling. The checker compares both the packed stream and 32-bit lane accumulators. All fifteen active VXM opcodes are exercised. Four nonlinear tables are replayed from the repository compiler with ONNX Gather at every byte input. The fused SwiGLU path sweeps all 65,536 ordered byte pairs. This checks the hardware/compiler table contract. The seed receipt separately characterizes SiLU and GELU against the mathematical ONNX operators on Q1.6 inputs; these errors are reported independently of the exact LUT verdict.
+Each software seed also generates 256 sets of 16-lane inputs for ten instructions. ONNX performs wide integer arithmetic and reductions. A Clip node models signed byte saturation, Mul followed by Add models FMA, and scalar symmetric QuantizeLinear checks nearest-even scaling. The checker compares both the packed stream and 32-bit lane accumulators. All fifteen active VXM opcodes are exercised. RSQRT and EXP replay the compiler tables through ONNX Gather for every byte input. The SiLU, GELU and fused SwiGLU cases use the mathematical activation references described below.
 
 The tested Python dependencies are listed in `uvm_tb/vcs/onnx_vxm/requirements.txt`. The following example runs three reproducible batches from the repository root. Each batch uses two different CPU seeds. Use an unused output directory for each run. The build directory retains the generated vectors and software seed/version receipt alongside the VCS logs.
 
@@ -31,3 +31,32 @@ for seed in 40517 40519 40521; do
   OPLIB_SEED="$seed" python3 -B uvm_tb/vcs/run.py onnx_vxm --out "build/onnx_vxm-$seed" --jobs 1
 done
 ```
+
+### Quantized SiLU and GELU
+
+The INT8 VXM represents 1.0 by 64. SiLU uses the sigmoid definition and GELU
+uses the normal CDF (erf). Each returns the nearest integer output code. The
+RTL stores a pair of corrections to ReLU indexed by unsigned input magnitude,
+including magnitude 128 for -128. The ONNX suite derives the integer oracle
+from the Sigmoid and Erf operators without reading the RTL or compiler tables.
+It exercises all 256 input codes for each activation and all 65,536 ordered
+inputs for the fused SiLU-multiply. The compiler and the RTL must both agree
+with the independently rounded oracle at every input.
+
+Across all 256 inputs, the former SiLU table had a peak error of 18 codes
+and a mean absolute error of 11.04296875. For GELU the corresponding errors
+were 11 and 5.875 codes. Both updated tables have zero error against the
+rounded ONNX references. One output code is 1/64.
+
+For the 4-token, 8-chip MLA/MoE integration check, run
+`bash benchmarks/deepseek_mla_moe_8chip/run_vcs.sh /path/to/new-output`.
+The runner regenerates the instruction images and reference tensors, compiles
+the cluster with VCS and checks the tensor, ECC and link-replay results. The
+rotary butterfly in these workload generators follows the SXM saturating
+negation rule, including -128 mapping to +127.
+
+The VCS suites `vxm_nim` and `high_intensity_cross_ref` also check these
+activations through the original DPI scoreboards. Their NIM references retain
+pending timestamped flits and reuse the first available deskew slot after a
+release. Each suite runs a clean case and a deliberate mismatch with the same
+seed. The high-intensity clean case compares six module results per transaction.

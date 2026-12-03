@@ -605,16 +605,14 @@ class VxmSliceModel:
 
     @staticmethod
     def _silu_int8(x: np.ndarray) -> np.ndarray:
-        # Fixed-point Q4.4 approximation matching piecewise-linear LUT in groq_vxm_slice.sv
-        xf = x.astype(np.float64) / 16.0
-        yf = xf / (1.0 + np.exp(-xf))
-        return np.clip(np.round(yf * 16.0), -128, 127).astype(np.int32)
+        xf = x.astype(np.float64) / 64.0
+        return np.rint(x / (1.0 + np.exp(-xf))).astype(np.int32)
 
     @staticmethod
     def _gelu_int8(x: np.ndarray) -> np.ndarray:
-        xf = x.astype(np.float64) / 16.0
-        yf = 0.5 * xf * (1.0 + np.tanh(math.sqrt(2.0 / math.pi) * (xf + 0.044715 * (xf ** 3))))
-        return np.clip(np.round(yf * 16.0), -128, 127).astype(np.int32)
+        xf = x.astype(np.float64) / 64.0
+        cdf = np.vectorize(math.erfc, otypes=[float])(-xf / math.sqrt(2.0)) * 0.5
+        return np.rint(x * cdf).astype(np.int32)
 
     def execute(self, bundle: VliwBundle144, fabric: StreamFabricModel) -> None:
         op = bundle.vxm_opcode

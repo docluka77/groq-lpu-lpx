@@ -1,0 +1,2 @@
+vxm_nim_test	3291
+vxm_nim_test	3291	+INJECT_DUT_BUG	EXPECTED_FAIL	VXM_MISMATCH

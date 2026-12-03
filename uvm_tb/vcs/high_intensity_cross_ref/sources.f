@@ -1,0 +1,12 @@
++incdir+rtl
++incdir+uvm_tb/uvm_high_intensity_cross_ref
+rtl/groq_pkg.sv
+rtl/groq_sxm_slice.sv
+rtl/groq_vxm_slice.sv
+rtl/groq_nim_realsync.sv
+rtl/groq_mxfp8_nvfp4_dot_engine.sv
+rtl/groq_c2c_kv_quant_rx_engine.sv
+rtl/groq_spec_decode_tree_sampler.sv
+uvm_tb/uvm_high_intensity_cross_ref/high_intensity_cross_ref_if.sv
+uvm_tb/uvm_high_intensity_cross_ref/uvm_high_intensity_cross_ref_pkg.sv
+uvm_tb/uvm_high_intensity_cross_ref/tb_uvm_high_intensity_cross_ref.sv

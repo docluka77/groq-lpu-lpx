@@ -534,6 +534,7 @@ module tb_deepseek_mla_moe_8chip (
     logic [7:0]   gw4_zs, gnv_zs;
     int total_bit_errors;
     int total_tensor_checks;
+    bit [P_NUM_CHIPS-1:0] seen[P_NUM_TOKENS];
 
     chip_icu_en_q   = 8'h00;
     dma_target_chip = 3'd0;
@@ -555,9 +556,24 @@ module tb_deepseek_mla_moe_8chip (
 
     // Load VLIW Instruction ROMs & Dot Engine Weight ROMs for all 8 Chips
     for (int c = 0; c < P_NUM_CHIPS; c++) begin
-      $readmemh($sformatf("vectors/chip%0d_dot_weights.hex", c), dot_wt_rom[c]);
-      for (int s = 0; s < P_NUM_SLICES; s++) begin
-        $readmemh($sformatf("vectors/chip%0d_imem_s%0d.hex", c, s), chip_imem_rom[c][s]);
+      logic [143:0] instruction;
+      logic [127:0] weight;
+      fd=$fopen($sformatf("vectors/chip%0d_dot_weights.hex",c),"r");
+      if (!fd) $fatal(1,"chip %0d weight file missing",c);
+      for (int i=0; i<2; i++) begin
+        if ($fscanf(fd,"%h",weight)!=1 || $isunknown(weight)) $fatal(1,"invalid weight");
+        dot_wt_rom[c][i]=weight;
+      end
+      $fclose(fd);
+      for (int s=0; s<P_NUM_SLICES; s++) begin
+        fd=$fopen($sformatf("vectors/chip%0d_imem_s%0d.hex",c,s),"r");
+        if (!fd) $fatal(1,"chip %0d slice %0d instruction file missing",c,s);
+        for (int pc=0; pc<MAX_IMEM_PC; pc++) begin
+          if ($fscanf(fd,"%h",instruction)!=1 || $isunknown(instruction))
+            $fatal(1,"invalid instruction chip=%0d slice=%0d pc=%0d",c,s,pc);
+          chip_imem_rom[c][s][pc]=instruction;
+        end
+        $fclose(fd);
       end
     end
 
@@ -598,7 +614,11 @@ module tb_deepseek_mla_moe_8chip (
     @(negedge clk);
     chip_icu_en_q = 8'hFF;
 
-    wait (cluster_all_halted == 1'b1);
+    for (int cycles=0; cluster_all_halted!==1'b1; cycles++) begin
+      @(negedge clk);
+      if (cycles>=4*MAX_IMEM_PC)
+        $fatal(1,"cluster halt timeout pc=%h halted=%h",chip_pc_slice,chip_halted);
+    end
     repeat (4) @(posedge clk);
 
     // Compare Captured RTL Tensors vs Python Golden Reference across 4 Tokens x 8 Chips
@@ -622,6 +642,32 @@ module tb_deepseek_mla_moe_8chip (
                   gw4_unacc, gw4_fp32, gw4_zs, gnv_unacc, gnv_acc, gnv_fp32, gnv_zs);
       if (r == 23) begin
         int pair_errs;
+        if (gt<0 || gt>=P_NUM_TOKENS || gc<0 || gc>=P_NUM_CHIPS || seen[gt][gc])
+          $fatal(1,"invalid or duplicate reference row token=%0d chip=%0d",gt,gc);
+        seen[gt][gc]=1;
+        if ($isunknown({cap_x_in[gt][gc],
+                        cap_x_norm[gt][gc],
+                        cap_q_rope[gt][gc],
+                        cap_c_kv_rope[gt][gc],
+                        cap_s_attn[gt][gc],
+                        cap_p_attn[gt][gc],
+                        cap_o_attn[gt][gc],
+                        cap_h_attn[gt][gc],
+                        cap_h_peer_rx[gt][gc],
+                        cap_e_in[gt][gc],
+                        cap_h_swiglu[gt][gc],
+                        cap_y_down[gt][gc],
+                        cap_y_ring1[gt][gc],
+                        cap_y_final[gt][gc],
+                        cap_ecc_y_final[gt][gc],
+                        cap_w4a8_unacc[gt][gc],
+                        cap_w4a8_fp32[gt][gc],
+                        cap_w4a8_zskip[gt][gc],
+                        cap_nvfp4_unacc[gt][gc],
+                        cap_nvfp4_acc[gt][gc],
+                        cap_nvfp4_fp32[gt][gc],
+                        cap_nvfp4_zskip[gt][gc]}))
+          $fatal(1,"unknown captured tensor at token=%0d chip=%0d",gt,gc);
         pair_errs = 0;
         pair_errs += $countones(cap_x_in[gt][gc]        ^ gx_in);
         pair_errs += $countones(cap_x_norm[gt][gc]      ^ gx_norm);
@@ -713,10 +759,21 @@ module tb_deepseek_mla_moe_8chip (
     $display("[STAGE 16 RTL] Completed 4-Token 8-Chip MLA+MoE Run: cycles=%0d checks=%0d bit_errors=%0d ecc_corr=%0d pcs_crc16_inj=%0d pcs_replays=%0d",
              total_exec_cycles, total_tensor_checks, total_bit_errors, ecc_corrected_count,
              pcs_crc16_injected_count, pcs_nack_replay_count);
-    if (total_bit_errors != 0 || stream_mismatch_vs_ecc_dut != 0 || ecc_double_err_count != 0) begin
-      $finish(1);
+    if (total_tensor_checks != 22*P_NUM_TOKENS*P_NUM_CHIPS || total_bit_errors != 0 ||
+        stream_mismatch_vs_ecc_dut != 0 || ecc_double_err_count != 0 || ecc_corrected_count == 0 ||
+        pcs_crc16_injected_count != 64 || pcs_nack_replay_count != 64 || cluster_realsync_err !== 0) begin
+      $fatal(1,"8-chip MLA/MoE regression failed");
     end
     $finish(0);
   end
 
 endmodule
+
+`ifdef VCS_MODEL_DRIVER
+module mla_moe_driver;
+  bit clk, rst_n;
+  always #5 clk=~clk;
+  initial begin repeat(5) @(negedge clk); rst_n=1; end
+  tb_deepseek_mla_moe_8chip bench(clk,rst_n);
+endmodule
+`endif

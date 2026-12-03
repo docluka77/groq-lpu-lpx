@@ -1,0 +1,2 @@
+high_intensity_cross_ref_test	3291
+high_intensity_cross_ref_test	3291	+INJECT_FAULT=1	EXPECTED_FAIL	SXM_MISMATCH

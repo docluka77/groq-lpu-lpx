@@ -721,6 +721,11 @@ package groq_vxm_nim_uvm_pkg;
           (item.act_ping_ack            !== 1'(exp_ping_ack)) ||
           (int'(item.act_measured_skew) !== exp_measured_skew) ||
           (item.act_crc_err             !== 1'(exp_crc_err))) begin
+        if (mismatches < 2)
+          $display("NIM deskew tx=%0d valid=%b/%b target=%h/%h local_data=%h/%h (RTL/reference)",
+                   item.tx_id,item.act_deskew_rel_valid,exp_deskew_rel_valid,
+                   item.act_deskew_rel_target,exp_deskew_rel_target,
+                   item.act_nim_local_out_data,exp_nim_local_out_data);
         mismatches++;
         `uvm_error("NIM_MISMATCH", $sformatf(
           "tx=%0d nim_op=%0d exp_loc_v=%0d act_loc_v=%0d exp_tx_v=%0d act_tx_v=%0d exp_crc_err=%0d act_crc_err=%0d",

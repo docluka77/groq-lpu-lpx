@@ -4,6 +4,7 @@
 // Description: Cycle-Accurate Bit-Exact C++17 DPI-C Reference Model for
 //              groq_vxm_slice and groq_nim_realsync under Accellera UVM 2020.3.1.
 // =============================================================================
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include "svdpi.h"
@@ -15,7 +16,6 @@ struct VxmNimRefState {
   bool     buf_valid[4];
   uint8_t  buf_data[4][16];
   uint16_t buf_target_cycle[4];
-  uint8_t  wr_ptr;
   uint8_t  vxm_out_data_q[16];
   int32_t  vxm_accum_out_q[16];
   uint8_t  nim_local_out_data_q[16];
@@ -63,25 +63,11 @@ static inline int8_t relu_int8_ref(int8_t x) {
 }
 
 static inline int8_t silu_lut_int8_ref(int8_t x) {
-  int16_t x_ext = static_cast<int16_t>(x);
-  int16_t y = 0;
-  if (x <= -64)      y = 0;
-  else if (x <= -32) y = static_cast<int16_t>(-((x_ext + 64) >> 3));
-  else if (x < 0)    y = static_cast<int16_t>(x_ext >> 2);
-  else if (x < 32)   y = static_cast<int16_t>(((x_ext << 2) + x_ext) >> 3);
-  else if (x < 64)   y = static_cast<int16_t>(x_ext - 12);
-  else               y = x_ext;
-  return sat_int8_ref(y);
+  return static_cast<int8_t>(std::nearbyint(x / (1.0 + std::exp(-x / 64.0))));
 }
 
 static inline int8_t gelu_lut_int8_ref(int8_t x) {
-  int16_t x_ext = static_cast<int16_t>(x);
-  int16_t y = 0;
-  if (x <= -48)     y = 0;
-  else if (x < 0)   y = static_cast<int16_t>(((x_ext + 48) >> 4) - 3);
-  else if (x < 48)  y = static_cast<int16_t>(((x_ext << 1) + x_ext) >> 2);
-  else              y = x_ext;
-  return sat_int8_ref(y);
+  return static_cast<int8_t>(std::nearbyint(0.5 * x * std::erfc(-x / (64.0 * std::sqrt(2.0)))));
 }
 
 static inline int8_t exp_lut_int8_ref(int8_t x) {
@@ -432,11 +418,16 @@ extern "C" void dpi_vxm_nim_step(
     g_state.buf_valid[pre_slot_match_idx] = false;
   }
   if (rx_v && !rx_crc_err && !(nvalid && (nop == 4u))) {
-    uint8_t wp = g_state.wr_ptr & 0x3u;
-    g_state.buf_valid[wp]        = true;
-    std::memcpy(g_state.buf_data[wp], rx_bytes, 16);
-    g_state.buf_target_cycle[wp] = incoming_target_cycle;
-    g_state.wr_ptr               = static_cast<uint8_t>((wp + 1u) & 0x3u);
+    // The released entry is available on this edge. Preserve occupied
+    // slots when flits arrive with out-of-order target timestamps.
+    for (int slot = 0; slot < 4; ++slot) {
+      if (!g_state.buf_valid[slot]) {
+        g_state.buf_valid[slot] = true;
+        std::memcpy(g_state.buf_data[slot], rx_bytes, 16);
+        g_state.buf_target_cycle[slot] = incoming_target_cycle;
+        break;
+      }
+    }
   }
 
   bool     post_match_valid  = false;

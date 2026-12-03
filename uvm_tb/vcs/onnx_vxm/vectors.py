@@ -64,12 +64,10 @@ def fixtures():
 
 
 def activation_vectors(seed):
-    # Native LUTs form part of the compiler contract. ONNX Gather replays
-    # those tables independently of the VCS model; the fused path uses Mul.
-    table_functions = {4:RtlBitExactHelper.silu_lut_int8,5:RtlBitExactHelper.gelu_lut_int8,
-                       6:RtlBitExactHelper.rsqrt_lut_int8,7:RtlBitExactHelper.exp_lut_int8}
-    tables = {k:np.array([f(x) for x in range(-128,128)],dtype=np.int32)
-              for k,f in table_functions.items()}
+    # Only rsqrt/exp follow the compiler's native discrete table contract.
+    tables = quantized_activations()
+    for op,fn in [(6,RtlBitExactHelper.rsqrt_lut_int8),(7,RtlBitExactHelper.exp_lut_int8)]:
+        tables[op] = np.array([fn(x) for x in range(-128,128)], dtype=np.int32)
     gather = evaluator("Gather",2)
     zero = np.zeros(16,dtype=np.int32)
     for op in (4,5,6,7,8):
@@ -82,18 +80,25 @@ def activation_vectors(seed):
             yield row(op,0,a,b,zero,zero,full,apply("Clip",full,np.int32(-128),np.int32(127)))
 
 
-def activation_errors():
+def quantized_activations():
     # Characterize the two Q1.6 nonlinear tables independently of their native encoding.
     x = np.arange(-128,128,dtype=np.float64)/64
     sigmoid = evaluator("Sigmoid",1).run(None,dict(arg0=x))[0]
     erf = evaluator("Erf",1).run(None,dict(arg0=x/np.sqrt(2.0)))[0]
     gelu = apply("Mul",0.5*x,apply("Add",np.ones_like(x),erf))
+    return {4:np.rint(64*x*sigmoid).astype(np.int32), 5:np.rint(64*gelu).astype(np.int32)}
+
+
+def activation_errors():
+    ideal_codes = quantized_activations()
     stats = {}
-    for name,fn,ideal in (("SiLU",RtlBitExactHelper.silu_lut_int8,x*sigmoid),
-                         ("GELU",RtlBitExactHelper.gelu_lut_int8,gelu)):
+    for name,fn,ideal in (("SiLU",RtlBitExactHelper.silu_lut_int8,ideal_codes[4]),
+                         ("GELU",RtlBitExactHelper.gelu_lut_int8,ideal_codes[5])):
         native = np.array([fn(i) for i in range(-128,128)])
-        error = np.abs(native-np.rint(64*ideal))
+        error = np.abs(native-ideal)
         stats[name] = dict(peak_codes=int(error.max()), mean_abs_codes=float(error.mean()))
+    if any(s["peak_codes"] for s in stats.values()):
+        raise ValueError("compiler nonlinear encoding differs from ONNX: %r" % stats)
     return stats
 
 

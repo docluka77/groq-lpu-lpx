@@ -9,6 +9,6 @@
   "pcs_nack_replay_count": 64,
   "total_c2c_flits_tx": 128,
   "total_deskew_releases": 128,
-  "total_zero_skip_lanes": 597,
+  "total_zero_skip_lanes": 473,
   "dma_beats_transferred": 1040
 }

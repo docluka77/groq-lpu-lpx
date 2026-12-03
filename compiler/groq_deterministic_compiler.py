@@ -38,6 +38,7 @@ Key Architectural Principles Modeled:
 
 from __future__ import annotations
 
+import math
 import copy
 from dataclasses import dataclass, field
 from enum import Enum
@@ -1425,33 +1426,13 @@ class RtlBitExactHelper:
 
     @classmethod
     def silu_lut_int8(cls, x: int) -> int:
-        x_ext = cls.s8(x)
-        if x_ext <= -64:
-            y = 0
-        elif x_ext <= -32:
-            y = -((x_ext + 64) >> 3)
-        elif x_ext < 0:
-            y = x_ext >> 2
-        elif x_ext < 32:
-            y = ((x_ext << 2) + x_ext) >> 3
-        elif x_ext < 64:
-            y = x_ext - 12
-        else:
-            y = x_ext
-        return cls.sat_int8(y)
+        x = cls.s8(x)
+        return round(x / (1.0 + math.exp(-x / 64.0)))
 
     @classmethod
     def gelu_lut_int8(cls, x: int) -> int:
-        x_ext = cls.s8(x)
-        if x_ext <= -48:
-            y = 0
-        elif x_ext < 0:
-            y = ((x_ext + 48) >> 4) - 3
-        elif x_ext < 48:
-            y = ((x_ext << 1) + x_ext) >> 2
-        else:
-            y = x_ext
-        return cls.sat_int8(y)
+        x = cls.s8(x)
+        return round(0.5 * x * math.erfc(-x / (64.0 * math.sqrt(2.0))))
 
     @classmethod
     def exp_lut_int8(cls, x: int) -> int:

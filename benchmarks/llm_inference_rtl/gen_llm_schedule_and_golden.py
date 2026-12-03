@@ -4,6 +4,7 @@ Stage 9: End-to-End Deterministic LLM Token Decode VLIW Schedule Compiler &
 Bit-Exact Python Golden Reference Generator for 2-Chip Groq LPU Cluster.
 """
 
+import math
 import json
 import os
 from typing import Dict, List, Tuple
@@ -102,19 +103,7 @@ def to_s8(val: int) -> int:
 
 def silu_lut_int8(x: int) -> int:
     x = to_s8(x)
-    if x <= -64:
-        y = 0
-    elif x <= -32:
-        y = -((x + 64) >> 3)
-    elif x < 0:
-        y = x >> 2
-    elif x < 32:
-        y = ((x << 2) + x) >> 3
-    elif x < 64:
-        y = x - 12
-    else:
-        y = x
-    return sat_int8(y)
+    return round(x / (1.0 + math.exp(-x / 64.0)))
 
 
 def exp_lut_int8(x: int) -> int:
@@ -180,7 +169,7 @@ def rope_butterfly_swap(vec: list, mask: int = 1, neg_even: bool = True) -> list
         val = to_s8(vec[idx])
         if neg_even and ((i & 1) == 0):
             # In 8-bit two's complement, -(-128) wraps to -128
-            out[i] = to_s8((-val) & 0xFF)
+            out[i] = sat_int8(-val)
         else:
             out[i] = val
     return out

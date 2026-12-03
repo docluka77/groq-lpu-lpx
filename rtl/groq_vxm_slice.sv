@@ -77,33 +77,60 @@ module groq_vxm_slice #(
     end
   endfunction
 
-  // Piecewise-Linear + LUT Approximated SiLU: x * sigmoid(x) (Q1.6 scale: 1.0 = 64)
-  function automatic logic signed [7:0] silu_lut_int8(input logic signed [7:0] x);
-    logic signed [15:0] x_ext;
-    logic signed [15:0] y;
-    begin
-      x_ext = {{8{x[7]}}, x};
-      if (x <= -8'sd64)      y = 16'sd0;
-      else if (x <= -8'sd32) y = -((x_ext + 16'sd64) >>> 3);
-      else if (x < 8'sd0)    y = (x_ext >>> 2);
-      else if (x < 8'sd32)   y = ((x_ext <<< 2) + x_ext) >>> 3;
-      else if (x < 8'sd64)   y = x_ext - 16'sd12;
-      else                   y = x_ext;
-      silu_lut_int8 = sat_int8({{16{y[15]}}, y});
-    end
+  // For either activation f(x) - f(-x) = x. Store only the correction
+  // to ReLU at each unsigned magnitude, including abs(INT8_MIN) = 128.
+  // Each entry packs round(m*sigmoid(-m/64)) and round(m*Phi(-m/64)).
+  function automatic logic [9:0] activation_correction(input logic [7:0] mag);
+    case (mag)
+      8'd0, 8'd1: activation_correction = {5'd0, 5'd0};
+      8'd2, 8'd3: activation_correction = {5'd1, 5'd1};
+      8'd4, 8'd5: activation_correction = {5'd2, 5'd2};
+      8'd6, 8'd7: activation_correction = {5'd3, 5'd3};
+      8'd8, 8'd9: activation_correction = {5'd4, 5'd4};
+      8'd10: activation_correction = {5'd5, 5'd4};
+      8'd11, 8'd12: activation_correction = {5'd5, 5'd5};
+      8'd13: activation_correction = {5'd6, 5'd5};
+      8'd14: activation_correction = {5'd6, 5'd6};
+      8'd15, 8'd16: activation_correction = {5'd7, 5'd6};
+      8'd17: activation_correction = {5'd7, 5'd7};
+      8'd18, 8'd19: activation_correction = {5'd8, 5'd7};
+      8'd20: activation_correction = {5'd8, 5'd8};
+      8'd21, 8'd22, 8'd23: activation_correction = {5'd9, 5'd8};
+      8'd24: activation_correction = {5'd10, 5'd8};
+      8'd25, 8'd26: activation_correction = {5'd10, 5'd9};
+      8'd27, 8'd28, 8'd29: activation_correction = {5'd11, 5'd9};
+      8'd30, 8'd31, 8'd32, 8'd33: activation_correction = {5'd12, 5'd10};
+      8'd34, 8'd35, 8'd36, 8'd37: activation_correction = {5'd13, 5'd10};
+      8'd38, 8'd39, 8'd40, 8'd41, 8'd42: activation_correction = {5'd14, 5'd11};
+      8'd43, 8'd44, 8'd45, 8'd46, 8'd47, 8'd48: activation_correction = {5'd15, 5'd11};
+      8'd49, 8'd50, 8'd51, 8'd52, 8'd53, 8'd54, 8'd55, 8'd56: activation_correction = {5'd16, 5'd11};
+      8'd57, 8'd58, 8'd59: activation_correction = {5'd17, 5'd11};
+      8'd60, 8'd61, 8'd62, 8'd63, 8'd64, 8'd65, 8'd66, 8'd67, 8'd68: activation_correction = {5'd17, 5'd10};
+      8'd69, 8'd70: activation_correction = {5'd18, 5'd10};
+      8'd71, 8'd72, 8'd73, 8'd74, 8'd75, 8'd76, 8'd77, 8'd78, 8'd79: activation_correction = {5'd18, 5'd9};
+      8'd80, 8'd81, 8'd82, 8'd83, 8'd84, 8'd85, 8'd86, 8'd87: activation_correction = {5'd18, 5'd8};
+      8'd88, 8'd89, 8'd90, 8'd91, 8'd92, 8'd93, 8'd94, 8'd95: activation_correction = {5'd18, 5'd7};
+      8'd96: activation_correction = {5'd18, 5'd6};
+      8'd97, 8'd98, 8'd99, 8'd100, 8'd101, 8'd102, 8'd103: activation_correction = {5'd17, 5'd6};
+      8'd104, 8'd105, 8'd106, 8'd107, 8'd108, 8'd109, 8'd110, 8'd111: activation_correction = {5'd17, 5'd5};
+      8'd112, 8'd113: activation_correction = {5'd17, 5'd4};
+      8'd114, 8'd115, 8'd116, 8'd117, 8'd118, 8'd119, 8'd120, 8'd121: activation_correction = {5'd16, 5'd4};
+      8'd122, 8'd123, 8'd124, 8'd125: activation_correction = {5'd16, 5'd3};
+      8'd126, 8'd127, 8'd128: activation_correction = {5'd15, 5'd3};
+      default: activation_correction = 'x;
+    endcase
   endfunction
 
-  // Piecewise-Linear + LUT Approximated GELU
-  function automatic logic signed [7:0] gelu_lut_int8(input logic signed [7:0] x);
-    logic signed [15:0] x_ext;
-    logic signed [15:0] y;
+  function automatic logic signed [7:0] nonlinear_int8(input logic signed [7:0] x, input logic gelu);
+    logic [7:0] mag;
+    logic [9:0] correction;
+    logic signed [7:0] positive, delta;
     begin
-      x_ext = {{8{x[7]}}, x};
-      if (x <= -8'sd48)     y = 16'sd0;
-      else if (x < 8'sd0)   y = ((x_ext + 16'sd48) >>> 4) - 16'sd3;
-      else if (x < 8'sd48)  y = ((x_ext <<< 1) + x_ext) >>> 2;
-      else                  y = x_ext;
-      gelu_lut_int8 = sat_int8({{16{y[15]}}, y});
+      mag = x[7] ? -$unsigned(x) : $unsigned(x);
+      correction = activation_correction(mag);
+      delta = $signed({3'b0, gelu ? correction[4:0] : correction[9:5]});
+      positive = x[7] ? 8'sd0 : x;
+      nonlinear_int8 = positive - delta;
     end
   endfunction
 
@@ -282,7 +309,7 @@ module groq_vxm_slice #(
   always_comb begin
     for (int i = 0; i < P_LANES; i++) begin
       lut_in[i]   = is_lut_op ? in_a[i] : 8'sd0;
-      silu_val[i] = silu_lut_int8(lut_in[i]);
+      silu_val[i] = nonlinear_int8(lut_in[i], 1'b0);
 
       if (is_mul_op) begin
         mul_op_a[i] = (vxm_op_i == groq_pkg::VXM_SWIGLU) ? silu_val[i] : in_a[i];
@@ -340,7 +367,7 @@ module groq_vxm_slice #(
             out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
           end
           groq_pkg::VXM_GELU: begin
-            out_lane_comb[i]  = gelu_lut_int8(lut_in[i]);
+            out_lane_comb[i]  = nonlinear_int8(lut_in[i], 1'b1);
             out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
           end
           groq_pkg::VXM_EXP_LUT: begin

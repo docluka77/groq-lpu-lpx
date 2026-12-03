@@ -4,6 +4,7 @@
 // Description: Cycle-Accurate C++17 DPI-C Golden Reference Model for Stage 7E
 //              Full-Chip & 2-Chip Cluster UVM Verification Suite.
 // =============================================================================
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -53,25 +54,11 @@ static inline int8_t sat_int8(int32_t val) {
 }
 
 static inline int8_t silu_lut_int8(int8_t x) {
- int16_t x_ext = static_cast<int16_t>(x);
- int16_t y = 0;
- if (x <= -64) y = 0;
- else if (x <= -32) y = static_cast<int16_t>(-((x_ext + 64) >> 3));
- else if (x < 0) y = static_cast<int16_t>(x_ext >> 2);
- else if (x < 32) y = static_cast<int16_t>(((x_ext << 2) + x_ext) >> 3);
- else if (x < 64) y = static_cast<int16_t>(x_ext - 12);
- else y = x_ext;
- return sat_int8(y);
+  return static_cast<int8_t>(std::nearbyint(x / (1.0 + std::exp(-x / 64.0))));
 }
 
 static inline int8_t gelu_lut_int8(int8_t x) {
-  int16_t x_ext = static_cast<int16_t>(x);
-  int16_t y = 0;
-  if (x <= -48)    y = 0;
-  else if (x < 0)  y = static_cast<int16_t>(((x_ext + 48) >> 4) - 3);
-  else if (x < 48) y = static_cast<int16_t>(((x_ext << 1) + x_ext) >> 2);
-  else             y = x_ext;
-  return sat_int8(y);
+  return static_cast<int8_t>(std::nearbyint(0.5 * x * std::erfc(-x / (64.0 * std::sqrt(2.0)))));
 }
 
 static Vec128 eval_sxm(const Vec128& in, int sxm_op, int shamt, int bfly_mask) {
