@@ -388,7 +388,12 @@ module groq_vxm_slice #(
           end
           groq_pkg::VXM_QUANT_SCALE: begin
             out_acc32_comb[i] = use_accum_32b_i ? in_acc32[i] : {{24{in_a[i][7]}}, in_a[i]};
-            out_lane_comb[i]  = quant_scale_elem(out_acc32_comb[i], quant_shift_i, prec_mode_i);
+            // ACC_BYTE transports a byte without rounding intermediate
+            // shards. Other precisions retain the normal quantizer.
+            if (use_accum_32b_i && prec_mode_i==groq_pkg::PREC_ACC_BYTE)
+              out_lane_comb[i] = in_acc32[i][8*quant_shift_i[1:0]+:8];
+            else
+              out_lane_comb[i] = quant_scale_elem(out_acc32_comb[i], quant_shift_i, prec_mode_i);
           end
           default: begin
             out_lane_comb[i]  = 8'sd0;

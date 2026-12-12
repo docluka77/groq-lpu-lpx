@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 `include "uvm_macros.svh"
 interface recovery_if(input logic clk);
-  logic rst_n, send, ready, up, nack, active, wire_v, rx_v, fault, crc, ask, scramble;
+  logic rst_n, retrain, send, ready, up, nack, active, wire_v, rx_v, fault, crc, ask, scramble;
   logic [1:0] idx, retry_idx;
   logic [3:0] seq_no, rx_seq;
   logic [127:0] payload, received, mask;
@@ -19,7 +19,7 @@ package recovery_pkg;
       if (!uvm_config_db#(virtual recovery_if)::get(this,"","vif",v))
         `uvm_fatal("CONFIG","missing PCS interface")
       for (int mode=0;mode<2;mode++) begin
-        v.rst_n=0; v.send=0; v.nack=0; v.idx=0; v.fault=0; v.mask=0;
+        v.rst_n=0; v.retrain=0; v.send=0; v.nack=0; v.idx=0; v.fault=0; v.mask=0;
         v.payload=0; v.scramble=mode[0];
         repeat(3) @(negedge v.clk); v.rst_n=1;
         repeat(5) @(negedge v.clk);
@@ -47,6 +47,29 @@ package recovery_pkg;
         end
         @(negedge v.clk); #1;
         if({v.ready,v.active,v.wire_v} !== 3'b100) `uvm_fatal("RELEASE","replay stuck")
+        if ($test$plusargs("EPOCH")) begin
+          // No raw replay of an old epoch, even when the peer sends a
+          // late NACK for a valid position of the old four-entry history.
+          for(int j=0;j<4;j++) begin
+            @(negedge v.clk); v.retrain=1; v.nack=0; v.send=0;
+            @(negedge v.clk); v.retrain=0;
+            if(v.up!==0) `uvm_fatal("TRAIN","failed to leave ACTIVE")
+            repeat(5) @(negedge v.clk);
+            if(v.up!==1) `uvm_fatal("TRAIN","failed to reacquire")
+            v.nack=1; v.idx=2'(j); #1;
+            if({v.wire_v,v.rx_v,v.active}!==0)
+              `uvm_fatal("STALE_REPLAY",$sformatf("slot=%0d data=%032h",j,v.received))
+            @(negedge v.clk);v.nack=0;
+            for(int k=0;k<4;k++) begin
+              v.send=1;v.payload={$urandom,$urandom,$urandom,$urandom};#1;
+              if({v.ready,v.wire_v,v.rx_v,v.received}!=={3'b111,v.payload})
+                `uvm_fatal("POST_TRAIN","new data did not retire")
+              @(negedge v.clk);
+            end
+            v.send=0;
+          end
+          `uvm_info("EPOCH","purged four slots, delivered sixteen fresh frames",UVM_NONE)
+        end
       end
       `uvm_info("NEW_UVM_PASS","modes=2 faults=256 repairs=256 replay_burst=8",UVM_NONE)
       phase.drop_objection(this);
@@ -59,7 +82,7 @@ module tb_pcs_recovery;
   recovery_if v(clk);
   groq_c2c_serdes_pcs dut(
     .clk(clk),.rst_n(v.rst_n),.link_enable_i(1'b1),.scramble_en_i(v.scramble),
-    .rx_ts1_seen_i(1'b1),.rx_ts2_seen_i(1'b1),.deskew_done_i(1'b1),.retrain_req_i(1'b0),
+    .rx_ts1_seen_i(1'b1),.rx_ts2_seen_i(1'b1),.deskew_done_i(1'b1),.retrain_req_i(v.retrain),
     .local_realsync_cnt_i('0),.rx_beacon_ts_i('0),.tx_flit_valid_i(v.send),
     .tx_flit_data_i(v.payload),.tx_dst_chip_i(4'd3),.tx_hop_cnt_i(4'd2),.tx_opcode_i(4'd4),
     .tx_ready_o(v.ready),.nack_req_i(v.nack),.nack_seq_i(v.idx),

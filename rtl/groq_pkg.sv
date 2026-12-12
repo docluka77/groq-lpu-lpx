@@ -45,7 +45,8 @@ package groq_pkg;
     PREC_FP16     = 4'd3,
     PREC_BF16     = 4'd4,
     PREC_INT4     = 4'd5,
-    PREC_FP32     = 4'd6
+    PREC_FP32     = 4'd6,
+    PREC_ACC_BYTE = 4'd7  // project extension: lossless accumulator transport
   } prec_mode_e;
   localparam logic [3:0] PREC_INT8_RNE = 4'd3; // IEEE 754-2019 Round-to-Nearest-Even (US11263129B1)
 

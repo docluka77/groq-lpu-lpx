@@ -1,0 +1,3 @@
+head_test	8890	+HEAD={work}/head.hex
+head_test	8891	+HEAD={work}/head.hex +FLIP_LOGIT	EXPECTED_FAIL	HEAD_LOGIT
+head_test	8892	+HEAD={work}/head.hex +SWAP_PLANE	EXPECTED_FAIL	HEAD_PLANE

@@ -30,7 +30,10 @@ module step(input logic clk, rst_n, enable, retrain, scramble, send, nack, recei
         next_seq <= dut.tx_seq_q + 4'(accepted);
         next_entry <= (accepted && dut.tx_seq_q[1:0]==watch_slot) ?
                       {1'b1,dut.tx_seq_q,header,data} : entry(watch_slot);
-        if (!up) next_mask <= 16'hace1;
+        if (!up) begin
+            next_entry[144] <= 1'b0;
+            next_mask <= 16'hace1;
+        end
         else if (receive && scramble && raw[161:160]==2'b01)
             next_mask <= advance(dut.rx_lfsr_q);
         else next_mask <= dut.rx_lfsr_q;

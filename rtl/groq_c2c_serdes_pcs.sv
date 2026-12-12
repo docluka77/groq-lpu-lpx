@@ -315,6 +315,11 @@ module groq_c2c_serdes_pcs #(
       end
 
       if (!link_up_o) begin
+        // Training starts a new replay epoch. A late NACK must never
+        // resurrect a payload from the previous session. Preserve the
+        // free-running sequence but invalidate all old history entries.
+        replay_valid_q   <= '0;
+        replay_ptr_q     <= '0;
         tx_lfsr_q       <= 16'hACE1;
         rx_lfsr_q       <= 16'hACE1;
         replay_active_q <= 1'b0;

@@ -126,3 +126,8 @@ extracted parasitics, timing constraints or cell-library mapping.
 The negative cases require specific errors for payload, route, timing,
 interstage data and readback corruption. A timeout, a missing pass marker
 or an unrelated failure cannot satisfy the corresponding positive run.
+
+## Related end-to-end workloads
+
+* [General SEND with explicit retry and interruption status](../uvm_tb/vcs/nim_retirement/README.md)
+* [Stories260K exact integer head and host feedback](../uvm_tb/vcs/stories_head/README.md)

@@ -4,7 +4,9 @@
 // Each source holds {dst,row,tag} until accepted. The per-destination
 // reservation travels with the static schedule until real MEM_E readback.
 // A fatal timing or integrity error invalidates the epoch until reset.
-module groq_matvec_cluster (
+// In ACC_BYTES mode the low two tag bits select the byte of each
+// signed 32-bit accumulator to send. Default Q5 rounding is unchanged.
+module groq_matvec_cluster #(parameter bit ACC_BYTES=0) (
     input logic clk, rst_n, start_i, rearm_i,
     output logic rearm_ready_o,
     input logic [2:0] dma_chip_i,
@@ -39,6 +41,12 @@ module groq_matvec_cluster (
     logic [7:0] port_error;
     logic [7:0] src_valid [0:11];
     logic [7:0][2:0] dest [0:11];
+    logic [7:0][1:0] plane [0:7];
+    for(genvar s=0;s<8;s++) begin : select_byte
+        assign plane[0][s]=req_tag_i[s][1:0];
+    end
+    always_ff @(posedge clk)
+        for(int k=1;k<=7;k++) plane[k]<=plane[k-1]; // qualified by src_valid
     logic [7:0] due [0:READBACK];
     logic [7:0][34:0] meta [0:READBACK];
     assign dma_desc_ready_o = !started && desc_ready;
@@ -110,11 +118,11 @@ module groq_matvec_cluster (
             // by five and round ties to even, then saturate to INT8.
             if (src_valid[7][s]) begin
                 vxm.vxm_op=VXM_QUANT_CLIP;
-                vxm.prec_mode=prec_mode_e'(PREC_INT8_RNE);
+                vxm.prec_mode=ACC_BYTES ? PREC_ACC_BYTE : prec_mode_e'(PREC_INT8_RNE);
                 vxm.src_stream_a=17;
                 vxm.dst_dir_west=1;
                 vxm.dst_stream=3;
-                vxm.imm16[8:5]={1'b1,3'd5};
+                vxm.imm16[8:5]=ACC_BYTES ? {2'b10,plane[7][s]} : {1'b1,3'd5};
             end
             if (src_valid[11][s]) begin
                 nim.nim_op=NIM_SEND;

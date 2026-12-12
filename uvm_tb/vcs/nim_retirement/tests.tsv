@@ -1,0 +1,7 @@
+nim_test	8870	+MODE=mixed
+nim_test	8871	+MODE=hot
+nim_test	8872	+MODE=rotate
+nim_test	8873	+MODE=mixed +BAD_STATUS	EXPECTED_FAIL	NIM_RETIRE
+nim_test	8874	+MODE=rotate +LATE_PORT	EXPECTED_FAIL	NIM_ATTEMPT
+nim_test	8875	+MODE=wrap
+nim_test	8876	+MODE=isolate
