@@ -1,0 +1,4 @@
+layer_test	8900	+DIR={work} +DEPTH=1
+layer_test	8901	+DIR={work} +DEPTH=5 +INJECT +FEEDBACK
+layer_test	8902	+DIR={work} +DEPTH=1 +BAD_K	EXPECTED_FAIL	LAYER_BITS
+layer_test	8903	+DIR={work} +DEPTH=1 +BAD_PLANE	EXPECTED_FAIL	PLANE_DATA

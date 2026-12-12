@@ -47,7 +47,11 @@ def simulate(entry):
                "+UVM_VERBOSITY=UVM_LOW"] + flags + runtime
     if coverage:
         command.extend(["-cm", METRICS, "-cm_dir", str(case / "case.vdb"), "-cm_name", case.name])
-    status = invoke(command, case, "sim.log", 300)
+    limit = HERE / build.name / "timeout.txt"
+    timeout = int(limit.read_text()) if limit.is_file() else 300
+    if timeout <= 0:
+        raise ValueError("Simulation timeout must be positive")
+    status = invoke(command, case, "sim.log", timeout)
     log = (case / "sim.log").read_text(errors="replace")
     counts = [re.findall(r"^UVM_" + key + r"\s*:\s*(\d+)\s*$", log, re.M)
               for key in ("ERROR", "FATAL")]
