@@ -1,3 +1,4 @@
 pin_test	1351	+MODE=crc
 pin_test	1352	+MODE=holes
 pin_test	1353	+MODE=capacity
+pin_test	1354	+MODE=ontime

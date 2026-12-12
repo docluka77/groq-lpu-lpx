@@ -239,7 +239,7 @@ module groq_c2c_serdes_pcs #(
       tx_raw_payload = replay_data_q[replay_ptr_q];
       tx_meta_word   = {replay_hdr_q[replay_ptr_q], replay_seq_q[replay_ptr_q]};
       tx_seq_num_o   = replay_seq_q[replay_ptr_q];
-    end else if (tx_flit_valid_i) begin
+    end else if (tx_flit_valid_i && tx_ready_o) begin
       tx_sync_hdr_o  = SYNC_DATA;
       tx_raw_payload = tx_flit_data_i;
       tx_meta_word   = {tx_dst_chip_i, tx_hop_cnt_i, tx_opcode_i, tx_seq_q};
@@ -322,7 +322,8 @@ module groq_c2c_serdes_pcs #(
         if (tx_send_data && scramble_en_i) begin
           tx_lfsr_q <= lfsr16_next_state(tx_lfsr_q);
         end
-        if (rx_is_data_block && !rx_crc16_err_o && scramble_en_i) begin
+        // The transmitter consumes one mask per data frame, including CRC failures.
+        if (rx_is_data_block && scramble_en_i) begin
           rx_lfsr_q <= lfsr16_next_state(rx_lfsr_q);
         end
 
@@ -340,7 +341,7 @@ module groq_c2c_serdes_pcs #(
           end else begin
             replay_ptr_q <= replay_ptr_q + 2'd1;
           end
-        end else if (tx_flit_valid_i) begin
+        end else if (tx_flit_valid_i && tx_ready_o) begin
           replay_valid_q[tx_seq_q[1:0]] <= 1'b1;
           replay_data_q[tx_seq_q[1:0]]  <= tx_flit_data_i;
           replay_hdr_q[tx_seq_q[1:0]]   <= {tx_dst_chip_i, tx_hop_cnt_i, tx_opcode_i};

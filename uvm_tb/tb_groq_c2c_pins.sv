@@ -43,7 +43,18 @@ package gpin_pkg;
    phase.raise_objection(this);
    if(!uvm_config_db#(virtual pin_if)::get(this,"","vif",v) || !$value$plusargs("MODE=%s",mode)) `uvm_fatal("CFG","vif/mode")
    v.flight=(mode=="crc")?5:24;repeat(4) @(negedge v.clk);v.rst_n=1;repeat(32) tick();
-   if(mode=="holes") begin
+   if(mode=="ontime") begin
+    // No free buffer is needed to release a frame due on the arrival edge.
+    // Keep every slot live during the first burst and check the fabric too.
+    now=int'(v.tm);
+    for (int i=0;i<4;i++) send(128'hfee000+i,now+16+i);
+    repeat(8) send({$urandom,$urandom,$urandom,$urandom},int'(v.tm));
+    repeat(12) tick();
+    for(int b=0;b<128;b++) begin
+     send(128'd1 << b,int'(v.tm),b);
+     send(128'd1 << b,int'(v.tm));
+    end
+   end else if(mode=="holes") begin
     for(int group=0;group<16;group++) begin
      now=int'(v.tm);send(128'h1234+group,now+20);
      for(int n=1;n<=4;n++) begin send(128'hdead0000+group*8+n,int'(v.tm)+2);repeat(2) tick();end

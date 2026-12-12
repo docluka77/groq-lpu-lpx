@@ -462,6 +462,16 @@ extern "C" void dpi_nim_step(
     }
   }
 
+  // Classify the arrival by elapsed modulo-16-bit time. An on-time
+  // delivery bypasses storage and leaves every future slot untouched.
+  const bool buffered = pre_slot_match_valid;
+  const bool admissible = rx_v && !rx_crc_err && !(nvalid && nop == 4u);
+  const bool on_time = admissible && static_cast<uint16_t>(r_time - rx_ts) == f_cycles;
+  if (!buffered && on_time) {
+    pre_slot_match_valid = true;
+    std::memcpy(pre_released_data, rx_bytes, 16);
+  }
+
   uint8_t allreduce_sum[16];
   const uint8_t* remote_op = pre_slot_match_valid ? pre_released_data : rx_bytes;
   for (int i = 0; i < 16; ++i) {
@@ -539,8 +549,8 @@ extern "C" void dpi_nim_step(
       default: break;
     }
   }
-  if (pre_slot_match_valid) g_nim.buf_valid[pre_slot_match_idx] = false;
-  if (rx_v && !rx_crc_err && !(nvalid && (nop == 4u))) {
+  if (buffered) g_nim.buf_valid[pre_slot_match_idx] = false;
+  if (admissible && !on_time) {
     // The released entry is available on this edge. Preserve occupied
     // slots when flits arrive with out-of-order target timestamps.
     for (int slot = 0; slot < 4; ++slot) {
@@ -552,8 +562,9 @@ extern "C" void dpi_nim_step(
       }
     }
   }
-  bool post_match_valid = false;
-  uint16_t post_match_target = 0u;
+  // The monitor observes combinational pins after the storage update.
+  bool post_match_valid = on_time;
+  uint16_t post_match_target = on_time ? r_time : 0u;
   for (int s = 0; s < 4; ++s) {
     if (!post_match_valid && g_nim.buf_valid[s] && (g_nim.buf_target_cycle[s] == r_time)) {
       post_match_valid  = true;

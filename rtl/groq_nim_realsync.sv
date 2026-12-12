@@ -184,6 +184,14 @@ module groq_nim_realsync #(
 
   assign incoming_target_cycle = c2c_rx_tx_timestamp_i + expected_flight_cycles_i;
 
+  // A frame arriving exactly on its scheduled edge cannot be stored
+  // first: the equality comparator would next see it one epoch later.
+  // A previously buffered frame owns the single release port on ties.
+  wire enqueue_candidate = c2c_rx_valid_i && !rx_crc_err &&
+                           !(op_valid_i && nim_op_i == groq_pkg::NIM_FORWARD);
+  wire due_now = enqueue_candidate && incoming_target_cycle == realsync_aligned_time_i;
+  logic buffered_hit;
+
   // Search elastic deskew buffer for a flit whose target release cycle == realsync_aligned_time_i
   always_comb begin
     slot_match_valid               = 1'b0;
@@ -198,6 +206,12 @@ module groq_nim_realsync #(
         deskew_released_target_cycle_o = buf_target_cycle[s];
       end
     end
+    buffered_hit = slot_match_valid;
+    if (!buffered_hit && due_now) begin
+      slot_match_valid = 1'b1;
+      deskew_released_data = c2c_rx_data_i;
+      deskew_released_target_cycle_o = incoming_target_cycle;
+    end
   end
 
   // Arrival order and target-time order can differ. A retired entry may
@@ -206,7 +220,7 @@ module groq_nim_realsync #(
     free_slot = 1'b0;
     enqueue_idx = '0;
     for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
-      if (!free_slot && (!buf_valid[s] || (slot_match_valid && slot_match_idx == SLOT_BITS'(s)))) begin
+      if (!free_slot && (!buf_valid[s] || (buffered_hit && slot_match_idx == SLOT_BITS'(s)))) begin
         free_slot = 1'b1;
         enqueue_idx = SLOT_BITS'(s);
       end
@@ -224,11 +238,11 @@ module groq_nim_realsync #(
       end
     end else begin
       // Release matched slot at exact scheduled cycle
-      if (slot_match_valid) begin
+      if (buffered_hit) begin
         buf_valid[slot_match_idx] <= 1'b0;
       end
       // Enqueue valid error-free incoming C2C flit into elastic deskew buffer
-      if (free_slot && c2c_rx_valid_i && !rx_crc_err && !(op_valid_i && (nim_op_i == groq_pkg::NIM_FORWARD))) begin
+      if (free_slot && enqueue_candidate && !due_now) begin
         buf_valid[enqueue_idx]        <= 1'b1;
         buf_data[enqueue_idx]         <= c2c_rx_data_i;
         buf_target_cycle[enqueue_idx] <= incoming_target_cycle;
@@ -388,8 +402,12 @@ module groq_nim_realsync #(
     // A buffered flit is released ONLY when realsync_aligned_time_i == target_release_cycle
     if (deskew_release_valid_o) begin
       assert (realsync_aligned_time_i == deskew_released_target_cycle_o);
-      assert (buf_valid[slot_match_idx] == 1'b1);
-      assert (buf_target_cycle[slot_match_idx] == realsync_aligned_time_i);
+      if (buffered_hit) begin
+        assert (buf_valid[slot_match_idx] == 1'b1);
+        assert (buf_target_cycle[slot_match_idx] == realsync_aligned_time_i);
+      end else begin
+        assert (due_now && deskew_released_data == c2c_rx_data_i);
+      end
     end
 
     // Proof 2: In-Network All-Reduce Vector Summation Commutativity

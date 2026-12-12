@@ -275,6 +275,7 @@ module groq_dragonfly_8chip_cluster #(
   logic [P_NUM_CHIPS-1:0][15:0]                pcs_tx_ts_wire,   pcs_rx_ts_wire;
   logic [P_NUM_CHIPS-1:0][7:0]                 pcs_tx_crc8_wire, pcs_rx_crc8_wire;
 
+  logic [2:0] active_src_for_dst [0:P_NUM_CHIPS-1];
   // Post-Error-Injection & Post-Delay Physical Link Signals Entering Switch Matrix
   logic [P_NUM_CHIPS-1:0]                      link_tx_valid_eff;
   logic [P_NUM_CHIPS-1:0][P_PCS_FRAME_W-1:0]   link_tx_frame_eff;
@@ -421,7 +422,7 @@ module groq_dragonfly_8chip_cluster #(
       butterfly_stage_i
     );
 
-    logic        pcs_tx_ready_unused, pcs_replay_act_unused, pcs_rx_sync_err;
+    logic        pcs_tx_ready, pcs_replay_act_unused, pcs_rx_sync_err;
     logic [1:0]  pcs_tx_shdr_unused;
     logic [15:0] pcs_tx_crc16_unused, pcs_tx_meta_unused;
     logic [P_STREAM_WIDTH-1:0] pcs_tx_scram_unused;
@@ -450,7 +451,7 @@ module groq_dragonfly_8chip_cluster #(
       .tx_dst_chip_i           ({1'b0, routed_dst_chip[c]}),
       .tx_hop_cnt_i            ({2'b00, lpu_tx_port_sel[c]}),
       .tx_opcode_i             (lpu_tx_crc8[c][3:0]),
-      .tx_ready_o              (pcs_tx_ready_unused),
+      .tx_ready_o              (pcs_tx_ready),
       .nack_req_i              (pcs_nack_in[c]),
       .nack_seq_i              (pcs_nack_seq_in[c]),
       .phy_tx_valid_o          (pcs_phy_tx_valid[c]),
@@ -507,7 +508,7 @@ module groq_dragonfly_8chip_cluster #(
         if (pcs_phy_tx_valid[c] && (pcs_phy_tx_frame[c][P_PCS_FRAME_W-1 -: 2] == 2'b01) && pcs_scramble_en_i) begin
           chip_tx_lfsr_q[c] <= cluster_lfsr16_next(chip_tx_lfsr_q[c]);
         end
-        if (pcs_phy_rx_valid[c] && (pcs_phy_rx_frame[c][P_PCS_FRAME_W-1 -: 2] == 2'b01) && !cluster_crc16_err_o[c] && pcs_scramble_en_i) begin
+        if (pcs_phy_rx_valid[c] && (pcs_phy_rx_frame[c][P_PCS_FRAME_W-1 -: 2] == 2'b01) && pcs_scramble_en_i) begin
           chip_rx_lfsr_q[c] <= cluster_lfsr16_next(chip_rx_lfsr_q[c]);
         end
       end
@@ -549,11 +550,22 @@ module groq_dragonfly_8chip_cluster #(
       end
     end
 
-    assign link_tx_valid_eff[c] = link_delay_en_i[c] ? dly_valid_q[c] : pcs_phy_tx_valid[c];
-    assign link_tx_frame_eff[c] = link_delay_en_i[c] ? dly_frame_q[c] : frame_err_injected;
-    assign link_tx_ts_eff[c]    = link_delay_en_i[c] ? dly_ts_q[c]    : pcs_tx_ts_wire[c];
-    assign link_tx_crc8_eff[c]  = link_delay_en_i[c] ? dly_crc8_q[c]  : pcs_tx_crc8_wire[c];
-    assign link_tx_dst_eff[c]   = link_delay_en_i[c] ? dly_dst_q[c]   : eff_routed_dst;
+    // Hold contending data *after* the optional wire delay, with the
+    // original destination, RealSync timestamp and CRC. Training ordered
+    // sets need no replay. An uncontended transfer has no extra cycle.
+    localparam int LINK_W = P_PCS_FRAME_W + 16 + 8 + 3;
+    logic [LINK_W-1:0] arriving;
+    logic arrive_valid, won, overflow;
+    assign arrive_valid = link_delay_en_i[c] ? dly_valid_q[c] : pcs_phy_tx_valid[c];
+    assign arriving = link_delay_en_i[c] ?
+        {dly_frame_q[c],dly_ts_q[c],dly_crc8_q[c],dly_dst_q[c]} :
+        {frame_err_injected,pcs_tx_ts_wire[c],pcs_tx_crc8_wire[c],eff_routed_dst};
+    assign won = link_tx_valid_eff[c] && (active_src_for_dst[link_tx_dst_eff[c]] == 3'(c));
+    groq_switch_elastic #(.W(LINK_W)) u_pending (
+        .clk(clk), .rst_n(rst_n), .valid_i(arrive_valid), .word_i(arriving),
+        .grant_i(won), .overflow_o(overflow), .valid_o(link_tx_valid_eff[c]),
+        .word_o({link_tx_frame_eff[c], link_tx_ts_eff[c], link_tx_crc8_eff[c], link_tx_dst_eff[c]})
+    );
 
     // Feed PCS-deframed error-free flits into LPU Hop 0 NIM RealSync
     assign lpu_rx_valid[c] = pcs_rx_flit_valid[c];
@@ -565,7 +577,10 @@ module groq_dragonfly_8chip_cluster #(
     // Per-Chip Telemetry
     assign chip_all_slices_halted[c]  = &chip_slice_halted_o[c];
     assign chip_any_slice_barrier[c]  = |bwait_obs;
-    assign cluster_realsync_err_o[c]  = drift_flt | c2c_crc8_err | pcs_rx_sync_err;
+    // NIM is time-triggered, with no upstream ready. Surface a missed
+    // schedule instead of silently hiding an exhausted link or FIFO.
+    assign cluster_realsync_err_o[c]  = drift_flt | c2c_crc8_err | pcs_rx_sync_err |
+                                         overflow | (lpu_tx_valid[c] && !pcs_tx_ready);
     assign cluster_ecc_single_err_o[c]= |ecc_s_err;
     assign cluster_ecc_double_err_o[c]= |ecc_d_err;
     assign cluster_c2c_tx_valid_o[c]  = lpu_tx_valid[c];
@@ -579,8 +594,6 @@ module groq_dragonfly_8chip_cluster #(
   // ---------------------------------------------------------------------------
   // 5. 8x8 Dragonfly Switch Matrix (Forward Data Frame + Reverse NACK Routing)
   // ---------------------------------------------------------------------------
-  logic [2:0] last_src_for_dst_q [0:P_NUM_CHIPS-1];
-  logic [2:0] active_src_for_dst [0:P_NUM_CHIPS-1];
 
   always_comb begin
     for (int d = 0; d < P_NUM_CHIPS; d++) begin
@@ -614,20 +627,15 @@ module groq_dragonfly_8chip_cluster #(
     if (!rst_n) begin
       pcs_nack_in     <= '0;
       pcs_nack_seq_in <= '0;
-      for (int d = 0; d < P_NUM_CHIPS; d++) begin
-        last_src_for_dst_q[d] <= 3'(d) ^ 3'd1;
-      end
     end else begin
-      for (int d = 0; d < P_NUM_CHIPS; d++) begin
-        if (pcs_phy_rx_valid[d]) begin
-          last_src_for_dst_q[d] <= active_src_for_dst[d];
-        end
-      end
+      // The switch already selects post-delay frames. The receiver produces
+      // a combinational NACK for the current winner only; a previous sender
+      // at the same destination must never replay someone else's traffic.
       for (int s = 0; s < P_NUM_CHIPS; s++) begin
         pcs_nack_in[s]     <= 1'b0;
         pcs_nack_seq_in[s] <= 2'd0;
         for (int d = 0; d < P_NUM_CHIPS; d++) begin
-          if (pcs_nack_out[d] && (active_src_for_dst[d] == 3'(s) || last_src_for_dst_q[d] == 3'(s))) begin
+          if (pcs_nack_out[d] && active_src_for_dst[d] == 3'(s)) begin
             pcs_nack_in[s]     <= 1'b1;
             pcs_nack_seq_in[s] <= pcs_nack_seq_out[d];
           end
@@ -672,5 +680,44 @@ module groq_dragonfly_8chip_cluster #(
 `endif
 
 endmodule : groq_dragonfly_8chip_cluster
+
+// Four waiting data frames per source. Only a bypassed frame or the
+// oldest buffered entry can win. Full + simultaneous grant admits a
+// replacement, and a full blocked FIFO retains its contents on overload.
+module groq_switch_elastic #(parameter int W=189) (
+    input logic clk, rst_n, valid_i, grant_i,
+    input logic [W-1:0] word_i,
+    output logic valid_o, overflow_o,
+    output logic [W-1:0] word_o
+);
+    logic [W-1:0] fifo [0:3];
+    logic [1:0] head, tail;
+    logic [2:0] count;
+    wire buffered = count != 0;
+    wire pop = buffered && grant_i;
+    wire store = valid_i && word_i[W-1 -: 2]==2'b01 && (buffered || !grant_i);
+    assign overflow_o = store && count==4 && !pop;
+    wire push = store && !overflow_o;
+    assign valid_o = buffered || valid_i;
+    assign word_o = buffered ? fifo[head] : word_i;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            head <= 0;
+            tail <= 0;
+            count <= 0;
+        end else begin
+            if (push) begin
+                fifo[tail] <= word_i;
+                tail <= tail + 1'b1;
+            end
+            if (pop) head <= head + 1'b1;
+            case ({push,pop})
+                2'b10: count <= count + 1'b1;
+                2'b01: count <= count - 1'b1;
+                default: ;
+            endcase
+        end
+    end
+endmodule
 
 `endif // GROQ_DRAGONFLY_8CHIP_CLUSTER_SV
