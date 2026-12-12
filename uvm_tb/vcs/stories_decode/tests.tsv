@@ -1,0 +1,2 @@
+decode_test	8910	+DIR={work} +COUNT=142
+decode_test	8911	+DIR={work} +COUNT=5 +MUTATE	EXPECTED_FAIL	DECODE_BITS
