@@ -4,7 +4,7 @@
 // 16 tiles per batch. A pair of 16-lane results retires atomically.
 // The three bytes suffice because |dot16| <= 262144. Output logits
 // have one common scale within a row. Equal scores prefer lower IDs.
-module groq_head_reduce #(parameter int ROWS=16) (
+module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0) (
     input logic clk, rst_n,
     input logic [7:0] valid_i,
     output logic [7:0] ready_o,
@@ -17,7 +17,8 @@ module groq_head_reduce #(parameter int ROWS=16) (
     output logic [6:0] row_o,
     output logic [31:0][31:0] logits_o,
     output logic [8:0] top1_o,
-    output logic fault_o
+    output logic fault_o,
+    input logic single_i
 );
     if (ROWS<1 || ROWS>128) initial $fatal(1,"unsupported head batch");
     logic [1:0] plane;
@@ -75,7 +76,7 @@ module groq_head_reduce #(parameter int ROWS=16) (
                         plane<=0;
                         best[row_o]<=next_best;
                         id[row_o]<=top1_o;
-                        if(row_o==7'(ROWS-1)) begin row_o<=0;tile_o<=tile_o+1'b1;end
+                        if((DYNAMIC && single_i) || row_o==7'(ROWS-1)) begin row_o<=0;tile_o<=tile_o+1'b1;end
                         else row_o<=row_o+1'b1;
                     end
                 endcase

@@ -6,7 +6,7 @@
 // A fatal timing or integrity error invalidates the epoch until reset.
 // In ACC_BYTES mode the low two tag bits select the byte of each
 // signed 32-bit accumulator to send. Default Q5 rounding is unchanged.
-module groq_matvec_cluster #(parameter bit ACC_BYTES=0) (
+module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0) (
     input logic clk, rst_n, start_i, rearm_i,
     output logic rearm_ready_o,
     input logic [2:0] dma_chip_i,
@@ -26,7 +26,10 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0) (
     output logic [7:0][31:0] rsp_tag_o,
     output logic [7:0][127:0] rsp_data_o,
     output logic [7:0] commit_o, crc_o,
-    output logic issue_slot_o, fatal_o
+    output logic issue_slot_o, fatal_o,
+    input logic local_write_i,output logic local_ready_o,
+    input logic [4:0] local_row_i,
+    input logic [7:0][127:0] local_data_i
 );
     import groq_pkg::*;
     localparam int READBACK=26;
@@ -179,7 +182,10 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0) (
                 fatal_o<=1;
         end
     end
-    groq_dragonfly_8chip_cluster cluster(
+    wire fill_ok;
+    assign local_ready_o=fill_ok && !started;
+    groq_dragonfly_8chip_cluster #(.P_LOCAL_FILL(LOCAL_FILL)) cluster(
+        .local_ready_o(fill_ok),.local_write_i(local_write_i && !started),.local_row_i(local_row_i),.local_data_i(local_data_i),
         .chip_pc_slice_o(),.chip_slice_halted_o(),.dma_window_stall_o(),
         .dma_completed_desc_cnt_o(),.dma_beats_transferred_o(),
         .cluster_all_halted_o(),.cluster_any_barrier_o(),

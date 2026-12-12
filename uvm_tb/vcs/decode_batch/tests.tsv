@@ -1,0 +1,4 @@
+batch_test	8923	+DIR={work} +COUNT=2 +CLEAN
+batch_test	8920	+DIR={work} +COUNT=2 +SERIAL
+batch_test	8921	+DIR={work} +COUNT=2
+batch_test	8922	+DIR={work} +COUNT=18 +MIX

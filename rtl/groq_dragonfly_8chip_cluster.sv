@@ -22,6 +22,7 @@ module groq_dragonfly_8chip_cluster #(
  parameter int P_NUM_EAST_STREAMS = groq_pkg::NUM_EAST_STREAMS,
  parameter int P_NUM_WEST_STREAMS = groq_pkg::NUM_WEST_STREAMS,
  parameter int P_STREAM_WIDTH = groq_pkg::STREAM_WIDTH,
+ parameter bit P_LOCAL_FILL = 0,
  parameter int unsigned P_MEM_BANKS = 4,
  parameter int unsigned P_MEM_BANK_ID_W = 2,
 `ifdef FORMAL
@@ -94,7 +95,10 @@ module groq_dragonfly_8chip_cluster #(
  // on W15 one hop west of MEM_E. Both are real fabric transfers.
  output logic [P_NUM_CHIPS-1:0] cluster_sink_valid_o,
  output logic [P_NUM_CHIPS-1:0] cluster_readback_valid_o,
- output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_readback_data_o
+ output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_readback_data_o,
+ input logic local_write_i,output logic local_ready_o,
+ input logic [4:0] local_row_i,
+ input logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] local_data_i
 );
 
   // ---------------------------------------------------------------------------
@@ -247,6 +251,8 @@ module groq_dragonfly_8chip_cluster #(
 
   // Per-Chip DMA Target Selection & Preloaded IMEM Latch Array
   logic [P_NUM_CHIPS-1:0] chip_dma_sel;
+  assign local_ready_o=P_LOCAL_FILL && !dma_vliw_sram_busy_i && !(|chip_vliw_sram_w_busy) && !dma_busy_o && !dma_mem_w_wr_en;
+  wire local_write=local_ready_o && local_write_i;
   logic [P_NUM_CHIPS-1:0] chip_dma_w_wr_en;
   logic [P_NUM_CHIPS-1:0] chip_dma_e_wr_en;
 
@@ -371,10 +377,10 @@ module groq_dragonfly_8chip_cluster #(
       .stream_data_east_o       (edat_unused),
       .stream_valid_west_o      (wval_unused),
       .stream_data_west_o       (wdat_unused),
-      .host_mem_w_wr_en_i       (chip_dma_w_wr_en[c]),
-      .host_mem_w_bank_i        (dma_mem_w_bank),
-      .host_mem_w_addr_i        (dma_mem_w_addr),
-      .host_mem_w_data_i        (dma_mem_w_data),
+      .host_mem_w_wr_en_i       (chip_dma_w_wr_en[c] || local_write),
+      .host_mem_w_bank_i        (local_write ? '0 : dma_mem_w_bank),
+      .host_mem_w_addr_i        (local_write ? P_MEM_ADDR_W'(local_row_i) : dma_mem_w_addr),
+      .host_mem_w_data_i        (local_write ? local_data_i[c] : dma_mem_w_data),
       .host_mem_e_wr_en_i       (chip_dma_e_wr_en[c]),
       .host_mem_e_bank_i        (dma_mem_e_bank),
       .host_mem_e_addr_i        (dma_mem_e_addr),

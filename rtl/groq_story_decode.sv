@@ -1,7 +1,7 @@
 // Two resident contexts. A grant runs one single-position Transformer
 // through five layers, then holds each logit block until accepted.
 // A new sequence logically invalidates one user's KV by resetting length.
-module groq_story_decode #(parameter bit CLUSTER=0)(
+module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0)(
     input logic clk,rst_n,load_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -14,7 +14,12 @@ module groq_story_decode #(parameter bit CLUSTER=0)(
     output logic [3:0] block_o,stage_o,
     output logic [2:0] layer_o,
     output logic [31:0][31:0] logits_o,
-    output logic [7:0] fire_o,commit_o,crc_o
+    output logic [7:0] fire_o,commit_o,crc_o,
+    output logic tile_request_o,
+    output logic [7:0] tile_index_o,
+    output logic [3:0][127:0] activation_o,
+    input logic tile_valid_i,tile_done_i,
+    input logic [31:0][31:0] tile_data_i
 );
     typedef logic signed [31:0] fx;
     typedef logic signed [63:0] wide;
@@ -51,7 +56,15 @@ module groq_story_decode #(parameter bit CLUSTER=0)(
     end
     logic [31:0][31:0] dots;
     logic returning,complete;
-    if(CLUSTER) begin : network
+    assign tile_request_o=state==LINEAR;
+    assign tile_index_o=8'(layer_o*23+tile);
+    if(EXTERNAL) begin : external_matrix
+        for(genvar s=0;s<4;s++) for(genvar j=0;j<16;j++)
+            assign activation_o[s][8*j+:8]=packed_a[chunk*64+16*s+j];
+        assign returning=tile_valid_i;assign complete=tile_done_i;
+        assign dots=tile_data_i;assign broken=0;
+        assign fire_o=0;assign commit_o=0;assign crc_o=0;
+    end else if(CLUSTER) begin : network
         wire [2:0] chip;
         wire [4:0] beat;
         wire [6:0] rowid;
@@ -109,7 +122,9 @@ module groq_story_decode #(parameter bit CLUSTER=0)(
     function automatic fx dequant(input fx sum,input fx mx,input fx scale);
         return fx'(divround(wide'(sum)*wide'(mx)*wide'(scale),64'sd2130706432));
     endfunction
-    always_ff @(posedge clk) if(load_i && state==IDLE && address_i<28525) cfg[address_i]<=image_i;
+    always_ff @(posedge clk) if(load_i && state==IDLE && address_i<28525 &&
+        (!EXTERNAL || address_i>=19293 || (address_i<17245 && address_i%3449>=2944)))
+        cfg[address_i]<=image_i;
     always_ff @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             state<=IDLE;tile<=0;stage_o<=0;err<=0;turn<=0;owner_o<=0;
