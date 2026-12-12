@@ -132,7 +132,9 @@ module groq_stream_fabric #(
       // Boundary slice 0 East ingress (West edge origin)
       for (int c = 0; c < P_NUM_EAST_STREAMS; c++) begin
         east_valid_q[0][c] <= 1'b0;
-        // east_data_q[0][c] holds value (clock gated when valid == 0)
+        // No upstream driver at this edge. Match the reset value even
+        // after synthesis of the otherwise reset-only payload register.
+        east_data_q[0][c] <= '0;
       end
 
       // Eastward propagation: slice s-1 -> slice s (1 slice hop per cycle)
@@ -148,6 +150,7 @@ module groq_stream_fabric #(
       // Boundary slice P_NUM_SLICES-1 West ingress (East edge origin)
       for (int c = 0; c < P_NUM_WEST_STREAMS; c++) begin
         west_valid_q[P_NUM_SLICES-1][c] <= 1'b0;
+        west_data_q[P_NUM_SLICES-1][c] <= '0;
       end
 
       // Westward propagation: slice s+1 -> slice s (1 slice hop per cycle)

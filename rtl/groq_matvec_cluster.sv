@@ -1,0 +1,196 @@
+// Scheduled INT8 matrix-vector service for the eight-chip Dragonfly.
+// Load MEM_W via DMA while stopped. Rows 0..15 hold the weight matrix
+// (one input lane per row). Start once, after the DMA completion interrupt.
+// Each source holds {dst,row,tag} until accepted. The per-destination
+// reservation travels with the static schedule until real MEM_E readback.
+// A fatal timing or integrity error invalidates the epoch until reset.
+module groq_matvec_cluster (
+    input logic clk, rst_n, start_i, rearm_i,
+    output logic rearm_ready_o,
+    input logic [2:0] dma_chip_i,
+    input logic dma_desc_valid_i, dma_data_valid_i,
+    input logic [127:0] dma_desc_i, dma_data_i,
+    input logic [15:0] dma_parity_i,
+    output logic dma_desc_ready_o, dma_data_ready_o, dma_done_o,
+    input logic [7:0] link_delay_i, inject_crc_i,
+    input logic [7:0] req_valid_i,
+    output logic [7:0] req_ready_o,
+    input logic [7:0][2:0] req_dst_i,
+    input logic [7:0][9:0] req_row_i,
+    input logic [7:0][31:0] req_tag_i,
+    output logic [7:0] rsp_valid_o,
+    input logic [7:0] rsp_ready_i,
+    output logic [7:0][2:0] rsp_src_o,
+    output logic [7:0][31:0] rsp_tag_o,
+    output logic [7:0][127:0] rsp_data_o,
+    output logic [7:0] commit_o, crc_o,
+    output logic issue_slot_o, fatal_o
+);
+    import groq_pkg::*;
+    localparam int READBACK=26;
+    logic [7:0][NUM_SLICES-1:0][VLIW_INSTR_BITS-1:0] instruction;
+    logic [7:0] up, sent, released, sync_error, ded, sink, readback;
+    logic [7:0][127:0] result;
+    logic [7:0][2:0] routed;
+    logic dbusy, desc_ready, data_ready, parity_error, started;
+    logic [5:0] warm;
+    logic [15:0] tick;
+    logic [7:0][7:0] grant;
+    logic [7:0] port_error;
+    logic [7:0] src_valid [0:11];
+    logic [7:0][2:0] dest [0:11];
+    logic [7:0] due [0:READBACK];
+    logic [7:0][34:0] meta [0:READBACK];
+    assign dma_desc_ready_o = !started && desc_ready;
+    assign dma_data_ready_o = !started && data_ready;
+    // Reprogram only after the last scheduled read and external retirement.
+    // A pending rearm stops new admissions but never suppresses drain.
+    always_comb begin
+        rearm_ready_o = started && warm==32 && !fatal_o && !(|rsp_valid_o);
+        for(int k=1;k<=READBACK;k++)
+            if (|due[k]) rearm_ready_o=0;
+    end
+    assign issue_slot_o = !rearm_i && started && warm==32 && &up && !fatal_o && tick[1:0]==0;
+    always_comb begin
+        req_ready_o = '0;
+        for (int d=0; d<8; d++) req_ready_o |= grant[d];
+    end
+    assign src_valid[0] = req_valid_i & req_ready_o;
+    assign dest[0] = req_dst_i;
+    for (genvar d=0;d<8;d++) begin : endpoint
+        logic [7:0] requests;
+        logic [34:0] selected;
+        for (genvar s=0;s<8;s++)
+            assign requests[s] = req_valid_i[s] && req_dst_i[s]==3'(d);
+        always_comb begin
+            selected='0;
+            for (int s=0;s<8;s++)
+                if (grant[d][s]) selected={3'(s),req_tag_i[s]};
+        end
+        assign due[0][d] = |grant[d];
+        assign meta[0][d] = selected;
+        assign commit_o[d] = readback[d] && due[READBACK][d] && !fatal_o;
+        groq_retire_port port(.clk(clk),.rst_n(rst_n),.issue_slot_i(issue_slot_o),
+            .request_i(requests),.grant_o(grant[d]),.commit_i(commit_o[d]),
+            .word_i({meta[READBACK][d],result[d]}),.valid_o(rsp_valid_o[d]),
+            .ready_i(rsp_ready_i[d]),.word_o({rsp_src_o[d],rsp_tag_o[d],rsp_data_o[d]}),
+            .fault_o(port_error[d]));
+    end
+    for (genvar s=0;s<8;s++) begin : program_lane
+        groq_vliw_instr_t west, mxm, vxm, nim, east;
+        always_comb begin
+            west='0; mxm='0; vxm='0; nim='0; east='0;
+            west.target_slice=SLICE_MEM_W;
+            mxm.target_slice=SLICE_MXM_W;
+            vxm.target_slice=SLICE_VXM;
+            nim.target_slice=SLICE_NIM;
+            east.target_slice=SLICE_MEM_E;
+            // West SRAM -> east stream 2 -> weights or activations.
+            west.dst_stream=2;
+            if (started && warm<16) begin
+                west.mem_op=MEM_READ_EAST;
+                west.mem_base_addr=16'(warm);
+            end else if (src_valid[0][s]) begin
+                west.mem_op=MEM_READ_EAST;
+                west.mem_base_addr=16'(req_row_i[s]);
+            end
+            if (warm>=4 && warm<20) begin
+                mxm.mxm_op=MXM_LOAD_WEIGHT_B0;
+                mxm.src_stream_b=2;
+                mxm.imm16=16'(warm)-4;
+            end else if (src_valid[3][s]) begin
+                mxm.mxm_op=MXM_ACCUM_CLEAR;
+            end else if (src_valid[4][s]) begin
+                mxm.mxm_op=MXM_SYSTOLIC_EXEC;
+                mxm.src_stream_a=2;
+                mxm.dst_dir_west=1;
+                mxm.dst_stream=1;
+            end
+            // Consume the full signed 32-bit accumulator at VXM. Shift
+            // by five and round ties to even, then saturate to INT8.
+            if (src_valid[7][s]) begin
+                vxm.vxm_op=VXM_QUANT_CLIP;
+                vxm.prec_mode=prec_mode_e'(PREC_INT8_RNE);
+                vxm.src_stream_a=17;
+                vxm.dst_dir_west=1;
+                vxm.dst_stream=3;
+                vxm.imm16[8:5]={1'b1,3'd5};
+            end
+            if (src_valid[11][s]) begin
+                nim.nim_op=NIM_SEND;
+                nim.src_stream_a=19;
+                nim.imm16=16'(dest[11][s]);
+            end
+            // NIM release at +15, then seven eastward fabric hops.
+            if (due[23][s]) begin
+                east.mem_op=MEM_WRITE_EAST;
+                east.src_stream_a=0;
+                east.mem_base_addr=16'(meta[23][s][9:0]);
+            end else if (due[24][s]) begin
+                east.mem_op=MEM_READ_WEST;
+                east.dst_stream=15;
+                east.dst_dir_west=1;
+                east.mem_base_addr=16'(meta[24][s][9:0]);
+            end
+            instruction[s]='0;
+            instruction[s][SLICE_MEM_W]=west;
+            instruction[s][SLICE_MXM_W]=mxm;
+            instruction[s][SLICE_VXM]=vxm;
+            instruction[s][SLICE_NIM]=nim;
+            instruction[s][SLICE_MEM_E]=east;
+        end
+    end
+    logic [7:0] expected_send;
+    logic [7:0][2:0] expected_route;
+    logic wrong_route;
+    always_comb begin
+        wrong_route=0;
+        for (int s=0;s<8;s++)
+            if (sent[s] && routed[s]!=expected_route[s]) wrong_route=1;
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            tick<=0; started<=0; warm<=0; fatal_o<=0;
+            expected_send<=0; expected_route<='0;
+            for(int k=1;k<=11;k++) begin src_valid[k]<='0; dest[k]<='0; end
+            for(int k=1;k<=READBACK;k++) begin due[k]<='0; meta[k]<='0; end
+        end else begin
+            tick<=tick+1'b1;
+            if (rearm_i && rearm_ready_o) begin
+                started<=0;
+                warm<=0;
+            end else begin
+                if (start_i && !dbusy && &up) started<=1;
+                if (started && warm<32) warm<=warm+1'b1;
+            end
+            expected_send<=src_valid[11]; expected_route<=dest[11];
+            for(int k=1;k<=11;k++) begin src_valid[k]<=src_valid[k-1]; dest[k]<=dest[k-1]; end
+            for(int k=1;k<=READBACK;k++) begin due[k]<=due[k-1]; meta[k]<=meta[k-1]; end
+            if (parity_error || |ded || |sync_error || |port_error || wrong_route ||
+                sent!=expected_send || released!=due[15] || sink!=due[23] || readback!=due[READBACK])
+                fatal_o<=1;
+        end
+    end
+    groq_dragonfly_8chip_cluster cluster(
+        .chip_pc_slice_o(),.chip_slice_halted_o(),.dma_window_stall_o(),
+        .dma_completed_desc_cnt_o(),.dma_beats_transferred_o(),
+        .cluster_all_halted_o(),.cluster_any_barrier_o(),
+        .cluster_ecc_single_err_o(),.cluster_nim_rx_data_o(),
+        .clk(clk),.rst_n(rst_n),.chip_icu_enable_i({8{started}}),
+        .chip_imem_vliw_bundle_i(instruction),.global_cycle_i(tick),
+        .dma_target_chip_i(dma_chip_i),.dma_bcast_all_chips_i(1'b0),.dma_vliw_sram_busy_i(1'b0),
+        .dma_desc_push_valid_i(dma_desc_valid_i && !started),.dma_desc_push_data_i(dma_desc_i),
+        .dma_desc_push_ready_o(desc_ready),.dma_payload_valid_i(dma_data_valid_i && !started),
+        .dma_payload_data_i(dma_data_i),.dma_payload_parity_i(dma_parity_i),
+        .dma_payload_ready_o(data_ready),.dma_done_irq_o(dma_done_o),.dma_busy_o(dbusy),
+        .dma_parity_err_o(parity_error),.cluster_route_mode_i('0),.ring_dir_west_i('0),
+        .congestion_mask_i('0),.butterfly_stage_i('0),.pcs_link_enable_i(1'b1),
+        .pcs_scramble_en_i(1'b1),.pcs_rx_ts1_seen_i(1'b1),.pcs_rx_ts2_seen_i(1'b1),
+        .pcs_deskew_done_i(1'b1),.pcs_retrain_req_i(1'b0),.link_delay_en_i(link_delay_i),
+        .expected_flight_cycles_i(16'd4),.pcs_err_inject_en_i(inject_crc_i),.pcs_err_inject_mask_i(16'h1),
+        .mem_err_inject_en_i('0),.mem_err_inject_mask_i('0),.cluster_pcs_link_up_o(up),
+        .cluster_crc16_err_o(crc_o),.cluster_realsync_err_o(sync_error),
+        .cluster_ecc_double_err_o(ded),.cluster_c2c_tx_valid_o(sent),
+        .cluster_deskew_release_o(released),.cluster_routed_dst_o(routed),
+        .cluster_sink_valid_o(sink),.cluster_readback_valid_o(readback),.cluster_readback_data_o(result));
+endmodule

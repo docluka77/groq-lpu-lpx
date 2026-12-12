@@ -89,7 +89,12 @@ module groq_dragonfly_8chip_cluster #(
  output logic [P_NUM_CHIPS-1:0] cluster_c2c_tx_valid_o,
  output logic [P_NUM_CHIPS-1:0] cluster_deskew_release_o,
  output logic [P_NUM_CHIPS-1:0][2:0] cluster_routed_dst_o,
- output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_nim_rx_data_o
+ output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_nim_rx_data_o,
+ // Reserved program taps: receive stream E0 at MEM_E and SRAM readback
+ // on W15 one hop west of MEM_E. Both are real fabric transfers.
+ output logic [P_NUM_CHIPS-1:0] cluster_sink_valid_o,
+ output logic [P_NUM_CHIPS-1:0] cluster_readback_valid_o,
+ output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_readback_data_o
 );
 
   // ---------------------------------------------------------------------------
@@ -573,6 +578,10 @@ module groq_dragonfly_8chip_cluster #(
     assign lpu_rx_dst[c]   = pcs_rx_dst_chip[c];
     assign lpu_rx_ts[c]    = pcs_rx_ts_wire[c];
     assign lpu_rx_crc8[c]  = pcs_rx_crc8_wire[c];
+
+    assign cluster_sink_valid_o[c] = eval_unused[groq_pkg::SLICE_MEM_E][0];
+    assign cluster_readback_valid_o[c] = wval_unused[groq_pkg::SLICE_MXM_E][15];
+    assign cluster_readback_data_o[c] = wdat_unused[groq_pkg::SLICE_MXM_E][15];
 
     // Per-Chip Telemetry
     assign chip_all_slices_halted[c]  = &chip_slice_halted_o[c];

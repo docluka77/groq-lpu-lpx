@@ -1,0 +1,3 @@
+block_test	88101	+FIXTURE={work}/block88101.hex
+block_test	88102	+FIXTURE={work}/block88102.hex
+block_test	88103	+FIXTURE={work}/block88101.hex +CORRUPT_Q	EXPECTED_FAIL	BLOCK_BITS

@@ -1,0 +1,7 @@
+matvec_test	87507	+VECTORS={work}/kernel.hex +COUNT=256 +MODE=isolate +RECOVER
+matvec_test	87501	+VECTORS={work}/kernel.hex +COUNT=2048 +MODE=hot
+matvec_test	87502	+VECTORS={work}/kernel.hex +COUNT=512 +MODE=rotate +RECOVER
+matvec_test	87503	+VECTORS={work}/kernel.hex +COUNT=1024 +MODE=mixed +RECOVER
+matvec_test	87504	+VECTORS={work}/kernel.hex +COUNT=16 +MODE=hot +FLIP_RESULT	EXPECTED_FAIL	RETIRE_BITS
+matvec_test	87505	+VECTORS={work}/kernel.hex +COUNT=16 +MODE=hot +WRONG_PORT	EXPECTED_FAIL	COMMIT
+matvec_test	87506	+VECTORS={work}/kernel.hex +COUNT=16 +MODE=hot +LATE_COMMIT	EXPECTED_FAIL	COMMIT

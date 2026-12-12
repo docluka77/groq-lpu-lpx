@@ -1,0 +1,2 @@
+auto_test	88201	+DIR={work}
+auto_test	88202	+DIR={work} +BAD_READBACK	EXPECTED_FAIL	AUTO_BITS
