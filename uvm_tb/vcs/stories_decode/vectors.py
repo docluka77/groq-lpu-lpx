@@ -9,7 +9,7 @@ from stories_layer.reference import fixed, norm, program, quant, linear, rnd, ex
 from stories_head.vectors import read_assets, prefill, pack
 
 
-def generate(out):
+def generate(out, pool=False):
     m,tok=read_assets(Path(os.environ["STORIES_MODEL"]))
     params=[]
     theta=np.arange(512)[:,None]*10000.**(-np.arange(4)[None,:]/4)
@@ -37,6 +37,9 @@ def generate(out):
     assert len((out/"image.hex").read_text().splitlines())==28525
     prompts=("Once upon a time, there was a little girl named Lily who lived in a small house.",
              "One day a boy called Tom went to the park with his little dog and a ball.")
+    if pool:
+        prompts += tuple(name+" ran into the forest and saw a tall tree beside the little house at the end of the road."
+                         for name in "Alice Ben Cat Daisy Emma Fox George Henry Iris Jane King Leo Max Nell".split())
     for user,text in enumerate(prompts):
         ids=([tok.bos_id()]+tok.encode(text))[:15]
         assert len(ids)==15
@@ -46,7 +49,7 @@ def generate(out):
             def check(v):
                 assert np.abs(v).max()<2**31
                 print(" ".join(f"{int(a)&0xffffffff:x}" for a in v.flat),file=f)
-            for p in range(142):
+            for p in range(4 if pool else 142):
                 print(ids[p],file=f)
                 x=emb[[ids[p]]]
                 for l,d in enumerate(params):
@@ -83,6 +86,8 @@ def generate(out):
                     ids.append(int(logits.argmax()))
                 for j in range(32,513,32):
                     print(pack(logits[j-32:j],32),int(logits[:j].argmax()),file=f)
+        if pool:
+            continue
         fp=(prefill(m,ids[:-1]) @ m["emb"].T).numpy()
         diff=np.abs(fp-np.array(scores))
         report=dict(tokens=ids,generated=ids[15:],text=tok.decode(ids),fp_top1=int((fp.argmax(1)[14:]==ids[15:]).sum()),
@@ -92,4 +97,4 @@ def generate(out):
 
 
 if __name__=="__main__":
-    generate(Path(sys.argv[1]))
+    generate(Path(sys.argv[1]), "--pool" in sys.argv[2:])

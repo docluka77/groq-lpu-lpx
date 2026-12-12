@@ -1,0 +1,6 @@
+batch_test	8930	+DIR={work} +USERS=2 +CLEAN
+batch_test	8931	+DIR={work} +USERS=4
+batch_test	8932	+DIR={work} +USERS=8
+batch_test	8933	+DIR={work} +USERS=16
+batch_test	8934	+DIR={work} +USERS=16 +MIX
+batch_test	8935	+DIR={work} +USERS=1 +CLEAN

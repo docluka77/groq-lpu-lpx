@@ -97,7 +97,7 @@ module groq_dragonfly_8chip_cluster #(
  output logic [P_NUM_CHIPS-1:0] cluster_readback_valid_o,
  output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_readback_data_o,
  input logic local_write_i,output logic local_ready_o,
- input logic [4:0] local_row_i,
+ input logic [5:0] local_row_i,
  input logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] local_data_i
 );
 
