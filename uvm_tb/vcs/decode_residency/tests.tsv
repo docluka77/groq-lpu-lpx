@@ -1,0 +1,2 @@
+batch_test	8940	+DIR={work} +USERS=1 +STEPS=32 +CLEAN
+batch_test	8940	+DIR={work} +USERS=1 +STEPS=32 +CLEAN +RELOAD_MATRICES

@@ -22,7 +22,9 @@ module batch_top;
     int n[16],fd[16],id[16],blocknum[16],stage_count[16],limit,cycle,checks[16],expected_beat;
     int overlap,total,users,goal,fill_tile,actrow;
     int steps,quota[16],eligible_at[16],last_id[16];
-    bit variable_load,streaming;
+    bit variable_load,streaming,reload_matrices;
+    int reload_cycles,reload_count;
+    logic [127:0] matrix_image[19293];
     int issued,retired,stalls,planes,acks,retries,fill,tiles,batches,singles;
     bit [15:0] busy;
     int due[int],flip[int],tags[int];
@@ -148,6 +150,9 @@ module batch_top;
             if(users<1 || users>16 || steps<1 || steps>512 || (variable_load && steps<16))
                 `uvm_fatal("CONFIG","invalid context size")
             clean=$test$plusargs("CLEAN");mix=$test$plusargs("MIX");
+            reload_matrices=$test$plusargs("RELOAD_MATRICES");
+            if(reload_matrices && (!streaming || users!=1 || !clean || mix || variable_load || steps<=15))
+                `uvm_fatal("RELOAD_CONFIG","requires a fixed single-user decode")
             f=$fopen({dir,"/image.hex"},"r");
             for(int s=0;s<16;s++) begin
                 fd[s]=$fopen($sformatf("%s/ref%0d.hex",dir,s),"r");
@@ -156,6 +161,7 @@ module batch_top;
             repeat(5) @(negedge clk);rst_n=1;load=1;
             for(int i=0;i<28525;i++) begin
                 addr=i;if($fscanf(f,"%h",image)!=1) `uvm_fatal("BATCH_FILE","no image")
+                if(reload_matrices && i<19293) matrix_image[i]=image;
                 @(negedge clk);
             end
             load=0;
@@ -168,13 +174,29 @@ module batch_top;
                 if(streaming) $display("USER u=%0d quota=%0d first=%0d",s,quota[s],eligible_at[s]);
             end
             while(retired<goal) begin
+                // Serialize only matrix writes, preserving KV, prompt, scales and embedding.
+                if(reload_matrices && !busy && retired>=15) begin
+                    req=0;take=0;load=1;
+                    for(int word=0;word<16768;word++) begin
+                        addr=(word<14720)?(word/2944)*3449+word%2944:17245+word-14720;
+                        image=matrix_image[addr];
+                        @(posedge clk);
+                        if(dut.store!==1 || dut.load_tile!==8'(word/128) ||
+                           dut.offset[6:0]!==7'(word) || grant!==0 || valid!==0 || $isunknown(image))
+                            `uvm_fatal("RELOAD_STORE","wrong matrix tile, shard or row")
+                        @(negedge clk);
+                        reload_cycles++;
+                    end
+                    load=0;reload_count++;
+                    $display("RELOAD pos=%0d words=%0d",retired,reload_cycles);
+                end
                 for(int s=0;s<16;s++) begin
                     req[s]=!busy[s] && n[s]<quota[s] && cycle+1>=eligible_at[s];
                     if(mix && batches==0) req[s]=s%2==1;
                     if(mix && batches==1) req[s]=s%4!=1;
                     fresh[s]=n[s]==0;feedback[s]=n[s]>=15;token[s]=feedback[s]?9'h1ff:id[s];
                 end
-                take=cycle%41>13 && $urandom_range(3)!=0;
+                take=(cycle-reload_cycles)%41>13 && $urandom_range(3)!=0;
                 @(negedge clk);
             end
             req=0;take=1;repeat(40) @(negedge clk);
@@ -182,6 +204,8 @@ module batch_top;
                 if(n[i]!=quota[i]) `uvm_fatal("POOL_OWNER","wrong per-user retirement count")
                 total+=checks[i];
             end
+            if(reload_matrices && (reload_count!=steps-15 || reload_cycles!=16768*reload_count))
+                `uvm_fatal("RELOAD_COUNT","missing reload")
             if(issued!=retired || busy || !stalls || total!=5524*retired ||
                tiles!=131*batches || planes!=131*retired*3 || acks!=planes || retries!=(clean?0:tiles) ||
                fill!=tiles*16+retired*131 || (mix && batches!=3) || overlap!=130*16*batches || fill_tile!=tiles)

@@ -1,0 +1,21 @@
+{
+  "seed": 8940,
+  "feedback_tokens": 17,
+  "resident": {
+    "reload_words": 0,
+    "feedback_cycles": 175397,
+    "tokens_per_mcycle": 96.92298043866201,
+    "total_cycles": 356222,
+    "checks": 176768,
+    "stalls": 2910
+  },
+  "serial_reload": {
+    "reload_words": 285056,
+    "feedback_cycles": 460453,
+    "tokens_per_mcycle": 36.92016340429968,
+    "total_cycles": 641278,
+    "checks": 176768,
+    "stalls": 2910
+  },
+  "rate_ratio": 2.6252045359954845
+}
