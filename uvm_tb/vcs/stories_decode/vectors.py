@@ -9,7 +9,7 @@ from stories_layer.reference import fixed, norm, program, quant, linear, rnd, ex
 from stories_head.vectors import read_assets, prefill, pack
 
 
-def generate(out, pool=False):
+def generate(out, pool=False, steps=4):
     m,tok=read_assets(Path(os.environ["STORIES_MODEL"]))
     params=[]
     theta=np.arange(512)[:,None]*10000.**(-np.arange(4)[None,:]/4)
@@ -49,7 +49,7 @@ def generate(out, pool=False):
             def check(v):
                 assert np.abs(v).max()<2**31
                 print(" ".join(f"{int(a)&0xffffffff:x}" for a in v.flat),file=f)
-            for p in range(4 if pool else 142):
+            for p in range(steps if pool else 142):
                 print(ids[p],file=f)
                 x=emb[[ids[p]]]
                 for l,d in enumerate(params):
@@ -97,4 +97,7 @@ def generate(out, pool=False):
 
 
 if __name__=="__main__":
-    generate(Path(sys.argv[1]), "--pool" in sys.argv[2:])
+    steps = int(sys.argv[sys.argv.index("--steps")+1]) if "--steps" in sys.argv else 4
+    if not 1 <= steps <= 512:
+        raise ValueError("invalid reference length")
+    generate(Path(sys.argv[1]), "--pool" in sys.argv[2:], steps)

@@ -1,0 +1,170 @@
+[
+  {
+    "seed": 8940,
+    "users": 1,
+    "quota": [
+      32
+    ],
+    "counts": {
+      "requests": 32,
+      "retired": 32,
+      "batches": 32,
+      "singles": 32,
+      "tiles": 4192,
+      "checks": 176768,
+      "transfers": 100608,
+      "replay": 0,
+      "local_writes": 570112,
+      "stalls": 2910,
+      "cycles": 356222,
+      "overlap": 66560
+    },
+    "distinct_masks": 1,
+    "grant_to_retire": {
+      "count": 32,
+      "mean": 10239.28125,
+      "p50": 10249,
+      "p99": 10413,
+      "worst": 10413
+    },
+    "feedback_latency": {
+      "count": 17,
+      "mean": 10317.470588235294,
+      "p50": 10329,
+      "p99": 10413,
+      "worst": 10413
+    },
+    "first": 28526,
+    "last": 356182,
+    "resident_per_mcycle": 97.66310501530565,
+    "all_per_mcycle": 89.83162185378781,
+    "decode_per_mcycle": 96.92298043866201,
+    "decode_cycles": 175397,
+    "token_gap": {
+      "count": 17,
+      "mean": 10317.470588235294,
+      "p50": 10329,
+      "p99": 10413,
+      "worst": 10413
+    }
+  },
+  {
+    "seed": 8941,
+    "users": 16,
+    "quota": [
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32
+    ],
+    "counts": {
+      "requests": 512,
+      "retired": 512,
+      "batches": 32,
+      "singles": 0,
+      "tiles": 4192,
+      "checks": 2828288,
+      "transfers": 1609728,
+      "replay": 0,
+      "local_writes": 1073152,
+      "stalls": 6534,
+      "cycles": 1176244,
+      "overlap": 66560
+    },
+    "distinct_masks": 1,
+    "grant_to_retire": {
+      "count": 512,
+      "mean": 35849.900390625,
+      "p50": 35852,
+      "p99": 36016,
+      "worst": 36019
+    },
+    "feedback_latency": {
+      "count": 272,
+      "mean": 35924.24632352941,
+      "p50": 35931,
+      "p99": 36018,
+      "worst": 36019
+    },
+    "first": 28526,
+    "last": 1176204,
+    "resident_per_mcycle": 446.1177733495167,
+    "all_per_mcycle": 435.28383566674944,
+    "decode_per_mcycle": 445.1849645325067,
+    "decode_cycles": 610982,
+    "token_gap": {
+      "count": 272,
+      "mean": 35940.15073529412,
+      "p50": 35951,
+      "p99": 36036,
+      "worst": 36037
+    }
+  },
+  {
+    "seed": 8942,
+    "users": 16,
+    "quota": [
+      24,
+      23,
+      22,
+      21,
+      20,
+      19,
+      18,
+      17,
+      24,
+      23,
+      22,
+      21,
+      20,
+      19,
+      18,
+      17
+    ],
+    "counts": {
+      "requests": 328,
+      "retired": 328,
+      "batches": 33,
+      "singles": 1,
+      "tiles": 4323,
+      "checks": 1811872,
+      "transfers": 1031232,
+      "replay": 34584,
+      "local_writes": 897088,
+      "stalls": 5501,
+      "cycles": 871071,
+      "overlap": 68640
+    },
+    "distinct_masks": 27,
+    "grant_to_retire": {
+      "count": 328,
+      "mean": 27985.759146341465,
+      "p50": 28974,
+      "p99": 34314,
+      "worst": 34319
+    },
+    "feedback_latency": {
+      "count": 88,
+      "mean": 23881.761363636364,
+      "p50": 24194,
+      "p99": 34319,
+      "worst": 34319
+    },
+    "first": 28526,
+    "last": 871031,
+    "resident_per_mcycle": 389.314734850553,
+    "all_per_mcycle": 376.54795074109916
+  }
+]

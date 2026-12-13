@@ -21,6 +21,8 @@ module batch_top;
         .fire_o(fire),.commit_o(commit),.crc_o(crc));
     int n[16],fd[16],id[16],blocknum[16],stage_count[16],limit,cycle,checks[16],expected_beat;
     int overlap,total,users,goal,fill_tile,actrow;
+    int steps,quota[16],eligible_at[16],last_id[16];
+    bit variable_load,streaming;
     int issued,retired,stalls,planes,acks,retries,fill,tiles,batches,singles;
     bit [15:0] busy;
     int due[int],flip[int],tags[int];
@@ -63,10 +65,15 @@ module batch_top;
     end
     always @(posedge clk) if(rst_n) begin
         cycle++;
-        if(error!==0 || $isunknown({grant,valid,fire,commit,crc}) || cycle>3000000)
+        if(error!==0 || $isunknown({grant,valid,fire,commit,crc}) || cycle>60000000)
             `uvm_fatal("BATCH_STATUS",$sformatf("cycle=%d phase=%d tile=%d mac=%b gather=%b",cycle,dut.phase,dut.tile,dut.mac_fault,dut.sum_fault))
         if(|grant) begin
             if(busy || grant!==req) `uvm_fatal("BATCH_GRANT","partial or overlapping grant")
+            if(streaming) $display("ADMIT mask=%04h cycle=%0d",grant,cycle);
+            for(int s=0;s<16;s++) if(grant[s]) begin
+                if(n[s]>=quota[s] || cycle<eligible_at[s]) `uvm_fatal("EARLY","illegal admission")
+                if(n[s]>=15 && (!feedback[s] || last_id[s]!=id[s])) `uvm_fatal("FEEDBACK","bad token")
+            end
             batches++;if($countones(grant)==1)singles++;
             issued+=$countones(grant);busy=grant;
             for(int s=0;s<16;s++) if(grant[s]) begin stage_count[s]=0;blocknum[s]=0;end
@@ -104,6 +111,7 @@ module batch_top;
         if(|dut.response) for(int s=0;s<8;s++)
             if(dut.ret_tag[(s+1)%8]!==tags[cycle] || dut.source[(s+1)%8]!==3'(s))
                 `uvm_fatal("BATCH_ROUTE","wrong origin or tag")
+        due.delete(cycle);flip.delete(cycle);tags.delete(cycle);
         if(|commit)acks++;
         if(|crc)retries++;
         if(held && (!valid || saved!=={owner,blk,best,logits})) `uvm_fatal("BATCH_HOLD","output changed under stall")
@@ -118,8 +126,12 @@ module batch_top;
             blocknum[owner]++;
             if(blk==15) begin
                 $display("PREDICT user=%0d pos=%0d id=%0d cycle=%0d",owner,pos,best,cycle);$fflush();
+                last_id[owner]=best;
+                eligible_at[owner]=cycle+1;
+                if(variable_load && (n[owner]+owner)%7==3)
+                    eligible_at[owner]=cycle+40000+$urandom_range(22000);
                 n[owner]++;retired++;busy[owner]=0;
-                if(n[owner]<4 && $fscanf(fd[owner],"%d",id[owner])!=1) `uvm_fatal("BATCH_FILE","short")
+                if(n[owner]<quota[owner] && $fscanf(fd[owner],"%d",id[owner])!=1) `uvm_fatal("BATCH_FILE","short")
             end
         end
     end
@@ -130,6 +142,11 @@ module batch_top;
             int f;
             phase.raise_objection(this);
             if(!$value$plusargs("DIR=%s",dir) || !$value$plusargs("USERS=%d",users)) `uvm_fatal("BATCH_CONFIG","missing")
+            streaming=$value$plusargs("STEPS=%d",steps);
+            if(!streaming) steps=2;
+            variable_load=$test$plusargs("VARIABLE");
+            if(users<1 || users>16 || steps<1 || steps>512 || (variable_load && steps<16))
+                `uvm_fatal("CONFIG","invalid context size")
             clean=$test$plusargs("CLEAN");mix=$test$plusargs("MIX");
             f=$fopen({dir,"/image.hex"},"r");
             for(int s=0;s<16;s++) begin
@@ -142,20 +159,27 @@ module batch_top;
                 @(negedge clk);
             end
             load=0;
-            goal=mix?32:2*users;
+            goal=0;
+            for(int s=0;s<16;s++) begin
+                quota[s]=(s<users)?steps-(variable_load?s%8:0):0;
+                goal+=quota[s];
+                eligible_at[s]=cycle+1;
+                if(variable_load && s>0) eligible_at[s]+=$urandom_range(30000);
+                if(streaming) $display("USER u=%0d quota=%0d first=%0d",s,quota[s],eligible_at[s]);
+            end
             while(retired<goal) begin
                 for(int s=0;s<16;s++) begin
-                    req[s]=s<users && n[s]<2;
+                    req[s]=!busy[s] && n[s]<quota[s] && cycle+1>=eligible_at[s];
                     if(mix && batches==0) req[s]=s%2==1;
                     if(mix && batches==1) req[s]=s%4!=1;
-                    fresh[s]=n[s]==0;feedback[s]=0;token[s]=id[s];
+                    fresh[s]=n[s]==0;feedback[s]=n[s]>=15;token[s]=feedback[s]?9'h1ff:id[s];
                 end
                 take=cycle%41>13 && $urandom_range(3)!=0;
                 @(negedge clk);
             end
             req=0;take=1;repeat(40) @(negedge clk);
             for(int i=0;i<16;i++) begin
-                if(n[i]!=(i<users?2:0)) `uvm_fatal("POOL_OWNER","wrong per-user retirement count")
+                if(n[i]!=quota[i]) `uvm_fatal("POOL_OWNER","wrong per-user retirement count")
                 total+=checks[i];
             end
             if(issued!=retired || busy || !stalls || total!=5524*retired ||
