@@ -1,0 +1,3 @@
+batch_test	8951	+DIR={work} +USERS=16 +STEPS=4 +SWAP
+batch_test	8941	+DIR={work} +USERS=16 +STEPS=32 +CLEAN
+batch_test	8952	+DIR={work} +USERS=16 +STEPS=24 +SWAP +VARIABLE

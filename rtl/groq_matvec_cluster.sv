@@ -32,7 +32,24 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     input logic [7:0][127:0] local_data_i, input logic ping_i
 );
     import groq_pkg::*;
+    // BEGIN generated matrix schedule
+    localparam int AT_FETCH=0;
+    localparam int AT_EXEC=4;
+    localparam int AT_ACC=6;
+    localparam int AT_QUANT=7;
+    localparam int AT_SEND=11;
+    localparam int AT_RELEASE=15;
+    localparam int AT_WRITE=23;
+    localparam int AT_READ=24;
+    localparam int AT_COMMIT=26;
+    localparam int AT_REPLY=27;
+    localparam int AT_CLEAR=3;
+    localparam int AT_REPLAY=12;
     localparam int READBACK=26;
+    localparam int AT_FIRST_WARM=17;
+    localparam int AT_FAST_II=2;
+    localparam int AT_BASE_II=4;
+    // END generated matrix schedule
     logic [7:0][NUM_SLICES-1:0][VLIW_INSTR_BITS-1:0] instruction;
     logic [7:0] up, sent, released, sync_error, ded, sink, readback;
     logic [7:0][127:0] result;
@@ -42,14 +59,14 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     logic [15:0] tick;
     logic [7:0][7:0] grant;
     logic [7:0] port_error;
-    logic [7:0] src_valid [0:11];
-    logic [7:0][2:0] dest [0:11];
-    logic [7:0][1:0] plane [0:7];
+    logic [7:0] src_valid [0:AT_SEND];
+    logic [7:0][2:0] dest [0:AT_SEND];
+    logic [7:0][1:0] plane [0:AT_QUANT];
     for(genvar s=0;s<8;s++) begin : select_byte
         assign plane[0][s]=req_tag_i[s][1:0];
     end
     always_ff @(posedge clk)
-        for(int k=1;k<=7;k++) plane[k]<=plane[k-1]; // qualified by src_valid
+        for(int k=1;k<=AT_QUANT;k++) plane[k]<=plane[k-1]; // qualified by src_valid
     logic [7:0] due [0:READBACK];
     logic [7:0][34:0] meta [0:READBACK];
     assign dma_desc_ready_o = !started && desc_ready;
@@ -63,12 +80,13 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     end
     // Final weight reaches MXM at warm=19. At issue+3 the clear
     // operation must see the first free MXM slot (warm >= 20).
-    wire issue_warm=EARLY_ISSUE && PING && LOCAL_FILL ? warm>=17 : warm==32;
+    wire issue_warm=EARLY_ISSUE && PING && LOCAL_FILL ? warm>=AT_FIRST_WARM : warm==32;
     // The decode pool has zero extra link delay, a fixed permutation
     // and an always-ready reducer. At II=2 up to 14 credits are live
     // between issue and consumption at +27. Leave odd slots for replay.
     localparam bit FAST=DENSE && ACC_BYTES && LOCAL_FILL && PING;
-    wire grid=FAST ? !tick[0] : tick[1:0]==0;
+    wire grid=FAST ? (tick & (AT_FAST_II-1))==0 :
+                       (tick & (AT_BASE_II-1))==0;
     assign issue_slot_o = !rearm_i && started && issue_warm && &up && !fatal_o && grid;
     always_comb begin
         req_ready_o = '0;
@@ -117,9 +135,9 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                 mxm.mxm_op=MXM_LOAD_WEIGHT_B0;
                 mxm.src_stream_b=2;
                 mxm.imm16=16'(warm)-4;
-            end else if (src_valid[3][s]) begin
+            end else if (src_valid[AT_CLEAR][s]) begin
                 mxm.mxm_op=MXM_ACCUM_CLEAR;
-            end else if (src_valid[4][s]) begin
+            end else if (src_valid[AT_EXEC][s]) begin
                 mxm.mxm_op=MXM_SYSTOLIC_EXEC;
                 mxm.src_stream_a=2;
                 mxm.dst_dir_west=1;
@@ -127,29 +145,29 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
             end
             // Consume the full signed 32-bit accumulator at VXM. Shift
             // by five and round ties to even, then saturate to INT8.
-            if (src_valid[7][s]) begin
+            if (src_valid[AT_QUANT][s]) begin
                 vxm.vxm_op=VXM_QUANT_CLIP;
                 vxm.prec_mode=ACC_BYTES ? PREC_ACC_BYTE : prec_mode_e'(PREC_INT8_RNE);
                 vxm.src_stream_a=17;
                 vxm.dst_dir_west=1;
                 vxm.dst_stream=3;
-                vxm.imm16[8:5]=ACC_BYTES ? {2'b10,plane[7][s]} : {1'b1,3'd5};
+                vxm.imm16[8:5]=ACC_BYTES ? {2'b10,plane[AT_QUANT][s]} : {1'b1,3'd5};
             end
-            if (src_valid[11][s]) begin
+            if (src_valid[AT_SEND][s]) begin
                 nim.nim_op=NIM_SEND;
                 nim.src_stream_a=19;
-                nim.imm16=16'(dest[11][s]);
+                nim.imm16=16'(dest[AT_SEND][s]);
             end
             // NIM release at +15, then seven eastward fabric hops.
-            if (due[23][s]) begin
+            if (due[AT_WRITE][s]) begin
                 east.mem_op=MEM_WRITE_EAST;
                 east.src_stream_a=0;
-                east.mem_base_addr=16'(meta[23][s][9:0]);
-            end else if (due[24][s]) begin
+                east.mem_base_addr=16'(meta[AT_WRITE][s][9:0]);
+            end else if (due[AT_READ][s]) begin
                 east.mem_op=MEM_READ_WEST;
                 east.dst_stream=15;
                 east.dst_dir_west=1;
-                east.mem_base_addr=16'(meta[24][s][9:0]);
+                east.mem_base_addr=16'(meta[AT_READ][s][9:0]);
             end
             instruction[s]='0;
             instruction[s][SLICE_MEM_W]=west;
@@ -171,7 +189,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
         if (!rst_n) begin
             tick<=0; started<=0; warm<=0; fatal_o<=0;
             expected_send<=0; expected_route<='0;
-            for(int k=1;k<=11;k++) begin src_valid[k]<='0; dest[k]<='0; end
+            for(int k=1;k<=AT_SEND;k++) begin src_valid[k]<='0; dest[k]<='0; end
             for(int k=1;k<=READBACK;k++) begin due[k]<='0; meta[k]<='0; end
         end else begin
             tick<=tick+1'b1;
@@ -182,11 +200,11 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                 if (start_i && !dbusy && &up) started<=1;
                 if (started && warm<32) warm<=warm+1'b1;
             end
-            expected_send<=src_valid[11]; expected_route<=dest[11];
-            for(int k=1;k<=11;k++) begin src_valid[k]<=src_valid[k-1]; dest[k]<=dest[k-1]; end
+            expected_send<=src_valid[AT_SEND]; expected_route<=dest[AT_SEND];
+            for(int k=1;k<=AT_SEND;k++) begin src_valid[k]<=src_valid[k-1]; dest[k]<=dest[k-1]; end
             for(int k=1;k<=READBACK;k++) begin due[k]<=due[k-1]; meta[k]<=meta[k-1]; end
             if (parity_error || |ded || |sync_error || |port_error || wrong_route ||
-                sent!=expected_send || released!=due[15] || sink!=due[23] || readback!=due[READBACK])
+                sent!=expected_send || released!=due[AT_RELEASE] || sink!=due[AT_WRITE] || readback!=due[READBACK])
                 fatal_o<=1;
         end
     end
