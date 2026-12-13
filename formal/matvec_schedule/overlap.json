@@ -1,0 +1,287 @@
+{
+  "input_sha256": {
+    "image.hex": "1df421755ddd20cdf22944e0a01f7a387a656b49d5a41e370d4f1677eabcab0f",
+    "layer0.hex": "2a01b06976bb2dde5cca61408a5fe98de241886e5d7fd73c42e4deea65db1d2f",
+    "layer1.hex": "214ec928d8537b45dbca2556afbfcc48e58deda850880746a3ac67d64fb9aeb8",
+    "layer2.hex": "15b66cac23bc9c3a3e7b665c70ff6c1222861b34365669b6f2849cdd900a5084",
+    "layer3.hex": "c0188312c7e7b415ef5f1a68be6563dbcf70d7d9a02c50308dc2690bb8e9359b",
+    "layer4.hex": "970c40125eef2fe5e3d2a07c4f89e00435ba31baed73bc4f35d483faef720b14",
+    "ref0.hex": "db46cc11240719a6efc68cf3e4840fbd6dda52593e76c58a61af99f380dbc367"
+  },
+  "baseline": {
+    "seed": 8960,
+    "users": 1,
+    "quota": [
+      32
+    ],
+    "counts": {
+      "requests": 32,
+      "retired": 32,
+      "batches": 32,
+      "singles": 32,
+      "tiles": 4192,
+      "checks": 176768,
+      "transfers": 100608,
+      "replay": 0,
+      "local_writes": 570112,
+      "stalls": 2723,
+      "cycles": 266734,
+      "overlap": 66560
+    },
+    "distinct_masks": 1,
+    "grant_to_retire": {
+      "count": 32,
+      "mean": 7442.78125,
+      "p50": 7435,
+      "p99": 7597,
+      "worst": 7597
+    },
+    "feedback_latency": {
+      "count": 17,
+      "mean": 7517.529411764706,
+      "p50": 7519,
+      "p99": 7597,
+      "worst": 7597
+    },
+    "first": 28526,
+    "last": 266694,
+    "resident_per_mcycle": 134.35837577518484,
+    "all_per_mcycle": 119.96970764881867,
+    "decode_per_mcycle": 133.02242601605658,
+    "decode_cycles": 127798,
+    "token_gap": {
+      "count": 17,
+      "mean": 7517.529411764706,
+      "p50": 7519,
+      "p99": 7597,
+      "worst": 7597
+    },
+    "tail_per_chip": 0,
+    "predictions_sha256": "38b02cb1e8b7f57c8c8d9cc9434c3e4f8b51059fdf14d182b297e2c8116d7058"
+  },
+  "tail": [
+    {
+      "seed": 8960,
+      "users": 1,
+      "quota": [
+        32
+      ],
+      "counts": {
+        "requests": 32,
+        "retired": 32,
+        "batches": 32,
+        "singles": 32,
+        "tiles": 4192,
+        "checks": 176768,
+        "transfers": 100608,
+        "replay": 0,
+        "local_writes": 570112,
+        "stalls": 921,
+        "cycles": 215073,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "grant_to_retire": {
+        "count": 32,
+        "mean": 5828.375,
+        "p50": 5823,
+        "p99": 5987,
+        "worst": 5987
+      },
+      "feedback_latency": {
+        "count": 17,
+        "mean": 5901.882352941177,
+        "p50": 5900,
+        "p99": 5987,
+        "worst": 5987
+      },
+      "first": 28526,
+      "last": 215033,
+      "resident_per_mcycle": 171.5744096767967,
+      "all_per_mcycle": 148.78669103048733,
+      "decode_per_mcycle": 169.43746760754297,
+      "decode_cycles": 100332,
+      "token_gap": {
+        "count": 17,
+        "mean": 5901.882352941177,
+        "p50": 5900,
+        "p99": 5987,
+        "worst": 5987
+      },
+      "tail_per_chip": 4160,
+      "predictions_sha256": "38b02cb1e8b7f57c8c8d9cc9434c3e4f8b51059fdf14d182b297e2c8116d7058"
+    },
+    {
+      "seed": 8961,
+      "users": 1,
+      "quota": [
+        32
+      ],
+      "counts": {
+        "requests": 32,
+        "retired": 32,
+        "batches": 32,
+        "singles": 32,
+        "tiles": 4192,
+        "checks": 176768,
+        "transfers": 100608,
+        "replay": 33536,
+        "local_writes": 570112,
+        "stalls": 790,
+        "cycles": 214946,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "grant_to_retire": {
+        "count": 32,
+        "mean": 5824.40625,
+        "p50": 5822,
+        "p99": 5986,
+        "worst": 5986
+      },
+      "feedback_latency": {
+        "count": 17,
+        "mean": 5899.35294117647,
+        "p50": 5903,
+        "p99": 5986,
+        "worst": 5986
+      },
+      "first": 28526,
+      "last": 214906,
+      "resident_per_mcycle": 171.691320467215,
+      "all_per_mcycle": 148.87460106259246,
+      "decode_per_mcycle": 169.5101157654379,
+      "decode_cycles": 100289,
+      "token_gap": {
+        "count": 17,
+        "mean": 5899.35294117647,
+        "p50": 5903,
+        "p99": 5986,
+        "worst": 5986
+      },
+      "tail_per_chip": 4160,
+      "predictions_sha256": "38b02cb1e8b7f57c8c8d9cc9434c3e4f8b51059fdf14d182b297e2c8116d7058"
+    },
+    {
+      "seed": 8951,
+      "counts": {
+        "requests": 64,
+        "retired": 64,
+        "batches": 4,
+        "singles": 0,
+        "tiles": 524,
+        "checks": 353536,
+        "transfers": 201216,
+        "replay": 4192,
+        "local_writes": 134144,
+        "stalls": 563,
+        "cycles": 105115,
+        "overlap": 8320
+      },
+      "distinct_masks": 1,
+      "replacements": 16,
+      "queued_before_drain": 48,
+      "grant_to_retire": {
+        "count": 64,
+        "mean": 19135.265625,
+        "p50": 19142,
+        "p99": 19157,
+        "worst": 19157
+      },
+      "tail_per_chip": 520,
+      "predictions_sha256": "9f1308a0abe3c35c52dd1a35e6f64d3c9138313776882a21a1e1c473e44adc99"
+    },
+    {
+      "seed": 8952,
+      "counts": {
+        "requests": 328,
+        "retired": 328,
+        "batches": 42,
+        "singles": 3,
+        "tiles": 5502,
+        "checks": 1811872,
+        "transfers": 1031232,
+        "replay": 44016,
+        "local_writes": 1048000,
+        "stalls": 5530,
+        "cycles": 519461,
+        "overlap": 87360
+      },
+      "distinct_masks": 31,
+      "replacements": 16,
+      "queued_before_drain": 326,
+      "grant_to_retire": {
+        "count": 328,
+        "mean": 14032.996951219513,
+        "p50": 13738,
+        "p99": 27826,
+        "worst": 29364
+      },
+      "tail_per_chip": 5460,
+      "predictions_sha256": "dd731227f7f37267c1ffddfc3853172b0739d8081ccf192568ffac7d5cbe684e"
+    }
+  ],
+  "decode_cycle_reduction": 0.21491729135041238,
+  "plan": {
+    "dense": {
+      "ii": 2,
+      "warm": 17,
+      "depth": 16,
+      "snapshot": true,
+      "slots": {
+        "FETCH": 0,
+        "EXEC": 4,
+        "ACC": 6,
+        "QUANT": 7,
+        "SEND": 11,
+        "RELEASE": 15,
+        "WRITE": 23,
+        "READ": 24,
+        "COMMIT": 26,
+        "REPLY": 27,
+        "CLEAR": 3,
+        "REPLAY": 12
+      }
+    },
+    "live": {
+      "ii": 4,
+      "warm": 17,
+      "depth": 8,
+      "snapshot": false,
+      "slots": {
+        "FETCH": 0,
+        "EXEC": 4,
+        "ACC": 6,
+        "QUANT": 7,
+        "SEND": 11,
+        "RELEASE": 15,
+        "WRITE": 23,
+        "READ": 24,
+        "COMMIT": 26,
+        "REPLY": 27,
+        "CLEAR": 3,
+        "REPLAY": 12
+      }
+    },
+    "negative": [
+      "resource collision CLEAR",
+      "weight collision",
+      "accumulator overwritten",
+      "return credits",
+      "missed arrival EXEC",
+      "missed arrival ACC",
+      "missed arrival QUANT",
+      "missed arrival SEND",
+      "missed arrival RELEASE",
+      "missed arrival WRITE",
+      "missed arrival READ",
+      "missed arrival COMMIT",
+      "missed arrival REPLY"
+    ]
+  },
+  "formal_depth": 40,
+  "rtl_sha256": {
+    "groq_matvec_cluster.sv": "9434a3e0c0260af0350c2881f3a9de017bb3d54c561e6be3c7006ffedd536bde",
+    "groq_decode_pool.sv": "f711c692cb4f84c1d2b8a9f31acd72a8d495235d46de2e894b974fb897936022"
+  }
+}

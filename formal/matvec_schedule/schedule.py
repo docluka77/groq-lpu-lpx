@@ -69,11 +69,28 @@ def reject_mutations():
         else:raise ValueError('accepted invalid schedule')
     return rejected
 
+def tail_schedule(d):
+    # Search a west-port restart after the last fetch. The four-cycle
+    # propagation must place the new load strictly after the last exec.
+    for gap in range(1, d['REPLY']):
+        reads=set(range(gap,gap+16))
+        loads={t+d['EXEC'] for t in reads}
+        if min(loads)<=d['EXEC'] or 0 in reads:
+            continue
+        for rearm in range(33):
+            if gap+rearm<=max(reads):
+                continue
+            if gap+rearm+1+d['CLEAR']<=max(loads):
+                continue
+            return dict(first_read=gap,rearm=rearm)
+    raise ValueError("no tail schedule")
+
+
 def emit():
     fast=solve(True,16)
     normal=solve(False,8)
     d=fast['slots']
-    fields=dict(d,READBACK=d['COMMIT'],FIRST_WARM=fast['warm'],
+    fields=dict(d,REARM=tail_schedule(d)['rearm'],READBACK=d['COMMIT'],FIRST_WARM=fast['warm'],
                 FAST_II=fast['ii'],BASE_II=normal['ii'])
     return '\n'.join([BEGIN]+['    localparam int '+('' if k=='READBACK' else 'AT_')+
           k+'='+str(v)+';' for k,v in fields.items()]+[END])

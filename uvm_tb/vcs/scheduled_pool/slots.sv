@@ -15,6 +15,27 @@ module scheduled_top;
         logic [511:0] snapshot;
         logic [127:0] payload;
         int issued,retired;
+        int restarted,age;
+        bit page;
+        always @(posedge b.clk) begin
+            if(!b.rst_n)begin age=0;restarted=0;end
+            else if(b.dut.tail_load)begin
+                if(age || b.dut.fetching || b.dut.pending || b.dut.tile==130 ||
+                   b.dut.tx!=3*$countones(b.dut.cohort) || !live)
+                    `uvm_fatal("TAIL","invalid page handoff")
+                age=1;page=~b.dut.tile[0];restarted++;
+            end else if(age)begin
+                if(age<=16 && (`I.west.mem_op!==MEM_READ_EAST ||
+                   `I.west.mem_base_addr!==16'(32*page+age-1) ||
+                   (b.dut.push && b.dut.fill_ready)))
+                    `uvm_fatal("WEST","missing or aliased page read")
+                if(age>=5 && (`I.mxm.mxm_op!==MXM_LOAD_WEIGHT_B0 ||
+                   `I.mxm.imm16!==16'(age-5)))
+                    `uvm_fatal("MXM","overlap with a live multiply")
+                age=age==20 ? 0 : age+1;
+            end
+        end
+        final $display("TAIL_RESULT chip=%0d restarts=%0d remaining=%0d",c,restarted,age);
         always @(posedge b.clk)begin
             if(!b.rst_n)begin live=0;issued=0;retired=0;end
             else begin

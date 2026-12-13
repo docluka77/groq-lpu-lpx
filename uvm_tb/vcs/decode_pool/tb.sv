@@ -19,7 +19,12 @@ module batch_top;
     `else
     localparam bit ROLL=0;
     `endif
-    groq_decode_pool #(.ROLLING(ROLL),.EARLY_ISSUE(ROLL),.DENSE(ROLL)) dut(.clk(clk),.rst_n(rst_n),.load_i(load),.stress_crc_i(!clean),.address_i(addr),
+    `ifdef TAIL_TEST
+    localparam bit TAIL=1;
+    `else
+    localparam bit TAIL=0;
+    `endif
+    groq_decode_pool #(.TAIL_LOAD(TAIL),.ROLLING(ROLL),.EARLY_ISSUE(ROLL),.DENSE(ROLL)) dut(.clk(clk),.rst_n(rst_n),.load_i(load),.stress_crc_i(!clean),.address_i(addr),
         .image_i(image),.request_i(req),.restart_i(fresh),.feedback_i(feedback),
         .token_i(token),.grant_o(grant),.valid_o(valid),.owner_o(owner),.error_o(error),
         .ready_i(take),.position_o(pos),.best_o(best),.block_o(blk),.logits_o(logits),

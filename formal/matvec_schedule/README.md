@@ -47,3 +47,34 @@ retirement at 511, and checks 7,952 user token gaps. Rates are simulated
 tokens per million clocks, with no clock frequency assumption.
 
     python3 -B formal/matvec_schedule/long_pair.py vectors steady.log rolling.log
+
+## Overlapping the next page load with the previous reply
+
+The default TAIL_LOAD parameter is off. The tail_pool suite enables it
+with rolling, early issue and dense mode on the eight-chip decode pool.
+The old tile has issued its final read and local refill has finished.
+The next 16 rows can now leave the alternate west page. Weight loads
+arrive four clocks later. Reply tags stay live through the previous
+tile's east readback. Rearm requires a drained return path and completed
+reads. Issue still observes the warm-up and initiation interval checks.
+The last tile never starts a lookahead.
+
+The schedule generator searches for disjoint port uses and the earliest
+legal rearm. This schedule is for the fixed local decode kernel. It
+does not compile arbitrary models. The earlier compare.py experiment
+uses the pre-overlap RTL at 2caf68009af4af4da6e12e63902a5972697d743f.
+
+    python3 -B formal/matvec_schedule/schedule.py
+    bash formal/matvec_schedule/run.sh "$OUT/retire"
+    bash formal/matvec_schedule/tail.sh "$OUT/lookahead"
+    python3 -B uvm_tb/vcs/run.py base_pool --jobs 1 --out "$OUT/base"
+    python3 -B uvm_tb/vcs/run.py tail_pool --jobs 1 --out "$OUT/tail"
+
+Both formal jobs use 40 steps with covers. The lookahead harness
+starts at a legal handoff and varies return occupancy. The VCS monitors
+check the handoff condition, all page addresses, MXM loads, live tags
+and reply data on every chip. overlap.json compares identical seed
+8960, image, layer and reference data, and predictions. Latency uses
+17 feedback steps in a 32-position sequence. Rates are tokens per
+million simulated clocks. The additional runs cover CRC replay and
+rolling replacement. No clock-rate or silicon throughput is inferred.

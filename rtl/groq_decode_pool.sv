@@ -1,4 +1,4 @@
-module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0)(
+module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0)(
     input logic clk,rst_n,load_i,stress_crc_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -110,7 +110,18 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
         assign row[s]=16+tx/3;
         assign tag[s]={19'd0,serial,7'(tx/3),2'(tx%3)};
     end
-    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE)) engine(
+    // Once the inactive page is complete, use the retirement tail of
+    // the last plane to stream the next 16 rows into the eight MXMs.
+    // Do not change cohort ownership until the old tile actually drains.
+    logic launched;
+    wire tail_load=TAIL_LOAD && DENSE && EARLY_ISSUE && phase==RUN &&
+                   tile<130 && !fetching && !launched && tx==count;
+    always_ff @(posedge clk or negedge rst_n)
+        if(!rst_n) launched<=0;
+        else if(phase==START) launched<=0;
+        else if(tail_load) launched<=1;
+    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE),.TAIL_LOAD(TAIL_LOAD)) engine(
+        .tail_load_i(tail_load),
         .clk(clk),.rst_n(rst_n),.start_i(phase==START),.rearm_i(phase==DRAIN && !fetching),.ping_i(tile[0]),
         .rearm_ready_o(can_rearm),.dma_chip_i('0),.dma_desc_valid_i(1'b0),
         .dma_data_valid_i(1'b0),.dma_desc_i('0),.dma_data_i('0),.dma_parity_i('0),

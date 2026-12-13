@@ -6,7 +6,7 @@
 // A fatal timing or integrity error invalidates the epoch until reset.
 // In ACC_BYTES mode the low two tag bits select the byte of each
 // signed 32-bit accumulator to send. Default Q5 rounding is unchanged.
-module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0) (
+module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0) (
     input logic clk, rst_n, start_i, rearm_i,
     output logic rearm_ready_o,
     input logic [2:0] dma_chip_i,
@@ -29,7 +29,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     output logic issue_slot_o, fatal_o,
     input logic local_write_i,output logic local_ready_o,
     input logic [5:0] local_row_i,
-    input logic [7:0][127:0] local_data_i, input logic ping_i
+    input logic [7:0][127:0] local_data_i, input logic ping_i,tail_load_i
 );
     import groq_pkg::*;
     // BEGIN generated matrix schedule
@@ -45,6 +45,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     localparam int AT_REPLY=27;
     localparam int AT_CLEAR=3;
     localparam int AT_REPLAY=12;
+    localparam int AT_REARM=16;
     localparam int READBACK=26;
     localparam int AT_FIRST_WARM=17;
     localparam int AT_FAST_II=2;
@@ -56,6 +57,8 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     logic [7:0][2:0] routed;
     logic dbusy, desc_ready, data_ready, parity_error, started;
     logic [5:0] warm;
+    logic primed;
+    wire tail_start=TAIL_LOAD && DENSE && EARLY_ISSUE && PING && LOCAL_FILL && ACC_BYTES && tail_load_i;
     logic [15:0] tick;
     logic [7:0][7:0] grant;
     logic [7:0] port_error;
@@ -74,7 +77,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     // Reprogram only after the last scheduled read and external retirement.
     // A pending rearm stops new admissions but never suppresses drain.
     always_comb begin
-        rearm_ready_o = started && warm==32 && !fatal_o && !(|rsp_valid_o);
+        rearm_ready_o = started && (primed ? warm>=AT_REARM : warm==32) && !fatal_o && !(|rsp_valid_o);
         for(int k=1;k<=READBACK;k++)
             if (|due[k]) rearm_ready_o=0;
     end
@@ -87,7 +90,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     localparam bit FAST=DENSE && ACC_BYTES && LOCAL_FILL && PING;
     wire grid=FAST ? (tick & (AT_FAST_II-1))==0 :
                        (tick & (AT_BASE_II-1))==0;
-    assign issue_slot_o = !rearm_i && started && issue_warm && &up && !fatal_o && grid;
+    assign issue_slot_o = !rearm_i && !primed && started && issue_warm && &up && !fatal_o && grid;
     always_comb begin
         req_ready_o = '0;
         for (int d=0; d<8; d++) req_ready_o |= grant[d];
@@ -126,7 +129,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
             west.dst_stream=2;
             if (started && warm<16) begin
                 west.mem_op=MEM_READ_EAST;
-                west.mem_base_addr=16'(warm)+(PING && ping_i ? 32 : 0);
+                west.mem_base_addr=16'(warm)+(PING && (ping_i ^ primed) ? 32 : 0);
             end else if (src_valid[0][s]) begin
                 west.mem_op=MEM_READ_EAST;
                 west.mem_base_addr=16'(req_row_i[s]);
@@ -187,15 +190,23 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     end
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            tick<=0; started<=0; warm<=0; fatal_o<=0;
+            tick<=0; primed<=0; started<=0; warm<=0; fatal_o<=0;
             expected_send<=0; expected_route<='0;
             for(int k=1;k<=AT_SEND;k++) begin src_valid[k]<='0; dest[k]<='0; end
             for(int k=1;k<=READBACK;k++) begin due[k]<='0; meta[k]<='0; end
         end else begin
             tick<=tick+1'b1;
-            if (rearm_i && rearm_ready_o) begin
-                started<=0;
+            if (tail_start) begin
+                // Older tags, their replay slots and return credits stay live.
+                primed<=1;
                 warm<=0;
+                if(!started || primed || |src_valid[0] || warm<20) fatal_o<=1;
+            end else if (rearm_i && rearm_ready_o) begin
+                // The last four MXM loads are still in the fabric. Leave
+                // the ICU running and keep counting during activation fill.
+                primed<=0;
+                started<=primed;
+                warm<=primed ? (warm<32 ? warm+1'b1 : warm) : 0;
             end else begin
                 if (start_i && !dbusy && &up) started<=1;
                 if (started && warm<32) warm<=warm+1'b1;

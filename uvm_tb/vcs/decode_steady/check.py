@@ -17,7 +17,7 @@ def stats(values):
                 p99=s[ceil(.99*len(s))-1], worst=s[-1])
 
 
-def audit(build, seed, width, steps, variable=False, path=None):
+def audit(build, seed, width, steps, variable=False, path=None, replay=False):
     if path is None:
         path, = build.glob(f"*_batch_test_{seed}/sim.log")
     text = path.read_text()
@@ -67,7 +67,7 @@ def audit(build, seed, width, steps, variable=False, path=None):
     n,b=sum(quota),len(starts)
     target=dict(requests=n,retired=n,batches=b,checks=n*5524,transfers=n*3144,
                 tiles=b*131,overlap=b*2080,local_writes=(16*b+n)*1048,
-                replay=1048*b if variable else 0)
+                replay=1048*b if variable or replay else 0)
     require(all(counts[k]==v for k,v in target.items()),"traffic totals")
     require(counts["cycles"]==last+40 and starts[0]==28526, "image or drain mismatch")
     if variable:
