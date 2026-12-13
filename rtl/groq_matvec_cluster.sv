@@ -6,7 +6,7 @@
 // A fatal timing or integrity error invalidates the epoch until reset.
 // In ACC_BYTES mode the low two tag bits select the byte of each
 // signed 32-bit accumulator to send. Default Q5 rounding is unchanged.
-module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0) (
+module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0) (
     input logic clk, rst_n, start_i, rearm_i,
     output logic rearm_ready_o,
     input logic [2:0] dma_chip_i,
@@ -61,7 +61,15 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0) (
         for(int k=1;k<=READBACK;k++)
             if (|due[k]) rearm_ready_o=0;
     end
-    assign issue_slot_o = !rearm_i && started && warm==32 && &up && !fatal_o && tick[1:0]==0;
+    // Final weight reaches MXM at warm=19. At issue+3 the clear
+    // operation must see the first free MXM slot (warm >= 20).
+    wire issue_warm=EARLY_ISSUE && PING && LOCAL_FILL ? warm>=17 : warm==32;
+    // The decode pool has zero extra link delay, a fixed permutation
+    // and an always-ready reducer. At II=2 up to 14 credits are live
+    // between issue and consumption at +27. Leave odd slots for replay.
+    localparam bit FAST=DENSE && ACC_BYTES && LOCAL_FILL && PING;
+    wire grid=FAST ? !tick[0] : tick[1:0]==0;
+    assign issue_slot_o = !rearm_i && started && issue_warm && &up && !fatal_o && grid;
     always_comb begin
         req_ready_o = '0;
         for (int d=0; d<8; d++) req_ready_o |= grant[d];
@@ -81,7 +89,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0) (
         assign due[0][d] = |grant[d];
         assign meta[0][d] = selected;
         assign commit_o[d] = readback[d] && due[READBACK][d] && !fatal_o;
-        groq_retire_port port(.clk(clk),.rst_n(rst_n),.issue_slot_i(issue_slot_o),
+        groq_retire_port #(.LG_DEPTH(FAST ? 4 : 3)) port(.clk(clk),.rst_n(rst_n),.issue_slot_i(issue_slot_o),
             .request_i(requests),.grant_o(grant[d]),.commit_i(commit_o[d]),
             .word_i({meta[READBACK][d],result[d]}),.valid_o(rsp_valid_o[d]),
             .ready_i(rsp_ready_i[d]),.word_o({rsp_src_o[d],rsp_tag_o[d],rsp_data_o[d]}),
@@ -184,7 +192,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0) (
     end
     wire fill_ok;
     assign local_ready_o=fill_ok && (!started || PING);
-    groq_dragonfly_8chip_cluster #(.P_LOCAL_FILL(LOCAL_FILL)) cluster(
+    groq_dragonfly_8chip_cluster #(.P_LOCAL_FILL(LOCAL_FILL),.P_SNAPSHOT(FAST)) cluster(
         .local_ready_o(fill_ok),.local_write_i(local_write_i && (!started || PING)),.local_row_i(local_row_i),.local_data_i(local_data_i),
         .chip_pc_slice_o(),.chip_slice_halted_o(),.dma_window_stall_o(),
         .dma_completed_desc_cnt_o(),.dma_beats_transferred_o(),

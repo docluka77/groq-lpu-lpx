@@ -1,4 +1,4 @@
-module groq_decode_pool #(parameter int N=16, W=$clog2(N))(
+module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0)(
     input logic clk,rst_n,load_i,stress_crc_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -52,7 +52,16 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N))(
     wire [W-1:0] result_owner=users[result_row[W-1:0]];
     wire [W-1:0] selected=users[0];
     wire last_row=result_row+1==size;
-    wire [N-1:0] offers=active==0 && !error_o ? request_i : 0;
+    // Idle lanes may work on the following token while the tile
+    // schedule is frozen for the current cohort. Never reload weights
+    // until the last result and all queued grants have drained.
+    logic [N-1:0] draining;
+    wire [N-1:0] offers=error_o || load_i ? '0 :
+        ROLLING ? (request_i & ~active) : (active==0 ? request_i : '0);
+    wire [N-1:0] retired_mask=block_o==15 && valid_o && ready_i ? take : '0;
+    wire [N-1:0] next_active=(active & ~retired_mask) | grant_o;
+    wire [N-1:0] survivors=draining & ~retired_mask;
+    wire launch_batch=ROLLING ? (cohort==0 && draining==0 && |next_active) : |grant_o;
     wire [5:0] count=size*3;
     assign error_o=error || mac_fault || sum_fault || |broken;
     assign valid_o=|valid && !error_o;
@@ -101,7 +110,7 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N))(
         assign row[s]=16+tx/3;
         assign tag[s]={19'd0,serial,7'(tx/3),2'(tx%3)};
     end
-    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1)) engine(
+    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE)) engine(
         .clk(clk),.rst_n(rst_n),.start_i(phase==START),.rearm_i(phase==DRAIN && !fetching),.ping_i(tile[0]),
         .rearm_ready_o(can_rearm),.dma_chip_i('0),.dma_desc_valid_i(1'b0),
         .dma_data_valid_i(1'b0),.dma_desc_i('0),.dma_data_i('0),.dma_parity_i('0),
@@ -119,23 +128,28 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N))(
         .top1_o(),.fault_o(sum_fault));
     always_ff @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
-            phase<=WAIT_TILE;turn<=0;active<=0;cohort<=0;serial<=0;
+            phase<=WAIT_TILE;turn<=0;active<=0;cohort<=0;draining<=0;serial<=0;
             fetching<=0;pending<=0;issued<=0;staged<=0;target<=0;
             error<=0;tx<=0;beat<=0;flips<=0;tile<=0;returned<=0;
         end else begin
             flips<={flips[10:0],(stress_crc_i && &fire_o && tx==1)};
             if(load_i && active!=0) error<=1;
-            if(|grant_o) begin active<=grant_o;cohort<=grant_o;end
-            if(|take) begin
-                turn<=owner_o+1'b1;
-                if(block_o==15) active<=active & ~take;
+            active<=next_active;
+            if (launch_batch) cohort<=next_active;
+            if (ROLLING) begin
+                draining<=survivors;
+                if (complete && tile==130) begin
+                    draining<=cohort;
+                    cohort<=0;
+                end
             end
+            if(|take) turn<=owner_o+1'b1;
             if((|fire_o && !(&fire_o)) || (|response && phase!=RUN)) error<=1;
             if(read_en) begin issued<=issued+1'b1;pending<=1;staged<=issued[3:0];end
             else if(pending && fill_ready) pending<=0;
             if(pending && fill_ready && staged==15) fetching<=0;
             case(phase)
-                WAIT_TILE:if(|active && (req & cohort)==cohort) begin
+                WAIT_TILE:if(|active && |cohort && (req & cohort)==cohort) begin
                     for(int j=0;j<N;j++) if(cohort[j] && index[j]!=index[selected]) error<=1;
                     tile<=index[selected];beat<=16;
                     if(index[selected]==0) begin

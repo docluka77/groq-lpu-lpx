@@ -1,6 +1,6 @@
 // Destination reservation and retirement. A credit is occupied from
 // source admission through the final output handshake, including flight.
-module groq_retire_port #(parameter int WIDTH=163) (
+module groq_retire_port #(parameter int WIDTH=163, LG_DEPTH=3) (
     input logic clk, rst_n, issue_slot_i,
     input logic [7:0] request_i,
     output logic [7:0] grant_o,
@@ -11,9 +11,11 @@ module groq_retire_port #(parameter int WIDTH=163) (
     output logic [WIDTH-1:0] word_o,
     output logic fault_o
 );
-    logic [2:0] first, head, tail;
-    logic [3:0] reserved, buffered;
-    logic [WIDTH-1:0] fifo [0:7];
+    localparam int DEPTH=1<<LG_DEPTH;
+    logic [2:0] first;
+    logic [LG_DEPTH-1:0] head, tail;
+    logic [LG_DEPTH:0] reserved, buffered;
+    logic [WIDTH-1:0] fifo [0:DEPTH-1];
     wire pop = valid_o && ready_i;
     wire issue = |grant_o;
     wire commit = commit_i && buffered < reserved;
@@ -22,7 +24,7 @@ module groq_retire_port #(parameter int WIDTH=163) (
     assign word_o = fifo[head];
     always_comb begin
         grant_o = '0;
-        if (rst_n && issue_slot_i && (reserved < 8 || pop))
+        if (rst_n && issue_slot_i && (reserved < DEPTH || pop))
             for (int offset=0; offset<8; offset++)
                 if (!grant_o && request_i[3'(first+offset)])
                     grant_o[3'(first+offset)] = 1'b1;
@@ -44,8 +46,8 @@ module groq_retire_port #(parameter int WIDTH=163) (
             if (commit) begin
                 tail <= tail + 1'b1;
             end
-            reserved <= reserved + 4'(issue) - 4'(pop);
-            buffered <= buffered + 4'(commit) - 4'(pop);
+            reserved <= reserved + (LG_DEPTH+1)'(issue) - (LG_DEPTH+1)'(pop);
+            buffered <= buffered + (LG_DEPTH+1)'(commit) - (LG_DEPTH+1)'(pop);
         end
     end
 endmodule

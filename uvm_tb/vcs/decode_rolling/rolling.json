@@ -1,0 +1,442 @@
+{
+  "image_sha256": "1df421755ddd20cdf22944e0a01f7a387a656b49d5a41e370d4f1677eabcab0f",
+  "legacy": [
+    {
+      "seed": 8940,
+      "users": 1,
+      "quota": [
+        32
+      ],
+      "counts": {
+        "requests": 32,
+        "retired": 32,
+        "batches": 32,
+        "singles": 32,
+        "tiles": 4192,
+        "checks": 176768,
+        "transfers": 100608,
+        "replay": 0,
+        "local_writes": 570112,
+        "stalls": 2910,
+        "cycles": 356222,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "grant_to_retire": {
+        "count": 32,
+        "mean": 10239.28125,
+        "p50": 10249,
+        "p99": 10413,
+        "worst": 10413
+      },
+      "feedback_latency": {
+        "count": 17,
+        "mean": 10317.470588235294,
+        "p50": 10329,
+        "p99": 10413,
+        "worst": 10413
+      },
+      "first": 28526,
+      "last": 356182,
+      "resident_per_mcycle": 97.66310501530565,
+      "all_per_mcycle": 89.83162185378781,
+      "decode_per_mcycle": 96.92298043866201,
+      "decode_cycles": 175397,
+      "token_gap": {
+        "count": 17,
+        "mean": 10317.470588235294,
+        "p50": 10329,
+        "p99": 10413,
+        "worst": 10413
+      }
+    },
+    {
+      "seed": 8941,
+      "users": 16,
+      "quota": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "counts": {
+        "requests": 512,
+        "retired": 512,
+        "batches": 32,
+        "singles": 0,
+        "tiles": 4192,
+        "checks": 2828288,
+        "transfers": 1609728,
+        "replay": 0,
+        "local_writes": 1073152,
+        "stalls": 6534,
+        "cycles": 1176244,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "grant_to_retire": {
+        "count": 512,
+        "mean": 35849.900390625,
+        "p50": 35852,
+        "p99": 36016,
+        "worst": 36019
+      },
+      "feedback_latency": {
+        "count": 272,
+        "mean": 35924.24632352941,
+        "p50": 35931,
+        "p99": 36018,
+        "worst": 36019
+      },
+      "first": 28526,
+      "last": 1176204,
+      "resident_per_mcycle": 446.1177733495167,
+      "all_per_mcycle": 435.28383566674944,
+      "decode_per_mcycle": 445.1849645325067,
+      "decode_cycles": 610982,
+      "token_gap": {
+        "count": 272,
+        "mean": 35940.15073529412,
+        "p50": 35951,
+        "p99": 36036,
+        "worst": 36037
+      }
+    }
+  ],
+  "rolling_only": {
+    "seed": 8941,
+    "counts": {
+      "requests": 512,
+      "retired": 512,
+      "batches": 32,
+      "singles": 0,
+      "tiles": 4192,
+      "checks": 2828288,
+      "transfers": 1609728,
+      "replay": 0,
+      "local_writes": 1073152,
+      "stalls": 6534,
+      "cycles": 1176244,
+      "overlap": 66560
+    },
+    "distinct_masks": 1,
+    "replacements": 0,
+    "queued_before_drain": 496,
+    "grant_to_retire": {
+      "count": 512,
+      "mean": 35864.69140625,
+      "p50": 35873,
+      "p99": 36034,
+      "worst": 36037
+    },
+    "token_gap": {
+      "count": 272,
+      "mean": 35940.15073529412,
+      "p50": 35951,
+      "p99": 36036,
+      "worst": 36037
+    },
+    "decode_cycles": 611001,
+    "decode_per_mcycle": 445.1711208328628,
+    "aligned_cycles": 610982,
+    "aligned_per_mcycle": 445.1849645325067
+  },
+  "rolling_early": [
+    {
+      "seed": 8940,
+      "users": 1,
+      "quota": [
+        32
+      ],
+      "counts": {
+        "requests": 32,
+        "retired": 32,
+        "batches": 32,
+        "singles": 32,
+        "tiles": 4192,
+        "checks": 176768,
+        "transfers": 100608,
+        "replay": 0,
+        "local_writes": 570112,
+        "stalls": 796,
+        "cycles": 288736,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "grant_to_retire": {
+        "count": 32,
+        "mean": 8130.34375,
+        "p50": 8135,
+        "p99": 8282,
+        "worst": 8282
+      },
+      "feedback_latency": {
+        "count": 17,
+        "mean": 8201.235294117647,
+        "p50": 8200,
+        "p99": 8282,
+        "worst": 8282
+      },
+      "first": 28526,
+      "last": 288696,
+      "resident_per_mcycle": 122.9960295344216,
+      "all_per_mcycle": 110.82788429568879,
+      "decode_per_mcycle": 121.93285086177835,
+      "decode_cycles": 139421,
+      "token_gap": {
+        "count": 17,
+        "mean": 8201.235294117647,
+        "p50": 8200,
+        "p99": 8282,
+        "worst": 8282
+      }
+    },
+    {
+      "seed": 8951,
+      "counts": {
+        "requests": 64,
+        "retired": 64,
+        "batches": 4,
+        "singles": 0,
+        "tiles": 524,
+        "checks": 353536,
+        "transfers": 201216,
+        "replay": 4192,
+        "local_writes": 134144,
+        "stalls": 1184,
+        "cycles": 165048,
+        "overlap": 8320
+      },
+      "distinct_masks": 1,
+      "replacements": 16,
+      "queued_before_drain": 48,
+      "grant_to_retire": {
+        "count": 64,
+        "mean": 34117.46875,
+        "p50": 34113,
+        "p99": 34144,
+        "worst": 34144
+      }
+    },
+    {
+      "seed": 8941,
+      "counts": {
+        "requests": 512,
+        "retired": 512,
+        "batches": 32,
+        "singles": 0,
+        "tiles": 4192,
+        "checks": 2828288,
+        "transfers": 1609728,
+        "replay": 0,
+        "local_writes": 1073152,
+        "stalls": 9034,
+        "cycles": 1124619,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "replacements": 0,
+      "queued_before_drain": 496,
+      "grant_to_retire": {
+        "count": 512,
+        "mean": 34251.435546875,
+        "p50": 34240,
+        "p99": 34397,
+        "worst": 34399
+      },
+      "token_gap": {
+        "count": 272,
+        "mean": 34321.83455882353,
+        "p50": 34317,
+        "p99": 34397,
+        "worst": 34399
+      },
+      "decode_cycles": 583487,
+      "decode_per_mcycle": 466.1629136553171,
+      "aligned_cycles": 583470,
+      "aligned_per_mcycle": 466.17649579241436
+    },
+    {
+      "seed": 8952,
+      "counts": {
+        "requests": 328,
+        "retired": 328,
+        "batches": 34,
+        "singles": 2,
+        "tiles": 4454,
+        "checks": 1811872,
+        "transfers": 1031232,
+        "replay": 35632,
+        "local_writes": 913856,
+        "stalls": 5041,
+        "cycles": 812122,
+        "overlap": 70720
+      },
+      "distinct_masks": 30,
+      "replacements": 16,
+      "queued_before_drain": 327,
+      "grant_to_retire": {
+        "count": 328,
+        "mean": 27403.39024390244,
+        "p50": 27202,
+        "p99": 50839,
+        "worst": 54393
+      }
+    }
+  ],
+  "rolling_early_ii2": [
+    {
+      "seed": 8940,
+      "users": 1,
+      "quota": [
+        32
+      ],
+      "counts": {
+        "requests": 32,
+        "retired": 32,
+        "batches": 32,
+        "singles": 32,
+        "tiles": 4192,
+        "checks": 176768,
+        "transfers": 100608,
+        "replay": 0,
+        "local_writes": 570112,
+        "stalls": 2736,
+        "cycles": 266734,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "grant_to_retire": {
+        "count": 32,
+        "mean": 7442.78125,
+        "p50": 7437,
+        "p99": 7600,
+        "worst": 7600
+      },
+      "feedback_latency": {
+        "count": 17,
+        "mean": 7517.529411764706,
+        "p50": 7505,
+        "p99": 7600,
+        "worst": 7600
+      },
+      "first": 28526,
+      "last": 266694,
+      "resident_per_mcycle": 134.35837577518484,
+      "all_per_mcycle": 119.96970764881867,
+      "decode_per_mcycle": 133.02242601605658,
+      "decode_cycles": 127798,
+      "token_gap": {
+        "count": 17,
+        "mean": 7517.529411764706,
+        "p50": 7505,
+        "p99": 7600,
+        "worst": 7600
+      }
+    },
+    {
+      "seed": 8951,
+      "counts": {
+        "requests": 64,
+        "retired": 64,
+        "batches": 4,
+        "singles": 0,
+        "tiles": 524,
+        "checks": 353536,
+        "transfers": 201216,
+        "replay": 4192,
+        "local_writes": 134144,
+        "stalls": 930,
+        "cycles": 114713,
+        "overlap": 8320
+      },
+      "distinct_masks": 1,
+      "replacements": 16,
+      "queued_before_drain": 48,
+      "grant_to_retire": {
+        "count": 64,
+        "mean": 21534.734375,
+        "p50": 21534,
+        "p99": 21567,
+        "worst": 21567
+      }
+    },
+    {
+      "seed": 8941,
+      "counts": {
+        "requests": 512,
+        "retired": 512,
+        "batches": 32,
+        "singles": 0,
+        "tiles": 4192,
+        "checks": 2828288,
+        "transfers": 1609728,
+        "replay": 0,
+        "local_writes": 1073152,
+        "stalls": 7238,
+        "cycles": 722043,
+        "overlap": 66560
+      },
+      "distinct_masks": 1,
+      "replacements": 0,
+      "queued_before_drain": 496,
+      "grant_to_retire": {
+        "count": 512,
+        "mean": 21670.86328125,
+        "p50": 21667,
+        "p99": 21848,
+        "worst": 21849
+      },
+      "token_gap": {
+        "count": 272,
+        "mean": 21746.948529411766,
+        "p50": 21752,
+        "p99": 21848,
+        "worst": 21849
+      },
+      "decode_cycles": 369716,
+      "decode_per_mcycle": 735.6998344675372,
+      "aligned_cycles": 369701,
+      "aligned_per_mcycle": 735.7296842583602
+    },
+    {
+      "seed": 8952,
+      "counts": {
+        "requests": 328,
+        "retired": 328,
+        "batches": 39,
+        "singles": 2,
+        "tiles": 5109,
+        "checks": 1811872,
+        "transfers": 1031232,
+        "replay": 40872,
+        "local_writes": 997696,
+        "stalls": 5749,
+        "cycles": 591166,
+        "overlap": 81120
+      },
+      "distinct_masks": 28,
+      "replacements": 16,
+      "queued_before_drain": 327,
+      "grant_to_retire": {
+        "count": 328,
+        "mean": 17052.673780487807,
+        "p50": 16820,
+        "p99": 32877,
+        "worst": 34220
+      }
+    }
+  ]
+}

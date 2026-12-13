@@ -14,7 +14,12 @@ module batch_top;
     wire [3:0] blk;
     wire [1023:0] logits;
     wire [7:0] fire,commit,crc;
-    groq_decode_pool dut(.clk(clk),.rst_n(rst_n),.load_i(load),.stress_crc_i(!clean),.address_i(addr),
+    `ifdef ROLLING_TEST
+    localparam bit ROLL=1;
+    `else
+    localparam bit ROLL=0;
+    `endif
+    groq_decode_pool #(.ROLLING(ROLL),.EARLY_ISSUE(ROLL),.DENSE(ROLL)) dut(.clk(clk),.rst_n(rst_n),.load_i(load),.stress_crc_i(!clean),.address_i(addr),
         .image_i(image),.request_i(req),.restart_i(fresh),.feedback_i(feedback),
         .token_i(token),.grant_o(grant),.valid_o(valid),.owner_o(owner),.error_o(error),
         .ready_i(take),.position_o(pos),.best_o(best),.block_o(blk),.logits_o(logits),
@@ -23,8 +28,11 @@ module batch_top;
     int overlap,total,users,goal,fill_tile,actrow;
     int steps,quota[16],eligible_at[16],last_id[16];
     bit variable_load,streaming,reload_matrices;
+    bit swap_users;
+    int generation[16],at_pos[16],prefetched,replacements;
     int reload_cycles,reload_count;
     logic [127:0] matrix_image[19293];
+    int last_issue;
     int issued,retired,stalls,planes,acks,retries,fill,tiles,batches,singles;
     bit [15:0] busy;
     int due[int],flip[int],tags[int];
@@ -37,7 +45,7 @@ module batch_top;
             int s,width;
             logic [31:0] value,gold;
             s=`CORE.stage_o;
-            if(s!=0 && (`CORE.token!==9'(id[u]) || `CORE.position_o!==9'(n[u])))
+            if(s!=0 && (`CORE.token!==9'(id[u]) || `CORE.position_o!==9'(at_pos[u])))
                 `uvm_fatal("BATCH_CONTEXT","feedback or position mismatch")
             if(s!=0) begin
                 if(stage_count[u]>=46 || s!=(stage_count[u]==45?10:(stage_count[u]%9)+1))
@@ -70,15 +78,19 @@ module batch_top;
         if(error!==0 || $isunknown({grant,valid,fire,commit,crc}) || cycle>60000000)
             `uvm_fatal("BATCH_STATUS",$sformatf("cycle=%d phase=%d tile=%d mac=%b gather=%b",cycle,dut.phase,dut.tile,dut.mac_fault,dut.sum_fault))
         if(|grant) begin
-            if(busy || grant!==req) `uvm_fatal("BATCH_GRANT","partial or overlapping grant")
+            if((!ROLL && busy) || (busy & grant) || grant!==req) `uvm_fatal("BATCH_GRANT","partial or overlapping grant")
             if(streaming) $display("ADMIT mask=%04h cycle=%0d",grant,cycle);
             for(int s=0;s<16;s++) if(grant[s]) begin
                 if(n[s]>=quota[s] || cycle<eligible_at[s]) `uvm_fatal("EARLY","illegal admission")
-                if(n[s]>=15 && (!feedback[s] || last_id[s]!=id[s])) `uvm_fatal("FEEDBACK","bad token")
+                if(at_pos[s]>=15 && (!feedback[s] || last_id[s]!=id[s])) `uvm_fatal("FEEDBACK","bad token")
             end
-            batches++;if($countones(grant)==1)singles++;
-            issued+=$countones(grant);busy=grant;
+            if (|busy) prefetched+=$countones(grant);
+            issued+=$countones(grant);busy=busy|grant;
             for(int s=0;s<16;s++) if(grant[s]) begin stage_count[s]=0;blocknum[s]=0;end
+        end
+        if (dut.launch_batch) begin
+            if (streaming && ROLL) $display("BATCH mask=%04h cycle=%0d",dut.next_active,cycle);
+            batches++;if($countones(dut.next_active)==1) singles++;
         end
         if(dut.push && dut.fill_ready) begin
             fill++;
@@ -97,13 +109,16 @@ module batch_top;
                    dut.local_row!=16+actrow || fill_tile!=tiles+1)
                     `uvm_fatal("POOL_ACT","stale or incomplete weights")
                 actrow++;
-                if(actrow==$countones(busy)) begin actrow=0;tiles++;end
+                if(actrow==$countones(dut.cohort)) begin actrow=0;tiles++;end
             end
         end
         if(commit!==(due.exists(cycle)?8'hff:0) || crc!==(flip.exists(cycle)?8'hff:0))
             `uvm_fatal("BATCH_TIME","commit or CRC cycle mismatch")
         if(|fire) begin
-            if(fire!==255 || dut.tx>=3*$countones(busy)) `uvm_fatal("BATCH_PAD","partial or padded issue")
+            if(fire!==255 || dut.tx>=3*$countones(dut.cohort)) `uvm_fatal("BATCH_PAD","partial or padded issue")
+            if(ROLL && dut.tx!=0 && cycle-last_issue!=2)
+                `uvm_fatal("BATCH_II","missed or colliding issue slot")
+            last_issue=cycle;
             due[cycle+26]=1;
             tags[cycle+27]=((tiles-1)%16)*512+(dut.tx/3)*4+dut.tx%3;
             if(!clean && dut.tx==1) flip[cycle+12]=1;
@@ -121,7 +136,7 @@ module batch_top;
         if(valid && take) begin
             int win;
             logic [1023:0] refrow;
-            if(!busy[owner] || stage_count[owner]!=46 || n[owner]!=pos || blocknum[owner]!=blk)
+            if(!busy[owner] || stage_count[owner]!=46 || at_pos[owner]!=pos || blocknum[owner]!=blk)
                 `uvm_fatal("BATCH_EARLY","early or reordered result")
             if($fscanf(fd[owner],"%h %d",refrow,win)!=2 || logits!==refrow || best!==9'(win))
                 `uvm_fatal("BATCH_LOGITS","wrong scores")
@@ -132,7 +147,13 @@ module batch_top;
                 eligible_at[owner]=cycle+1;
                 if(variable_load && (n[owner]+owner)%7==3)
                     eligible_at[owner]=cycle+40000+$urandom_range(22000);
-                n[owner]++;retired++;busy[owner]=0;
+                n[owner]++;retired++;busy[owner]=0;at_pos[owner]++;
+                if(swap_users && generation[owner]==0 && n[owner]==1+owner%3) begin
+                    generation[owner]=1;at_pos[owner]=0;replacements++;
+                    $fclose(fd[owner]);
+                    fd[owner]=$fopen($sformatf("%s/ref%0d.hex",dir,(owner+7)%16),"r");
+                    $display("REPLACE user=%0d ref=%0d cycle=%0d",owner,(owner+7)%16,cycle);
+                end
                 if(n[owner]<quota[owner] && $fscanf(fd[owner],"%d",id[owner])!=1) `uvm_fatal("BATCH_FILE","short")
             end
         end
@@ -146,6 +167,7 @@ module batch_top;
             if(!$value$plusargs("DIR=%s",dir) || !$value$plusargs("USERS=%d",users)) `uvm_fatal("BATCH_CONFIG","missing")
             streaming=$value$plusargs("STEPS=%d",steps);
             if(!streaming) steps=2;
+            swap_users=$test$plusargs("SWAP");
             variable_load=$test$plusargs("VARIABLE");
             if(users<1 || users>16 || steps<1 || steps>512 || (variable_load && steps<16))
                 `uvm_fatal("CONFIG","invalid context size")
@@ -194,7 +216,7 @@ module batch_top;
                     req[s]=!busy[s] && n[s]<quota[s] && cycle+1>=eligible_at[s];
                     if(mix && batches==0) req[s]=s%2==1;
                     if(mix && batches==1) req[s]=s%4!=1;
-                    fresh[s]=n[s]==0;feedback[s]=n[s]>=15;token[s]=feedback[s]?9'h1ff:id[s];
+                    fresh[s]=at_pos[s]==0;feedback[s]=at_pos[s]>=15;token[s]=feedback[s]?9'h1ff:id[s];
                 end
                 take=(cycle-reload_cycles)%41>13 && $urandom_range(3)!=0;
                 @(negedge clk);
@@ -206,6 +228,11 @@ module batch_top;
             end
             if(reload_matrices && (reload_count!=steps-15 || reload_cycles!=16768*reload_count))
                 `uvm_fatal("RELOAD_COUNT","missing reload")
+            if(ROLL) begin
+                if((users>1 && !prefetched) || (swap_users && replacements!=users))
+                    `uvm_fatal("ROLL","missing overlap or replacement")
+                $display("ROLL prefetched=%0d replacements=%0d",prefetched,replacements);
+            end
             if(issued!=retired || busy || !stalls || total!=5524*retired ||
                tiles!=131*batches || planes!=131*retired*3 || acks!=planes || retries!=(clean?0:tiles) ||
                fill!=tiles*16+retired*131 || (mix && batches!=3) || overlap!=130*16*batches || fill_tile!=tiles)

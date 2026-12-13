@@ -29,6 +29,7 @@ module groq_lpu_top #(
 `else
   parameter int unsigned P_MEM_ADDR_W    = 10
 `endif
+  ,parameter bit P_SNAPSHOT = 0
 ) (
   input  logic                                                    clk,
   input  logic                                                    rst_n,
@@ -497,6 +498,14 @@ module groq_lpu_top #(
   logic [P_STREAM_WIDTH-1:0]                vxm_out_data, vxm_comb_unused;
   logic [groq_pkg::SUPERLANE_LANES*32-1:0]  vxm_accum_out, mxm_w_accum_vec, mxm_e_accum_vec;
 
+  // Align the full accumulator with its westbound stream at VXM.
+  // At II=2 the following clear has already reached the live register.
+  logic [groq_pkg::SUPERLANE_LANES*32-1:0] mxm_w_snapshot;
+  if (P_SNAPSHOT) begin : align_accumulator
+    always_ff @(posedge clk) mxm_w_snapshot <= mxm_w_accum_vec;
+  end else begin : live_accumulator
+    assign mxm_w_snapshot = mxm_w_accum_vec;
+  end
   assign vxm_op_valid = slice_vliw_valid_o[groq_pkg::SLICE_VXM] &
                         (slice_vliw_bundle_o[groq_pkg::SLICE_VXM][127:124] != groq_pkg::VXM_NOP) &
                         select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_VXM], stream_valid_west_o[groq_pkg::SLICE_VXM], slice_vliw_bundle_o[groq_pkg::SLICE_VXM][111:107]);
@@ -519,7 +528,7 @@ module groq_lpu_top #(
     .stream_a_i          (vxm_stream_a),
     .stream_b_i          (vxm_stream_b),
     .stream_c_i          (vxm_stream_c),
-    .accum_32b_in_i      (mxm_w_accum_vec),
+    .accum_32b_in_i      (mxm_w_snapshot),
     .stream_out_valid_o  (vxm_out_valid),
     .stream_out_data_o   (vxm_out_data),
     .accum_32b_out_o     (vxm_accum_out),

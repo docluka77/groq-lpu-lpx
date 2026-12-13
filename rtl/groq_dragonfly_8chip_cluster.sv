@@ -30,6 +30,7 @@ module groq_dragonfly_8chip_cluster #(
 `else
  parameter int unsigned P_MEM_ADDR_W = 10
 `endif
+  ,parameter bit P_SNAPSHOT = 0
 ) (
  input logic clk,
  input logic rst_n,
@@ -351,6 +352,7 @@ module groq_dragonfly_8chip_cluster #(
                                       (vbun_obs[groq_pkg::SLICE_MEM_E*groq_pkg::VLIW_INSTR_BITS + 132 +: 4] != groq_pkg::MEM_NOP);
 
     groq_lpu_top #(
+      .P_SNAPSHOT         (P_SNAPSHOT),
       .P_NUM_SLICES       (P_NUM_SLICES),
       .P_NUM_EAST_STREAMS (P_NUM_EAST_STREAMS),
       .P_NUM_WEST_STREAMS (P_NUM_WEST_STREAMS),
