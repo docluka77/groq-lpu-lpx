@@ -1,0 +1,1 @@
+batch_test	8943	+DIR={work} +USERS=16 +STEPS=512 +CLEAN
