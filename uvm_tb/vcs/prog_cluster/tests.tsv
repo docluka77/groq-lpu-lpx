@@ -3,3 +3,4 @@ prog_test	9102	+MODE_DIR={work}/dual_ii2 +INJECT_CRC
 prog_test	9103	+MODE_DIR={work}/dual_ii1
 prog_test	9104	+MODE_DIR={work}/single_ii2
 prog_test	9105	+MODE_DIR={work}/ffn_swiglu_hwloop
+prog_test	9106	+MODE_DIR={work}/full_transformer_layer

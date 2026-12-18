@@ -64,11 +64,19 @@ from compiler.groq_deterministic_compiler import (
     RTL_NIM_ALLREDUCE_ADD,
     RTL_NIM_TX_CHIP2CHIP,
     RTL_PREC_INT8,
+    RTL_SXM_BROADCAST_LANE,
+    RTL_SXM_BUTTERFLY_SWAP,
     RTL_SXM_PASSTHROUGH,
     RTL_VXM_NOP,
     RTL_VXM_QUANT_CLIP,
+    RTL_VXM_REDUCE_MAX,
+    RTL_VXM_REDUCE_SUM,
+    RTL_VXM_RMSNORM_RED,
+    RTL_VXM_SOFTMAX_EXP,
+    RTL_VXM_SUB,
     RTL_VXM_SWIGLU,
     RTL_VXM_VADD,
+    RTL_VXM_VMUL,
     compress_slice_schedule_with_nop_delay,
 )
 from compiler.groq_assembler import (
@@ -1663,3 +1671,593 @@ def compile_transformer_ffn_block(
         stats=stats,
     )
 
+
+
+# =============================================================================
+# 6. Full Programmable Transformer Decoder Layer Compiler (100% Pure VLIW)
+#    RMSNorm -> QKV GEMM -> RoPE (SXM+VXM) -> KV-Cache Append -> Causal Attn
+#    (Score + Softmax EXP_LUT + Value Context) -> O-Proj -> Residual
+#    -> Post-RMSNorm -> SwiGLU FFN -> Final Residual (ALL 8 SLICES, 0 Hardwired FSM)
+# =============================================================================
+def rtl_vxm_mul_vec(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return np.clip(a.astype(np.int32) * b.astype(np.int32), -128, 127).astype(np.int8)
+
+
+def rtl_vxm_sub_vec(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return np.clip(a.astype(np.int32) - b.astype(np.int32), -128, 127).astype(np.int8)
+
+
+def rtl_vxm_reduce_sum_vec(a: np.ndarray) -> np.ndarray:
+    s = rtl_sat_int8(int(np.sum(a.astype(np.int32))))
+    return np.full(a.shape, s, dtype=np.int8)
+
+
+def rtl_vxm_reduce_max_vec(a: np.ndarray) -> np.ndarray:
+    m = int(np.max(a.astype(np.int32)))
+    return np.full(a.shape, m, dtype=np.int8)
+
+
+def rtl_exp_lut_vec(x: np.ndarray) -> np.ndarray:
+    out = np.zeros(x.shape, dtype=np.int8)
+    for idx, val in np.ndenumerate(x):
+        xi = int(val)
+        if xi >= 0:
+            out[idx] = 127
+        elif xi <= -64:
+            out[idx] = 1
+        else:
+            neg_x = (-xi) & 0x3F
+            seg = (neg_x >> 3) & 7
+            frac = neg_x & 7
+            if seg == 0:
+                base, delta = 127, frac << 2
+            elif seg == 1:
+                base, delta = 95, (frac << 1) + frac
+            elif seg == 2:
+                base, delta = 71, frac << 1
+            elif seg == 3:
+                base, delta = 55, frac << 1
+            elif seg == 4:
+                base, delta = 39, frac
+            elif seg == 5:
+                base, delta = 31, frac
+            elif seg == 6:
+                base, delta = 23, frac
+            else:
+                base, delta = 15, frac
+            out[idx] = rtl_sat_int8(base - delta)
+    return out
+
+
+def rtl_rsqrt_lut_vec(x: np.ndarray) -> np.ndarray:
+    out = np.zeros(x.shape, dtype=np.int8)
+    for idx, val in np.ndenumerate(x):
+        xi = int(val)
+        abs_x = (127 if xi == -128 else -xi) if xi < 0 else xi
+        seg = (abs_x >> 4) & 7
+        frac = abs_x & 15
+        if seg == 0:
+            base, delta = 127, (frac << 1) + frac
+        elif seg == 1:
+            base, delta = 79, frac << 1
+        elif seg == 2:
+            base, delta = 55, frac
+        elif seg == 3:
+            base, delta = 43, frac
+        elif seg == 4:
+            base, delta = 35, 0
+        elif seg == 5:
+            base, delta = 31, 0
+        elif seg == 6:
+            base, delta = 28, 0
+        else:
+            base, delta = 25, 0
+        out[idx] = rtl_sat_int8(base - (delta >> 1))
+    return out
+
+
+def rtl_sxm_rope_swap_vec(x: np.ndarray) -> np.ndarray:
+    out = np.zeros(16, dtype=np.int8)
+    for i in range(16):
+        sv = int(x[i ^ 1])
+        if (i & 1) == 0:
+            out[i] = 127 if sv == -128 else -sv
+        else:
+            out[i] = sv
+    return out
+
+
+def rtl_rmsnorm_step(x: np.ndarray, gamma: np.ndarray) -> np.ndarray:
+    x_sq = rtl_vxm_mul_vec(x, x)
+    s_sum = rtl_vxm_reduce_sum_vec(x_sq)
+    inv_rms = rtl_rsqrt_lut_vec(s_sum)
+    x_sc = rtl_vxm_mul_vec(x, inv_rms)
+    return rtl_vxm_mul_vec(x_sc, gamma)
+
+
+def rtl_rope_step(vec: np.ndarray, cos_v: np.ndarray, sin_v: np.ndarray) -> np.ndarray:
+    t1 = rtl_vxm_mul_vec(vec, cos_v)
+    sw = rtl_sxm_rope_swap_vec(vec)
+    t2 = rtl_vxm_mul_vec(sin_v, sw)
+    return rtl_sat_add_vec(t1, t2)
+
+
+def compile_full_transformer_layer(
+    name: str,
+    x_raw: np.ndarray,          # (64,) int8 input hidden state
+    rms_att_gamma: np.ndarray,  # (64,) int8 pre-attention RMSNorm gamma
+    w_q: np.ndarray,            # (16, 64) int8 Q projection
+    w_k: np.ndarray,            # (16, 64) int8 K projection
+    w_v: np.ndarray,            # (16, 64) int8 V projection
+    w_o: np.ndarray,            # (16, 16) int8 O projection
+    w_gate: np.ndarray,         # (16, 16) int8 FFN Gate projection
+    w_up: np.ndarray,           # (16, 16) int8 FFN Up projection
+    cos_pos: np.ndarray,        # (16,) int8 RoPE cos table for current pos
+    sin_pos: np.ndarray,        # (16,) int8 RoPE sin table for current pos
+    k_hist: np.ndarray,         # (3, 16) int8 historical KV-Cache K[0..2]
+    v_hist: np.ndarray,         # (3, 16) int8 historical KV-Cache V[0..2]
+    rms_ffn_gamma: np.ndarray,  # (16,) int8 post-attention RMSNorm gamma
+    quant_shift: int = 5,
+    expected_flight: int = 4,
+) -> CompiledClusterBinary:
+    """
+    Compile a COMPLETE programmable Transformer Decoder Layer (0 hardwired FSMs!)
+    into cycle-exact 144-bit VLIW across all 8 chips and all 8 functional slices:
+      Stage 1: Pre-Attention Hardware RMSNorm (VXM MUL -> REDUCE_SUM -> RSQRT_LUT -> MUL -> MUL)
+      Stage 2: Distributed 8-Chip QKV GEMM (Dual-MXM B0/B1 + 2-Hop Tree NIM_ALLREDUCE_ADD)
+      Stage 3: Hardware RoPE Rotation on Q & K (SXM BUTTERFLY_SWAP + rope_neg_even + VXM MUL/VADD)
+      Stage 4: Live On-Chip KV-Cache Append (K_rope[3], V_cur[3] written to MEM_W Bank 3)
+      Stage 5: Causal 4-Token Attention (Q*K_cache[0..3] -> REDUCE_SUM -> REDUCE_MAX -> SUB
+               -> EXP_LUT Softmax -> SXM BCAST_LANE -> Weighted V_cache[0..3] Context Sum)
+      Stage 6: O-Projection (MXM_W B1 Zero-Cycle SWAP_W) + Attention Residual (VXM_VADD)
+      Stage 7: Post-Attention Hardware RMSNorm + SwiGLU FFN (MXM Gate/Up + VXM_SWIGLU)
+               + Final Residual (VXM_VADD) -> Cross-Chip NIM Readback Verification!
+    Emits stage checkpoints (Q_rope, Attn_ctx, Layer_out) for bit-exact VCS RTL checking.
+    """
+    alloc = SramLifetimeAllocator()
+    grid = EightChipScheduleGrid(num_chips=8)
+    mem_w_init: Dict[int, Dict[Tuple[int, int], np.ndarray]] = {c: {} for c in range(8)}
+    mem_e_init: Dict[int, Dict[Tuple[int, int], np.ndarray]] = {c: {} for c in range(8)}
+    expected_commits: List[Dict[str, object]] = []
+
+    alloc.allocate("wt_bank0", SLICE_MEM_W, 0, 48, 0, -1)
+    alloc.allocate("wt_bank2_e", SLICE_MEM_E, 2, 48, 0, -1)
+    alloc.allocate("act_and_const", SLICE_MEM_W, 1, 32, 0, -1)
+    alloc.allocate("scratch_allreduce", SLICE_MEM_W, 2, 64, 0, -1)
+    alloc.allocate("kv_cache_bank3", SLICE_MEM_W, 3, 32, 0, -1)
+
+    # Preload Weights, Activations, RoPE tables, Score Masks & Historical KV-Cache[0..2]
+    # Chips 0..3 hold K-shards 0..3 of W_q (MEM_W B0 0..15) and W_k (MEM_E B2 0..15);
+    # Chips 4..7 hold K-shards 0..3 of W_v (MEM_W B0 0..15).
+    # Chip 0 also holds W_o (MEM_W B0 16..31), W_gate (MEM_W B0 32..47), W_up (MEM_E B2 16..31).
+    for c in range(8):
+        sk = 16 * (c % 4)
+        mem_w_init[c][(1, 0)] = x_raw[sk : sk + 16].astype(np.int8).copy()
+        mem_w_init[c][(1, 1)] = rms_att_gamma[sk : sk + 16].astype(np.int8).copy()
+        if c < 4:
+            mq = w_q[:, sk : sk + 16].T
+            mk = w_k[:, sk : sk + 16].T
+            for r in range(16):
+                mem_w_init[c][(0, r)] = mq[r].astype(np.int8).copy()
+                mem_e_init[c][(2, r)] = mk[r].astype(np.int8).copy()
+        else:
+            mv = w_v[:, sk : sk + 16].T
+            for r in range(16):
+                mem_w_init[c][(0, r)] = mv[r].astype(np.int8).copy()
+                mem_e_init[c][(2, r)] = np.zeros(16, dtype=np.int8)
+
+    # Chip 0 extra weights (W_o, W_gate, W_up), RoPE cos/sin, Score Masks, Post-RMSNorm & KV-Cache[0..2]
+    wo_t = w_o.T.astype(np.int8)
+    wg_t = w_gate.T.astype(np.int8)
+    wu_t = w_up.T.astype(np.int8)
+    for r in range(16):
+        mem_w_init[0][(0, 16 + r)] = wo_t[r].copy()
+        mem_w_init[0][(0, 32 + r)] = wg_t[r].copy()
+        mem_e_init[0][(2, 16 + r)] = wu_t[r].copy()
+
+    mem_w_init[0][(1, 2)] = cos_pos.astype(np.int8).copy()
+    mem_w_init[0][(1, 3)] = sin_pos.astype(np.int8).copy()
+    for t_idx in range(4):
+        m = np.zeros(16, dtype=np.int8)
+        m[t_idx * 4 : (t_idx + 1) * 4] = 1
+        mem_w_init[0][(1, 4 + t_idx)] = m
+    mem_w_init[0][(1, 10)] = rms_ffn_gamma.astype(np.int8).copy()
+    for t_idx in range(3):
+        mem_w_init[0][(3, t_idx)] = k_hist[t_idx].astype(np.int8).copy()
+        mem_w_init[0][(3, 16 + t_idx)] = v_hist[t_idx].astype(np.int8).copy()
+
+    # Helper deterministic micro-emitters (zero bank/stream conflict by construction)
+    def emit_unary(chips: List[int], t0: int, sb: int, sr: int, vop: int, db: int, dr: int) -> int:
+        for ch in chips:
+            grid.place(ch, t0, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(sb, sr), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(ch, t0 + 3, SLICE_VXM, GroqVliwInstr(
+                vxm_op=vop, src_stream_a=4, dst_stream=6, dst_dir_west=1
+            ))
+            grid.place(ch, t0 + 6, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_WEST, src_stream_a=22, mem_base_addr=GroqVliwInstr.pack_mem_addr(db, dr)
+            ))
+        return t0 + 8
+
+    def emit_binary(
+        chips: List[int],
+        t0: int,
+        ab: int,
+        ar: int,
+        bb: int,
+        br: int,
+        vop: int,
+        db: int,
+        dr: int,
+        b_sxm_op: int = RTL_SXM_PASSTHROUGH,
+        b_sxm_shift: int = 0,
+        b_sxm_imm: int = 0,
+    ) -> int:
+        for ch in chips:
+            grid.place(ch, t0, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(bb, br), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(ch, t0 + 1, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(ab, ar), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(ch, t0 + 2, SLICE_SXM, GroqVliwInstr(
+                sxm_op=b_sxm_op, src_stream_a=4, dst_stream=5, dst_dir_west=0,
+                sxm_shift_amt=b_sxm_shift, imm16=b_sxm_imm,
+            ))
+            grid.place(ch, t0 + 4, SLICE_VXM, GroqVliwInstr(
+                vxm_op=vop, src_stream_a=4, src_stream_b=5, dst_stream=6, dst_dir_west=1
+            ))
+            grid.place(ch, t0 + 7, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_WEST, src_stream_a=22, mem_base_addr=GroqVliwInstr.pack_mem_addr(db, dr)
+            ))
+        return t0 + 9
+
+    def emit_checkpoint(src_c: int, dst_c: int, t0: int, sb: int, sr: int, rb_row: int, tag: str, vec: np.ndarray) -> int:
+        grid.place(src_c, t0, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(sb, sr), dst_stream=3, dst_dir_west=1
+        ))
+        grid.place(src_c, t0 + 2, SLICE_NIM, GroqVliwInstr(
+            nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=dst_c
+        ))
+        tw = t0 + 14
+        grid.place(dst_c, tw, SLICE_MEM_E, GroqVliwInstr(
+            mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, rb_row)
+        ))
+        grid.place(dst_c, tw + 1, SLICE_MEM_E, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, dst_stream=15, dst_dir_west=1, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, rb_row)
+        ))
+        word_hex = "".join(f"{int(vec[15 - b]) & 0xFF:02x}" for b in range(16))
+        expected_commits.append(dict(cycle=tw + 3, dst_chip=dst_c, src_chip=src_c, op=f"{name}_{tag}", data_hex=word_hex))
+        return t0 + 6
+
+    # --- Preload W_q / W_k / W_v -> B0 across all 8 chips (t=2..17, HW-loop compressed!) ---
+    for r in range(16):
+        for c in range(8):
+            grid.place(c, 2 + r, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, r), dst_stream=3, dst_dir_west=0
+            ))
+            grid.place(c, 6 + r, SLICE_MXM_W, GroqVliwInstr(
+                mxm_op=RTL_MXM_LOAD_WEIGHT_B0, src_stream_b=3, imm16=r
+            ))
+            grid.place(c, 2 + r, SLICE_MEM_E, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, r), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(c, 4 + r, SLICE_MXM_E, GroqVliwInstr(
+                mxm_op=RTL_MXM_LOAD_WEIGHT_B0, src_stream_b=20, imm16=r
+            ))
+    # Also preload Chip 0 W_o -> MXM_W B1 & W_up -> MXM_E B1 (t=22..37)
+    for r in range(16):
+        grid.place(0, 22 + r, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, 16 + r), dst_stream=3, dst_dir_west=0
+        ))
+        grid.place(0, 26 + r, SLICE_MXM_W, GroqVliwInstr(
+            mxm_op=RTL_MXM_LOAD_WEIGHT_B1, src_stream_b=3, imm16=r
+        ))
+        grid.place(0, 22 + r, SLICE_MEM_E, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 16 + r), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(0, 24 + r, SLICE_MXM_E, GroqVliwInstr(
+            mxm_op=RTL_MXM_LOAD_WEIGHT_B1, src_stream_b=20, imm16=r
+        ))
+
+    # --- Stage 1: Pre-Attention Hardware RMSNorm on ALL 8 chips in parallel ---
+    all8 = list(range(8))
+    t = 44
+    t = emit_binary(all8, t, 1, 0, 1, 0, RTL_VXM_VMUL, 2, 0)       # x_sq = x * x
+    t = emit_unary(all8, t, 2, 0, RTL_VXM_REDUCE_SUM, 2, 1)         # s_sum = sum(x_sq)
+    t = emit_unary(all8, t, 2, 1, RTL_VXM_RMSNORM_RED, 2, 2)        # inv_rms = rsqrt_lut(s_sum)
+    t = emit_binary(all8, t, 1, 0, 2, 2, RTL_VXM_VMUL, 2, 3)        # x_sc = x * inv_rms
+    t = emit_binary(all8, t, 2, 3, 1, 1, RTL_VXM_VMUL, 1, 8)        # h_norm = x_sc * gamma -> Bank1[8]
+
+    h_norm_shards = {}
+    for c in range(8):
+        sk = 16 * (c % 4)
+        h_norm_shards[c] = rtl_rmsnorm_step(x_raw[sk : sk + 16].astype(np.int8), rms_att_gamma[sk : sk + 16].astype(np.int8))
+
+    # --- Stage 2: Distributed QKV GEMM + 2-Hop Tree NIM_ALLREDUCE_ADD ---
+    t_qkv = t + 2
+    q_p, k_p, v_p = {}, {}, {}
+    for c in range(8):
+        sk = 16 * (c % 4)
+        hv = h_norm_shards[c].astype(np.int32)
+        if c < 4:
+            q_p[c] = rtl_quant_rne_vec(w_q[:, sk : sk + 16].astype(np.int32) @ hv, quant_shift)
+            k_p[c] = rtl_quant_rne_vec(w_k[:, sk : sk + 16].astype(np.int32) @ hv, quant_shift)
+        else:
+            v_p[c] = rtl_quant_rne_vec(w_v[:, sk : sk + 16].astype(np.int32) @ hv, quant_shift)
+
+        grid.place(c, t_qkv, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(1, 8), dst_stream=2, dst_dir_west=0
+        ))
+        grid.place(c, t_qkv + 3, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+        grid.place(c, t_qkv + 4, SLICE_MXM_W, GroqVliwInstr(
+            mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=1, dst_dir_west=1
+        ))
+        grid.place(c, t_qkv + 5, SLICE_MXM_E, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+        grid.place(c, t_qkv + 6, SLICE_MXM_E, GroqVliwInstr(
+            mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=2, dst_dir_west=1
+        ))
+        grid.place(c, t_qkv + 7, SLICE_VXM, GroqVliwInstr(
+            vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+            imm16=encode_vxm_quant_imm(quant_shift, True, False, False),
+        ))
+        grid.place(c, t_qkv + 9, SLICE_VXM, GroqVliwInstr(
+            vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+            imm16=encode_vxm_quant_imm(quant_shift, True, True, True),
+        ))
+        if c % 2 == 0:
+            grid.place(c, t_qkv + 10, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 4)
+            ))
+            grid.place(c, t_qkv + 12, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 5)
+            ))
+        else:
+            grid.place(c, t_qkv + 11, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=c - 1))
+            grid.place(c, t_qkv + 13, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=c - 1))
+
+    # Round-1 AllReduce on even chips (0,2 -> Q,K; 4,6 -> V)
+    for c in (0, 2, 4, 6):
+        grid.place(c, t_qkv + 13, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 4), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(c, t_qkv + 15, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 5), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(c, t_qkv + 15, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=c + 1))
+        grid.place(c, t_qkv + 17, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=c + 1))
+        grid.place(c, t_qkv + 17, SLICE_MEM_W, GroqVliwInstr(mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 6)))
+        grid.place(c, t_qkv + 19, SLICE_MEM_W, GroqVliwInstr(mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 7)))
+
+    # Round-2 AllReduce: 2->0 (Q, K), 6->4 (V), then 4 sends V_cur -> Chip 0 Bank 3 row 19 (KV-Cache V[3]!)
+    for src_c, dst_c in ((2, 0), (6, 4)):
+        grid.place(src_c, t_qkv + 18, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 6), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(src_c, t_qkv + 20, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 7), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(src_c, t_qkv + 20, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=20, imm16=dst_c))
+        grid.place(src_c, t_qkv + 22, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=20, imm16=dst_c))
+        grid.place(dst_c, t_qkv + 22, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 6), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(dst_c, t_qkv + 24, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 7), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(dst_c, t_qkv + 24, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=dst_c + 1))
+        grid.place(dst_c, t_qkv + 26, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=dst_c + 1))
+        grid.place(dst_c, t_qkv + 26, SLICE_MEM_W, GroqVliwInstr(mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 8)))
+        grid.place(dst_c, t_qkv + 28, SLICE_MEM_W, GroqVliwInstr(mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 9)))
+
+    # Transfer V_cur from Chip 4 Bank2[8] -> Chip 0 KV-Cache Bank3[19]!
+    # (Placed at t_qkv+29 so Chip 4 MEM_W finishes t_qkv+28 write with zero bank/slice conflict.)
+    grid.place(4, t_qkv + 29, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 8), dst_stream=4, dst_dir_west=1
+    ))
+    grid.place(4, t_qkv + 31, SLICE_NIM, GroqVliwInstr(nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=20, imm16=0))
+    # Arrives at Chip 0 NIM at t_qkv+35 -> injects E0 at t_qkv+36 -> Hop 1 MEM_W at t_qkv+37!
+    grid.place(0, t_qkv + 37, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(3, 19)
+    ))
+
+    q_tot = rtl_sat_add_vec(rtl_sat_add_vec(q_p[0], q_p[1]), rtl_sat_add_vec(q_p[2], q_p[3]))
+    k_tot = rtl_sat_add_vec(rtl_sat_add_vec(k_p[0], k_p[1]), rtl_sat_add_vec(k_p[2], k_p[3]))
+    v_tot = rtl_sat_add_vec(rtl_sat_add_vec(v_p[4], v_p[5]), rtl_sat_add_vec(v_p[6], v_p[7]))
+
+    # --- Stage 3 & 4: Hardware RoPE (SXM BUTTERFLY_SWAP + rope_neg_even=1) on Q & K + Live KV-Cache Append ---
+    t = t_qkv + 39
+    # Q_rope -> Bank2[10]
+    t = emit_binary([0], t, 2, 8, 1, 2, RTL_VXM_VMUL, 2, 12)
+    t = emit_binary([0], t, 1, 3, 2, 8, RTL_VXM_VMUL, 2, 13, b_sxm_op=RTL_SXM_BUTTERFLY_SWAP, b_sxm_imm=0x0101)
+    t = emit_binary([0], t, 2, 12, 2, 13, RTL_VXM_VADD, 2, 10)
+    # K_rope -> directly appended into KV-Cache Bank3[3]!
+    t = emit_binary([0], t, 2, 9, 1, 2, RTL_VXM_VMUL, 2, 12)
+    t = emit_binary([0], t, 1, 3, 2, 9, RTL_VXM_VMUL, 2, 13, b_sxm_op=RTL_SXM_BUTTERFLY_SWAP, b_sxm_imm=0x0101)
+    t = emit_binary([0], t, 2, 12, 2, 13, RTL_VXM_VADD, 3, 3)
+
+    q_rope = rtl_rope_step(q_tot, cos_pos.astype(np.int8), sin_pos.astype(np.int8))
+    k_rope = rtl_rope_step(k_tot, cos_pos.astype(np.int8), sin_pos.astype(np.int8))
+    emit_checkpoint(0, 1, t, 2, 10, 0, "q_rope", q_rope)
+    t += 4
+
+    # --- Stage 5: Causal 4-Token Attention over KV-Cache[0..3] + Softmax EXP_LUT + Value Context Sum ---
+    k_all = [k_hist[0].astype(np.int8), k_hist[1].astype(np.int8), k_hist[2].astype(np.int8), k_rope]
+    v_all = [v_hist[0].astype(np.int8), v_hist[1].astype(np.int8), v_hist[2].astype(np.int8), v_tot]
+    score_vec = np.zeros(16, dtype=np.int8)
+    for ti in range(4):
+        t = emit_binary([0], t, 2, 10, 3, ti, RTL_VXM_VMUL, 2, 14)             # Q_rope * K[ti]
+        t = emit_unary([0], t, 2, 14, RTL_VXM_REDUCE_SUM, 2, 15)                # scalar score[ti] broadcast
+        t = emit_binary([0], t, 2, 15, 1, 4 + ti, RTL_VXM_VMUL, 2, 16 + ti)     # mask into 4-lane group
+        sc_g = rtl_vxm_reduce_sum_vec(rtl_vxm_mul_vec(q_rope, k_all[ti]))
+        mask_g = mem_w_init[0][(1, 4 + ti)]
+        score_vec = rtl_sat_add_vec(score_vec, rtl_vxm_mul_vec(sc_g, mask_g))
+
+    # Merge 4 score groups -> Bank2[20]
+    t = emit_binary([0], t, 2, 16, 2, 17, RTL_VXM_VADD, 2, 20)
+    t = emit_binary([0], t, 2, 18, 2, 19, RTL_VXM_VADD, 2, 21)
+    t = emit_binary([0], t, 2, 20, 2, 21, RTL_VXM_VADD, 2, 20)
+    # Softmax: max_s = REDUCE_MAX -> diff = SUB -> attn_w = EXP_LUT -> Bank2[22]
+    t = emit_unary([0], t, 2, 20, RTL_VXM_REDUCE_MAX, 2, 21)
+    t = emit_binary([0], t, 2, 20, 2, 21, RTL_VXM_SUB, 2, 21)
+    t = emit_unary([0], t, 2, 21, RTL_VXM_SOFTMAX_EXP, 2, 22)
+
+    max_s = rtl_vxm_reduce_max_vec(score_vec)
+    attn_w = rtl_exp_lut_vec(rtl_vxm_sub_vec(score_vec, max_s))
+
+    # Weighted sum over V_cache[0..3] using SXM_BROADCAST_LANE(lane=ti*4)
+    prod_vs: List[np.ndarray] = []
+    for ti in range(4):
+        lane_sel = ti * 4
+        t = emit_binary(
+            [0], t, 3, 16 + ti, 2, 22, RTL_VXM_VMUL, 2, 24 + ti,
+            b_sxm_op=RTL_SXM_BROADCAST_LANE, b_sxm_shift=(lane_sel << 4),
+        )
+        w_bcast = np.full(16, attn_w[lane_sel], dtype=np.int8)
+        prod_vs.append(rtl_vxm_mul_vec(v_all[ti], w_bcast))
+    t = emit_binary([0], t, 2, 24, 2, 25, RTL_VXM_VADD, 2, 28)
+    t = emit_binary([0], t, 2, 26, 2, 27, RTL_VXM_VADD, 2, 29)
+    t = emit_binary([0], t, 2, 28, 2, 29, RTL_VXM_VADD, 2, 28)  # attn_ctx -> Bank2[28]
+    # Exact tree-reduction saturation order matching hardware: (p0+p1) + (p2+p3)
+    ctx_g = rtl_sat_add_vec(
+        rtl_sat_add_vec(prod_vs[0], prod_vs[1]),
+        rtl_sat_add_vec(prod_vs[2], prod_vs[3]),
+    )
+
+    emit_checkpoint(0, 1, t, 2, 28, 1, "attn_ctx", ctx_g)
+    t += 4
+
+    # --- Stage 6: O-Projection (Zero-Cycle SWAP_W -> MXM_W B1) + Attention Residual ---
+    grid.place(0, t, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_SWAP_WEIGHT))
+    grid.place(0, t, SLICE_MXM_E, GroqVliwInstr(mxm_op=RTL_MXM_SWAP_WEIGHT))  # MXM_E now active B1 = W_up!
+    t_o = t + 2
+    grid.place(0, t_o, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 28), dst_stream=2, dst_dir_west=0
+    ))
+    grid.place(0, t_o + 3, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+    grid.place(0, t_o + 4, SLICE_MXM_W, GroqVliwInstr(
+        mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=1, dst_dir_west=1
+    ))
+    grid.place(0, t_o + 7, SLICE_VXM, GroqVliwInstr(
+        vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+        imm16=encode_vxm_quant_imm(quant_shift, True, False, False),
+    ))
+    grid.place(0, t_o + 10, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 30)
+    ))
+    o_proj_g = rtl_quant_rne_vec(w_o.astype(np.int32) @ ctx_g.astype(np.int32), quant_shift)
+
+    # Attention Residual: x_mid = o_proj + x_raw[0..15] -> Bank1[9]
+    t = emit_binary([0], t_o + 12, 2, 30, 1, 0, RTL_VXM_VADD, 1, 9)
+    x_mid_g = rtl_sat_add_vec(o_proj_g, x_raw[0:16].astype(np.int8))
+
+    # --- Stage 7: Load W_gate -> MXM_W B0 (inactive!) + SWAP_W + Post-RMSNorm + SwiGLU FFN + Final Residual ---
+    for r in range(16):
+        grid.place(0, t + r, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, 32 + r), dst_stream=3, dst_dir_west=0
+        ))
+        grid.place(0, t + 4 + r, SLICE_MXM_W, GroqVliwInstr(
+            mxm_op=RTL_MXM_LOAD_WEIGHT_B0, src_stream_b=3, imm16=r
+        ))
+    t = t + 22
+    grid.place(0, t, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_SWAP_WEIGHT))  # MXM_W now B0 = W_gate, MXM_E is B1 = W_up!
+    t += 2
+
+    # Post-Attention RMSNorm on x_mid -> Bank1[11]
+    t = emit_binary([0], t, 1, 9, 1, 9, RTL_VXM_VMUL, 2, 0)
+    t = emit_unary([0], t, 2, 0, RTL_VXM_REDUCE_SUM, 2, 1)
+    t = emit_unary([0], t, 2, 1, RTL_VXM_RMSNORM_RED, 2, 2)
+    t = emit_binary([0], t, 1, 9, 2, 2, RTL_VXM_VMUL, 2, 3)
+    t = emit_binary([0], t, 2, 3, 1, 10, RTL_VXM_VMUL, 1, 11)
+    h_ffn_g = rtl_rmsnorm_step(x_mid_g, rms_ffn_gamma.astype(np.int8))
+
+    # Dual-MXM Gate (MXM_W) + Up (MXM_E) -> VXM_SWIGLU -> Final Residual (+ x_mid)
+    t_f = t + 2
+    grid.place(0, t_f, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(1, 11), dst_stream=2, dst_dir_west=0
+    ))
+    grid.place(0, t_f + 3, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+    grid.place(0, t_f + 4, SLICE_MXM_W, GroqVliwInstr(
+        mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=1, dst_dir_west=1
+    ))
+    grid.place(0, t_f + 5, SLICE_MXM_E, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+    grid.place(0, t_f + 6, SLICE_MXM_E, GroqVliwInstr(
+        mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=2, dst_dir_west=1
+    ))
+    grid.place(0, t_f + 7, SLICE_VXM, GroqVliwInstr(
+        vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+        imm16=encode_vxm_quant_imm(quant_shift, True, False, False),
+    ))
+    grid.place(0, t_f + 9, SLICE_VXM, GroqVliwInstr(
+        vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+        imm16=encode_vxm_quant_imm(quant_shift, True, True, True),
+    ))
+    grid.place(0, t_f + 10, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 32)
+    ))
+    grid.place(0, t_f + 12, SLICE_MEM_W, GroqVliwInstr(
+        mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 33)
+    ))
+    t = emit_binary([0], t_f + 14, 2, 32, 2, 33, RTL_VXM_SWIGLU, 2, 34)
+    t = emit_binary([0], t, 2, 34, 1, 9, RTL_VXM_VADD, 2, 35)  # Final Layer Output!
+
+    gate_g = rtl_quant_rne_vec(w_gate.astype(np.int32) @ h_ffn_g.astype(np.int32), quant_shift)
+    up_g = rtl_quant_rne_vec(w_up.astype(np.int32) @ h_ffn_g.astype(np.int32), quant_shift)
+    final_layer_g = rtl_sat_add_vec(rtl_swiglu_vec(gate_g, up_g), x_mid_g)
+
+    emit_checkpoint(0, 1, t, 2, 35, 2, "full_layer_out", final_layer_g)
+
+    total_cycles, table = grid.finalize(drain_cycles=20)
+    compressed: Dict[int, Dict[int, List[GroqVliwInstr]]] = {c: {} for c in range(8)}
+    uncomp_cnt, comp_cnt, hw_loops = 0, 0, 0
+    for c in range(8):
+        for s in range(NUM_SLICES):
+            unrolled_s = [table[c][cyc][s] for cyc in range(total_cycles)]
+            comp_s, nl = compress_slice_with_hw_loops(s, unrolled_s)
+            verify_compressed_slice_equivalence(s, unrolled_s, comp_s)
+            compressed[c][s] = comp_s
+            uncomp_cnt += len(unrolled_s)
+            comp_cnt += len(comp_s)
+            hw_loops += nl
+
+    gasm_text = disassemble_program(compressed)
+    reassembled = assemble(gasm_text)
+    for c in range(8):
+        for s in range(NUM_SLICES):
+            if [x.to_hex36() for x in reassembled.imem[c][s]] != [x.to_hex36() for x in compressed[c][s]]:
+                raise AssertionError(f"Full layer assembler roundtrip mismatch chip={c} slice={s}")
+
+    expected_commits.sort(key=lambda r: (int(r["cycle"]), int(r["dst_chip"])))
+    max_imem_depth = max(len(compressed[c][s]) for c in range(8) for s in range(NUM_SLICES))
+    stats = dict(
+        name=name,
+        total_cycles=total_cycles,
+        max_compressed_imem_depth=max_imem_depth,
+        hw_loops_emitted=hw_loops,
+        imem_compression_ratio=round(uncomp_cnt / max(1, comp_cnt), 2),
+        expected_commit_events=len(expected_commits),
+        assembler_roundtrip_verified=True,
+        operators_compiled=[
+            "Pre-RMSNorm(VXM MUL+REDUCE_SUM+RSQRT_LUT)",
+            "8-Chip QKV GEMM + 2-Hop Tree NIM_ALLREDUCE_ADD",
+            "Hardware RoPE(SXM BUTTERFLY_SWAP+rope_neg_even)",
+            "Live On-Chip KV-Cache Append(MEM_W Bank 3)",
+            "Causal 4-Token Attention + Softmax(REDUCE_MAX+SUB+EXP_LUT+SXM BCAST)",
+            "O-Proj(Zero-Cycle SWAP_W) + Attention Residual",
+            "Post-RMSNorm + SwiGLU FFN + Final Residual",
+        ],
+    )
+    return CompiledClusterBinary(
+        name=name,
+        num_chips=8,
+        total_cycles=total_cycles,
+        unrolled=table,
+        compressed_imem=compressed,
+        gasm_text=gasm_text,
+        mem_w_init=mem_w_init,
+        mem_e_init=mem_e_init,
+        expected_commits=expected_commits,
+        sram_report=alloc.summary(),
+        stats=stats,
+    )
