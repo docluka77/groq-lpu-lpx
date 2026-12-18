@@ -75,8 +75,33 @@ module groq_nim_realsync #(
   localparam logic [1:0] PORT_UGAL_PROXY = 2'd2; // Non-minimal Valiant/UGAL proxy link
 
   // ---------------------------------------------------------------------------
-  // 1. Helper Functions: CRC-8 (0x07), In-Network All-Reduce & Dragonfly Route
+  // 1. Helper Functions: Parallel GF(2) CRC-8 (0x07), All-Reduce & Route
   // ---------------------------------------------------------------------------
+  localparam logic [7:0]   CRC8_PAR_CONST = 8'hA9;
+  localparam logic [143:0] CRC8_PAR_MASK [0:7] = '{
+    144'hC151ADD08C2977913D2CF175D2CFDB80E0A8,
+    144'h43F2F771957A99B34674139E76506C8121F9,
+    144'h47B54233A6DC45F6B0C4D7493F6F0382A35A,
+    144'h8E6A85664CB98BEC6189AF937EDE060447B5,
+    144'h1CD50ACD987217D9C3125F27FDBC0D088E6A,
+    144'h38AA159A31E52EB28725BE4EFA791B101CD5,
+    144'h70542B3463CA5D640F4B7C9DF4F3362038AA,
+    144'hE0A85668C694BBC81E96F83AE9E76D407054
+  };
+
+  // Explicit 4-level balanced XOR reduction tree over 144 bits (depth <= 8 XOR2)
+  function automatic logic parity144(input logic [143:0] v);
+    logic [35:0] l1;
+    logic [8:0]  l2;
+    logic [2:0]  l3;
+    begin
+      for (int i = 0; i < 36; i++) l1[i] = v[4*i] ^ v[4*i+1] ^ v[4*i+2] ^ v[4*i+3];
+      for (int i = 0; i < 9;  i++) l2[i] = l1[4*i] ^ l1[4*i+1] ^ l1[4*i+2] ^ l1[4*i+3];
+      for (int i = 0; i < 3;  i++) l3[i] = l2[3*i] ^ l2[3*i+1] ^ l2[3*i+2];
+      parity144 = l3[0] ^ l3[1] ^ l3[2];
+    end
+  endfunction
+
   function automatic logic [7:0] crc8_byte_step(
     input logic [7:0] crc_in,
     input logic [7:0] data_byte
@@ -96,14 +121,22 @@ module groq_nim_realsync #(
     input logic [P_STREAM_WIDTH-1:0] payload,
     input logic [15:0]               ts
   );
-    logic [7:0] crc;
+    logic [7:0]   crc;
+    logic [143:0] vec144;
     begin
-      crc = 8'hFF;
-      for (int i = 0; i < P_LANES; i++) begin
-        crc = crc8_byte_step(crc, payload[i*8 +: 8]);
+      if ((P_LANES == 16) && (P_STREAM_WIDTH == 128)) begin
+        vec144 = {ts, payload};
+        for (int o = 0; o < 8; o++) begin
+          crc[o] = parity144(vec144 & CRC8_PAR_MASK[o]) ^ CRC8_PAR_CONST[o];
+        end
+      end else begin
+        crc = 8'hFF;
+        for (int i = 0; i < P_LANES; i++) begin
+          crc = crc8_byte_step(crc, payload[i*8 +: 8]);
+        end
+        crc = crc8_byte_step(crc, ts[7:0]);
+        crc = crc8_byte_step(crc, ts[15:8]);
       end
-      crc = crc8_byte_step(crc, ts[7:0]);
-      crc = crc8_byte_step(crc, ts[15:8]);
       crc8_calc = crc;
     end
   endfunction
@@ -284,6 +317,18 @@ module groq_nim_realsync #(
   assign remote_allreduce_operand = slot_match_valid ? deskew_released_data : c2c_rx_data_i;
   assign allreduce_sum_comb       = allreduce_vec_add(local_stream_in_data_i, remote_allreduce_operand);
 
+  // Single shared TX CRC-8 generator across SEND / LOOPBACK / FORWARD / ALLREDUCE_ADD
+  logic [P_STREAM_WIDTH-1:0] tx_crc_payload_comb;
+  logic [7:0]                tx_crc8_comb;
+  always_comb begin
+    unique case (nim_op_i)
+      groq_pkg::NIM_FORWARD:       tx_crc_payload_comb = c2c_rx_data_i;
+      groq_pkg::NIM_ALLREDUCE_ADD: tx_crc_payload_comb = allreduce_sum_comb;
+      default:                     tx_crc_payload_comb = local_stream_in_data_i;
+    endcase
+    tx_crc8_comb = crc8_calc(tx_crc_payload_comb, realsync_aligned_time_i);
+  end
+
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       local_stream_out_valid_o <= 1'b0;
@@ -321,7 +366,7 @@ module groq_nim_realsync #(
               c2c_tx_data_o      <= local_stream_in_data_i;
               c2c_tx_timestamp_o <= realsync_aligned_time_i;
               c2c_tx_dst_chip_o  <= tx_dst_chip_i;
-              c2c_tx_crc8_o      <= crc8_calc(local_stream_in_data_i, realsync_aligned_time_i);
+              c2c_tx_crc8_o      <= tx_crc8_comb;
               c2c_tx_port_sel_o  <= dragonfly_route(
                 local_chip_id_i, tx_dst_chip_i, ugal_nonminimal_en_i, link_congested_i
               );
@@ -355,7 +400,7 @@ module groq_nim_realsync #(
               c2c_tx_data_o            <= local_stream_in_data_i;
               c2c_tx_timestamp_o       <= realsync_aligned_time_i;
               c2c_tx_dst_chip_o        <= local_chip_id_i;
-              c2c_tx_crc8_o            <= crc8_calc(local_stream_in_data_i, realsync_aligned_time_i);
+              c2c_tx_crc8_o            <= tx_crc8_comb;
               c2c_tx_port_sel_o        <= PORT_LOCAL_MIN;
             end
           end
@@ -365,7 +410,7 @@ module groq_nim_realsync #(
               c2c_tx_data_o      <= c2c_rx_data_i;
               c2c_tx_timestamp_o <= realsync_aligned_time_i;
               c2c_tx_dst_chip_o  <= c2c_rx_dst_chip_i;
-              c2c_tx_crc8_o      <= crc8_calc(c2c_rx_data_i, realsync_aligned_time_i);
+              c2c_tx_crc8_o      <= tx_crc8_comb;
               c2c_tx_port_sel_o  <= dragonfly_route(
                 local_chip_id_i, c2c_rx_dst_chip_i, ugal_nonminimal_en_i, link_congested_i
               );
@@ -379,7 +424,7 @@ module groq_nim_realsync #(
               c2c_tx_data_o            <= allreduce_sum_comb;
               c2c_tx_timestamp_o       <= realsync_aligned_time_i;
               c2c_tx_dst_chip_o        <= tx_dst_chip_i;
-              c2c_tx_crc8_o            <= crc8_calc(allreduce_sum_comb, realsync_aligned_time_i);
+              c2c_tx_crc8_o            <= tx_crc8_comb;
               c2c_tx_port_sel_o        <= dragonfly_route(
                 local_chip_id_i, tx_dst_chip_i, ugal_nonminimal_en_i, link_congested_i
               );

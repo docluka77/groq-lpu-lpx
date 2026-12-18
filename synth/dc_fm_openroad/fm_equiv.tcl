@@ -11,27 +11,86 @@ set search_path [list . rtl sram_ip]
 set hdlin_sverilog_std 2017
 set hdlin_auto_top false
 set verification_failing_point_limit 20
+set verification_inversion_push true
 set sv_files [split $::env(FM_RTL_FILES) " "]
 
-# Reference container (RTL) — direct structural + functional matching (no SVF hang)
-set synopsys_auto_setup false
-read_sverilog -r -define {SYNTHESIS} $sv_files
-if {[info exists ::env(FM_PARAMS)] && $::env(FM_PARAMS) ne ""} {
-    set_top -parameter $::env(FM_PARAMS) "r:/WORK/$top"
+# Reference container (RTL) — optional DC SVF guidance for DesignWare multipliers
+if {[info exists ::env(FM_SVF)] && $::env(FM_SVF) ne ""} {
+    set synopsys_auto_setup true
+    set_svf $::env(FM_SVF)
 } else {
-    set_top "r:/WORK/$top"
+    set synopsys_auto_setup false
+}
+# Optional multi-level bottom-up hierarchical verification:
+# FM_HIER_LEAF can list one or more space-separated sub-modules in bottom-up
+# order (e.g. "groq_mxm_mul8s groq_mxm_col_int8"). Each level is proven 100%
+# gate-equivalent before being composed as a verified boundary into the next.
+if {[info exists ::env(FM_HIER_LEAF)] && $::env(FM_HIER_LEAF) ne ""} {
+    set leaves [split $::env(FM_HIER_LEAF) " "]
+    set proven {}
+    foreach leaf $leaves {
+        if {$leaf eq ""} { continue }
+        read_sverilog -r -define {SYNTHESIS} $sv_files
+        foreach p $proven { set_black_box "r:/WORK/$p" }
+        set_top "r:/WORK/$leaf"
+        if {$lib_mode eq "dc_db"} {
+            read_db -i "$syn_root/libraries/syn/class.db"
+        } elseif {$lib_mode eq "sg13_v"} {
+            read_verilog -i $::env(FM_SG13_FUNC_V)
+        }
+        read_verilog -i $::env(FM_GATE_NETLIST)
+        foreach p $proven { set_black_box "i:/WORK/$p" }
+        set_top "i:/WORK/$leaf"
+        match
+        set leaf_status [verify]
+        if {$leaf_status != 1} {
+            puts "FM_EQUIV_LEAF_FAIL leaf=$leaf status=$leaf_status"
+            exit 1
+        }
+        puts "FM_EQUIV_LEAF_PASS leaf=$leaf"
+        lappend proven $leaf
+        setup
+        remove_container -all
+    }
+    # Now verify parent top composing all already-proven sub-module boundaries
+    read_sverilog -r -define {SYNTHESIS} $sv_files
+    foreach p $proven { set_black_box "r:/WORK/$p" }
+    if {[info exists ::env(FM_PARAMS)] && $::env(FM_PARAMS) ne ""} {
+        set_top -parameter $::env(FM_PARAMS) "r:/WORK/$top"
+    } else {
+        set_top "r:/WORK/$top"
+    }
+    if {$lib_mode eq "dc_db"} {
+        read_db -i "$syn_root/libraries/syn/class.db"
+    } elseif {$lib_mode eq "sg13_v"} {
+        read_verilog -i $::env(FM_SG13_FUNC_V)
+    }
+    read_verilog -i $::env(FM_GATE_NETLIST)
+    foreach p $proven { set_black_box "i:/WORK/$p" }
+    set_top "i:/WORK/$top"
+} else {
+    read_sverilog -r -define {SYNTHESIS} $sv_files
+    if {[info exists ::env(FM_PARAMS)] && $::env(FM_PARAMS) ne ""} {
+        set_top -parameter $::env(FM_PARAMS) "r:/WORK/$top"
+    } else {
+        set_top "r:/WORK/$top"
+    }
+
+    # Implementation container (Gate Netlist)
+    if {$lib_mode eq "dc_db"} {
+        read_db -i "$syn_root/libraries/syn/class.db"
+    } elseif {$lib_mode eq "sg13_v"} {
+        if {[info exists ::env(FM_SG13_FUNC_V)] && $::env(FM_SG13_FUNC_V) ne ""} {
+            read_verilog -i $::env(FM_SG13_FUNC_V)
+        } else {
+            read_verilog -i -define {FUNCTIONAL} "$::env(VIEWS)/sg13g2_stdcell.v"
+        }
+    }
+    read_verilog -i $::env(FM_GATE_NETLIST)
+    set_top "i:/WORK/$top"
 }
 
-# Implementation container (Gate Netlist)
-if {$lib_mode eq "dc_db"} {
-    read_db -i "$syn_root/libraries/syn/class.db"
-} elseif {$lib_mode eq "sg13_v"} {
-    read_verilog -i -define {FUNCTIONAL} "$::env(VIEWS)/sg13g2_stdcell.v"
-}
-read_verilog -i $::env(FM_GATE_NETLIST)
-set_top "i:/WORK/$top"
-
-# Explicit 2D-to-1D packed port mapping for groq_icu_slice (Verilog gate netlist flattens 2D ports)
+# Explicit 2D-to-1D packed port mapping for modules with 2D packed SV ports
 if {$top eq "groq_icu_slice"} {
     for {set s 0} {$s < 8} {incr s} {
         for {set b 0} {$b < 144} {incr b} {
@@ -43,6 +102,27 @@ if {$top eq "groq_icu_slice"} {
             set idx [expr {$s * 16 + $b}]
             set_user_match -type port "r:/WORK/$top/pc_slice_o\[$s\]\[$b\]"        "i:/WORK/$top/pc_slice_o\[$idx\]"
             set_user_match -type port "r:/WORK/$top/slice_nop_timer_o\[$s\]\[$b\]" "i:/WORK/$top/slice_nop_timer_o\[$idx\]"
+        }
+    }
+} elseif {$top eq "groq_head_reduce"} {
+    for {set s 0} {$s < 8} {incr s} {
+        for {set b 0} {$b < 3} {incr b} {
+            set idx [expr {$s * 3 + $b}]
+            set_user_match -type port "r:/WORK/$top/src_i\[$s\]\[$b\]" "i:/WORK/$top/src_i\[$idx\]"
+        }
+        for {set b 0} {$b < 32} {incr b} {
+            set idx [expr {$s * 32 + $b}]
+            set_user_match -type port "r:/WORK/$top/tag_i\[$s\]\[$b\]" "i:/WORK/$top/tag_i\[$idx\]"
+        }
+        for {set b 0} {$b < 128} {incr b} {
+            set idx [expr {$s * 128 + $b}]
+            set_user_match -type port "r:/WORK/$top/data_i\[$s\]\[$b\]" "i:/WORK/$top/data_i\[$idx\]"
+        }
+    }
+    for {set s 0} {$s < 32} {incr s} {
+        for {set b 0} {$b < 32} {incr b} {
+            set idx [expr {$s * 32 + $b}]
+            set_user_match -type port "r:/WORK/$top/logits_o\[$s\]\[$b\]" "i:/WORK/$top/logits_o\[$idx\]"
         }
     }
 }

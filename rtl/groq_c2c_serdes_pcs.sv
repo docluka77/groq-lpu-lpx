@@ -93,18 +93,70 @@ module groq_c2c_serdes_pcs #(
   localparam logic [P_STREAM_WIDTH-1:0] TS2_PATTERN = {16{8'h45}}; // IEEE/C2C TS2
 
   // ---------------------------------------------------------------------------
-  // 2. LFSR Scrambler / Descrambler: G(x) = x^16 + x^14 + x^13 + x^11 + 1
+  // 2. Parallel GF(2) LFSR Scrambler / Descrambler: G(x) = x^16+x^14+x^13+x^11+1
   // ---------------------------------------------------------------------------
+  localparam logic [15:0] LFSR_NEXT_MASK [0:15] = '{
+    16'h7C41, 16'hF882, 16'h9905, 16'h5A0B, 16'hB416, 16'h002D, 16'h005A, 16'h00B4,
+    16'h0168, 16'h02D0, 16'h05A0, 16'h0B40, 16'h1680, 16'h2D00, 16'h5A00, 16'hB400
+  };
+
+  localparam logic [15:0] SCRAM_PAR_MASK [0:127] = '{
+    16'hB400, 16'h5A00, 16'h2D00, 16'h1680, 16'h0B40, 16'h05A0, 16'h02D0, 16'h0168,
+    16'h00B4, 16'h005A, 16'h002D, 16'hB416, 16'h5A0B, 16'h9905, 16'hF882, 16'h7C41,
+    16'h8A20, 16'h4510, 16'h2288, 16'h1144, 16'h08A2, 16'h0451, 16'hB628, 16'h5B14,
+    16'h2D8A, 16'h16C5, 16'hBF62, 16'h5FB1, 16'h9BD8, 16'h4DEC, 16'h26F6, 16'h137B,
+    16'hBDBD, 16'hEADE, 16'h756F, 16'h8EB7, 16'hF35B, 16'hCDAD, 16'hD2D6, 16'h696B,
+    16'h80B5, 16'hF45A, 16'h7A2D, 16'h8916, 16'h448B, 16'h9645, 16'hFF22, 16'h7F91,
+    16'h8BC8, 16'h45E4, 16'h22F2, 16'h1179, 16'hBCBC, 16'h5E5E, 16'h2F2F, 16'hA397,
+    16'hE5CB, 16'hC6E5, 16'hD772, 16'h6BB9, 16'h81DC, 16'h40EE, 16'h2077, 16'hA43B,
+    16'hE61D, 16'hC70E, 16'h6387, 16'h85C3, 16'hF6E1, 16'hCF70, 16'h67B8, 16'h33DC,
+    16'h19EE, 16'h0CF7, 16'hB27B, 16'hED3D, 16'hC29E, 16'h614F, 16'h84A7, 16'hF653,
+    16'hCF29, 16'hD394, 16'h69CA, 16'h34E5, 16'hAE72, 16'h5739, 16'h9F9C, 16'h4FCE,
+    16'h27E7, 16'hA7F3, 16'hE7F9, 16'hC7FC, 16'h63FE, 16'h31FF, 16'hACFF, 16'hE27F,
+    16'hC53F, 16'hD69F, 16'hDF4F, 16'hDBA7, 16'hD9D3, 16'hD8E9, 16'hD874, 16'h6C3A,
+    16'h361D, 16'hAF0E, 16'h5787, 16'h9FC3, 16'hFBE1, 16'hC9F0, 16'h64F8, 16'h327C,
+    16'h193E, 16'h0C9F, 16'hB24F, 16'hED27, 16'hC293, 16'hD549, 16'hDEA4, 16'h6F52,
+    16'h37A9, 16'hAFD4, 16'h57EA, 16'h2BF5, 16'hA1FA, 16'h50FD, 16'h9C7E, 16'h4E3F
+  };
+
+  function automatic logic parity16(input logic [15:0] v);
+    logic [3:0] l1;
+    begin
+      for (int i = 0; i < 4; i++) l1[i] = v[4*i] ^ v[4*i+1] ^ v[4*i+2] ^ v[4*i+3];
+      parity16 = l1[0] ^ l1[1] ^ l1[2] ^ l1[3];
+    end
+  endfunction
+
+  function automatic logic parity24(input logic [23:0] v);
+    logic [5:0] l1;
+    logic [1:0] l2;
+    begin
+      for (int i = 0; i < 6; i++) l1[i] = v[4*i] ^ v[4*i+1] ^ v[4*i+2] ^ v[4*i+3];
+      l2[0] = l1[0] ^ l1[1] ^ l1[2];
+      l2[1] = l1[3] ^ l1[4] ^ l1[5];
+      parity24 = l2[0] ^ l2[1];
+    end
+  endfunction
+
+  function automatic logic parity144(input logic [143:0] v);
+    logic [35:0] l1;
+    logic [8:0]  l2;
+    logic [2:0]  l3;
+    begin
+      for (int i = 0; i < 36; i++) l1[i] = v[4*i] ^ v[4*i+1] ^ v[4*i+2] ^ v[4*i+3];
+      for (int i = 0; i < 9;  i++) l2[i] = l1[4*i] ^ l1[4*i+1] ^ l1[4*i+2] ^ l1[4*i+3];
+      for (int i = 0; i < 3;  i++) l3[i] = l2[3*i] ^ l2[3*i+1] ^ l2[3*i+2];
+      parity144 = l3[0] ^ l3[1] ^ l3[2];
+    end
+  endfunction
+
   function automatic logic [15:0] lfsr16_next_state(
     input logic [15:0] s_in
   );
     logic [15:0] s;
-    logic        fb;
     begin
-      s = s_in;
-      for (int i = 0; i < 16; i++) begin
-        fb = s[15] ^ s[13] ^ s[12] ^ s[10];
-        s  = {s[14:0], fb};
+      for (int o = 0; o < 16; o++) begin
+        s[o] = parity16(s_in & LFSR_NEXT_MASK[o]);
       end
       lfsr16_next_state = s;
     end
@@ -117,11 +169,17 @@ module groq_c2c_serdes_pcs #(
     logic                      fb;
     logic [P_STREAM_WIDTH-1:0] mask;
     begin
-      s = seed;
-      for (int b = 0; b < P_STREAM_WIDTH; b++) begin
-        fb      = s[15] ^ s[13] ^ s[12] ^ s[10];
-        mask[b] = fb;
-        s       = {s[14:0], fb};
+      if (P_STREAM_WIDTH == 128) begin
+        for (int b = 0; b < 128; b++) begin
+          mask[b] = parity16(seed & SCRAM_PAR_MASK[b]);
+        end
+      end else begin
+        s = seed;
+        for (int b = 0; b < P_STREAM_WIDTH; b++) begin
+          fb      = s[15] ^ s[13] ^ s[12] ^ s[10];
+          mask[b] = fb;
+          s       = {s[14:0], fb};
+        end
       end
       gen_scramble_mask = mask;
     end
@@ -139,20 +197,65 @@ module groq_c2c_serdes_pcs #(
   endfunction
 
   // ---------------------------------------------------------------------------
-  // 3. CRC-16-CCITT (Poly 0x1021: x^16 + x^12 + x^5 + 1) over {meta, payload}
+  // 3. Parallel GF(2) CRC-16-CCITT (Poly 0x1021) over {meta, payload}
   // ---------------------------------------------------------------------------
+  localparam logic [15:0]  CRC16_PAR_CONST = 16'h45AB;
+  localparam logic [143:0] CRC16_PAR_MASK [0:15] = '{
+    144'h1119581C0B049B854F2D5781057D4A8A10FF,
+    144'h2232B0381608360B9F5AAE020BFA941421FE,
+    144'h446460712C106C163EB55C0516F4292942FC,
+    144'h88C8C0E25820D82C7C6AB90A2CE8535284F8,
+    144'h109181C5B140B059F8D4721558D0A7A408F1,
+    144'h313B5B976885FB36BF84B2ABB5DD05C3011D,
+    144'h6276B62ED10AF76D7E0965576BBB0B86033A,
+    144'hC4EC6C5DA215EEDBFC12CAAED676170C0774,
+    144'h88D9D9BA442BDCB7F925945DADED2E180EE8,
+    144'h10B3B3758956B86FF34B28BB5ADB5D301CD0,
+    144'h206667EB12AD70DFE6975076B5B6BB6038A0,
+    144'h40CCCED6255AE1BECD2FA1EC6A6D77C17040,
+    144'h9181C5B140B059F8D4721558D0A7A408F17F,
+    144'h22038B638160B3F0A9E52AB0A04F4911E2FF,
+    144'h440616C702C166E153CB5560419F9222C4FF,
+    144'h880C2C8E0582CDC2A796ABC0823E254588FF
+  };
+
+  localparam logic [23:0] CRC16_BYTE_MASK [0:15] = '{
+    24'h111100, 24'h222200, 24'h444400, 24'h888800,
+    24'h101000, 24'h313100, 24'h626200, 24'hC4C400,
+    24'h888801, 24'h101002, 24'h202004, 24'h404008,
+    24'h919110, 24'h222220, 24'h444440, 24'h888880
+  };
+
+  // Linear CRC-16 delta contributed by gen_scramble_mask(seed) so RX CRC runs in parallel with descrambler
+  localparam logic [15:0] CRC16_SCRAM_DELTA_MASK [0:15] = '{
+    16'hB3E4, 16'h2519, 16'hF25A, 16'h2883, 16'hE815, 16'h7BFC, 16'h4C68, 16'hFA03,
+    16'h015C, 16'h5792, 16'hA197, 16'hB3FE, 16'h6E99, 16'hAB40, 16'h8F11, 16'h85DC
+  };
+
   function automatic logic [15:0] crc16_ccitt_byte(
     input logic [15:0] crc_in,
     input logic [7:0]  data_byte
   );
+    logic [23:0] vec24;
     logic [15:0] c;
     begin
-      c = crc_in ^ {data_byte, 8'h00};
-      for (int b = 0; b < 8; b++) begin
-        if (c[15]) c = (c << 1) ^ 16'h1021;
-        else       c = (c << 1);
+      vec24 = {data_byte, crc_in};
+      for (int o = 0; o < 16; o++) begin
+        c[o] = parity24(vec24 & CRC16_BYTE_MASK[o]);
       end
       crc16_ccitt_byte = c;
+    end
+  endfunction
+
+  function automatic logic [15:0] crc16_scram_delta(
+    input logic [15:0] seed
+  );
+    logic [15:0] d;
+    begin
+      for (int o = 0; o < 16; o++) begin
+        d[o] = parity16(seed & CRC16_SCRAM_DELTA_MASK[o]);
+      end
+      crc16_scram_delta = d;
     end
   endfunction
 
@@ -160,14 +263,22 @@ module groq_c2c_serdes_pcs #(
     input logic [P_META_WIDTH-1:0]   meta,
     input logic [P_STREAM_WIDTH-1:0] payload
   );
-    logic [15:0] c;
+    logic [15:0]  c;
+    logic [143:0] vec144;
     begin
-      c = 16'hFFFF;
-      for (int i = 0; i < (P_STREAM_WIDTH / 8); i++) begin
-        c = crc16_ccitt_byte(c, payload[i*8 +: 8]);
+      if ((P_STREAM_WIDTH == 128) && (P_META_WIDTH == 16)) begin
+        vec144 = {meta, payload};
+        for (int o = 0; o < 16; o++) begin
+          c[o] = parity144(vec144 & CRC16_PAR_MASK[o]) ^ CRC16_PAR_CONST[o];
+        end
+      end else begin
+        c = 16'hFFFF;
+        for (int i = 0; i < (P_STREAM_WIDTH / 8); i++) begin
+          c = crc16_ccitt_byte(c, payload[i*8 +: 8]);
+        end
+        c = crc16_ccitt_byte(c, meta[7:0]);
+        c = crc16_ccitt_byte(c, meta[15:8]);
       end
-      c = crc16_ccitt_byte(c, meta[7:0]);
-      c = crc16_ccitt_byte(c, meta[15:8]);
       crc16_ccitt_calc = c;
     end
   endfunction
@@ -179,11 +290,11 @@ module groq_c2c_serdes_pcs #(
   logic [7:0]                  measured_skew_q;
   logic [15:0]                 tx_lfsr_q, rx_lfsr_q;
 
-  // 4-Entry Go-Back-N Replay Buffer indexed by seq_num[1:0]
+  // 4-Entry Go-Back-N Replay Buffer indexed by seq_num[1:0] (store upper 2 seq bits; low 2 bits == slot index)
   logic [P_REPLAY_DEPTH-1:0]   replay_valid_q;
-  logic [P_STREAM_WIDTH-1:0]   replay_data_q [0:P_REPLAY_DEPTH-1];
-  logic [11:0]                 replay_hdr_q  [0:P_REPLAY_DEPTH-1]; // {dst,hop,op}
-  logic [3:0]                  replay_seq_q  [0:P_REPLAY_DEPTH-1];
+  logic [P_STREAM_WIDTH-1:0]   replay_data_q   [0:P_REPLAY_DEPTH-1];
+  logic [11:0]                 replay_hdr_q    [0:P_REPLAY_DEPTH-1]; // {dst,hop,op}
+  logic [1:0]                  replay_seq_hi_q [0:P_REPLAY_DEPTH-1];
 
   logic [3:0]                  tx_seq_q;
   logic                        replay_active_q;
@@ -232,13 +343,13 @@ module groq_c2c_serdes_pcs #(
     end else if (nack_req_i && replay_valid_q[nack_seq_i]) begin
       tx_sync_hdr_o  = SYNC_DATA;
       tx_raw_payload = replay_data_q[nack_seq_i];
-      tx_meta_word   = {replay_hdr_q[nack_seq_i], replay_seq_q[nack_seq_i]};
-      tx_seq_num_o   = replay_seq_q[nack_seq_i];
+      tx_meta_word   = {replay_hdr_q[nack_seq_i], replay_seq_hi_q[nack_seq_i], nack_seq_i};
+      tx_seq_num_o   = {replay_seq_hi_q[nack_seq_i], nack_seq_i};
     end else if (replay_active_q && replay_valid_q[replay_ptr_q]) begin
       tx_sync_hdr_o  = SYNC_DATA;
       tx_raw_payload = replay_data_q[replay_ptr_q];
-      tx_meta_word   = {replay_hdr_q[replay_ptr_q], replay_seq_q[replay_ptr_q]};
-      tx_seq_num_o   = replay_seq_q[replay_ptr_q];
+      tx_meta_word   = {replay_hdr_q[replay_ptr_q], replay_seq_hi_q[replay_ptr_q], replay_ptr_q};
+      tx_seq_num_o   = {replay_seq_hi_q[replay_ptr_q], replay_ptr_q};
     end else if (tx_flit_valid_i && tx_ready_o) begin
       tx_sync_hdr_o  = SYNC_DATA;
       tx_raw_payload = tx_flit_data_i;
@@ -275,7 +386,12 @@ module groq_c2c_serdes_pcs #(
   assign rx_is_data_block       = phy_rx_valid_i && (rx_sync_hdr == SYNC_DATA);
   assign rx_sync_err_o          = phy_rx_valid_i && (rx_sync_hdr != SYNC_DATA) && (rx_sync_hdr != SYNC_CTRL);
   assign rx_descrambled_payload = apply_scrambler(rx_scrambled_in, rx_lfsr_q, scramble_en_i && rx_is_data_block);
-  assign rx_crc16_calc          = crc16_ccitt_calc(rx_meta_in, rx_descrambled_payload);
+  // By GF(2) linearity, CRC(meta, p ^ mask(s)) == CRC(meta, p) ^ crc16_scram_delta(s),
+  // breaking the serial descrambler -> CRC critical path completely.
+  assign rx_crc16_calc          = ((P_STREAM_WIDTH == 128) && (P_META_WIDTH == 16))
+                                  ? (crc16_ccitt_calc(rx_meta_in, rx_scrambled_in) ^
+                                     ((scramble_en_i && rx_is_data_block) ? crc16_scram_delta(rx_lfsr_q) : 16'h0000))
+                                  : crc16_ccitt_calc(rx_meta_in, rx_descrambled_payload);
   assign rx_crc16_err_o         = rx_is_data_block && (rx_crc16_calc != rx_crc16_in);
 
   assign rx_flit_valid_o        = link_up_o && rx_is_data_block && !rx_crc16_err_o && !rx_sync_err_o;
@@ -303,9 +419,9 @@ module groq_c2c_serdes_pcs #(
       replay_ptr_q      <= 2'd0;
       rx_expected_seq_q <= 2'd0;
       for (int i = 0; i < P_REPLAY_DEPTH; i++) begin
-        replay_data_q[i] <= '0;
-        replay_hdr_q[i]  <= '0;
-        replay_seq_q[i]  <= '0;
+        replay_data_q[i]   <= '0;
+        replay_hdr_q[i]    <= '0;
+        replay_seq_hi_q[i] <= '0;
       end
     end else begin
       link_state_q <= link_state_d;
@@ -347,11 +463,11 @@ module groq_c2c_serdes_pcs #(
             replay_ptr_q <= replay_ptr_q + 2'd1;
           end
         end else if (tx_flit_valid_i && tx_ready_o) begin
-          replay_valid_q[tx_seq_q[1:0]] <= 1'b1;
-          replay_data_q[tx_seq_q[1:0]]  <= tx_flit_data_i;
-          replay_hdr_q[tx_seq_q[1:0]]   <= {tx_dst_chip_i, tx_hop_cnt_i, tx_opcode_i};
-          replay_seq_q[tx_seq_q[1:0]]   <= tx_seq_q;
-          tx_seq_q                      <= tx_seq_q + 4'd1;
+          replay_valid_q[tx_seq_q[1:0]]  <= 1'b1;
+          replay_data_q[tx_seq_q[1:0]]   <= tx_flit_data_i;
+          replay_hdr_q[tx_seq_q[1:0]]    <= {tx_dst_chip_i, tx_hop_cnt_i, tx_opcode_i};
+          replay_seq_hi_q[tx_seq_q[1:0]] <= tx_seq_q[3:2];
+          tx_seq_q                       <= tx_seq_q + 4'd1;
         end
 
         if (rx_flit_valid_o) begin
@@ -429,7 +545,7 @@ module groq_c2c_serdes_pcs #(
       if (nack_req_i && replay_valid_q[nack_seq_i]) begin
         assert (tx_sync_hdr_o == SYNC_DATA);
         assert (tx_raw_payload == replay_data_q[nack_seq_i]);
-        assert (tx_seq_num_o == replay_seq_q[nack_seq_i]);
+        assert (tx_seq_num_o == {replay_seq_hi_q[nack_seq_i], nack_seq_i});
       end
       // Corrupt RX frame never asserts rx_flit_valid_o and always triggers nack_req_o
       if (rx_crc16_err_o || rx_sync_err_o) begin

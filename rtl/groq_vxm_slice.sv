@@ -15,40 +15,25 @@
 
 `include "groq_pkg.sv"
 
-module groq_vxm_slice #(
-  parameter int P_LANES        = groq_pkg::SUPERLANE_LANES, // 16 lanes
-  parameter int P_ELEM_BITS    = groq_pkg::ELEM_BITS,       // 8-bit element
-  parameter int P_STREAM_WIDTH = groq_pkg::STREAM_WIDTH     // 128-bit superlane
-) (
-  input  logic                        clk,
-  input  logic                        rst_n,
-
-  // VLIW Dispatch Control & Precision Mode
-  input  logic                        op_valid_i,
-  input  logic [3:0]                  vxm_op_i,
-  input  logic [3:0]                  prec_mode_i,
-  input  logic [2:0]                  quant_shift_i,
-  input  logic                        use_accum_32b_i,
-
-  // 16-Lane Spatial Stream Operands (128-bit each = 16 x 8-bit signed)
-  input  logic [P_STREAM_WIDTH-1:0]   stream_a_i,
-  input  logic [P_STREAM_WIDTH-1:0]   stream_b_i,
-  input  logic [P_STREAM_WIDTH-1:0]   stream_c_i,
-  input  logic [P_LANES*32-1:0]       accum_32b_in_i,
-
-  // Registered Spatial Stream Output & Wide Accumulator Output
-  output logic                        stream_out_valid_o,
-  output logic [P_STREAM_WIDTH-1:0]   stream_out_data_o,
-  output logic [P_LANES*32-1:0]       accum_32b_out_o,
-
-  // Combinational Immediate Output & Exact Tree Reduction Scalars
-  output logic [P_STREAM_WIDTH-1:0]   vxm_comb_data_o,
-  output logic signed [15:0]          reduce_sum_scalar_o,
-  output logic signed [7:0]           reduce_max_scalar_o,
-
-  // Power Gating Telemetry
-  output logic                        mul_gate_active_o,
-  output logic                        lut_gate_active_o
+module groq_vxm_lane (
+  input  logic               op_valid_i,
+  input  logic               is_mul_op_i,
+  input  logic               is_lut_op_i,
+  input  logic [3:0]         vxm_op_i,
+  input  logic [3:0]         prec_mode_i,
+  input  logic [2:0]         quant_shift_i,
+  input  logic               use_accum_32b_i,
+  input  logic signed [7:0]  in_a_i,
+  input  logic signed [7:0]  in_b_i,
+  input  logic signed [7:0]  in_c_i,
+  input  logic signed [31:0] in_acc32_i,
+  input  logic signed [15:0] tree_sum_scalar_i,
+  input  logic signed [7:0]  tree_max_scalar_i,
+  output logic signed [7:0]  mul_op_a_o,
+  output logic signed [7:0]  mul_op_b_o,
+  output logic signed [7:0]  lut_in_o,
+  output logic signed [7:0]  out_lane_o,
+  output logic signed [31:0] out_acc32_o
 );
 
   // ---------------------------------------------------------------------------
@@ -117,7 +102,7 @@ module groq_vxm_slice #(
       8'd114, 8'd115, 8'd116, 8'd117, 8'd118, 8'd119, 8'd120, 8'd121: activation_correction = {5'd16, 5'd4};
       8'd122, 8'd123, 8'd124, 8'd125: activation_correction = {5'd16, 5'd3};
       8'd126, 8'd127, 8'd128: activation_correction = {5'd15, 5'd3};
-      default: activation_correction = 'x;
+      default: activation_correction = 10'd0;
     endcase
   endfunction
 
@@ -191,28 +176,74 @@ module groq_vxm_slice #(
   endfunction
 
   // Dynamic Quantizer / Scaler with Deterministic Rounding to INT8, INT8_RNE, or FP8 (E4M3)
+  // Constant-shift decomposition (shamt in 0..7): eliminates 33-bit variable barrel shifters.
   function automatic logic signed [7:0] quant_scale_elem(
     input logic signed [31:0] raw_val,
     input logic [2:0]         shamt,
     input logic [3:0]         pmode
   );
-    logic signed [32:0] raw_ext;
-    logic signed [32:0] half_val;
-    logic signed [32:0] rem_mask;
-    logic               is_exact_tie;
+    logic signed [32:0] q_base;
+    logic               half_bit;
+    logic               low_zero;
     logic               quot_lsb_even;
-    logic signed [32:0] round_bias;
+    logic               is_exact_tie;
+    logic               inc;
     logic signed [32:0] rounded;
     logic signed [7:0]  q_int8;
     begin
-      raw_ext       = {raw_val[31], raw_val};
-      half_val      = (shamt == 3'd0) ? 33'sd0 : (33'sd1 <<< (shamt - 3'd1));
-      rem_mask      = (shamt == 3'd0) ? 33'sd0 : ((33'sd1 <<< shamt) - 33'sd1);
-      is_exact_tie  = ((raw_ext & rem_mask) == half_val);
-      quot_lsb_even = (raw_val[{2'd0, shamt}] == 1'b0);
-      round_bias    = ((pmode == groq_pkg::PREC_INT8_RNE) && is_exact_tie && quot_lsb_even) ? 33'sd0 : half_val;
-      if (shamt == 3'd0) rounded = raw_ext;
-      else               rounded = (raw_ext + round_bias) >>> shamt;
+      case (shamt)
+        3'd0: begin
+          q_base        = {raw_val[31], raw_val};
+          half_bit      = 1'b0;
+          low_zero      = 1'b1;
+          quot_lsb_even = ~raw_val[0];
+        end
+        3'd1: begin
+          q_base        = {{2{raw_val[31]}}, raw_val[31:1]};
+          half_bit      = raw_val[0];
+          low_zero      = 1'b1;
+          quot_lsb_even = ~raw_val[1];
+        end
+        3'd2: begin
+          q_base        = {{3{raw_val[31]}}, raw_val[31:2]};
+          half_bit      = raw_val[1];
+          low_zero      = (raw_val[0] == 1'b0);
+          quot_lsb_even = ~raw_val[2];
+        end
+        3'd3: begin
+          q_base        = {{4{raw_val[31]}}, raw_val[31:3]};
+          half_bit      = raw_val[2];
+          low_zero      = (raw_val[1:0] == 2'd0);
+          quot_lsb_even = ~raw_val[3];
+        end
+        3'd4: begin
+          q_base        = {{5{raw_val[31]}}, raw_val[31:4]};
+          half_bit      = raw_val[3];
+          low_zero      = (raw_val[2:0] == 3'd0);
+          quot_lsb_even = ~raw_val[4];
+        end
+        3'd5: begin
+          q_base        = {{6{raw_val[31]}}, raw_val[31:5]};
+          half_bit      = raw_val[4];
+          low_zero      = (raw_val[3:0] == 4'd0);
+          quot_lsb_even = ~raw_val[5];
+        end
+        3'd6: begin
+          q_base        = {{7{raw_val[31]}}, raw_val[31:6]};
+          half_bit      = raw_val[5];
+          low_zero      = (raw_val[4:0] == 5'd0);
+          quot_lsb_even = ~raw_val[6];
+        end
+        default: begin // 3'd7
+          q_base        = {{8{raw_val[31]}}, raw_val[31:7]};
+          half_bit      = raw_val[6];
+          low_zero      = (raw_val[5:0] == 6'd0);
+          quot_lsb_even = ~raw_val[7];
+        end
+      endcase
+      is_exact_tie = half_bit && low_zero;
+      inc          = half_bit && !((pmode == groq_pkg::PREC_INT8_RNE) && is_exact_tie && quot_lsb_even);
+      rounded      = q_base + (inc ? 33'sd1 : 33'sd0);
       if (rounded > 33'sd127)       q_int8 = 8'sd127;
       else if (rounded < -33'sd128) q_int8 = -8'sd128;
       else                          q_int8 = $signed(rounded[7:0]);
@@ -225,6 +256,145 @@ module groq_vxm_slice #(
       end
     end
   endfunction
+
+  logic signed [7:0]  silu_val;
+  logic signed [15:0] mul_prod;
+
+  always_comb begin
+    lut_in_o = is_lut_op_i ? in_a_i : 8'sd0;
+    silu_val = nonlinear_int8(lut_in_o, (vxm_op_i == groq_pkg::VXM_GELU));
+    if (is_mul_op_i) begin
+      mul_op_a_o = (vxm_op_i == groq_pkg::VXM_SWIGLU) ? silu_val : in_a_i;
+      mul_op_b_o = in_b_i;
+    end else begin
+      mul_op_a_o = 8'sd0;
+      mul_op_b_o = 8'sd0;
+    end
+  end
+
+  groq_vxm_mul8s u_vxm_mul (
+    .a (mul_op_a_o),
+    .b (mul_op_b_o),
+    .p (mul_prod)
+  );
+
+  always_comb begin
+    out_lane_o  = 8'sd0;
+    out_acc32_o = 32'sd0;
+    if (op_valid_i) begin
+      unique case (vxm_op_i)
+        groq_pkg::VXM_NOP: begin
+          out_lane_o  = 8'sd0;
+          out_acc32_o = in_acc32_i;
+        end
+        groq_pkg::VXM_ADD: begin
+          out_acc32_o = {{24{in_a_i[7]}}, in_a_i} + {{24{in_b_i[7]}}, in_b_i};
+          out_lane_o  = sat_int8(out_acc32_o);
+        end
+        groq_pkg::VXM_SUB: begin
+          out_acc32_o = {{24{in_a_i[7]}}, in_a_i} - {{24{in_b_i[7]}}, in_b_i};
+          out_lane_o  = sat_int8(out_acc32_o);
+        end
+        groq_pkg::VXM_MUL: begin
+          out_acc32_o = {{16{mul_prod[15]}}, mul_prod};
+          out_lane_o  = sat_int8(out_acc32_o);
+        end
+        groq_pkg::VXM_FMA: begin
+          out_acc32_o = {{16{mul_prod[15]}}, mul_prod} +
+                        (use_accum_32b_i ? in_acc32_i : {{24{in_c_i[7]}}, in_c_i});
+          out_lane_o  = sat_int8(out_acc32_o);
+        end
+        groq_pkg::VXM_MAX_ELEM: begin
+          out_lane_o  = (in_a_i >= in_b_i) ? in_a_i : in_b_i;
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_MIN_ELEM: begin
+          out_lane_o  = (in_a_i <= in_b_i) ? in_a_i : in_b_i;
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_RELU: begin
+          out_lane_o  = relu_int8(in_a_i);
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_SILU: begin
+          out_lane_o  = silu_val;
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_SWIGLU: begin
+          out_acc32_o = $signed({{16{mul_prod[15]}}, mul_prod}) >>> 6;
+          out_lane_o  = sat_int8(out_acc32_o);
+        end
+        groq_pkg::VXM_GELU: begin
+          out_lane_o  = silu_val;
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_EXP_LUT: begin
+          out_lane_o  = exp_lut_int8(lut_in_o);
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_RSQRT_LUT: begin
+          out_lane_o  = rsqrt_lut_int8(lut_in_o);
+          out_acc32_o = {{24{out_lane_o[7]}}, out_lane_o};
+        end
+        groq_pkg::VXM_REDUCE_SUM: begin
+          out_acc32_o = {{16{tree_sum_scalar_i[15]}}, tree_sum_scalar_i};
+          out_lane_o  = sat_int8(out_acc32_o);
+        end
+        groq_pkg::VXM_REDUCE_MAX: begin
+          out_lane_o  = tree_max_scalar_i;
+          out_acc32_o = {{24{tree_max_scalar_i[7]}}, tree_max_scalar_i};
+        end
+        groq_pkg::VXM_QUANT_SCALE: begin
+          out_acc32_o = use_accum_32b_i ? in_acc32_i : {{24{in_a_i[7]}}, in_a_i};
+          if (use_accum_32b_i && prec_mode_i == groq_pkg::PREC_ACC_BYTE)
+            out_lane_o = in_acc32_i[8*quant_shift_i[1:0] +: 8];
+          else
+            out_lane_o = quant_scale_elem(out_acc32_o, quant_shift_i, prec_mode_i);
+        end
+        default: begin
+          out_lane_o  = 8'sd0;
+          out_acc32_o = 32'sd0;
+        end
+      endcase
+    end
+  end
+endmodule : groq_vxm_lane
+
+module groq_vxm_slice #(
+  parameter int P_LANES        = groq_pkg::SUPERLANE_LANES, // 16 lanes
+  parameter int P_ELEM_BITS    = groq_pkg::ELEM_BITS,       // 8-bit element
+  parameter int P_STREAM_WIDTH = groq_pkg::STREAM_WIDTH     // 128-bit superlane
+) (
+  input  logic                        clk,
+  input  logic                        rst_n,
+
+  // VLIW Dispatch Control & Precision Mode
+  input  logic                        op_valid_i,
+  input  logic [3:0]                  vxm_op_i,
+  input  logic [3:0]                  prec_mode_i,
+  input  logic [2:0]                  quant_shift_i,
+  input  logic                        use_accum_32b_i,
+
+  // 16-Lane Spatial Stream Operands (128-bit each = 16 x 8-bit signed)
+  input  logic [P_STREAM_WIDTH-1:0]   stream_a_i,
+  input  logic [P_STREAM_WIDTH-1:0]   stream_b_i,
+  input  logic [P_STREAM_WIDTH-1:0]   stream_c_i,
+  input  logic [P_LANES*32-1:0]       accum_32b_in_i,
+
+  // Registered Spatial Stream Output & Wide Accumulator Output
+  output logic                        stream_out_valid_o,
+  output logic [P_STREAM_WIDTH-1:0]   stream_out_data_o,
+  output logic [P_LANES*32-1:0]       accum_32b_out_o,
+
+  // Combinational Immediate Output & Exact Tree Reduction Scalars
+  output logic [P_STREAM_WIDTH-1:0]   vxm_comb_data_o,
+  output logic signed [15:0]          reduce_sum_scalar_o,
+  output logic signed [7:0]           reduce_max_scalar_o,
+
+  // Power Gating Telemetry
+  output logic                        mul_gate_active_o,
+  output logic                        lut_gate_active_o
+);
 
   // ---------------------------------------------------------------------------
   // 2. Unpack 16 Lanes & Operand Isolation Power Gating
@@ -263,146 +433,62 @@ module groq_vxm_slice #(
   end
 
   // ---------------------------------------------------------------------------
-  // 3. Spatial 16-Lane 4-Level Balanced Reduction Trees (SUM & MAX)
+  // 3. Spatial 16-Lane 4-Level Balanced Reduction Trees (Hierarchical reduce16)
   // ---------------------------------------------------------------------------
-  logic signed [15:0] sum_l1 [0:7];
-  logic signed [15:0] sum_l2 [0:3];
-  logic signed [15:0] sum_l3 [0:1];
   logic signed [15:0] tree_sum_scalar;
-
-  logic signed [7:0]  max_l1 [0:7];
-  logic signed [7:0]  max_l2 [0:3];
-  logic signed [7:0]  max_l3 [0:1];
   logic signed [7:0]  tree_max_scalar;
 
-  always_comb begin
-    for (int k = 0; k < 8; k++) begin
-      sum_l1[k] = {{8{in_a[2*k][7]}}, in_a[2*k]} + {{8{in_a[2*k + 1][7]}}, in_a[2*k + 1]};
-      max_l1[k] = (in_a[2*k] >= in_a[2*k + 1]) ? in_a[2*k] : in_a[2*k + 1];
+  if (P_LANES == 16) begin : gen_reduce16
+    groq_vxm_reduce16 u_reduce16 (
+      .stream_a_i (stream_a_i),
+      .sum_o      (tree_sum_scalar),
+      .max_o      (tree_max_scalar)
+    );
+  end else begin : gen_reduce_generic
+    always_comb begin
+      tree_sum_scalar = 16'sd0;
+      tree_max_scalar = in_a[0];
+      for (int k = 0; k < P_LANES; k++) begin
+        tree_sum_scalar = tree_sum_scalar + {{8{in_a[k][7]}}, in_a[k]};
+        if (in_a[k] > tree_max_scalar) tree_max_scalar = in_a[k];
+      end
     end
-    for (int k = 0; k < 4; k++) begin
-      sum_l2[k] = sum_l1[2*k] + sum_l1[2*k + 1];
-      max_l2[k] = (max_l1[2*k] >= max_l1[2*k + 1]) ? max_l1[2*k] : max_l1[2*k + 1];
-    end
-    for (int k = 0; k < 2; k++) begin
-      sum_l3[k] = sum_l2[2*k] + sum_l2[2*k + 1];
-      max_l3[k] = (max_l2[2*k] >= max_l2[2*k + 1]) ? max_l2[2*k] : max_l2[2*k + 1];
-    end
-    tree_sum_scalar = sum_l3[0] + sum_l3[1];
-    tree_max_scalar = (max_l3[0] >= max_l3[1]) ? max_l3[0] : max_l3[1];
   end
 
   assign reduce_sum_scalar_o = tree_sum_scalar;
   assign reduce_max_scalar_o = tree_max_scalar;
 
   // ---------------------------------------------------------------------------
-  // 4. 16-Lane Parallel SIMD Execution Engine with Operand Isolation
+  // 4. 16-Lane Parallel SIMD Execution Engine (Hierarchical groq_vxm_lane)
   // ---------------------------------------------------------------------------
   logic signed [7:0]  mul_op_a       [0:P_LANES-1];
   logic signed [7:0]  mul_op_b       [0:P_LANES-1];
-  logic signed [15:0] mul_prod       [0:P_LANES-1];
   logic signed [7:0]  lut_in         [0:P_LANES-1];
-  logic signed [7:0]  silu_val       [0:P_LANES-1];
   logic signed [7:0]  out_lane_comb  [0:P_LANES-1];
   logic signed [31:0] out_acc32_comb [0:P_LANES-1];
 
-  always_comb begin
-    for (int i = 0; i < P_LANES; i++) begin
-      lut_in[i]   = is_lut_op ? in_a[i] : 8'sd0;
-      silu_val[i] = nonlinear_int8(lut_in[i], 1'b0);
-
-      if (is_mul_op) begin
-        mul_op_a[i] = (vxm_op_i == groq_pkg::VXM_SWIGLU) ? silu_val[i] : in_a[i];
-        mul_op_b[i] = in_b[i];
-      end else begin
-        mul_op_a[i] = 8'sd0;
-        mul_op_b[i] = 8'sd0;
-      end
-      mul_prod[i] = $signed(mul_op_a[i]) * $signed(mul_op_b[i]);
-
-      out_lane_comb[i]  = 8'sd0;
-      out_acc32_comb[i] = 32'sd0;
-
-      if (op_valid_i) begin
-        unique case (vxm_op_i)
-          groq_pkg::VXM_NOP: begin
-            out_lane_comb[i]  = 8'sd0;
-            out_acc32_comb[i] = in_acc32[i];
-          end
-          groq_pkg::VXM_ADD: begin
-            out_acc32_comb[i] = {{24{in_a[i][7]}}, in_a[i]} + {{24{in_b[i][7]}}, in_b[i]};
-            out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
-          end
-          groq_pkg::VXM_SUB: begin
-            out_acc32_comb[i] = {{24{in_a[i][7]}}, in_a[i]} - {{24{in_b[i][7]}}, in_b[i]};
-            out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
-          end
-          groq_pkg::VXM_MUL: begin
-            out_acc32_comb[i] = {{16{mul_prod[i][15]}}, mul_prod[i]};
-            out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
-          end
-          groq_pkg::VXM_FMA: begin
-            out_acc32_comb[i] = {{16{mul_prod[i][15]}}, mul_prod[i]} +
-                                (use_accum_32b_i ? in_acc32[i] : {{24{in_c[i][7]}}, in_c[i]});
-            out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
-          end
-          groq_pkg::VXM_MAX_ELEM: begin
-            out_lane_comb[i]  = (in_a[i] >= in_b[i]) ? in_a[i] : in_b[i];
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_MIN_ELEM: begin
-            out_lane_comb[i]  = (in_a[i] <= in_b[i]) ? in_a[i] : in_b[i];
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_RELU: begin
-            out_lane_comb[i]  = relu_int8(in_a[i]);
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_SILU: begin
-            out_lane_comb[i]  = silu_val[i];
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_SWIGLU: begin
-            out_acc32_comb[i] = $signed({{16{mul_prod[i][15]}}, mul_prod[i]}) >>> 6;
-            out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
-          end
-          groq_pkg::VXM_GELU: begin
-            out_lane_comb[i]  = nonlinear_int8(lut_in[i], 1'b1);
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_EXP_LUT: begin
-            out_lane_comb[i]  = exp_lut_int8(lut_in[i]);
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_RSQRT_LUT: begin
-            out_lane_comb[i]  = rsqrt_lut_int8(lut_in[i]);
-            out_acc32_comb[i] = {{24{out_lane_comb[i][7]}}, out_lane_comb[i]};
-          end
-          groq_pkg::VXM_REDUCE_SUM: begin
-            out_acc32_comb[i] = {{16{tree_sum_scalar[15]}}, tree_sum_scalar};
-            out_lane_comb[i]  = sat_int8(out_acc32_comb[i]);
-          end
-          groq_pkg::VXM_REDUCE_MAX: begin
-            out_lane_comb[i]  = tree_max_scalar;
-            out_acc32_comb[i] = {{24{tree_max_scalar[7]}}, tree_max_scalar};
-          end
-          groq_pkg::VXM_QUANT_SCALE: begin
-            out_acc32_comb[i] = use_accum_32b_i ? in_acc32[i] : {{24{in_a[i][7]}}, in_a[i]};
-            // ACC_BYTE transports a byte without rounding intermediate
-            // shards. Other precisions retain the normal quantizer.
-            if (use_accum_32b_i && prec_mode_i==groq_pkg::PREC_ACC_BYTE)
-              out_lane_comb[i] = in_acc32[i][8*quant_shift_i[1:0]+:8];
-            else
-              out_lane_comb[i] = quant_scale_elem(out_acc32_comb[i], quant_shift_i, prec_mode_i);
-          end
-          default: begin
-            out_lane_comb[i]  = 8'sd0;
-            out_acc32_comb[i] = 32'sd0;
-          end
-        endcase
-      end
-      vxm_comb_data_o[i*P_ELEM_BITS +: P_ELEM_BITS] = out_lane_comb[i];
-    end
+  for (genvar gi = 0; gi < P_LANES; gi++) begin : gen_vxm_lane
+    groq_vxm_lane u_lane (
+      .op_valid_i        (op_valid_i),
+      .is_mul_op_i       (is_mul_op),
+      .is_lut_op_i       (is_lut_op),
+      .vxm_op_i          (vxm_op_i),
+      .prec_mode_i       (prec_mode_i),
+      .quant_shift_i     (quant_shift_i),
+      .use_accum_32b_i   (use_accum_32b_i),
+      .in_a_i            (in_a[gi]),
+      .in_b_i            (in_b[gi]),
+      .in_c_i            (in_c[gi]),
+      .in_acc32_i        (in_acc32[gi]),
+      .tree_sum_scalar_i (tree_sum_scalar),
+      .tree_max_scalar_i (tree_max_scalar),
+      .mul_op_a_o        (mul_op_a[gi]),
+      .mul_op_b_o        (mul_op_b[gi]),
+      .lut_in_o          (lut_in[gi]),
+      .out_lane_o        (out_lane_comb[gi]),
+      .out_acc32_o       (out_acc32_comb[gi])
+    );
+    assign vxm_comb_data_o[gi*P_ELEM_BITS +: P_ELEM_BITS] = out_lane_comb[gi];
   end
 
   // ---------------------------------------------------------------------------
@@ -498,16 +584,55 @@ module groq_vxm_slice #(
     end
 
     // Proof 6 (BUG-LIT-005): IEEE 754-2019 Round-to-Nearest-Even (PREC_INT8_RNE) Exact-Tie Evenness
-    begin
-      logic signed [7:0] formal_rne_q0;
-      formal_rne_q0 = quant_scale_elem({{24{in_a[0][7]}}, in_a[0]}, 3'd1, groq_pkg::PREC_INT8_RNE);
+    if (op_valid_i && (vxm_op_i == groq_pkg::VXM_QUANT_SCALE) &&
+        !use_accum_32b_i && (quant_shift_i == 3'd1) && (prec_mode_i == groq_pkg::PREC_INT8_RNE)) begin
       if (in_a[0][0] == 1'b1) begin
-        assert (formal_rne_q0[0] == 1'b0);
+        assert (vxm_comb_data_o[0] == 1'b0);
       end
     end
   end
 `endif
 
 endmodule : groq_vxm_slice
+
+module groq_vxm_mul8s (
+  input  logic signed [7:0]  a,
+  input  logic signed [7:0]  b,
+  output logic signed [15:0] p
+);
+  assign p = a * b;
+endmodule : groq_vxm_mul8s
+
+module groq_vxm_reduce16 (
+  input  logic [127:0]        stream_a_i,
+  output logic signed [15:0]  sum_o,
+  output logic signed [7:0]   max_o
+);
+  logic signed [7:0]  in_a   [0:15];
+  logic signed [15:0] sum_l1 [0:7];
+  logic signed [15:0] sum_l2 [0:3];
+  logic signed [15:0] sum_l3 [0:1];
+  logic signed [7:0]  max_l1 [0:7];
+  logic signed [7:0]  max_l2 [0:3];
+  logic signed [7:0]  max_l3 [0:1];
+
+  always_comb begin
+    for (int i = 0; i < 16; i++) in_a[i] = $signed(stream_a_i[i*8 +: 8]);
+    for (int k = 0; k < 8; k++) begin
+      sum_l1[k] = {{8{in_a[2*k][7]}}, in_a[2*k]} + {{8{in_a[2*k + 1][7]}}, in_a[2*k + 1]};
+      max_l1[k] = (in_a[2*k] >= in_a[2*k + 1]) ? in_a[2*k] : in_a[2*k + 1];
+    end
+    for (int k = 0; k < 4; k++) begin
+      sum_l2[k] = sum_l1[2*k] + sum_l1[2*k + 1];
+      max_l2[k] = (max_l1[2*k] >= max_l1[2*k + 1]) ? max_l1[2*k] : max_l1[2*k + 1];
+    end
+    for (int k = 0; k < 2; k++) begin
+      sum_l3[k] = sum_l2[2*k] + sum_l2[2*k + 1];
+      max_l3[k] = (max_l2[2*k] >= max_l2[2*k + 1]) ? max_l2[2*k] : max_l2[2*k + 1];
+    end
+    sum_o = sum_l3[0] + sum_l3[1];
+    max_o = (max_l3[0] >= max_l3[1]) ? max_l3[0] : max_l3[1];
+  end
+endmodule : groq_vxm_reduce16
 
 `endif // GROQ_VXM_SLICE_SV

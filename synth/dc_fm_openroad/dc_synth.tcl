@@ -12,7 +12,11 @@ set period $::env(DC_PERIOD_NS)
 file mkdir $out_dir
 define_design_lib WORK -path "$out_dir/work"
 
-set_svf -off
+if {[info exists ::env(DC_SVF)] && $::env(DC_SVF) eq "1"} {
+    set_svf "$out_dir/${top}.svf"
+} else {
+    set_svf -off
+}
 set sv_files [split $::env(DC_FILES) " "]
 analyze -format sverilog -define {SYNTHESIS} $sv_files
 
@@ -45,7 +49,23 @@ if {[sizeof_collection $clk_ports] > 0} {
 }
 
 set_host_options -max_cores 2
-compile -map_effort low -area_effort none
+if {[info exists ::env(DC_KEEP_HIER)] && $::env(DC_KEEP_HIER) ne ""} {
+    foreach leaf [split $::env(DC_KEEP_HIER) " "] {
+        if {$leaf eq ""} { continue }
+        current_design $leaf
+        set_dont_touch_network [all_inputs]
+        compile -map_effort low -area_effort none -no_design_rule
+        set_dont_touch [get_designs $leaf]
+    }
+    current_design $top
+}
+if {[info exists ::env(DC_FAST_MAP)] && $::env(DC_FAST_MAP) eq "1"} {
+    # Fast structural + DesignWare mapping without 1990s class.db fanout/DRC buffering loops
+    set_dont_touch_network [all_inputs]
+    compile -map_effort low -area_effort none -no_design_rule
+} else {
+    compile -map_effort low -area_effort none
+}
 
 report_qor > "$out_dir/qor.rpt"
 report_area -hierarchy > "$out_dir/area.rpt"

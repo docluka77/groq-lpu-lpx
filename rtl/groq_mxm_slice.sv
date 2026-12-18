@@ -23,7 +23,9 @@ module groq_mxm_slice #(
   parameter int P_ELEM_BITS    = groq_pkg::ELEM_BITS,
   parameter int P_STREAM_WIDTH = groq_pkg::STREAM_WIDTH,
   parameter int P_ACCUM_BITS   = 32,
-  parameter int P_LATENCY      = 2
+  parameter int P_LATENCY      = 2,
+  parameter bit P_ENABLE_FP8   = 1'b1,
+  parameter bit P_ENABLE_FP16  = 1'b1
 ) (
   input  logic                                clk,
   input  logic                                rst_n,
@@ -144,13 +146,14 @@ module groq_mxm_slice #(
       act_lane_raw[r] = stream_act_data_i[r*P_ELEM_BITS +: P_ELEM_BITS];
     end
     for (int r = 0; r < P_LANES; r++) begin
-      if ((prec_mode_i == groq_pkg::PREC_FP16) || (prec_mode_i == groq_pkg::PREC_BF16)) begin
+      if (P_ENABLE_FP16 && ((prec_mode_i == groq_pkg::PREC_FP16) || (prec_mode_i == groq_pkg::PREC_BF16))) begin
         // 16-bit planar pair (2*k+1, 2*k): only zero-gate when both bytes of the 16b operand are zero
         lane_is_zero[r] = (act_lane_raw[2*(r/2)] == 8'h00) && (act_lane_raw[2*(r/2)+1] == 8'h00);
       end else begin
         // Detect zero in INT8 (8'h00) or FP8 (+0.0 / -0.0 where bits[6:0]==0)
         lane_is_zero[r] = (act_lane_raw[r] == 8'h00) ||
-                          (((prec_mode_i == groq_pkg::PREC_FP8_E4M3) || (prec_mode_i == groq_pkg::PREC_FP8_E5M2)) &&
+                          (P_ENABLE_FP8 &&
+                           ((prec_mode_i == groq_pkg::PREC_FP8_E4M3) || (prec_mode_i == groq_pkg::PREC_FP8_E5M2)) &&
                            (act_lane_raw[r][6:0] == 7'h00));
       end
       zero_skip_gate_mask_o[r] = act_zero_gate_en_i & lane_is_zero[r];
@@ -170,66 +173,158 @@ module groq_mxm_slice #(
   end
 
   // ---------------------------------------------------------------------------
-  // 3. Multi-Precision Element Multiplier Helper (INT8 / FP8_E4M3 / FP16)
+  // 3. Shared Multi-Precision PE Core (Single 8x8 Mul Shared by INT8 & FP8)
+  //    + Compact Constant-Shift FP8 Scaler (22-bit exact, zero 32b barrel shl)
   // ---------------------------------------------------------------------------
-  function automatic logic signed [P_ACCUM_BITS-1:0] elem_mul(
-    input logic [7:0] a_byte,
-    input logic [7:0] w_byte,
-    input logic [3:0] mode
+  localparam int DELTA_W = (P_ENABLE_FP8 || P_ENABLE_FP16) ? 27 : 20;
+
+  function automatic logic [21:0] fp8_scale22(
+    input logic [7:0] man_prod,
+    input logic [4:0] exp_sum
   );
-    logic signed [15:0] int8_prod;
-    logic               fp8_sign;
-    logic [3:0]         fp8_exp_a, fp8_exp_w;
-    logic [3:0]         fp8_man_a, fp8_man_w;
-    logic [7:0]         fp8_man_prod;
-    logic [4:0]         fp8_exp_sum;
-    logic [31:0]        fp8_scaled;
     begin
-      if ((a_byte == 8'h00) || (w_byte == 8'h00)) begin
-        elem_mul = 32'sd0;
-      end else if ((mode == groq_pkg::PREC_FP8_E4M3) || (mode == groq_pkg::PREC_FP8_E5M2)) begin
-        if ((a_byte[6:0] == 7'h00) || (w_byte[6:0] == 7'h00)) begin
-          elem_mul = 32'sd0;
-        end else begin
-          fp8_sign     = a_byte[7] ^ w_byte[7];
-          fp8_exp_a    = a_byte[6:3];
-          fp8_exp_w    = w_byte[6:3];
-          fp8_man_a    = (fp8_exp_a == 4'd0) ? {1'b0, a_byte[2:0]} : {1'b1, a_byte[2:0]};
-          fp8_man_w    = (fp8_exp_w == 4'd0) ? {1'b0, w_byte[2:0]} : {1'b1, w_byte[2:0]};
-          fp8_man_prod = fp8_man_a * fp8_man_w;
-          fp8_exp_sum  = {1'b0, fp8_exp_a} + {1'b0, fp8_exp_w};
-          fp8_scaled   = ({24'd0, fp8_man_prod} << fp8_exp_sum) >> 4'd10;
-          elem_mul     = fp8_sign ? -$signed(fp8_scaled) : $signed(fp8_scaled);
-        end
-      end else begin
-        // Default groq_pkg::PREC_INT8 & planar byte path: exact signed 8x8 -> 32-bit
-        int8_prod = $signed(a_byte) * $signed(w_byte);
-        elem_mul  = {{16{int8_prod[15]}}, int8_prod};
-      end
+      case (exp_sum)
+        5'd3:    fp8_scale22 = {21'd0, man_prod[7]};
+        5'd4:    fp8_scale22 = {20'd0, man_prod[7:6]};
+        5'd5:    fp8_scale22 = {19'd0, man_prod[7:5]};
+        5'd6:    fp8_scale22 = {18'd0, man_prod[7:4]};
+        5'd7:    fp8_scale22 = {17'd0, man_prod[7:3]};
+        5'd8:    fp8_scale22 = {16'd0, man_prod[7:2]};
+        5'd9:    fp8_scale22 = {15'd0, man_prod[7:1]};
+        5'd10:   fp8_scale22 = {14'd0, man_prod};
+        5'd11:   fp8_scale22 = {13'd0, man_prod, 1'd0};
+        5'd12:   fp8_scale22 = {12'd0, man_prod, 2'd0};
+        5'd13:   fp8_scale22 = {11'd0, man_prod, 3'd0};
+        5'd14:   fp8_scale22 = {10'd0, man_prod, 4'd0};
+        5'd15:   fp8_scale22 = {9'd0,  man_prod, 5'd0};
+        5'd16:   fp8_scale22 = {8'd0,  man_prod, 6'd0};
+        5'd17:   fp8_scale22 = {7'd0,  man_prod, 7'd0};
+        5'd18:   fp8_scale22 = {6'd0,  man_prod, 8'd0};
+        5'd19:   fp8_scale22 = {5'd0,  man_prod, 9'd0};
+        5'd20:   fp8_scale22 = {4'd0,  man_prod, 10'd0};
+        5'd21:   fp8_scale22 = {3'd0,  man_prod, 11'd0};
+        5'd22:   fp8_scale22 = {2'd0,  man_prod, 12'd0};
+        5'd23:   fp8_scale22 = {1'd0,  man_prod, 13'd0};
+        5'd24:   fp8_scale22 = {       man_prod, 14'd0};
+        5'd25:   fp8_scale22 = {man_prod[6:0], 15'd0};
+        5'd26:   fp8_scale22 = {man_prod[5:0], 16'd0};
+        5'd27:   fp8_scale22 = {man_prod[4:0], 17'd0};
+        5'd28:   fp8_scale22 = {man_prod[3:0], 18'd0};
+        5'd29:   fp8_scale22 = {man_prod[2:0], 19'd0};
+        5'd30:   fp8_scale22 = {man_prod[1:0], 20'd0};
+        default: fp8_scale22 = 22'd0;
+      endcase
     end
   endfunction
 
   // ---------------------------------------------------------------------------
-  // 4. 16x16 Wavefront Contraction Array (INT8, FP8_E4M3, FP16 Planar Mode)
+  // 4. 16x16 Wavefront Contraction Array with Shared 4-Level Balanced Tree
+  //    (Hierarchical groq_mxm_mul8s -> groq_mxm_col_int8 preserves bottom-up
+  //     Formality boundary; flattened automatically in Yosys/OpenROAD)
   // ---------------------------------------------------------------------------
-  logic signed [P_ACCUM_BITS-1:0] mac_delta_comb [0:P_LANES-1];
+  logic                            mode_is_fp8;
+  logic                            mode_is_fp16;
+  logic signed [DELTA_W-1:0]       mac_delta_narrow [0:P_LANES-1];
+  logic signed [P_ACCUM_BITS-1:0]  mac_delta_comb   [0:P_LANES-1];
 
-  always_comb begin
-    for (int c = 0; c < P_LANES; c++) begin
-      mac_delta_comb[c] = 32'sd0;
-      if ((prec_mode_i == groq_pkg::PREC_FP16) || (prec_mode_i == groq_pkg::PREC_BF16)) begin
-        // Planar 16-bit dot-product across 8 paired lanes
-        for (int k = 0; k < (P_LANES / 2); k++) begin
-          mac_delta_comb[c] = mac_delta_comb[c] +
-            (($signed({iso_act_lane[2*k+1], iso_act_lane[2*k]}) *
-              $signed({iso_wt_mat[2*k+1][c], iso_wt_mat[2*k][c]})) >>> 8);
-        end
-      end else begin
-        // 16-lane INT8 or FP8_E4M3 dot-product reduction tree
+  assign mode_is_fp8  = P_ENABLE_FP8  && ((prec_mode_i == groq_pkg::PREC_FP8_E4M3) || (prec_mode_i == groq_pkg::PREC_FP8_E5M2));
+  assign mode_is_fp16 = P_ENABLE_FP16 && ((prec_mode_i == groq_pkg::PREC_FP16)     || (prec_mode_i == groq_pkg::PREC_BF16));
+
+  if ((P_LANES == 16) && !P_ENABLE_FP8 && !P_ENABLE_FP16) begin : gen_int8_cols
+    logic [127:0] act_col_vec;
+    always_comb begin
+      for (int r = 0; r < 16; r++) act_col_vec[r*8 +: 8] = iso_act_lane[r];
+    end
+    for (genvar gc = 0; gc < 16; gc++) begin : gen_col
+      logic [127:0] wt_col_vec;
+      always_comb begin
+        for (int r = 0; r < 16; r++) wt_col_vec[r*8 +: 8] = iso_wt_mat[r][gc];
+      end
+      groq_mxm_col_int8 u_col (
+        .act_i   (act_col_vec),
+        .wt_i    (wt_col_vec),
+        .delta_o (mac_delta_narrow[gc])
+      );
+      assign mac_delta_comb[gc] = {{(P_ACCUM_BITS-DELTA_W){mac_delta_narrow[gc][DELTA_W-1]}}, mac_delta_narrow[gc]};
+    end
+  end else begin : gen_multiprec_array
+    logic signed [7:0]         pe_mul_a  [0:P_LANES-1][0:P_LANES-1];
+    logic signed [7:0]         pe_mul_b  [0:P_LANES-1][0:P_LANES-1];
+    logic signed [15:0]        pe_prod16 [0:P_LANES-1][0:P_LANES-1];
+    logic signed [DELTA_W-1:0] pe_term   [0:P_LANES-1][0:P_LANES-1];
+
+    always_comb begin
+      for (int c = 0; c < P_LANES; c++) begin
         for (int r = 0; r < P_LANES; r++) begin
-          mac_delta_comb[c] = mac_delta_comb[c] +
-                              elem_mul(iso_act_lane[r], iso_wt_mat[r][c], prec_mode_i);
+          logic [3:0] fp8_exp_a, fp8_exp_w, fp8_man_a, fp8_man_w;
+          fp8_exp_a = iso_act_lane[r][6:3];
+          fp8_exp_w = iso_wt_mat[r][c][6:3];
+          fp8_man_a = (fp8_exp_a == 4'd0) ? {1'b0, iso_act_lane[r][2:0]} : {1'b1, iso_act_lane[r][2:0]};
+          fp8_man_w = (fp8_exp_w == 4'd0) ? {1'b0, iso_wt_mat[r][c][2:0]} : {1'b1, iso_wt_mat[r][c][2:0]};
+          pe_mul_a[c][r] = (P_ENABLE_FP8 && mode_is_fp8) ? $signed({4'd0, fp8_man_a}) : $signed(iso_act_lane[r]);
+          pe_mul_b[c][r] = (P_ENABLE_FP8 && mode_is_fp8) ? $signed({4'd0, fp8_man_w}) : $signed(iso_wt_mat[r][c]);
         end
+      end
+    end
+
+    for (genvar gc = 0; gc < P_LANES; gc++) begin : gen_pe_col
+      for (genvar gr = 0; gr < P_LANES; gr++) begin : gen_pe_row
+        groq_mxm_mul8s u_pe_mul (
+          .a (pe_mul_a[gc][gr]),
+          .b (pe_mul_b[gc][gr]),
+          .p (pe_prod16[gc][gr])
+        );
+      end
+    end
+
+    always_comb begin
+      for (int c = 0; c < P_LANES; c++) begin
+        for (int r = 0; r < P_LANES; r++) begin
+          if (P_ENABLE_FP8 && mode_is_fp8) begin
+            logic [4:0]                fp8_exp_sum;
+            logic [21:0]               fp8_sc;
+            logic signed [DELTA_W-1:0] fp8_signed;
+            fp8_exp_sum = {1'b0, iso_act_lane[r][6:3]} + {1'b0, iso_wt_mat[r][c][6:3]};
+            fp8_sc      = fp8_scale22(pe_prod16[c][r][7:0], fp8_exp_sum);
+            fp8_signed  = DELTA_W'(fp8_sc);
+            pe_term[c][r] = (iso_act_lane[r][7] ^ iso_wt_mat[r][c][7]) ? -fp8_signed : fp8_signed;
+          end else begin
+            pe_term[c][r] = {{(DELTA_W-16){pe_prod16[c][r][15]}}, pe_prod16[c][r]};
+          end
+        end
+        if (P_LANES == 16) begin
+          logic signed [DELTA_W-1:0] l1 [0:7];
+          logic signed [DELTA_W-1:0] l2 [0:3];
+          logic signed [DELTA_W-1:0] l3 [0:1];
+          for (int k = 0; k < 8; k++) begin
+            if (P_ENABLE_FP16 && mode_is_fp16) begin
+              logic signed [31:0] p16;
+              p16 = $signed({iso_act_lane[2*k+1], iso_act_lane[2*k]}) *
+                    $signed({iso_wt_mat[2*k+1][c], iso_wt_mat[2*k][c]});
+              l1[k] = DELTA_W'(p16 >>> 8);
+            end else begin
+              l1[k] = pe_term[c][2*k] + pe_term[c][2*k+1];
+            end
+          end
+          for (int k = 0; k < 4; k++) l2[k] = l1[2*k] + l1[2*k+1];
+          for (int k = 0; k < 2; k++) l3[k] = l2[2*k] + l2[2*k+1];
+          mac_delta_narrow[c] = l3[0] + l3[1];
+        end else begin
+          mac_delta_narrow[c] = '0;
+          if (P_ENABLE_FP16 && mode_is_fp16) begin
+            for (int k = 0; k < (P_LANES / 2); k++) begin
+              logic signed [31:0] p16;
+              p16 = $signed({iso_act_lane[2*k+1], iso_act_lane[2*k]}) *
+                    $signed({iso_wt_mat[2*k+1][c], iso_wt_mat[2*k][c]});
+              mac_delta_narrow[c] = mac_delta_narrow[c] + DELTA_W'(p16 >>> 8);
+            end
+          end else begin
+            for (int r = 0; r < P_LANES; r++) begin
+              mac_delta_narrow[c] = mac_delta_narrow[c] + pe_term[c][r];
+            end
+          end
+        end
+        mac_delta_comb[c] = {{(P_ACCUM_BITS-DELTA_W){mac_delta_narrow[c][DELTA_W-1]}}, mac_delta_narrow[c]};
       end
     end
   end
@@ -243,7 +338,7 @@ module groq_mxm_slice #(
   logic                           exec_en_s1;
   logic                           clear_s1;
   logic                           preload_s1;
-  logic signed [P_ACCUM_BITS-1:0] mac_delta_s1   [0:P_LANES-1];
+  logic signed [DELTA_W-1:0]      mac_delta_s1   [0:P_LANES-1];
   logic signed [P_ACCUM_BITS-1:0] preload_vec_s1 [0:P_LANES-1];
   logic signed [P_ACCUM_BITS-1:0] accum_q        [0:P_LANES-1];
   logic                           out_valid_q;
@@ -259,7 +354,7 @@ module groq_mxm_slice #(
       preload_s1  <= 1'b0;
       out_valid_q <= 1'b0;
       for (int c = 0; c < P_LANES; c++) begin
-        mac_delta_s1[c]   <= 32'sd0;
+        mac_delta_s1[c]   <= '0;
         preload_vec_s1[c] <= 32'sd0;
         accum_q[c]        <= 32'sd0;
       end
@@ -269,7 +364,7 @@ module groq_mxm_slice #(
       clear_s1   <= clear_cmd;
       preload_s1 <= preload_cmd;
       for (int c = 0; c < P_LANES; c++) begin
-        mac_delta_s1[c]   <= exec_en ? mac_delta_comb[c] : 32'sd0;
+        mac_delta_s1[c]   <= exec_en ? mac_delta_narrow[c] : '0;
         preload_vec_s1[c] <= $signed(accum_preload_data_i[c*P_ACCUM_BITS +: P_ACCUM_BITS]);
       end
 
@@ -281,7 +376,7 @@ module groq_mxm_slice #(
         end else if (preload_s1) begin
           accum_q[c] <= preload_vec_s1[c];
         end else if (exec_en_s1) begin
-          accum_q[c] <= accum_q[c] + mac_delta_s1[c];
+          accum_q[c] <= accum_q[c] + {{(P_ACCUM_BITS-DELTA_W){mac_delta_s1[c][DELTA_W-1]}}, mac_delta_s1[c]};
         end
       end
     end
@@ -382,5 +477,41 @@ module groq_mxm_slice #(
 `endif
 
 endmodule : groq_mxm_slice
+
+module groq_mxm_mul8s (
+  input  logic signed [7:0]  a,
+  input  logic signed [7:0]  b,
+  output logic signed [15:0] p
+);
+  assign p = a * b;
+endmodule : groq_mxm_mul8s
+
+module groq_mxm_col_int8 (
+  input  logic [127:0]       act_i,
+  input  logic [127:0]       wt_i,
+  output logic signed [19:0] delta_o
+);
+  logic signed [15:0] prod16 [0:15];
+  logic signed [19:0] term   [0:15];
+  logic signed [19:0] l1     [0:7];
+  logic signed [19:0] l2     [0:3];
+  logic signed [19:0] l3     [0:1];
+
+  for (genvar gr = 0; gr < 16; gr++) begin : gen_pe_row
+    groq_mxm_mul8s u_pe_mul (
+      .a ($signed(act_i[gr*8 +: 8])),
+      .b ($signed(wt_i[gr*8 +: 8])),
+      .p (prod16[gr])
+    );
+    assign term[gr] = {{4{prod16[gr][15]}}, prod16[gr]};
+  end
+
+  always_comb begin
+    for (int k = 0; k < 8; k++) l1[k] = term[2*k] + term[2*k+1];
+    for (int k = 0; k < 4; k++) l2[k] = l1[2*k]   + l1[2*k+1];
+    for (int k = 0; k < 2; k++) l3[k] = l2[2*k]   + l2[2*k+1];
+    delta_o = l3[0] + l3[1];
+  end
+endmodule : groq_mxm_col_int8
 
 `endif // GROQ_MXM_SLICE_SV

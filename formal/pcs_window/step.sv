@@ -18,7 +18,7 @@ module step(input logic clk, rst_n, enable, retrain, scramble, send, nack, recei
     logic [1:0] saved_slot;
     logic [144:0] next_entry;
     function automatic logic [144:0] entry(input logic [1:0] i);
-        return {dut.replay_valid_q[i],dut.replay_seq_q[i],dut.replay_hdr_q[i],dut.replay_data_q[i]};
+        return {dut.replay_valid_q[i],dut.replay_seq_hi_q[i],i,dut.replay_hdr_q[i],dut.replay_data_q[i]};
     endfunction
     function automatic logic [15:0] advance(input logic [15:0] x);
         for (int i=0; i<16; i++) x = (x << 1) | 16'(^ (x & 16'hb400));

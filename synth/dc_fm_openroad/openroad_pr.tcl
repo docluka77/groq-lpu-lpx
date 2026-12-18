@@ -67,7 +67,11 @@ if {$tech eq "sg13"} {
     detailed_placement
     set_propagated_clock [get_clocks core]
     estimate_parasitics -placement
-    repair_timing -setup -max_passes 2 -repair_tns 25
+set repair_tns 25
+if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
+if {$repair_tns > 0} {
+    repair_timing -setup -max_passes 2 -repair_tns $repair_tns
+}
     repair_timing -hold -hold_margin 0.03 -max_buffer_percent 10
     detailed_placement
     check_placement
@@ -128,7 +132,11 @@ if {$tech eq "sg13"} {
     detailed_placement
     set_propagated_clock [get_clocks core]
     estimate_parasitics -placement
-    repair_timing -setup -max_passes 2 -repair_tns 25
+set repair_tns 25
+if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
+if {$repair_tns > 0} {
+    repair_timing -setup -max_passes 2 -repair_tns $repair_tns
+}
     repair_timing -hold -hold_margin 0.01 -max_buffer_percent 10
     detailed_placement
     check_placement
