@@ -17,7 +17,7 @@ head="""module check(input logic clk,rst_n,load_i,ready_i,complete,
     logic init=1;
     logic [3:0] accepted,live,returning;
 """
-logic=region('    logic [N-1:0] draining;', '    wire [5:0] count=')
+logic=region('    logic [N-1:0] draining;', '    wire [7:0] count=')
 seq=region('            active<=next_active;', '            if(|take) turn')
 tail="""
         end

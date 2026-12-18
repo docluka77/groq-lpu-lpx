@@ -1,0 +1,3 @@
+turbo_test	9261	+DIR={work} +USERS=32 +STEPS=20 +CLEAN +SPARSE
+turbo_test	9262	+DIR={work} +USERS=64 +STEPS=20 +CLEAN
+turbo_test	9263	+DIR={work} +USERS=64 +STEPS=8 +CLEAN +VARIABLE +SWAP

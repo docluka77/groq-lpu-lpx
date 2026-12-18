@@ -1,0 +1,4 @@
+stress_test	9301	+STRESS_MODE=0
+stress_test	9302	+STRESS_MODE=1
+stress_test	9303	+STRESS_MODE=2
+stress_test	9304	+STRESS_MODE=3

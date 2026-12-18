@@ -1,0 +1,4 @@
+prog_test	9101	+MODE_DIR={work}/dual_ii2
+prog_test	9102	+MODE_DIR={work}/dual_ii2 +INJECT_CRC
+prog_test	9103	+MODE_DIR={work}/dual_ii1
+prog_test	9104	+MODE_DIR={work}/single_ii2
