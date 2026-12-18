@@ -143,6 +143,8 @@ module groq_lpu_top #(
   logic [P_NUM_SLICES-1:0]       barrier_ready_mask_unused;
   logic [63:0]                   realsync_cycle_cnt_unused;
   logic signed [15:0]            realsync_deskew_offset_unused;
+  logic                          icu_drift_fault;
+  logic                          nim_deskew_err;
 
   // Helper functions to read any stream (0..15 = East, 16..31 = West) at hop s
   function automatic logic select_stream_valid(
@@ -205,8 +207,9 @@ module groq_lpu_top #(
     .realsync_cycle_cnt_o     (realsync_cycle_cnt_unused),
     .realsync_deskew_offset_o (realsync_deskew_offset_unused),
     .realsync_aligned_time_o  (realsync_aligned_time_o),
-    .realsync_drift_fault_o   (realsync_drift_fault_o)
+    .realsync_drift_fault_o   (icu_drift_fault)
   );
+  assign realsync_drift_fault_o = icu_drift_fault | nim_deskew_err;
 
   // ---------------------------------------------------------------------------
   // Spatial Stream Register Fabric (8 Slices x 16 East + 16 West 128b Streams)
@@ -286,7 +289,8 @@ module groq_lpu_top #(
     .deskew_released_target_cycle_o (nim_deskew_target_unused),
     .realsync_ping_ack_o            (nim_ping_ack),
     .measured_skew_o                (measured_skew_o),
-    .crc_err_o                      (c2c_crc_err_o)
+    .crc_err_o                      (c2c_crc_err_o),
+    .deskew_err_o                   (nim_deskew_err)
   );
 
   // ---------------------------------------------------------------------------
@@ -305,16 +309,21 @@ module groq_lpu_top #(
                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_STRIDE_CFG);
   assign mem_w_sleep_en = slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] &
                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_BANK_SLEEP);
+  wire mem_w_is_dual = (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_RW_DUAL_BANK);
   assign mem_w_rd_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] &
                           ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_READ_EAST) ||
-                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_READ_WEST));
-  assign mem_w_rd_bank  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_w_rd_addr  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
+                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_READ_WEST) ||
+                           mem_w_is_dual);
+  assign mem_w_rd_bank  = mem_w_is_dual ? slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][48 +: P_MEM_BANK_ID_W] :
+                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
+  assign mem_w_rd_addr  = mem_w_is_dual ? P_MEM_ADDR_W'({slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][51:50], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][47:40]}) :
+                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
 
   assign mem_w_wr_valid = host_mem_w_wr_en_i |
                           (slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] &
                            ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_EAST) ||
-                            (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_WEST)) &
+                            (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_WEST) ||
+                            mem_w_is_dual) &
                            select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_W], stream_valid_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]));
   assign mem_w_wr_bank  = host_mem_w_wr_en_i ? host_mem_w_bank_i :
                           slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
@@ -388,16 +397,21 @@ module groq_lpu_top #(
                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_STRIDE_CFG);
   assign mem_e_sleep_en = slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] &
                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_BANK_SLEEP);
+  wire mem_e_is_dual = (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_RW_DUAL_BANK);
   assign mem_e_rd_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] &
                           ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_READ_EAST) ||
-                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_READ_WEST));
-  assign mem_e_rd_bank  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_e_rd_addr  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
+                           (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_READ_WEST) ||
+                           mem_e_is_dual);
+  assign mem_e_rd_bank  = mem_e_is_dual ? slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][48 +: P_MEM_BANK_ID_W] :
+                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
+  assign mem_e_rd_addr  = mem_e_is_dual ? P_MEM_ADDR_W'({slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][51:50], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][47:40]}) :
+                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
 
   assign mem_e_wr_valid = host_mem_e_wr_en_i |
                           (slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] &
                            ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_EAST) ||
-                            (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_WEST)) &
+                            (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_WEST) ||
+                            mem_e_is_dual) &
                            select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_E], stream_valid_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]));
   assign mem_e_wr_bank  = host_mem_e_wr_en_i ? host_mem_e_bank_i :
                           slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
@@ -498,17 +512,35 @@ module groq_lpu_top #(
   logic [P_STREAM_WIDTH-1:0]                vxm_out_data, vxm_comb_unused;
   logic [groq_pkg::SUPERLANE_LANES*32-1:0]  vxm_accum_out, mxm_w_accum_vec, mxm_e_accum_vec;
 
-  // Align the full accumulator with its westbound stream at VXM.
-  // At II=2 the following clear has already reached the live register.
-  logic [groq_pkg::SUPERLANE_LANES*32-1:0] mxm_w_snapshot;
+  // Align the full accumulator with its westbound stream at VXM for both
+  // West (MXM_W) and East (MXM_E) hemispheres. Latch on mxm_*_out_valid so
+  // multi-plane extraction can read the held 512-bit snapshot across cycles
+  // without re-executing MXM, while preserving exact live[7] timing at II=2.
+  logic                                     mxm_w_out_valid, mxm_e_out_valid;
+  logic [groq_pkg::SUPERLANE_LANES*32-1:0]  mxm_w_snapshot, mxm_e_snapshot;
   if (P_SNAPSHOT) begin : align_accumulator
-    always_ff @(posedge clk) mxm_w_snapshot <= mxm_w_accum_vec;
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        mxm_w_snapshot <= '0;
+        mxm_e_snapshot <= '0;
+      end else begin
+        if (mxm_w_out_valid) mxm_w_snapshot <= mxm_w_accum_vec;
+        if (mxm_e_out_valid) mxm_e_snapshot <= mxm_e_accum_vec;
+      end
+    end
   end else begin : live_accumulator
     assign mxm_w_snapshot = mxm_w_accum_vec;
+    assign mxm_e_snapshot = mxm_e_accum_vec;
   end
+  // imm16[9] (bundle[25]) selects East MXM accumulator; imm16[10] (bundle[26])
+  // allows snapshot-only ACC_BYTE extraction without a fresh stream_a token.
+  wire vxm_sel_mxm_e = slice_vliw_bundle_o[groq_pkg::SLICE_VXM][25];
+  wire vxm_snap_only = (slice_vliw_bundle_o[groq_pkg::SLICE_VXM][127:124] == groq_pkg::VXM_QUANT_CLIP) &
+                       slice_vliw_bundle_o[groq_pkg::SLICE_VXM][24] &
+                       slice_vliw_bundle_o[groq_pkg::SLICE_VXM][26];
   assign vxm_op_valid = slice_vliw_valid_o[groq_pkg::SLICE_VXM] &
                         (slice_vliw_bundle_o[groq_pkg::SLICE_VXM][127:124] != groq_pkg::VXM_NOP) &
-                        select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_VXM], stream_valid_west_o[groq_pkg::SLICE_VXM], slice_vliw_bundle_o[groq_pkg::SLICE_VXM][111:107]);
+                        (vxm_snap_only | select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_VXM], stream_valid_west_o[groq_pkg::SLICE_VXM], slice_vliw_bundle_o[groq_pkg::SLICE_VXM][111:107]));
   assign vxm_stream_a = select_stream_data(stream_data_east_o[groq_pkg::SLICE_VXM], stream_data_west_o[groq_pkg::SLICE_VXM], slice_vliw_bundle_o[groq_pkg::SLICE_VXM][111:107]);
   assign vxm_stream_b = select_stream_data(stream_data_east_o[groq_pkg::SLICE_VXM], stream_data_west_o[groq_pkg::SLICE_VXM], slice_vliw_bundle_o[groq_pkg::SLICE_VXM][106:102]);
   assign vxm_stream_c = select_stream_data(stream_data_east_o[groq_pkg::SLICE_VXM], stream_data_west_o[groq_pkg::SLICE_VXM], slice_vliw_bundle_o[groq_pkg::SLICE_VXM][20:16]);
@@ -528,7 +560,7 @@ module groq_lpu_top #(
     .stream_a_i          (vxm_stream_a),
     .stream_b_i          (vxm_stream_b),
     .stream_c_i          (vxm_stream_c),
-    .accum_32b_in_i      (mxm_w_snapshot),
+    .accum_32b_in_i      (vxm_sel_mxm_e ? mxm_e_snapshot : mxm_w_snapshot),
     .stream_out_valid_o  (vxm_out_valid),
     .stream_out_data_o   (vxm_out_data),
     .accum_32b_out_o     (vxm_accum_out),
@@ -542,7 +574,7 @@ module groq_lpu_top #(
   // ---------------------------------------------------------------------------
   // Hop 4 (SLICE_MXM_W) & Hop 6 (SLICE_MXM_E): Systolic Matrix Units
   // ---------------------------------------------------------------------------
-  logic                      mxm_w_act_valid, mxm_w_wt_valid, mxm_w_out_valid;
+  logic                      mxm_w_act_valid, mxm_w_wt_valid;
   logic [P_STREAM_WIDTH-1:0] mxm_w_act_data, mxm_w_wt_data, mxm_w_out_data;
   logic                      mxm_w_active_bank_unused;
   logic [15:0]               mxm_w_zero_mask_unused;
@@ -588,7 +620,7 @@ module groq_lpu_top #(
     .accum_vec_o           (mxm_w_accum_vec)
   );
 
-  logic                      mxm_e_act_valid, mxm_e_wt_valid, mxm_e_out_valid;
+  logic                      mxm_e_act_valid, mxm_e_wt_valid;
   logic [P_STREAM_WIDTH-1:0] mxm_e_act_data, mxm_e_wt_data, mxm_e_out_data;
   logic                      mxm_e_active_bank_unused;
   logic [15:0]               mxm_e_zero_mask_unused;
@@ -749,7 +781,7 @@ module groq_lpu_top #(
     mem_w_rd_done, mem_w_wr_done,
     mem_e_mbist_done_unused, mem_e_mbist_fail_unused, mem_e_syndrome_unused,
     mem_e_rd_done, mem_e_wr_done,
-    sxm_comb_unused, vxm_comb_unused, mxm_e_accum_vec,
+    sxm_comb_unused, vxm_comb_unused,
     mxm_w_active_bank_unused, mxm_w_zero_mask_unused,
     mxm_e_active_bank_unused, mxm_e_zero_mask_unused};
 

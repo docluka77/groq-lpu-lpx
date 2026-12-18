@@ -6,7 +6,7 @@
 // A fatal timing or integrity error invalidates the epoch until reset.
 // In ACC_BYTES mode the low two tag bits select the byte of each
 // signed 32-bit accumulator to send. Default Q5 rounding is unchanged.
-module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0) (
+module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0, SINGLE_PASS=0, FAST_II1=0, ACT_BANK=0) (
     input logic clk, rst_n, start_i, rearm_i,
     output logic rearm_ready_o,
     input logic [2:0] dma_chip_i,
@@ -29,7 +29,8 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     output logic issue_slot_o, fatal_o,
     input logic local_write_i,output logic local_ready_o,
     input logic [5:0] local_row_i,
-    input logic [7:0][127:0] local_data_i, input logic ping_i,tail_load_i
+    input logic [7:0][127:0] local_data_i, input logic ping_i,tail_load_i,
+    input logic [1:0] local_bank_i = 2'd0
 );
     import groq_pkg::*;
     // BEGIN generated matrix schedule
@@ -88,7 +89,10 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     // and an always-ready reducer. At II=2 up to 14 credits are live
     // between issue and consumption at +27. Leave odd slots for replay.
     localparam bit FAST=DENSE && ACC_BYTES && LOCAL_FILL && PING;
-    wire grid=FAST ? (tick & (AT_FAST_II-1))==0 :
+    localparam bit FAST_1=FAST_II1 && SINGLE_PASS && FAST;
+    localparam int RET_LG_DEPTH=FAST_1 ? 5 : (FAST ? 4 : 3);
+    wire grid=FAST_1 ? 1'b1 :
+              FAST   ? (tick & (AT_FAST_II-1))==0 :
                        (tick & (AT_BASE_II-1))==0;
     assign issue_slot_o = !rearm_i && !primed && started && issue_warm && &up && !fatal_o && grid;
     always_comb begin
@@ -110,7 +114,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
         assign due[0][d] = |grant[d];
         assign meta[0][d] = selected;
         assign commit_o[d] = readback[d] && due[READBACK][d] && !fatal_o;
-        groq_retire_port #(.LG_DEPTH(FAST ? 4 : 3)) port(.clk(clk),.rst_n(rst_n),.issue_slot_i(issue_slot_o),
+        groq_retire_port #(.LG_DEPTH(RET_LG_DEPTH)) port(.clk(clk),.rst_n(rst_n),.issue_slot_i(issue_slot_o),
             .request_i(requests),.grant_o(grant[d]),.commit_i(commit_o[d]),
             .word_i({meta[READBACK][d],result[d]}),.valid_o(rsp_valid_o[d]),
             .ready_i(rsp_ready_i[d]),.word_o({rsp_src_o[d],rsp_tag_o[d],rsp_data_o[d]}),
@@ -130,17 +134,17 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
             if (started && warm<16) begin
                 west.mem_op=MEM_READ_EAST;
                 west.mem_base_addr=16'(warm)+(PING && (ping_i ^ primed) ? 32 : 0);
-            end else if (src_valid[0][s]) begin
+            end else if (src_valid[0][s] && (!SINGLE_PASS || plane[0][s]==2'd0)) begin
                 west.mem_op=MEM_READ_EAST;
-                west.mem_base_addr=16'(req_row_i[s]);
+                west.mem_base_addr=ACT_BANK ? {4'd0,2'd1,req_row_i[s]} : 16'(req_row_i[s]);
             end
             if (warm>=4 && warm<20) begin
                 mxm.mxm_op=MXM_LOAD_WEIGHT_B0;
                 mxm.src_stream_b=2;
                 mxm.imm16=16'(warm)-4;
-            end else if (src_valid[AT_CLEAR][s]) begin
+            end else if (src_valid[AT_CLEAR][s] && (!SINGLE_PASS || plane[AT_CLEAR][s]==2'd0)) begin
                 mxm.mxm_op=MXM_ACCUM_CLEAR;
-            end else if (src_valid[AT_EXEC][s]) begin
+            end else if (src_valid[AT_EXEC][s] && (!SINGLE_PASS || plane[AT_EXEC][s]==2'd0)) begin
                 mxm.mxm_op=MXM_SYSTOLIC_EXEC;
                 mxm.src_stream_a=2;
                 mxm.dst_dir_west=1;
@@ -155,6 +159,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                 vxm.dst_dir_west=1;
                 vxm.dst_stream=3;
                 vxm.imm16[8:5]=ACC_BYTES ? {2'b10,plane[AT_QUANT][s]} : {1'b1,3'd5};
+                vxm.imm16[10]=SINGLE_PASS && ACC_BYTES && (plane[AT_QUANT][s]!=2'd0);
             end
             if (src_valid[AT_SEND][s]) begin
                 nim.nim_op=NIM_SEND;
@@ -162,15 +167,27 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                 nim.imm16=16'(dest[AT_SEND][s]);
             end
             // NIM release at +15, then seven eastward fabric hops.
-            if (due[AT_WRITE][s]) begin
+            // In FAST_1 (II=1), alternate MEM_E bank 0/1 by tick[0] using
+            // MEM_RW_DUAL_BANK for conflict-free simultaneous 1R+1W.
+            if (FAST_1 && due[AT_WRITE][s] && due[AT_READ][s]) begin
+                east.mem_op=MEM_RW_DUAL_BANK;
+                east.src_stream_a=0;
+                east.dst_stream=15;
+                east.dst_dir_west=1;
+                east.mem_base_addr={4'd0,1'b0,tick[0],meta[AT_WRITE][s][9:0]};
+                east.mem_stride={4'd0,meta[AT_READ][s][9:8],1'b0,~tick[0]};
+                east.vec_length=meta[AT_READ][s][7:0];
+            end else if (due[AT_WRITE][s]) begin
                 east.mem_op=MEM_WRITE_EAST;
                 east.src_stream_a=0;
-                east.mem_base_addr=16'(meta[AT_WRITE][s][9:0]);
+                east.mem_base_addr=FAST_1 ? {4'd0,1'b0,tick[0],meta[AT_WRITE][s][9:0]}
+                                          : 16'(meta[AT_WRITE][s][9:0]);
             end else if (due[AT_READ][s]) begin
                 east.mem_op=MEM_READ_WEST;
                 east.dst_stream=15;
                 east.dst_dir_west=1;
-                east.mem_base_addr=16'(meta[AT_READ][s][9:0]);
+                east.mem_base_addr=FAST_1 ? {4'd0,1'b0,~tick[0],meta[AT_READ][s][9:0]}
+                                          : 16'(meta[AT_READ][s][9:0]);
             end
             instruction[s]='0;
             instruction[s][SLICE_MEM_W]=west;
@@ -222,7 +239,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     wire fill_ok;
     assign local_ready_o=fill_ok && (!started || PING);
     groq_dragonfly_8chip_cluster #(.P_LOCAL_FILL(LOCAL_FILL),.P_SNAPSHOT(FAST)) cluster(
-        .local_ready_o(fill_ok),.local_write_i(local_write_i && (!started || PING)),.local_row_i(local_row_i),.local_data_i(local_data_i),
+        .local_ready_o(fill_ok),.local_write_i(local_write_i && (!started || PING)),.local_row_i(local_row_i),.local_data_i(local_data_i),.local_bank_i(local_bank_i),
         .chip_pc_slice_o(),.chip_slice_halted_o(),.dma_window_stall_o(),
         .dma_completed_desc_cnt_o(),.dma_beats_transferred_o(),
         .cluster_all_halted_o(),.cluster_any_barrier_o(),

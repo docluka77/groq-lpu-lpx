@@ -1,7 +1,7 @@
 // Two resident contexts. A grant runs one single-position Transformer
 // through five layers, then holds each logit block until accepted.
 // A new sequence logically invalidates one user's KV by resetting length.
-module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0)(
+module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0, parameter int KV_UNROLL=1)(
     input logic clk,rst_n,load_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -213,26 +213,41 @@ module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0)(
                 end
                 MAXIMUM,ACCUM:begin
                     for(int h=0;h<8;h++) begin
-                        wide dot,idx,weight;
-                        dot=0;
-                        for(int j=0;j<8;j++)
-                            dot=dot+wide'(qkv[h*8+j])*wide'(kv[start_row+scan][(h/2)*8+j]);
-                        if(state==MAXIMUM) begin
-                            if(dot>maximum[h]) maximum[h]<=dot;
-                        end else begin
-                            idx=divround((maximum[h]-dot)*11585,64'sd17179869184);
-                            weight=idx>=512 ? 0 : wide'(param32(base+3192,int'(idx)));
-                            den[h]<=(scan==0 ? 64'sd0 : den[h])+weight;
-                            for(int j=0;j<8;j++)
-                                num[h*8+j]<=(scan==0 ? 64'sd0 : num[h*8+j])+
-                                    weight*wide'(kv[start_row+scan][32+(h/2)*8+j]);
+                        wide max_acc,den_acc;
+                        wide num_acc[8];
+                        max_acc=maximum[h];
+                        den_acc=(scan==0 ? 64'sd0 : den[h]);
+                        for(int j=0;j<8;j++) num_acc[j]=(scan==0 ? 64'sd0 : num[h*8+j]);
+                        for(int u=0;u<KV_UNROLL;u++) begin
+                            int p;
+                            p=int'(scan)+u;
+                            if(p<=int'(position_o)) begin
+                                wide dot,idx,weight;
+                                dot=0;
+                                for(int j=0;j<8;j++)
+                                    dot=dot+wide'(qkv[h*8+j])*wide'(kv[start_row+p][(h/2)*8+j]);
+                                if(state==MAXIMUM) begin
+                                    if(dot>max_acc) max_acc=dot;
+                                end else begin
+                                    idx=divround((max_acc-dot)*11585,64'sd17179869184);
+                                    weight=idx>=512 ? 0 : wide'(param32(base+3192,int'(idx)));
+                                    den_acc=den_acc+weight;
+                                    for(int j=0;j<8;j++)
+                                        num_acc[j]=num_acc[j]+weight*wide'(kv[start_row+p][32+(h/2)*8+j]);
+                                end
+                            end
+                        end
+                        if(state==MAXIMUM) maximum[h]<=max_acc;
+                        else begin
+                            den[h]<=den_acc;
+                            for(int j=0;j<8;j++) num[h*8+j]<=num_acc[j];
                         end
                     end
-                    if(scan==position_o) begin
+                    if(int'(scan)+KV_UNROLL>int'(position_o)) begin
                         scan<=0;
                         if(state==MAXIMUM) state<=ACCUM;
                         else state<=FINISH;
-                    end else scan<=scan+1'b1;
+                    end else scan<=scan+9'(KV_UNROLL);
                 end
                 FINISH:begin
                     for(int j=0;j<64;j++) a[j]<=fx'(divround(num[j],den[j/8]));

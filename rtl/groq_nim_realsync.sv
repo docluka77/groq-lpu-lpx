@@ -65,7 +65,8 @@ module groq_nim_realsync #(
   output logic [15:0]                 deskew_released_target_cycle_o,
   output logic                        realsync_ping_ack_o,
   output logic signed [15:0]          measured_skew_o,
-  output logic                        crc_err_o
+  output logic                        crc_err_o,
+  output logic                        deskew_err_o
 );
 
   // Dragonfly Output Port Encodings
@@ -190,7 +191,14 @@ module groq_nim_realsync #(
   wire enqueue_candidate = c2c_rx_valid_i && !rx_crc_err &&
                            !(op_valid_i && nim_op_i == groq_pkg::NIM_FORWARD);
   wire due_now = enqueue_candidate && incoming_target_cycle == realsync_aligned_time_i;
-  logic buffered_hit;
+  logic [15:0] incoming_lateness;
+  logic        incoming_late;
+  logic [P_DESKEW_DEPTH-1:0] buf_matches;
+  logic        buffered_hit;
+  logic        slot_match_multi;
+
+  assign incoming_lateness = realsync_aligned_time_i - incoming_target_cycle;
+  assign incoming_late = enqueue_candidate && (incoming_lateness != 16'd0) && !incoming_lateness[15];
 
   // Search elastic deskew buffer for a flit whose target release cycle == realsync_aligned_time_i
   always_comb begin
@@ -198,15 +206,20 @@ module groq_nim_realsync #(
     slot_match_idx                 = '0;
     deskew_released_data           = '0;
     deskew_released_target_cycle_o = '0;
+    buf_matches                    = '0;
     for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
-      if (!slot_match_valid && buf_valid[s] && (buf_target_cycle[s] == realsync_aligned_time_i)) begin
-        slot_match_valid               = 1'b1;
-        slot_match_idx                 = SLOT_BITS'(s);
-        deskew_released_data           = buf_data[s];
-        deskew_released_target_cycle_o = buf_target_cycle[s];
+      if (buf_valid[s] && (buf_target_cycle[s] == realsync_aligned_time_i)) begin
+        buf_matches[s] = 1'b1;
+        if (!slot_match_valid) begin
+          slot_match_valid               = 1'b1;
+          slot_match_idx                 = SLOT_BITS'(s);
+          deskew_released_data           = buf_data[s];
+          deskew_released_target_cycle_o = buf_target_cycle[s];
+        end
       end
     end
     buffered_hit = slot_match_valid;
+    slot_match_multi = buffered_hit && |(buf_matches & ~(P_DESKEW_DEPTH'(1) << slot_match_idx));
     if (!buffered_hit && due_now) begin
       slot_match_valid = 1'b1;
       deskew_released_data = c2c_rx_data_i;
@@ -220,7 +233,7 @@ module groq_nim_realsync #(
     free_slot = 1'b0;
     enqueue_idx = '0;
     for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
-      if (!free_slot && (!buf_valid[s] || (buffered_hit && slot_match_idx == SLOT_BITS'(s)))) begin
+      if (!free_slot && (!buf_valid[s] || buf_matches[s])) begin
         free_slot = 1'b1;
         enqueue_idx = SLOT_BITS'(s);
       end
@@ -228,6 +241,13 @@ module groq_nim_realsync #(
   end
 
   assign deskew_release_valid_o = slot_match_valid;
+  // Surface RealSync schedule/deskew violations instead of silently dropping or leaking for 65536 cycles:
+  // (1) deskew buffer overflow, (2) due_now vs buffered release tie, (3) >=2 buffered slots due same cycle,
+  // (4) frame arrived past its RealSync release deadline.
+  assign deskew_err_o = (enqueue_candidate && !due_now && !incoming_late && !free_slot) ||
+                        (enqueue_candidate && due_now && buffered_hit) ||
+                        slot_match_multi ||
+                        incoming_late;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -237,12 +257,14 @@ module groq_nim_realsync #(
         buf_target_cycle[s] <= '0;
       end
     end else begin
-      // Release matched slot at exact scheduled cycle
+      // Release matched slot(s) at exact scheduled cycle (clear colliding ties to prevent 65536-cycle leaks)
       if (buffered_hit) begin
-        buf_valid[slot_match_idx] <= 1'b0;
+        for (int s = 0; s < P_DESKEW_DEPTH; s++) begin
+          if (buf_matches[s]) buf_valid[s] <= 1'b0;
+        end
       end
-      // Enqueue valid error-free incoming C2C flit into elastic deskew buffer
-      if (free_slot && enqueue_candidate && !due_now) begin
+      // Enqueue valid on-time/early incoming C2C flit into elastic deskew buffer
+      if (free_slot && enqueue_candidate && !due_now && !incoming_late) begin
         buf_valid[enqueue_idx]        <= 1'b1;
         buf_data[enqueue_idx]         <= c2c_rx_data_i;
         buf_target_cycle[enqueue_idx] <= incoming_target_cycle;

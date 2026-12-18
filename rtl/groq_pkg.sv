@@ -70,7 +70,8 @@ package groq_pkg;
     MEM_WRITE_EAST   = 4'd3, // Capture Eastward stream -> write SRAM bank
     MEM_WRITE_WEST   = 4'd4, // Capture Westward stream -> write SRAM bank
     MEM_STRIDE_CFG   = 4'd5, // Configure Tensor AGU stride/modulus
-    MEM_BANK_SLEEP   = 4'd6  // Fine-grained SRAM bank sleep gating
+    MEM_BANK_SLEEP   = 4'd6, // Fine-grained SRAM bank sleep gating
+    MEM_RW_DUAL_BANK = 4'd7  // Simultaneous write(mem_base_addr) + read(stride/len) on distinct banks
   } mem_op_e;
 
   typedef enum logic [3:0] {

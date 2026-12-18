@@ -99,7 +99,8 @@ module groq_dragonfly_8chip_cluster #(
  output logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] cluster_readback_data_o,
  input logic local_write_i,output logic local_ready_o,
  input logic [5:0] local_row_i,
- input logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] local_data_i
+ input logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] local_data_i,
+ input logic [P_MEM_BANK_ID_W-1:0] local_bank_i = '0
 );
 
   // ---------------------------------------------------------------------------
@@ -380,7 +381,7 @@ module groq_dragonfly_8chip_cluster #(
       .stream_valid_west_o      (wval_unused),
       .stream_data_west_o       (wdat_unused),
       .host_mem_w_wr_en_i       (chip_dma_w_wr_en[c] || local_write),
-      .host_mem_w_bank_i        (local_write ? '0 : dma_mem_w_bank),
+      .host_mem_w_bank_i        (local_write ? local_bank_i : dma_mem_w_bank),
       .host_mem_w_addr_i        (local_write ? P_MEM_ADDR_W'(local_row_i) : dma_mem_w_addr),
       .host_mem_w_data_i        (local_write ? local_data_i[c] : dma_mem_w_data),
       .host_mem_e_wr_en_i       (chip_dma_e_wr_en[c]),

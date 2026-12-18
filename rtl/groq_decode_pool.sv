@@ -1,4 +1,4 @@
-module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0)(
+module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0, SINGLE_PASS=0, FAST_II1=0, ACT_REUSE=0, parameter int KV_UNROLL=1)(
     input logic clk,rst_n,load_i,stress_crc_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -23,15 +23,22 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
     logic [N-1:0][31:0][31:0] logits;
     logic [31:0][31:0] dots;
     logic [7:0] tile;
-    logic [4:0] beat;
+    logic [6:0] beat;
     logic [3:0] serial,reduced;
-    logic [5:0] tx;
+    logic [7:0] tx;
     logic [11:0] flips;
     logic error,mac_fault,sum_fault;
     logic [W-1:0] turn;
     logic [N-1:0][W-1:0] users;
     logic [W:0] size;
-    if(N!=2 && N!=4 && N!=8 && N!=16) initial $fatal(1,"unsupported pool");
+    localparam bit USE_ACT_BANK = (N > 16) || SINGLE_PASS || FAST_II1 || ACT_REUSE;
+    if(N!=1 && N!=2 && N!=4 && N!=8 && N!=16 && N!=32 && N!=64) initial $fatal(1,"unsupported pool");
+    function automatic bit needs_act_fill(input logic [7:0] t);
+        logic [4:0] lt;
+        if (t >= 8'd115) return (t == 8'd115);
+        lt = 5'(t % 8'd23);
+        return (lt == 5'd0 || lt == 5'd4 || lt == 5'd6 || lt == 5'd17 || lt == 5'd19 || lt == 5'd21);
+    endfunction
     // Compact arbitrary, possibly sparse grants into consecutive MEM_W rows.
     always_comb begin
         size=0;users='0;
@@ -62,7 +69,7 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
     wire [N-1:0] next_active=(active & ~retired_mask) | grant_o;
     wire [N-1:0] survivors=draining & ~retired_mask;
     wire launch_batch=ROLLING ? (cohort==0 && draining==0 && |next_active) : |grant_o;
-    wire [5:0] count=size*3;
+    wire [7:0] count=8'(size)*8'd3;
     assign error_o=error || mac_fault || sum_fault || |broken;
     assign valid_o=|valid && !error_o;
     assign take=valid_o && ready_i ? (N'(1)<<owner_o):0;
@@ -75,7 +82,7 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
     for(genvar s=0;s<N;s++) begin : lane
         wire [1:0] got;
         assign grant_o[s]=got[0];
-        groq_story_decode #(.EXTERNAL(1)) decoder(
+        groq_story_decode #(.EXTERNAL(1),.KV_UNROLL(KV_UNROLL)) decoder(
             .clk(clk),.rst_n(rst_n),.load_i(load_i && active==0),
             .address_i(address_i),.image_i(image_i),.request_i({1'b0,offers[s]}),
             .restart_i({1'b0,restart_i[s]}),.feedback_i({1'b0,feedback_i[s]}),
@@ -95,7 +102,8 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
     wire [7:0][127:0] resident;
     wire read_en=fetching && issued<16 && (!pending || fill_ready);
     assign complete=phase==DRAIN && !fetching && can_rearm;
-    wire [5:0] local_row=pending ? {target[0],1'b0,staged} : {1'b0,beat};
+    wire [5:0] local_row=pending ? {target[0],1'b0,staged} : beat[5:0];
+    wire [1:0] local_bank=pending ? 2'd0 : (USE_ACT_BANK ? 2'd1 : 2'd0);
     wire push=pending || phase==FILL;
     wire [W-1:0] act_owner=users[beat[W-1:0]];
     wire [14:0] offset=address_i>=17245 ? address_i-17245 : address_i%3449;
@@ -107,7 +115,7 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
     for(genvar s=0;s<8;s++) begin : bank
         assign words[s]=pending ? resident[s] : act[act_owner][s%4];
         assign dst[s]=3'((s+1)%8);
-        assign row[s]=16+tx/3;
+        assign row[s]=USE_ACT_BANK ? 10'(tx/3) : 10'(16+tx/3);
         assign tag[s]={19'd0,serial,7'(tx/3),2'(tx%3)};
     end
     // Once the inactive page is complete, use the retirement tail of
@@ -120,13 +128,13 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
         if(!rst_n) launched<=0;
         else if(phase==START) launched<=0;
         else if(tail_load) launched<=1;
-    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE),.TAIL_LOAD(TAIL_LOAD)) engine(
+    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE),.TAIL_LOAD(TAIL_LOAD),.SINGLE_PASS(SINGLE_PASS),.FAST_II1(FAST_II1),.ACT_BANK(USE_ACT_BANK)) engine(
         .tail_load_i(tail_load),
         .clk(clk),.rst_n(rst_n),.start_i(phase==START),.rearm_i(phase==DRAIN && !fetching),.ping_i(tile[0]),
         .rearm_ready_o(can_rearm),.dma_chip_i('0),.dma_desc_valid_i(1'b0),
         .dma_data_valid_i(1'b0),.dma_desc_i('0),.dma_data_i('0),.dma_parity_i('0),
         .dma_desc_ready_o(),.dma_data_ready_o(),.dma_done_o(),
-        .local_write_i(push),.local_ready_o(fill_ready),.local_row_i(local_row),.local_data_i(words),
+        .local_write_i(push),.local_ready_o(fill_ready),.local_row_i(local_row),.local_data_i(words),.local_bank_i(local_bank),
         .link_delay_i('0),.inject_crc_i({8{flips[11]}}),.req_valid_i(transfer),
         .req_ready_o(grant),.req_dst_i(dst),.req_row_i(row),.req_tag_i(tag),
         .rsp_valid_o(response),.rsp_ready_i(accept),.rsp_src_o(source),
@@ -162,17 +170,17 @@ module groq_decode_pool #(parameter int N=16, W=$clog2(N), parameter bit ROLLING
             case(phase)
                 WAIT_TILE:if(|active && |cohort && (req & cohort)==cohort) begin
                     for(int j=0;j<N;j++) if(cohort[j] && index[j]!=index[selected]) error<=1;
-                    tile<=index[selected];beat<=16;
+                    tile<=index[selected];beat<=USE_ACT_BANK ? 7'd0 : 7'd16;
                     if(index[selected]==0) begin
                         target<=0;issued<=0;fetching<=1;phase<=PRIME;
                     end else begin
                         if(index[selected]!=target) error<=1;
-                        phase<=FILL;
+                        phase<=(ACT_REUSE && !needs_act_fill(index[selected])) ? START : FILL;
                     end
                 end
                 PRIME:if(!fetching) phase<=FILL;
                 FILL:if(fill_ready) begin
-                    if(beat==15+size) phase<=START;
+                    if(USE_ACT_BANK ? (beat+7'd1==7'(size)) : (beat==7'd15+7'(size))) phase<=START;
                     else beat<=beat+1'b1;
                 end
                 START:begin tx<=0;returned<=0;phase<=RUN;end
