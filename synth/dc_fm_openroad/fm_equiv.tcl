@@ -91,38 +91,47 @@ if {[info exists ::env(FM_HIER_LEAF)] && $::env(FM_HIER_LEAF) ne ""} {
 }
 
 # Explicit 2D-to-1D packed port mapping for modules with 2D packed SV ports
+set ref_name $top
+if {[info exists ::env(FM_PARAMS)] && $::env(FM_PARAMS) ne ""} {
+    set p_clean $::env(FM_PARAMS)
+    regsub -all {=} $p_clean "" p_clean
+    regsub -all {,} $p_clean "_" p_clean
+    set ref_name "${top}_${p_clean}"
+}
+set ref_path "r:/WORK/${ref_name}"
+set impl_path "i:/WORK/${top}"
 if {$top eq "groq_icu_slice"} {
     for {set s 0} {$s < 8} {incr s} {
         for {set b 0} {$b < 144} {incr b} {
             set idx [expr {$s * 144 + $b}]
-            set_user_match -type port "r:/WORK/$top/imem_vliw_bundle_i\[$s\]\[$b\]"  "i:/WORK/$top/imem_vliw_bundle_i\[$idx\]"
-            set_user_match -type port "r:/WORK/$top/slice_vliw_bundle_o\[$s\]\[$b\]" "i:/WORK/$top/slice_vliw_bundle_o\[$idx\]"
+            set_user_match -type port "${ref_path}/imem_vliw_bundle_i\[$s\]\[$b\]"  "${impl_path}/imem_vliw_bundle_i\[$idx\]"
+            set_user_match -type port "${ref_path}/slice_vliw_bundle_o\[$s\]\[$b\]" "${impl_path}/slice_vliw_bundle_o\[$idx\]"
         }
         for {set b 0} {$b < 16} {incr b} {
             set idx [expr {$s * 16 + $b}]
-            set_user_match -type port "r:/WORK/$top/pc_slice_o\[$s\]\[$b\]"        "i:/WORK/$top/pc_slice_o\[$idx\]"
-            set_user_match -type port "r:/WORK/$top/slice_nop_timer_o\[$s\]\[$b\]" "i:/WORK/$top/slice_nop_timer_o\[$idx\]"
+            set_user_match -type port "${ref_path}/pc_slice_o\[$s\]\[$b\]"        "${impl_path}/pc_slice_o\[$idx\]"
+            set_user_match -type port "${ref_path}/slice_nop_timer_o\[$s\]\[$b\]" "${impl_path}/slice_nop_timer_o\[$idx\]"
         }
     }
 } elseif {$top eq "groq_head_reduce"} {
     for {set s 0} {$s < 8} {incr s} {
         for {set b 0} {$b < 3} {incr b} {
             set idx [expr {$s * 3 + $b}]
-            set_user_match -type port "r:/WORK/$top/src_i\[$s\]\[$b\]" "i:/WORK/$top/src_i\[$idx\]"
+            set_user_match -type port "${ref_path}/src_i\[$s\]\[$b\]" "${impl_path}/src_i\[$idx\]"
         }
         for {set b 0} {$b < 32} {incr b} {
             set idx [expr {$s * 32 + $b}]
-            set_user_match -type port "r:/WORK/$top/tag_i\[$s\]\[$b\]" "i:/WORK/$top/tag_i\[$idx\]"
+            set_user_match -type port "${ref_path}/tag_i\[$s\]\[$b\]" "${impl_path}/tag_i\[$idx\]"
         }
         for {set b 0} {$b < 128} {incr b} {
             set idx [expr {$s * 128 + $b}]
-            set_user_match -type port "r:/WORK/$top/data_i\[$s\]\[$b\]" "i:/WORK/$top/data_i\[$idx\]"
+            set_user_match -type port "${ref_path}/data_i\[$s\]\[$b\]" "${impl_path}/data_i\[$idx\]"
         }
     }
     for {set s 0} {$s < 32} {incr s} {
         for {set b 0} {$b < 32} {incr b} {
             set idx [expr {$s * 32 + $b}]
-            set_user_match -type port "r:/WORK/$top/logits_o\[$s\]\[$b\]" "i:/WORK/$top/logits_o\[$idx\]"
+            set_user_match -type port "${ref_path}/logits_o\[$s\]\[$b\]" "${impl_path}/logits_o\[$idx\]"
         }
     }
 }

@@ -114,6 +114,28 @@
       "total_cell_area_units": 291477.0,
       "params": "P_ENABLE_FP8=0,P_ENABLE_FP16=0",
       "hierarchy": "groq_mxm_mul8s -> groq_mxm_col_int8 -> groq_mxm_slice"
+    },
+    "groq_csr_ctrl": {
+      "total_cell_area_units": 7657.0,
+      "comb_area_units": 3984.0,
+      "seq_area_units": 3673.0,
+      "num_cells": 2592,
+      "arrival_ns": 10.84
+    },
+    "groq_vxm_slice_pipe2": {
+      "total_cell_area_units": 83904.0,
+      "comb_area_units": 60036.0,
+      "seq_area_units": 23868.0,
+      "num_cells": 36736,
+      "params": "P_PIPE_STAGE=1",
+      "hierarchy": "groq_vxm_mul8s -> groq_vxm_lane_s1/s2 -> groq_vxm_slice"
+    },
+    "groq_head_reduce_pipe2": {
+      "total_cell_area_units": 86356.0,
+      "comb_area_units": 56202.0,
+      "seq_area_units": 30154.0,
+      "num_cells": 41075,
+      "params": "P_PIPE_ARGMAX=1"
     }
   },
   "formality_equivalence": {
@@ -189,9 +211,35 @@
         "groq_vxm_reduce16": 24,
         "groq_vxm_slice": 3084
       }
+    },
+    "groq_csr_ctrl_dc": {
+      "status": "PASS",
+      "passing_points": 713,
+      "failing_points": 0,
+      "unmatched": 0
+    },
+    "groq_vxm_slice_pipe2_dc": {
+      "status": "PASS",
+      "passing_points": 6894,
+      "failing_points": 0,
+      "unmatched": 0,
+      "params": "P_PIPE_STAGE=1",
+      "levels": {
+        "groq_vxm_mul8s": 16,
+        "groq_vxm_lane_s1": 63,
+        "groq_vxm_lane_s2": 56,
+        "groq_vxm_slice": 6759
+      }
+    },
+    "groq_head_reduce_pipe2_dc": {
+      "status": "PASS",
+      "passing_points": 4984,
+      "failing_points": 0,
+      "unmatched": 0,
+      "params": "P_PIPE_ARGMAX=1"
     }
   },
-  "formality_passed_count": 10,
+  "formality_passed_count": 13,
   "openroad_sg13_130nm": {
     "groq_retire_port": {
       "stage": "post_global_route",
@@ -337,6 +385,79 @@
       "fmax_ss_mhz": 40.59,
       "power_total_mw": 25.6831,
       "power_leakage_mw": 0.007958
+    },
+    "groq_csr_ctrl": {
+      "stage": "post_global_route",
+      "cells": 1753,
+      "yosys_cell_area_um2": 34995.8,
+      "design_area_um2": 44304.0,
+      "effective_area_mm2": 0.044304,
+      "die_side_um": 320.0,
+      "util_pct": 53.0,
+      "period_ns": 10.0,
+      "wns_tt_ns": 2.7615,
+      "hold_tt_ns": 0.2881,
+      "fmax_tt_mhz": 138.15,
+      "wns_ss_ns": -1.5866,
+      "hold_ss_ns": 0.4543,
+      "fmax_ss_mhz": 86.31,
+      "power_total_mw": 4.4673,
+      "power_leakage_mw": 0.000621
+    },
+    "groq_vxm_slice_pipe2": {
+      "stage": "post_global_route",
+      "params": "P_PIPE_STAGE=1",
+      "cells": 33449,
+      "yosys_cell_area_um2": 437049.5,
+      "design_area_um2": 600663.0,
+      "effective_area_mm2": 0.600663,
+      "die_side_um": 980.0,
+      "util_pct": 67.0,
+      "period_ns": 10.0,
+      "wns_tt_ns": -1.3962,
+      "hold_tt_ns": 0.3098,
+      "fmax_tt_mhz": 87.75,
+      "wns_ss_ns": -7.255,
+      "hold_ss_ns": 0.2596,
+      "fmax_ss_mhz": 57.95,
+      "power_total_mw": 39.1658,
+      "power_leakage_mw": 0.009188
+    },
+    "groq_head_reduce_pipe2": {
+      "stage": "post_global_route",
+      "params": "P_PIPE_ARGMAX=1",
+      "cells": 24571,
+      "yosys_cell_area_um2": 419138.3,
+      "design_area_um2": 570611.0,
+      "effective_area_mm2": 0.570611,
+      "die_side_um": 960.0,
+      "util_pct": 66.0,
+      "period_ns": 14.0,
+      "wns_tt_ns": 1.8334,
+      "hold_tt_ns": 0.3008,
+      "fmax_tt_mhz": 82.19,
+      "wns_ss_ns": -4.3865,
+      "hold_ss_ns": 0.481,
+      "fmax_ss_mhz": 54.39,
+      "power_total_mw": 37.2398,
+      "power_leakage_mw": 0.008885
+    },
+    "groq_mem_slice_hard_sram_macros": {
+      "stage": "post_global_route",
+      "params": "SYNTH_SG13_SRAM,NUM_BANKS=2",
+      "std_cells": 7368,
+      "hard_macros": "4x RM_IHPSG13_1P_2048x64_c2_bm_bist + 4x RM_IHPSG13_1P_4096x8_c3_bm_bist",
+      "design_area_um2": 2747664.0,
+      "effective_area_mm2": 2.747664,
+      "die_um": "2490x1940",
+      "util_pct": 59.0,
+      "grt_usage_pct": 8.36,
+      "period_ns": 12.0,
+      "wns_tt_ns": -0.2716,
+      "hold_tt_ns": 0.0072,
+      "fmax_tt_mhz": 81.49,
+      "power_total_mw": 36.7375,
+      "power_leakage_mw": 0.011494
     }
   },
   "openroad_nangate45_45nm": {
@@ -485,12 +606,72 @@
       "power_total_mw": 14.8267,
       "power_leakage_mw": 1.20286
     },
+    "groq_csr_ctrl": {
+      "stage": "post_global_route",
+      "cells": 1625,
+      "yosys_cell_area_um2": 3797.9,
+      "design_area_um2": 4714.0,
+      "effective_area_mm2": 0.004714,
+      "die_side_um": 115.0,
+      "util_pct": 49.0,
+      "period_ns": 2.0,
+      "wns_tt_ns": 0.2829,
+      "hold_tt_ns": 0.0594,
+      "fmax_tt_mhz": 582.38,
+      "power_total_mw": 3.5766,
+      "power_leakage_mw": 0.108705
+    },
+    "groq_vxm_slice_pipe2": {
+      "stage": "post_global_route",
+      "params": "P_PIPE_STAGE=1",
+      "cells": 32725,
+      "yosys_cell_area_um2": 48749.6,
+      "design_area_um2": 64748.0,
+      "effective_area_mm2": 0.064748,
+      "die_side_um": 335.0,
+      "util_pct": 64.0,
+      "period_ns": 2.5,
+      "wns_tt_ns": -0.4091,
+      "hold_tt_ns": 0.0527,
+      "fmax_tt_mhz": 343.75,
+      "power_total_mw": 31.235,
+      "power_leakage_mw": 1.6411
+    },
+    "groq_head_reduce_pipe2": {
+      "stage": "post_global_route",
+      "params": "P_PIPE_ARGMAX=1",
+      "cells": 24355,
+      "yosys_cell_area_um2": 44250.4,
+      "design_area_um2": 55900.0,
+      "effective_area_mm2": 0.0559,
+      "die_side_um": 320.0,
+      "util_pct": 61.0,
+      "period_ns": 2.5,
+      "wns_tt_ns": -0.5999,
+      "hold_tt_ns": 0.0983,
+      "fmax_tt_mhz": 322.59,
+      "power_total_mw": 32.6083,
+      "power_leakage_mw": 1.37816
+    },
     "groq_lpu_chip_top_single_die": {
-      "stage": "gpl_and_cts_64988_sinks",
-      "cells": 753500,
-      "yosys_cell_area_um2": 1034022.6,
-      "core_area_mm2": 1.034023,
-      "clock_sinks": 64988
+      "stage": "post_global_route_zero_overflow",
+      "cells": 605732,
+      "yosys_cell_area_um2": 1008545.4,
+      "design_area_um2": 1378061.0,
+      "effective_area_mm2": 1.378061,
+      "die_side_um": 1520.0,
+      "util_pct": 61.0,
+      "clock_sinks": 69259,
+      "grt_usage_pct": 33.37,
+      "grt_overflow_total": 0,
+      "total_wirelength_um": 23473665.0,
+      "period_ns": 3.2,
+      "wns_async_recovery_ns": 0.1798,
+      "wns_core_unrepaired_ns": -4.3581,
+      "hold_unrepaired_ns": -0.0581,
+      "power_total_mw": 585.804,
+      "power_leakage_mw": 36.5971,
+      "note": "OR_REPAIR_TNS=0 OR_REPAIR_HOLD=0; critical path is cross-die comb droop telemetry to emerg_throttle_o"
     }
   },
   "weight_store_sg13_18macros": {
@@ -584,8 +765,27 @@
     "lowlat_1u_at_n45_211_1mhz": 62774.0,
     "lowlat_16u_at_n45_211_1mhz": 333094.4,
     "turbo_64u_at_n45_211_1mhz": 404540.0,
-    "turbo_64u_at_n45_332_0mhz": 636067.0
+    "turbo_64u_at_n45_332_0mhz": 636067.0,
+    "lowlat_1u_at_n45_322_6mhz_measured": 95909.0,
+    "lowlat_4u_at_n45_322_6mhz_measured": 267588.0,
+    "lowlat_16u_dense_at_n45_322_6mhz_measured": 508918.0,
+    "lowlat_16u_rolling_at_n45_322_6mhz_measured": 434432.0,
+    "turbo_64u_at_n45_322_6mhz_measured": 618076.0
   },
-  "formality_total_count": 10,
-  "formality_total_passing_points": 26170
+  "formality_total_count": 13,
+  "formality_total_passing_points": 38761,
+  "formal_suites_passed": 10,
+  "real_corpus_perplexity_stories260k": {
+    "corpus": "TinyStories-valid.txt",
+    "stories": 12,
+    "tokens": 1524,
+    "fp32_ppl": 3.0023,
+    "groq_hw_w8a8_ppl": 3.0057,
+    "delta_ppl": 0.0034,
+    "relative_overhead_pct": 0.112,
+    "top1_agreement_pct": 97.83,
+    "top5_agreement_pct": 100.0,
+    "logit_mae": 0.107546,
+    "logit_cosine_sim": 0.999914
+  }
 }

@@ -15,27 +15,83 @@ if {$tech eq "sg13"} {
     read_lef $views/sg13g2_tech.lef
     read_lef $views/sg13g2_stdcell.lef
     read_liberty $views/sg13g2_stdcell_typ_1p20V_25C.lib
+    if {[info exists ::env(OR_SRAM_MACROS)] && $::env(OR_SRAM_MACROS) eq "1"} {
+        read_lef $views/RM_IHPSG13_1P_2048x64_c2_bm_bist.lef
+        read_lef $views/RM_IHPSG13_1P_4096x8_c3_bm_bist.lef
+        read_liberty $views/RM_IHPSG13_1P_2048x64_c2_bm_bist_typ_1p20V_25C.lib
+        read_liberty $views/RM_IHPSG13_1P_4096x8_c3_bm_bist_typ_1p20V_25C.lib
+    }
     read_verilog $::env(OR_NETLIST)
     link_design $top
 
-    # Compute die area from BOTH cell area and IO pin perimeter (prevents PPL-0024 on wide-bus slices)
+    # Compute die area and place real SG13G2 SRAM hard macros deterministically when enabled
     set block [ord::get_db_block]
     set dbu [$block getDbUnitsPerMicron]
     set cell_area 0.0
+    set sram_macros {}
     foreach inst [$block getInsts] {
         set m [$inst getMaster]
-        set cell_area [expr {$cell_area + (double([$m getWidth])/$dbu)*(double([$m getHeight])/$dbu)}]
+        set w_um [expr {double([$m getWidth])/$dbu}]
+        set h_um [expr {double([$m getHeight])/$dbu}]
+        set cell_area [expr {$cell_area + $w_um * $h_um}]
+        if {[string match RM_IHPSG13_1P_* [$m getName]]} {
+            lappend sram_macros [list [$inst getName] $w_um $h_um]
+        }
     }
-    set num_pins [llength [$block getBTerms]]
-    set side_area [expr {ceil(sqrt($cell_area / $util) / 10.0) * 10.0 + 40.0}]
-    set side_pins [expr {ceil(($num_pins * 1.25 / 4.0) / 10.0) * 10.0 + 40.0}]
-    set side [expr {max(80.0, max($side_area, $side_pins))}]
-    set core_area_um2 [expr {($side - 30.0) * ($side - 30.0)}]
-    set gp_dens [expr {min(0.65, max(0.25, $cell_area / $core_area_um2 + 0.12))}]
-    initialize_floorplan -site CoreSite -die_area [list 0 0 $side $side] \
-        -core_area [list 15 15 [expr {$side-15}] [expr {$side-15}]]
-    source $views/make_tracks.tcl
-    source $views/setRC.tcl
+    set has_sram [expr {[info exists ::env(OR_SRAM_MACROS)] && $::env(OR_SRAM_MACROS) eq "1" && [llength $sram_macros] > 0}]
+    if {$has_sram} {
+        # Sort macros into 2 facing rows (R180 bottom, R0 top) around a central 400um logic channel
+        set sorted_macros [lsort -dictionary -index 0 $sram_macros]
+        set n_mac [llength $sorted_macros]
+        set per_row [expr {($n_mac + 1) / 2}]
+        set macro_gap 60.0
+        set pair_gap 480.0
+        set margin 100.0
+        set row0_w 0.0
+        set row1_w 0.0
+        set max_h 0.0
+        for {set i 0} {$i < $n_mac} {incr i} {
+            lassign [lindex $sorted_macros $i] mname mw mh
+            set max_h [expr {max($max_h, $mh)}]
+            if {$i < $per_row} {
+                set row0_w [expr {$row0_w + $mw + $macro_gap}]
+            } else {
+                set row1_w [expr {$row1_w + $mw + $macro_gap}]
+            }
+        }
+        set die_w [expr {ceil((2.0*$margin + max($row0_w, $row1_w)) / 10.0) * 10.0}]
+        set die_h [expr {ceil((2.0*$margin + 2.0*$max_h + $pair_gap) / 10.0) * 10.0}]
+        set side $die_w
+        initialize_floorplan -site CoreSite -die_area [list 0 0 $die_w $die_h] \
+            -core_area [list 20 20 [expr {$die_w-20}] [expr {$die_h-20}]]
+        source $views/make_tracks.tcl
+        source $views/setRC.tcl
+        set x0 $margin
+        set x1 $margin
+        for {set i 0} {$i < $n_mac} {incr i} {
+            lassign [lindex $sorted_macros $i] mname mw mh
+            if {$i < $per_row} {
+                place_macro -macro_name $mname -location [list $x0 $margin] -orientation R180
+                set x0 [expr {$x0 + $mw + $macro_gap}]
+            } else {
+                place_macro -macro_name $mname -location [list $x1 [expr {$margin + $max_h + $pair_gap}]] -orientation R0
+                set x1 [expr {$x1 + $mw + $macro_gap}]
+            }
+        }
+        set gp_dens 0.42
+        puts "SG13_SRAM_FLOORPLAN macros=$n_mac die_w=$die_w die_h=$die_h"
+    } else {
+        set num_pins [llength [$block getBTerms]]
+        set side_area [expr {ceil(sqrt($cell_area / $util) / 10.0) * 10.0 + 40.0}]
+        set side_pins [expr {ceil(($num_pins * 1.25 / 4.0) / 10.0) * 10.0 + 40.0}]
+        set side [expr {max(80.0, max($side_area, $side_pins))}]
+        set core_area_um2 [expr {($side - 30.0) * ($side - 30.0)}]
+        set gp_dens [expr {min(0.65, max(0.25, $cell_area / $core_area_um2 + 0.12))}]
+        initialize_floorplan -site CoreSite -die_area [list 0 0 $side $side] \
+            -core_area [list 15 15 [expr {$side-15}] [expr {$side-15}]]
+        source $views/make_tracks.tcl
+        source $views/setRC.tcl
+    }
     add_global_connection -net VDD -pin_pattern {^(VDD!?|VDDARRAY!)$} -power
     add_global_connection -net VSS -pin_pattern {^VSS!?$} -ground
     global_connect
@@ -54,28 +110,56 @@ if {$tech eq "sg13"} {
         set_false_path -from [get_ports rst_n]
         set_case_analysis 1 [get_ports rst_n]
     }
+    if {[llength [get_ports -quiet scan_mode_i]] > 0} {
+        set_case_analysis 0 [get_ports scan_mode_i]
+    }
     repair_tie_fanout sg13g2_tiehi/L_HI
     repair_tie_fanout sg13g2_tielo/L_LO
-    set_routing_layers -signal Metal2-Metal5 -clock Metal3-Metal5
-    set_global_routing_layer_adjustment Metal2-Metal5 0.05
+    if {$has_sram} {
+        set_routing_layers -signal Metal2-TopMetal1 -clock Metal3-TopMetal1
+        set_global_routing_layer_adjustment Metal2-Metal5 0.05
+    } else {
+        set_routing_layers -signal Metal2-Metal5 -clock Metal3-Metal5
+        set_global_routing_layer_adjustment Metal2-Metal5 0.05
+    }
     place_pins -hor_layers Metal3 -ver_layers Metal2
     global_placement -density $gp_dens -timing_driven
     estimate_parasitics -placement
     repair_design -slew_margin 10 -cap_margin 10 -max_wire_length 230
     detailed_placement
-    clock_tree_synthesis -buf_list {sg13g2_buf_4 sg13g2_buf_8 sg13g2_buf_16} -root_buf sg13g2_buf_16
+    if {$has_sram} {
+        clock_tree_synthesis -buf_list {sg13g2_buf_4 sg13g2_buf_8 sg13g2_buf_16} -root_buf sg13g2_buf_16 -obstruction_aware
+    } else {
+        clock_tree_synthesis -buf_list {sg13g2_buf_4 sg13g2_buf_8 sg13g2_buf_16} -root_buf sg13g2_buf_16
+    }
     detailed_placement
     set_propagated_clock [get_clocks core]
     estimate_parasitics -placement
-set repair_tns 25
-if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
-if {$repair_tns > 0} {
-    repair_timing -setup -max_passes 2 -repair_tns $repair_tns
-}
-    repair_timing -hold -hold_margin 0.03 -max_buffer_percent 10
+    if {[llength [$block getInsts]] > 100000} {
+        puts "=== OR_POST_CTS_CHECKPOINT top=$top tech=$tech die_side_um=$side period_ns=$period ==="
+        report_design_area
+        report_worst_slack -max -digits 4
+        report_worst_slack -min -digits 4
+        report_tns -digits 4
+        write_db $work/post_cts.odb
+    }
+    set repair_tns 25
+    if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
+    if {$repair_tns > 0} {
+        repair_timing -setup -max_passes 2 -repair_tns $repair_tns
+    }
+    set repair_hold 1
+    if {[info exists ::env(OR_REPAIR_HOLD)]} { set repair_hold $::env(OR_REPAIR_HOLD) }
+    if {$repair_hold > 0} {
+        repair_timing -hold -hold_margin 0.03 -max_buffer_percent 10
+    }
     detailed_placement
     check_placement
-    global_route -guide_file $work/route.guide -congestion_iterations 40 -allow_congestion
+    if {$has_sram} {
+        global_route -guide_file $work/route.guide -congestion_iterations 15 -allow_congestion -verbose
+    } else {
+        global_route -guide_file $work/route.guide -congestion_iterations 40 -allow_congestion
+    }
     estimate_parasitics -global_routing
 } elseif {$tech eq "nangate45"} {
     set platform $::env(OR_PLATFORM)
@@ -120,6 +204,9 @@ if {$repair_tns > 0} {
         set_false_path -from [get_ports rst_n]
         set_case_analysis 1 [get_ports rst_n]
     }
+    if {[llength [get_ports -quiet scan_mode_i]] > 0} {
+        set_case_analysis 0 [get_ports scan_mode_i]
+    }
     repair_tie_fanout -separation 1 LOGIC0_X1/Z
     repair_tie_fanout -separation 1 LOGIC1_X1/Z
     set_routing_layers -signal metal2-metal8 -clock metal3-metal8
@@ -132,15 +219,29 @@ if {$repair_tns > 0} {
     detailed_placement
     set_propagated_clock [get_clocks core]
     estimate_parasitics -placement
-set repair_tns 25
-if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
-if {$repair_tns > 0} {
-    repair_timing -setup -max_passes 2 -repair_tns $repair_tns
-}
-    repair_timing -hold -hold_margin 0.01 -max_buffer_percent 10
-    detailed_placement
-    check_placement
-    global_route -guide_file $work/route.guide -congestion_iterations 40 -allow_congestion
+    if {[llength [$block getInsts]] > 100000} {
+        puts "=== OR_POST_CTS_CHECKPOINT top=$top tech=$tech die_side_um=$side period_ns=$period ==="
+        report_design_area
+        report_worst_slack -max -digits 4
+        report_worst_slack -min -digits 4
+        report_tns -digits 4
+        write_db $work/post_cts.odb
+    }
+    set repair_tns 25
+    if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
+    if {$repair_tns > 0} {
+        repair_timing -setup -max_passes 2 -repair_tns $repair_tns
+    }
+    set repair_hold 1
+    if {[info exists ::env(OR_REPAIR_HOLD)]} { set repair_hold $::env(OR_REPAIR_HOLD) }
+    if {$repair_hold > 0} {
+        repair_timing -hold -hold_margin 0.01 -max_buffer_percent 10
+        detailed_placement
+        check_placement
+    }
+    set grt_iters 40
+    if {[llength [$block getInsts]] > 100000} { set grt_iters 15 }
+    global_route -guide_file $work/route.guide -congestion_iterations $grt_iters -allow_congestion -verbose
     estimate_parasitics -global_routing
 } else {
     error "Unknown OR_TECH=$tech"
