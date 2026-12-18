@@ -11,7 +11,12 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "uvm_tb/vcs"))
 
-from compiler.groq_model_compiler import GroqModelCompiler, LinearOpSpec, emit_cluster_binary
+from compiler.groq_model_compiler import (
+    GroqModelCompiler,
+    LinearOpSpec,
+    compile_transformer_ffn_block,
+    emit_cluster_binary,
+)
 from stories_head.vectors import read_assets
 from stories_layer.reference import fixed, norm, quant, rnd
 
@@ -75,6 +80,29 @@ def main() -> None:
             f"dual_mem={binary.stats['dual_bank_mem_ops']} commits={binary.stats['expected_commit_events']}",
             flush=True,
         )
+
+    # 4. Full Programmable 8-Slice Transformer SwiGLU FFN + Cross-Chip NIM AllReduce + Residual Block
+    w_gate_real, _ = quant(m["gate"][0])
+    w_up_real, _ = quant(m["up"][0])
+    w_down_real, _ = quant(m["down"][0])
+    x_res_real = np.clip(rnd(x_fx[:, :32] * 127, np.maximum(1, np.abs(x_fx[:, :32]).max(1, keepdims=True))), -128, 127).astype(np.int8)
+    ffn_bin = compile_transformer_ffn_block(
+        name="stories260k_l0_ffn_swiglu_hwloop",
+        w_gate=w_gate_real[:32, :64].astype(np.int8),
+        w_up=w_up_real[:32, :64].astype(np.int8),
+        w_down=w_down_real[:32, :32].astype(np.int8),
+        x_in=act_qkv[:2],
+        x_res=x_res_real[:2],
+        quant_shift=5,
+    )
+    emit_cluster_binary(ffn_bin, out / "ffn_swiglu_hwloop")
+    summary["modes"]["ffn_swiglu_hwloop"] = ffn_bin.stats
+    print(
+        f"COMPILED ffn_swiglu_hwloop: cycles={ffn_bin.stats['total_cycles']} "
+        f"imem_max={ffn_bin.stats['max_compressed_imem_depth']} hw_loops={ffn_bin.stats['hw_loops_emitted']} "
+        f"ratio={ffn_bin.stats['imem_compression_ratio']}x commits={ffn_bin.stats['expected_commit_events']}",
+        flush=True,
+    )
 
     (out / "prepare_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 

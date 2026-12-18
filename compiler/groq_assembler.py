@@ -103,6 +103,8 @@ from compiler.groq_deterministic_compiler import (
 RTL_MEM_RW_DUAL_BANK = 7
 RTL_PREC_ACC_BYTE = 7
 RTL_PREC_INT8_RNE = 3
+RTL_ICU_LOOP_SET = 7
+RTL_ICU_LOOP_DEC = 8
 
 SLICE_STR_TO_ID = {
     "NIM": SLICE_NIM,
@@ -317,6 +319,23 @@ def assemble(source: str) -> AssembledProgram:
                 ins.imm16 = val & 0xFFFF
             elif op == "HALT":
                 ins.icu_op = RTL_ICU_HALT
+            elif op == "LOOP_SET":
+                cnt = _parse_int(kv["count"] if "count" in kv else pos[0])
+                slot = _parse_int(kv.get("slot", "0")) & 1
+                ins.icu_op = RTL_ICU_LOOP_SET
+                ins.nop_delay_cnt = cnt & 0xFFFF
+                ins.sync_mask = slot
+                if "target" in kv:
+                    tgt = kv["target"]
+                    ins.imm16 = (sl_labels[tgt] if tgt in sl_labels else _parse_int(tgt)) & 0xFFFF
+            elif op == "LOOP_DEC":
+                slot = _parse_int(kv.get("slot", "0")) & 1
+                use_saved = 1 if ("target" not in kv and not pos) else 0
+                ins.icu_op = RTL_ICU_LOOP_DEC
+                ins.sync_mask = (use_saved << 1) | slot
+                if "target" in kv or pos:
+                    tgt = kv["target"] if "target" in kv else pos[0]
+                    ins.imm16 = (sl_labels[tgt] if tgt in sl_labels else _parse_int(tgt)) & 0xFFFF
             # Memory Slice ops
             elif op in ("READ_E", "READ_W"):
                 if sl not in (SLICE_MEM_W, SLICE_MEM_E):
@@ -409,11 +428,13 @@ def assemble(source: str) -> AssembledProgram:
                 if op == "LOAD_W_B0":
                     ins.mxm_op = RTL_MXM_LOAD_WEIGHT_B0
                     ins.src_stream_b = _parse_int(kv.get("src", kv.get("src_b", "0"))) & 0x1F
-                    ins.imm16 = _parse_int(kv.get("row", "0")) & 0xF
+                    auto_row = 1 if _parse_int(kv.get("auto_row", "0")) else 0
+                    ins.imm16 = (auto_row << 4) | (_parse_int(kv.get("row", "0")) & 0xF)
                 elif op == "LOAD_W_B1":
                     ins.mxm_op = RTL_MXM_LOAD_WEIGHT_B1
                     ins.src_stream_b = _parse_int(kv.get("src", kv.get("src_b", "0"))) & 0x1F
-                    ins.imm16 = _parse_int(kv.get("row", "0")) & 0xF
+                    auto_row = 1 if _parse_int(kv.get("auto_row", "0")) else 0
+                    ins.imm16 = (auto_row << 4) | (_parse_int(kv.get("row", "0")) & 0xF)
                 elif op == "SWAP_W":
                     ins.mxm_op = RTL_MXM_SWAP_WEIGHT
                 elif op == "EXEC":
@@ -452,6 +473,12 @@ def assemble(source: str) -> AssembledProgram:
             else:
                 raise ValueError(f"Line {lineno}: unrecognized opcode '{op}' on {SLICE_ID_TO_STR[sl]}")
 
+            # Zero-overhead hardware loop piggyback: any functional instruction can carry loop_dec=<0|1>
+            if "loop_dec" in kv and ins.icu_op == RTL_ICU_NOP:
+                slot = _parse_int(kv["loop_dec"]) & 1
+                ins.icu_op = RTL_ICU_LOOP_DEC
+                ins.sync_mask = (1 << 1) | slot
+
             imem[chip][sl].append(ins)
 
     return AssembledProgram(num_chips=num_chips, imem=imem, labels=labels)
@@ -460,7 +487,9 @@ def assemble(source: str) -> AssembledProgram:
 def disassemble_instr(ins: GroqVliwInstr) -> str:
     """Disassemble one 144-bit `GroqVliwInstr` back into canonical `.gasm` text."""
     tag_s = f" tag={ins.trace_tag}" if ins.trace_tag else ""
-    if ins.icu_op != RTL_ICU_NOP:
+    has_func = (ins.mem_op != RTL_MEM_NOP) or (ins.sxm_op != RTL_SXM_NOP) or (ins.vxm_op != RTL_VXM_NOP) or (ins.mxm_op != RTL_MXM_NOP) or (ins.nim_op != RTL_NIM_NOP)
+    loop_suffix = f" loop_dec={ins.sync_mask & 1}" if (has_func and ins.icu_op == RTL_ICU_LOOP_DEC) else ""
+    if ins.icu_op != RTL_ICU_NOP and not has_func:
         if ins.icu_op == RTL_ICU_NOP_DELAY:
             return f"NOP_DELAY {ins.nop_delay_cnt}{tag_s}"
         if ins.icu_op == RTL_ICU_SYNC_BARRIER:
@@ -473,16 +502,24 @@ def disassemble_instr(ins: GroqVliwInstr) -> str:
             return f"REALSYNC_ADJ {ins.imm16}{tag_s}"
         if ins.icu_op == RTL_ICU_HALT:
             return f"HALT{tag_s}"
+        if ins.icu_op == RTL_ICU_LOOP_SET:
+            tgt_s = f" target={ins.imm16}" if ins.imm16 else ""
+            return f"LOOP_SET count={ins.nop_delay_cnt} slot={ins.sync_mask & 1}{tgt_s}{tag_s}"
+        if ins.icu_op == RTL_ICU_LOOP_DEC:
+            tgt_s = f" target={ins.imm16}" if (not ((ins.sync_mask >> 1) & 1) and ins.imm16) else ""
+            return f"LOOP_DEC slot={ins.sync_mask & 1}{tgt_s}{tag_s}"
     if ins.mem_op != RTL_MEM_NOP:
         bank, addr = GroqVliwInstr.unpack_mem_addr(ins.mem_base_addr)
+        agu_rd_s = " agu=1" if ((ins.imm16 >> 2) & 1) else ""
+        agu_wr_s = " agu=1" if ((ins.imm16 >> 3) & 1) else ""
         if ins.mem_op == RTL_MEM_READ_EAST:
-            return f"READ_E bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{tag_s}"
+            return f"READ_E bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{agu_rd_s}{loop_suffix}{tag_s}"
         if ins.mem_op == RTL_MEM_READ_WEST:
-            return f"READ_W bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{tag_s}"
+            return f"READ_W bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{agu_rd_s}{loop_suffix}{tag_s}"
         if ins.mem_op == RTL_MEM_WRITE_EAST:
-            return f"WRITE_E src={ins.src_stream_a} bank={bank} addr={addr}{tag_s}"
+            return f"WRITE_E src={ins.src_stream_a} bank={bank} addr={addr}{agu_wr_s}{loop_suffix}{tag_s}"
         if ins.mem_op == RTL_MEM_WRITE_WEST:
-            return f"WRITE_W src={ins.src_stream_a} bank={bank} addr={addr}{tag_s}"
+            return f"WRITE_W src={ins.src_stream_a} bank={bank} addr={addr}{agu_wr_s}{loop_suffix}{tag_s}"
         if ins.mem_op == RTL_MEM_RW_DUAL_BANK:
             wb, wa, rb, ra = unpack_dual_mem_fields(ins.mem_base_addr, ins.mem_stride, ins.vec_length)
             dstr = "W" if ins.dst_dir_west else "E"
@@ -524,9 +561,11 @@ def disassemble_instr(ins: GroqVliwInstr) -> str:
     if ins.mxm_op != RTL_MXM_NOP:
         prec = PREC_ID_TO_STR.get(ins.prec_mode, str(ins.prec_mode))
         if ins.mxm_op == RTL_MXM_LOAD_WEIGHT_B0:
-            return f"LOAD_W_B0 src={ins.src_stream_b} row={ins.imm16 & 0xF}{tag_s}"
+            ar_s = " auto_row=1" if ((ins.imm16 >> 4) & 1) else ""
+            return f"LOAD_W_B0 src={ins.src_stream_b} row={ins.imm16 & 0xF}{ar_s}{loop_suffix}{tag_s}"
         if ins.mxm_op == RTL_MXM_LOAD_WEIGHT_B1:
-            return f"LOAD_W_B1 src={ins.src_stream_b} row={ins.imm16 & 0xF}{tag_s}"
+            ar_s = " auto_row=1" if ((ins.imm16 >> 4) & 1) else ""
+            return f"LOAD_W_B1 src={ins.src_stream_b} row={ins.imm16 & 0xF}{ar_s}{loop_suffix}{tag_s}"
         if ins.mxm_op == RTL_MXM_SWAP_WEIGHT:
             return f"SWAP_W{tag_s}"
         if ins.mxm_op == RTL_MXM_SYSTOLIC_EXEC:

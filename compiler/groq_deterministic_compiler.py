@@ -108,6 +108,8 @@ RTL_ICU_NOTIFY       = 3
 RTL_ICU_JUMP_IMM     = 4
 RTL_ICU_REALSYNC_ADJ = 5
 RTL_ICU_HALT         = 6
+RTL_ICU_LOOP_SET     = 7
+RTL_ICU_LOOP_DEC     = 8
 
 # MEM Opcodes (groq_pkg::mem_op_e)
 RTL_MEM_NOP        = 0

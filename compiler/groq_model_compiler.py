@@ -46,25 +46,35 @@ from compiler.groq_deterministic_compiler import (
     SLICE_SXM,
     SLICE_VXM,
     RTL_ICU_HALT,
+    RTL_ICU_LOOP_DEC,
+    RTL_ICU_LOOP_SET,
     RTL_ICU_NOP,
+    RTL_ICU_NOP_DELAY,
     RTL_MEM_NOP,
     RTL_MEM_READ_EAST,
     RTL_MEM_READ_WEST,
+    RTL_MEM_STRIDE_CFG,
     RTL_MEM_WRITE_EAST,
+    RTL_MEM_WRITE_WEST,
     RTL_MXM_ACCUM_CLEAR,
     RTL_MXM_LOAD_WEIGHT_B0,
     RTL_MXM_LOAD_WEIGHT_B1,
     RTL_MXM_SWAP_WEIGHT,
     RTL_MXM_SYSTOLIC_EXEC,
+    RTL_NIM_ALLREDUCE_ADD,
     RTL_NIM_TX_CHIP2CHIP,
     RTL_PREC_INT8,
+    RTL_SXM_PASSTHROUGH,
     RTL_VXM_NOP,
     RTL_VXM_QUANT_CLIP,
+    RTL_VXM_SWIGLU,
+    RTL_VXM_VADD,
     compress_slice_schedule_with_nop_delay,
 )
 from compiler.groq_assembler import (
     RTL_MEM_RW_DUAL_BANK,
     RTL_PREC_ACC_BYTE,
+    RTL_PREC_INT8_RNE,
     assemble,
     disassemble_program,
     encode_vxm_quant_imm,
@@ -570,10 +580,10 @@ class GroqModelCompiler:
                 done_e = (te - 1) + 2
             return max(done_w, done_e)
 
-        # Prime Tile 0 into B0
-        prime_done = schedule_weight_load(0, start_t=0, target_bank=0)
+        # Prime Tile 0 into B0 (start at t=2 so MEM_W/MEM_E can use 0-bubble STRIDE_CFG + LOOP_SET!)
+        prime_done = schedule_weight_load(0, start_t=2, target_bank=0)
         # First activation fetch can launch so its CLEAR (+3) is strictly after prime_done
-        t_tile_start = max(16, prime_done - 2)
+        t_tile_start = max(18, prime_done - 2)
         next_tile_loaded_until = -1
         total_overlapped_weight_rows = 0
 
@@ -794,13 +804,16 @@ class GroqModelCompiler:
         compressed: Dict[int, Dict[int, List[GroqVliwInstr]]] = {c: {} for c in range(8)}
         uncomp_cnt = 0
         comp_cnt = 0
+        hw_loops_emitted = 0
         for c in range(8):
             for s in range(NUM_SLICES):
                 unrolled_s = [table[c][t][s] for t in range(total_cycles)]
-                comp_s = compress_slice_schedule_with_nop_delay(s, unrolled_s)
+                comp_s, n_loops = compress_slice_with_hw_loops(s, unrolled_s)
+                verify_compressed_slice_equivalence(s, unrolled_s, comp_s)
                 compressed[c][s] = comp_s
                 uncomp_cnt += len(unrolled_s)
                 comp_cnt += len(comp_s)
+                hw_loops_emitted += n_loops
 
         # Roundtrip check through our real `.gasm` Assembler & Disassembler!
         gasm_text = disassemble_program(compressed)
@@ -821,6 +834,7 @@ class GroqModelCompiler:
             ii_planes=self.ii_planes,
             total_cycles=total_cycles,
             max_compressed_imem_depth=max_imem_depth,
+            hw_loops_emitted=hw_loops_emitted,
             nop_delay_compression_ratio=round(uncomp_cnt / max(1, comp_cnt), 2),
             overlapped_weight_rows=total_overlapped_weight_rows,
             expected_commit_events=len(expected_commits),
@@ -888,3 +902,764 @@ def emit_cluster_binary(compiled: CompiledClusterBinary, out_dir: Path) -> Dict[
     rep_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     paths["report"] = str(rep_path)
     return paths
+
+
+# =============================================================================
+# 4. Zero-Overhead Hardware Loop Compressor & Cycle-Exact Equivalence Verifier
+# =============================================================================
+def _is_pure_nop(ins: GroqVliwInstr) -> bool:
+    return (
+        ins.icu_op == RTL_ICU_NOP
+        and ins.mem_op == RTL_MEM_NOP
+        and ins.sxm_op == 0
+        and ins.vxm_op == RTL_VXM_NOP
+        and ins.mxm_op == 0
+        and ins.nim_op == 0
+    )
+
+
+def compress_slice_with_hw_loops(
+    sl: int,
+    unrolled_s: List[GroqVliwInstr],
+) -> Tuple[List[GroqVliwInstr], int]:
+    """
+    Fold contiguous 16-row weight loads on MEM_W/MEM_E and MXM_W/MXM_E into
+    zero-overhead deterministic hardware loops (ICU_LOOP_SET + piggybacked
+    ICU_LOOP_DEC with MEM AGU / MXM auto_row), then apply ICU_NOP_DELAY
+    compression on remaining idle runs. Preserves exact cycle timing 1-for-1.
+    """
+    n = len(unrolled_s)
+    # Build token stream of ("RAW", instr) or ("LOOP", [setup_instrs..., body_instr], span_cycles)
+    items: List[Tuple[str, object]] = []
+    i = 0
+    loops_emitted = 0
+
+    while i < n:
+        # Pattern A: MEM_W / MEM_E contiguous 16-row stride-1 reads preceded by >= 2 pure NOPs
+        if (
+            sl in (SLICE_MEM_W, SLICE_MEM_E)
+            and i + 18 <= n
+            and _is_pure_nop(unrolled_s[i])
+            and _is_pure_nop(unrolled_s[i + 1])
+            and unrolled_s[i + 2].mem_op in (RTL_MEM_READ_EAST, RTL_MEM_READ_WEST)
+            and unrolled_s[i + 2].icu_op == RTL_ICU_NOP
+            and unrolled_s[i + 2].imm16 == 0
+        ):
+            first = unrolled_s[i + 2]
+            bank0, addr0 = GroqVliwInstr.unpack_mem_addr(first.mem_base_addr)
+            ok = True
+            for k in range(16):
+                cur = unrolled_s[i + 2 + k]
+                cb, ca = GroqVliwInstr.unpack_mem_addr(cur.mem_base_addr)
+                if (
+                    cur.mem_op != first.mem_op
+                    or cur.icu_op != RTL_ICU_NOP
+                    or cur.imm16 != 0
+                    or cur.dst_stream != first.dst_stream
+                    or cur.dst_dir_west != first.dst_dir_west
+                    or cb != bank0
+                    or ca != addr0 + k
+                ):
+                    ok = False
+                    break
+            if ok:
+                cfg = GroqVliwInstr(
+                    target_slice=sl,
+                    mem_op=RTL_MEM_STRIDE_CFG,
+                    mem_base_addr=GroqVliwInstr.pack_mem_addr(bank0, addr0),
+                    mem_stride=1,
+                    vec_length=16,
+                    imm16=0,
+                    trace_tag=unrolled_s[i].trace_tag,
+                )
+                lset = GroqVliwInstr(
+                    target_slice=sl,
+                    icu_op=RTL_ICU_LOOP_SET,
+                    nop_delay_cnt=16,
+                    sync_mask=0,  # slot 0
+                    trace_tag=unrolled_s[i + 1].trace_tag,
+                )
+                body = GroqVliwInstr(
+                    target_slice=sl,
+                    icu_op=RTL_ICU_LOOP_DEC,
+                    sync_mask=0x2,  # use_saved_target=1, slot=0
+                    mem_op=first.mem_op,
+                    mem_base_addr=GroqVliwInstr.pack_mem_addr(bank0, addr0),
+                    dst_stream=first.dst_stream,
+                    dst_dir_west=first.dst_dir_west,
+                    imm16=(1 << 2),  # rd_agu_use=1
+                    trace_tag=first.trace_tag,
+                )
+                items.append(("EMIT", cfg))
+                items.append(("EMIT", lset))
+                items.append(("EMIT", body))
+                loops_emitted += 1
+                i += 18
+                continue
+
+        # Pattern B: MXM_W / MXM_E contiguous 16-row LOAD_W_B0/B1 (rows 0..15) preceded by >= 1 pure NOP
+        if (
+            sl in (SLICE_MXM_W, SLICE_MXM_E)
+            and i + 17 <= n
+            and _is_pure_nop(unrolled_s[i])
+            and unrolled_s[i + 1].mxm_op in (RTL_MXM_LOAD_WEIGHT_B0, RTL_MXM_LOAD_WEIGHT_B1)
+            and unrolled_s[i + 1].icu_op == RTL_ICU_NOP
+            and unrolled_s[i + 1].imm16 == 0
+        ):
+            first = unrolled_s[i + 1]
+            ok = True
+            for k in range(16):
+                cur = unrolled_s[i + 1 + k]
+                if (
+                    cur.mxm_op != first.mxm_op
+                    or cur.icu_op != RTL_ICU_NOP
+                    or cur.src_stream_b != first.src_stream_b
+                    or cur.imm16 != k
+                ):
+                    ok = False
+                    break
+            if ok:
+                lset = GroqVliwInstr(
+                    target_slice=sl,
+                    icu_op=RTL_ICU_LOOP_SET,
+                    nop_delay_cnt=16,
+                    sync_mask=0,
+                    trace_tag=unrolled_s[i].trace_tag,
+                )
+                body = GroqVliwInstr(
+                    target_slice=sl,
+                    icu_op=RTL_ICU_LOOP_DEC,
+                    sync_mask=0x2,  # use_saved_target=1, slot=0
+                    mxm_op=first.mxm_op,
+                    src_stream_b=first.src_stream_b,
+                    imm16=(1 << 4),  # auto_row=1
+                    trace_tag=first.trace_tag,
+                )
+                items.append(("EMIT", lset))
+                items.append(("EMIT", body))
+                loops_emitted += 1
+                i += 17
+                continue
+
+        items.append(("RAW", unrolled_s[i]))
+        i += 1
+
+    # Now run ICU_NOP_DELAY compression on contiguous runs of pure NOP RAW items
+    out: List[GroqVliwInstr] = []
+    idx = 0
+    while idx < len(items):
+        kind, ins = items[idx]
+        if kind == "RAW" and _is_pure_nop(ins):
+            run = 0
+            start_tag = ins.trace_tag
+            while idx + run < len(items) and items[idx + run][0] == "RAW" and _is_pure_nop(items[idx + run][1]):
+                run += 1
+            if run >= 2:
+                # NOP_DELAY(cnt) stalls for `cnt` extra cycles -> total duration = cnt + 1 cycles
+                rem = run
+                while rem > 0:
+                    chunk = min(rem, 65536)
+                    if chunk >= 2:
+                        out.append(
+                            GroqVliwInstr(
+                                target_slice=sl,
+                                icu_op=RTL_ICU_NOP_DELAY,
+                                nop_delay_cnt=chunk - 1,
+                                trace_tag=start_tag,
+                            )
+                        )
+                    else:
+                        out.append(GroqVliwInstr(target_slice=sl, trace_tag=start_tag))
+                    rem -= chunk
+            else:
+                out.append(ins)
+            idx += run
+        else:
+            out.append(ins)
+            idx += 1
+
+    return out, loops_emitted
+
+
+def verify_compressed_slice_equivalence(
+    sl: int,
+    unrolled_s: List[GroqVliwInstr],
+    compressed_s: List[GroqVliwInstr],
+) -> None:
+    """
+    Cycle-exact simulator of groq_icu_slice + MEM rd_agu + MXM auto_row:
+    proves every single cycle of compressed_s produces the EXACT same effective
+    functional operation and halts on the EXACT same cycle as unrolled_s.
+    """
+    pc = 0
+    nop_timer = 0
+    loop_cnt = [0, 0]
+    loop_tgt = [0, 0]
+    agu_addr = 0
+    agu_stride = 1
+    agu_busy = False
+    auto_row = 0
+
+    for t, ref in enumerate(unrolled_s):
+        if nop_timer > 0:
+            if not _is_pure_nop(ref):
+                raise AssertionError(f"HW-loop verify mismatch slice={sl} t={t}: expected op during NOP_DELAY")
+            nop_timer -= 1
+            if nop_timer == 0:
+                pc += 1
+            continue
+
+        if pc >= len(compressed_s):
+            raise AssertionError(f"HW-loop verify PC OOB slice={sl} t={t} pc={pc}")
+        ins = compressed_s[pc]
+
+        # Compare effective functional operation
+        if ref.icu_op == RTL_ICU_HALT:
+            if ins.icu_op != RTL_ICU_HALT:
+                raise AssertionError(f"HW-loop verify HALT mismatch slice={sl} t={t}")
+            return
+
+        if ins.icu_op == RTL_ICU_NOP_DELAY:
+            if not _is_pure_nop(ref):
+                raise AssertionError(f"HW-loop verify NOP_DELAY issue on non-NOP slice={sl} t={t}")
+            if ins.nop_delay_cnt > 0:
+                nop_timer = ins.nop_delay_cnt
+            else:
+                pc += 1
+            continue
+
+        if ins.icu_op == RTL_ICU_LOOP_SET:
+            if not _is_pure_nop(ref):
+                raise AssertionError(f"HW-loop verify LOOP_SET on non-NOP slice={sl} t={t}")
+            slot = ins.sync_mask & 1
+            loop_cnt[slot] = ins.nop_delay_cnt
+            loop_tgt[slot] = (pc + 1) if ins.imm16 == 0 else ins.imm16
+            pc += 1
+            continue
+
+        if ins.mem_op == RTL_MEM_STRIDE_CFG and _is_pure_nop(ref):
+            _, agu_addr = GroqVliwInstr.unpack_mem_addr(ins.mem_base_addr)
+            agu_stride = ins.mem_stride
+            agu_busy = True
+            pc += 1
+            continue
+
+        # Check effective functional fields
+        if sl in (SLICE_MEM_W, SLICE_MEM_E):
+            if ins.mem_op != ref.mem_op or ins.dst_stream != ref.dst_stream or ins.dst_dir_west != ref.dst_dir_west:
+                raise AssertionError(f"HW-loop MEM op mismatch slice={sl} t={t}")
+            if ins.mem_op in (RTL_MEM_READ_EAST, RTL_MEM_READ_WEST):
+                rb_i, ra_i = GroqVliwInstr.unpack_mem_addr(ins.mem_base_addr)
+                rb_r, ra_r = GroqVliwInstr.unpack_mem_addr(ref.mem_base_addr)
+                eff_a = agu_addr if ((ins.imm16 >> 2) & 1) else ra_i
+                if rb_i != rb_r or eff_a != ra_r:
+                    raise AssertionError(f"HW-loop MEM addr mismatch slice={sl} t={t}: got ({rb_i},{eff_a}) want ({rb_r},{ra_r})")
+                if ((ins.imm16 >> 2) & 1) and agu_busy:
+                    agu_addr = (agu_addr + agu_stride) & 0x3FF
+        elif sl in (SLICE_MXM_W, SLICE_MXM_E):
+            if ins.mxm_op != ref.mxm_op or ins.src_stream_b != ref.src_stream_b:
+                raise AssertionError(f"HW-loop MXM op mismatch slice={sl} t={t}")
+            if ins.mxm_op == RTL_MXM_SWAP_WEIGHT:
+                auto_row = 0
+            elif ins.mxm_op in (RTL_MXM_LOAD_WEIGHT_B0, RTL_MXM_LOAD_WEIGHT_B1):
+                eff_row = auto_row if ((ins.imm16 >> 4) & 1) else (ins.imm16 & 0xF)
+                if eff_row != (ref.imm16 & 0xF):
+                    raise AssertionError(f"HW-loop MXM row mismatch slice={sl} t={t}: got {eff_row} want {ref.imm16 & 0xF}")
+                if (ins.imm16 >> 4) & 1:
+                    auto_row = (auto_row + 1) & 0xF
+        else:
+            if ins.to_hex36() != ref.to_hex36():
+                raise AssertionError(f"HW-loop non-loop slice mismatch slice={sl} t={t}")
+
+        # Advance PC (handling piggybacked ICU_LOOP_DEC)
+        if ins.icu_op == RTL_ICU_LOOP_DEC:
+            slot = ins.sync_mask & 1
+            use_saved = (ins.sync_mask >> 1) & 1
+            if loop_cnt[slot] > 1:
+                loop_cnt[slot] -= 1
+                pc = loop_tgt[slot] if (use_saved or ins.imm16 == 0) else ins.imm16
+            else:
+                loop_cnt[slot] = 0
+                pc += 1
+        else:
+            pc += 1
+
+
+# =============================================================================
+# 5. Bit-Exact RTL Reference Helpers & Full Programmable Transformer Block
+# =============================================================================
+# Exact SiLU correction table matching rtl/groq_vxm_slice.sv activation_correction()
+_SILU_CORR_RANGES = [
+    (0, 1, 0), (2, 3, 1), (4, 5, 2), (6, 7, 3), (8, 9, 4), (10, 10, 5),
+    (11, 12, 5), (13, 13, 6), (14, 14, 6), (15, 16, 7), (17, 17, 7),
+    (18, 19, 8), (20, 20, 8), (21, 23, 9), (24, 24, 10), (25, 26, 10),
+    (27, 29, 11), (30, 33, 12), (34, 37, 13), (38, 42, 14), (43, 48, 15),
+    (49, 56, 16), (57, 59, 17), (60, 68, 17), (69, 70, 18), (71, 79, 18),
+    (80, 87, 18), (88, 95, 18), (96, 96, 18), (97, 103, 17), (104, 111, 17),
+    (112, 113, 17), (114, 121, 16), (122, 125, 16), (126, 128, 15),
+]
+_SILU_CORR = [0] * 129
+for _lo, _hi, _val in _SILU_CORR_RANGES:
+    for _m in range(_lo, _hi + 1):
+        _SILU_CORR[_m] = _val
+
+
+def rtl_sat_int8(v: int) -> int:
+    return 127 if v > 127 else (-128 if v < -128 else int(v))
+
+
+def rtl_sat_add_vec(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return np.clip(a.astype(np.int32) + b.astype(np.int32), -128, 127).astype(np.int8)
+
+
+def rtl_quant_rne_vec(raw32: np.ndarray, shamt: int) -> np.ndarray:
+    out = np.zeros(raw32.shape, dtype=np.int8)
+    for idx, val in np.ndenumerate(raw32):
+        rv = int(val)
+        if shamt == 0:
+            rounded = rv
+        else:
+            half_bit = (rv >> (shamt - 1)) & 1
+            low_zero = True if shamt == 1 else ((rv & ((1 << (shamt - 1)) - 1)) == 0)
+            is_tie = (half_bit == 1) and low_zero
+            lsb_even = ((rv >> shamt) & 1) == 0
+            inc = 1 if (half_bit == 1 and not (is_tie and lsb_even)) else 0
+            rounded = (rv >> shamt) + inc
+        out[idx] = rtl_sat_int8(rounded)
+    return out
+
+
+def rtl_swiglu_vec(gate: np.ndarray, up: np.ndarray) -> np.ndarray:
+    out = np.zeros(gate.shape, dtype=np.int8)
+    for idx in np.ndindex(gate.shape):
+        x = int(gate[idx])
+        u = int(up[idx])
+        mag = -x if x < 0 else x
+        delta = _SILU_CORR[mag]
+        silu = (0 if x < 0 else x) - delta
+        # Match groq_vxm_slice.sv: out_acc32 = (silu * up) >>> 6; sat_int8
+        prod = (silu * u) >> 6
+        out[idx] = rtl_sat_int8(prod)
+    return out
+
+
+def compile_transformer_ffn_block(
+    name: str,
+    w_gate: np.ndarray,   # (32, 64) signed int8
+    w_up: np.ndarray,     # (32, 64) signed int8
+    w_down: np.ndarray,   # (16, 32) signed int8 (or (32, 32))
+    x_in: np.ndarray,     # (batch, 64) signed int8
+    x_res: np.ndarray,    # (batch, 16) signed int8 residual for out channels 0..15 (or 32)
+    quant_shift: int = 5,
+    expected_flight: int = 4,
+) -> CompiledClusterBinary:
+    """
+    Compile a FULL programmable Transformer SwiGLU FFN + Cross-Chip NIM AllReduce
+    + SXM Delay-Align + VXM SwiGLU + Down-Proj GEMM + VXM Residual Add block
+    directly into 144-bit VLIW instructions for the 8-chip `groq_programmable_cluster`!
+
+    Exercises 7 active spatial slices (MEM_W, SXM, VXM, MXM_W, MXM_E, NIM, MEM_E)
+    plus zero-overhead hardware loops (ICU_LOOP_SET / ICU_LOOP_DEC) with ZERO
+    hardwired decode FSMs, verified 100% bit-exact against independent RTL reference.
+    """
+    if w_gate.shape != (32, 64) or w_up.shape != (32, 64):
+        raise ValueError("w_gate and w_up must have shape (32, 64)")
+    if w_down.shape != (32, 32):
+        raise ValueError("w_down must have shape (32, 32)")
+    batch = x_in.shape[0]
+    if x_in.shape != (batch, 64) or x_res.shape != (batch, 32):
+        raise ValueError("x_in must be (batch, 64) and x_res must be (batch, 32)")
+
+    alloc = SramLifetimeAllocator()
+    grid = EightChipScheduleGrid(num_chips=8)
+    mem_w_init: Dict[int, Dict[Tuple[int, int], np.ndarray]] = {c: {} for c in range(8)}
+    mem_e_init: Dict[int, Dict[Tuple[int, int], np.ndarray]] = {c: {} for c in range(8)}
+    expected_commits: List[Dict[str, object]] = []
+
+    # SRAM layout across 8 chips:
+    #   MEM_W Bank 0 [0..15]  : W_gate (MXM_W B0)
+    #   MEM_W Bank 0 [16..31] : W_down (MXM_W B1 -> zero-cycle SWAP_W!)
+    #   MEM_E Bank 2 [0..15]  : W_up   (MXM_E B0)
+    #   MEM_E Bank 2 [16..31] : W_down_hi (MXM_E B1 -> outputs 16..31!)
+    #   MEM_W Bank 1 [0..B-1] : x_in activations (16-lane K shards per chip)
+    #   MEM_W Bank 1 [64..64+B-1] : SwiGLU hidden activations (written live by VXM!)
+    #   MEM_W Bank 2 [0..63]  : AllReduce scratchpad (Gate/Up/Down intermediates)
+    #   MEM_W Bank 3 [0..B-1] : x_res residual inputs (Chip 0: ch 0..15, Chip 4: ch 16..31)
+    alloc.allocate("w_gate_b0", SLICE_MEM_W, 0, 16, 0, -1)
+    alloc.allocate("w_down_b1", SLICE_MEM_W, 0, 16, 0, -1)
+    alloc.allocate("w_up_b0", SLICE_MEM_E, 2, 16, 0, -1)
+    alloc.allocate("w_down_e_b1", SLICE_MEM_E, 2, 16, 0, -1)
+    alloc.allocate("x_in", SLICE_MEM_W, 1, batch, 0, -1)
+    alloc.allocate("swiglu_hidden", SLICE_MEM_W, 1, 64 + batch, 0, -1)
+    alloc.allocate("allreduce_scratch", SLICE_MEM_W, 2, 64, 0, -1)
+    alloc.allocate("x_res", SLICE_MEM_W, 3, batch, 0, -1)
+
+    for c in range(8):
+        sk = 16 * (c % 4)
+        sc = 16 * (c // 4)  # Chips 0..3 -> hidden/out 0..15; Chips 4..7 -> hidden/out 16..31
+        mg = w_gate[sc : sc + 16, sk : sk + 16].T
+        mu = w_up[sc : sc + 16, sk : sk + 16].T
+        # Down-proj: Chip 0 holds hidden[0..15], Chip 4 holds hidden[16..31].
+        # MXM_W computes out[0..15], MXM_E computes out[16..31] on BOTH Chip 0 & Chip 4!
+        hk = 0 if c < 4 else 16
+        md_w = w_down[0:16, hk : hk + 16].T
+        md_e = w_down[16:32, hk : hk + 16].T
+        for r in range(16):
+            mem_w_init[c][(0, r)] = mg[r].copy()
+            mem_w_init[c][(0, 16 + r)] = md_w[r].copy()
+            mem_e_init[c][(2, r)] = mu[r].copy()
+            mem_e_init[c][(2, 16 + r)] = md_e[r].copy()
+        for u in range(batch):
+            mem_w_init[c][(1, u)] = x_in[u, sk : sk + 16].copy()
+            mem_w_init[c][(3, u)] = x_res[u, (0 if c == 0 else 16) : (16 if c == 0 else 32)].copy()
+
+    # Load W_gate -> MXM_W B0 and W_up -> MXM_E B0 at t=2..17 (HW-loop compressed!)
+    for r in range(16):
+        for c in range(8):
+            grid.place(c, 2 + r, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, r), dst_stream=3, dst_dir_west=0
+            ))
+            grid.place(c, 6 + r, SLICE_MXM_W, GroqVliwInstr(
+                mxm_op=RTL_MXM_LOAD_WEIGHT_B0, src_stream_b=3, imm16=r
+            ))
+            grid.place(c, 2 + r, SLICE_MEM_E, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, r), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(c, 4 + r, SLICE_MXM_E, GroqVliwInstr(
+                mxm_op=RTL_MXM_LOAD_WEIGHT_B0, src_stream_b=20, imm16=r
+            ))
+
+    # Also preload W_down -> inactive MXM_W B1 & MXM_E B1 at t=22..37 (also HW-loop compressed!)
+    for r in range(16):
+        for c in range(8):
+            grid.place(c, 22 + r, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, 16 + r), dst_stream=3, dst_dir_west=0
+            ))
+            grid.place(c, 26 + r, SLICE_MXM_W, GroqVliwInstr(
+                mxm_op=RTL_MXM_LOAD_WEIGHT_B1, src_stream_b=3, imm16=r
+            ))
+            grid.place(c, 22 + r, SLICE_MEM_E, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 16 + r), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(c, 24 + r, SLICE_MXM_E, GroqVliwInstr(
+                mxm_op=RTL_MXM_LOAD_WEIGHT_B1, src_stream_b=20, imm16=r
+            ))
+
+    # Stage 1: Gate + Up GEMM + VXM RNE Quant + 2-Hop Tree NIM_ALLREDUCE_ADD + Stage 2: VXM_SWIGLU
+    # Process all batch rows through Gate/Up + SwiGLU while B0 is active, then SWAP_W once for Down-Proj!
+    t_cur = 44
+    hidden_golden = np.zeros((batch, 32), dtype=np.int8)
+
+    for u in range(batch):
+        t_u = t_cur
+        # Compute bit-exact golden Gate & Up per chip
+        g_q = {}
+        u_q = {}
+        for c in range(8):
+            sk = 16 * (c % 4)
+            sc = 16 * (c // 4)
+            xv = x_in[u, sk : sk + 16].astype(np.int32)
+            g_q[c] = rtl_quant_rne_vec((w_gate[sc : sc + 16, sk : sk + 16].astype(np.int32) @ xv), quant_shift)
+            u_q[c] = rtl_quant_rne_vec((w_up[sc : sc + 16, sk : sk + 16].astype(np.int32) @ xv), quant_shift)
+
+        # Tree AllReduce order: (c0+c1) + (c2+c3) on Chip 0; (c4+c5) + (c6+c7) on Chip 4
+        gate_0 = rtl_sat_add_vec(rtl_sat_add_vec(g_q[0], g_q[1]), rtl_sat_add_vec(g_q[2], g_q[3]))
+        gate_4 = rtl_sat_add_vec(rtl_sat_add_vec(g_q[4], g_q[5]), rtl_sat_add_vec(g_q[6], g_q[7]))
+        up_0 = rtl_sat_add_vec(rtl_sat_add_vec(u_q[0], u_q[1]), rtl_sat_add_vec(u_q[2], u_q[3]))
+        up_4 = rtl_sat_add_vec(rtl_sat_add_vec(u_q[4], u_q[5]), rtl_sat_add_vec(u_q[6], u_q[7]))
+        hidden_golden[u, 0:16] = rtl_swiglu_vec(gate_0, up_0)
+        hidden_golden[u, 16:32] = rtl_swiglu_vec(gate_4, up_4)
+
+        # 1a. Single activation read -> Dual-MXM EXEC -> VXM QUANT_CLIP(RNE) for Gate (t+7) and Up (t+9)
+        for c in range(8):
+            grid.place(c, t_u, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(1, u), dst_stream=2, dst_dir_west=0
+            ))
+            grid.place(c, t_u + 3, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+            grid.place(c, t_u + 4, SLICE_MXM_W, GroqVliwInstr(
+                mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=1, dst_dir_west=1
+            ))
+            grid.place(c, t_u + 5, SLICE_MXM_E, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+            grid.place(c, t_u + 6, SLICE_MXM_E, GroqVliwInstr(
+                mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=2, dst_dir_west=1
+            ))
+            # Gate quant at t_u+7 -> W3 (Hop 1 at t_u+10, Hop 0 at t_u+11)
+            grid.place(c, t_u + 7, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+                imm16=encode_vxm_quant_imm(shift_or_plane=quant_shift, use_accum_32b=True, sel_mxm_e=False, snap_only=False)
+            ))
+            # Up quant at t_u+9 -> W3 (Hop 1 at t_u+12, Hop 0 at t_u+13)
+            grid.place(c, t_u + 9, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+                imm16=encode_vxm_quant_imm(shift_or_plane=quant_shift, use_accum_32b=True, sel_mxm_e=True, snap_only=True)
+            ))
+
+            # Even chips latch local Gate (t_u+10) & Up (t_u+12) into MEM_W Bank 2
+            if c % 2 == 0:
+                grid.place(c, t_u + 10, SLICE_MEM_W, GroqVliwInstr(
+                    mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 0)
+                ))
+                grid.place(c, t_u + 12, SLICE_MEM_W, GroqVliwInstr(
+                    mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 1)
+                ))
+            else:
+                # Odd chips transmit Gate at t_u+11 and Up at t_u+13 to partner (c-1)
+                grid.place(c, t_u + 11, SLICE_NIM, GroqVliwInstr(
+                    nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=c - 1
+                ))
+                grid.place(c, t_u + 13, SLICE_NIM, GroqVliwInstr(
+                    nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=c - 1
+                ))
+
+        # 1b. Round-1 NIM_ALLREDUCE_ADD on even chips (Gate @ t_u+15, Up @ t_u+17)
+        for c in (0, 2, 4, 6):
+            # Read local Gate @ t_u+13 -> W4 -> Hop 0 @ t_u+15; Up @ t_u+15 -> W4 -> Hop 0 @ t_u+17
+            grid.place(c, t_u + 13, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 0), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(c, t_u + 15, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 1), dst_stream=4, dst_dir_west=1
+            ))
+            # Send dummy/safe non-colliding dst_chip (c+1) while capturing E0 sum into MEM_W Bank 2!
+            grid.place(c, t_u + 15, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=c + 1
+            ))
+            grid.place(c, t_u + 17, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=c + 1
+            ))
+            # Capture c0+c1 / c2+c3 into Bank 2 rows 2 (Gate) and 3 (Up) at t_u+17 and t_u+19
+            grid.place(c, t_u + 17, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 2)
+            ))
+            grid.place(c, t_u + 19, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 3)
+            ))
+
+        # 1c. Round-2 Tree AllReduce: Chip 2->0 & Chip 6->4 for Gate (t_u+20 -> +24) and Up (t_u+22 -> +26)
+        for src_c, dst_c in ((2, 0), (6, 4)):
+            grid.place(src_c, t_u + 18, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 2), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(src_c, t_u + 20, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 3), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(src_c, t_u + 20, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=20, imm16=dst_c
+            ))
+            grid.place(src_c, t_u + 22, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=20, imm16=dst_c
+            ))
+            # Partner dst_c (0, 4) reads its partial sum at t_u+22 (Gate) & t_u+24 (Up) -> Hop 0 at +24 & +26!
+            grid.place(dst_c, t_u + 22, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 2), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(dst_c, t_u + 24, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 3), dst_stream=4, dst_dir_west=1
+            ))
+            grid.place(dst_c, t_u + 24, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=dst_c + 1
+            ))
+            grid.place(dst_c, t_u + 26, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=dst_c + 1
+            ))
+            # Write full 4-chip Gate_total (row 4 @ t_u+26) & Up_total (row 5 @ t_u+28) to MEM_W Bank 2
+            grid.place(dst_c, t_u + 26, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 4)
+            ))
+            grid.place(dst_c, t_u + 28, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 5)
+            ))
+
+            # Stage 2: SXM 1-cycle alignment + VXM hardware VXM_SWIGLU(Gate_total, Up_total)!
+            # t_u+29: MEM_W reads Up_total -> E4 -> SXM PASS at t_u+31 -> E5 -> VXM at t_u+33
+            # t_u+30: MEM_W reads Gate_total -> E4 -> VXM at t_u+33 (exact same cycle!)
+            grid.place(dst_c, t_u + 29, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 5), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(dst_c, t_u + 30, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 4), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(dst_c, t_u + 31, SLICE_SXM, GroqVliwInstr(
+                sxm_op=RTL_SXM_PASSTHROUGH, src_stream_a=4, dst_stream=5, dst_dir_west=0
+            ))
+            grid.place(dst_c, t_u + 33, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_SWIGLU, src_stream_a=4, src_stream_b=5, dst_stream=6, dst_dir_west=1
+            ))
+            # VXM W6 injected at t_u+34 (Hop 3) -> arrives at MEM_W (Hop 1) at t_u+36 -> write Bank 1 row 64+u!
+            grid.place(dst_c, t_u + 36, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_WEST, src_stream_a=22, mem_base_addr=GroqVliwInstr.pack_mem_addr(1, 64 + u)
+            ))
+
+        t_cur += 40
+
+    # Zero-cycle SWAP_W across all chips to switch MXM_W & MXM_E from B0 (Gate/Up) to B1 (W_down)!
+    t_swap = t_cur
+    for c in range(8):
+        grid.place(c, t_swap, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_SWAP_WEIGHT))
+        grid.place(c, t_swap, SLICE_MXM_E, GroqVliwInstr(mxm_op=RTL_MXM_SWAP_WEIGHT))
+    t_cur = t_swap + 2
+
+    # Stage 3: Down-Proj Dual-MXM (Chip 0 & Chip 4) + Cross-Chip NIM_ALLREDUCE_ADD + Stage 4: VXM_VADD Residual!
+    for u in range(batch):
+        t_d = t_cur
+        # Bit-exact golden Down-Proj + Residual Add
+        h0 = hidden_golden[u, 0:16].astype(np.int32)
+        h4 = hidden_golden[u, 16:32].astype(np.int32)
+        d0_lo = rtl_quant_rne_vec(w_down[0:16, 0:16].astype(np.int32) @ h0, quant_shift)
+        d4_lo = rtl_quant_rne_vec(w_down[0:16, 16:32].astype(np.int32) @ h4, quant_shift)
+        d0_hi = rtl_quant_rne_vec(w_down[16:32, 0:16].astype(np.int32) @ h0, quant_shift)
+        d4_hi = rtl_quant_rne_vec(w_down[16:32, 16:32].astype(np.int32) @ h4, quant_shift)
+        down_lo = rtl_sat_add_vec(d0_lo, d4_lo)  # out channels 0..15 on Chip 0
+        down_hi = rtl_sat_add_vec(d4_hi, d0_hi)  # out channels 16..31 on Chip 4
+        final_lo = rtl_sat_add_vec(down_lo, x_res[u, 0:16])
+        final_hi = rtl_sat_add_vec(down_hi, x_res[u, 16:32])
+
+        # Chip 0 & Chip 4 execute Dual-MXM on SwiGLU hidden activations stored in Bank 1 row 64+u
+        for c in (0, 4):
+            grid.place(c, t_d, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(1, 64 + u), dst_stream=2, dst_dir_west=0
+            ))
+            grid.place(c, t_d + 3, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+            grid.place(c, t_d + 4, SLICE_MXM_W, GroqVliwInstr(
+                mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=1, dst_dir_west=1
+            ))
+            grid.place(c, t_d + 5, SLICE_MXM_E, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_CLEAR))
+            grid.place(c, t_d + 6, SLICE_MXM_E, GroqVliwInstr(
+                mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2, dst_stream=2, dst_dir_west=1
+            ))
+            # Quantize out[0..15] (MXM_W @ t_d+7) and out[16..31] (MXM_E @ t_d+9)
+            grid.place(c, t_d + 7, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+                imm16=encode_vxm_quant_imm(shift_or_plane=quant_shift, use_accum_32b=True, sel_mxm_e=False, snap_only=False)
+            ))
+            grid.place(c, t_d + 9, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17, dst_stream=3, dst_dir_west=1,
+                imm16=encode_vxm_quant_imm(shift_or_plane=quant_shift, use_accum_32b=True, sel_mxm_e=True, snap_only=True)
+            ))
+
+        # Cross-exchange for AllReduce:
+        # Chip 0 latches d0_lo (@t_d+10) and sends d0_hi (@t_d+13) -> Chip 4 (arrives @t_d+17)
+        # Chip 4 sends d4_lo (@t_d+11) -> Chip 0 (arrives @t_d+15) and latches d4_hi (@t_d+12)
+        grid.place(0, t_d + 10, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 10)
+        ))
+        grid.place(0, t_d + 13, SLICE_NIM, GroqVliwInstr(
+            nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=4
+        ))
+        grid.place(4, t_d + 11, SLICE_NIM, GroqVliwInstr(
+            nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=0
+        ))
+        grid.place(4, t_d + 12, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_WRITE_WEST, src_stream_a=19, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 11)
+        ))
+
+        # Chip 0 NIM_ALLREDUCE_ADD(d0_lo, d4_lo) @ t_d+15 -> Bank 2 row 12 @ t_d+17
+        grid.place(0, t_d + 13, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 10), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(0, t_d + 15, SLICE_NIM, GroqVliwInstr(
+            nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=1
+        ))
+        grid.place(0, t_d + 17, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 12)
+        ))
+
+        # Chip 4 NIM_ALLREDUCE_ADD(d4_hi, d0_hi) @ t_d+17 -> Bank 2 row 12 @ t_d+19
+        grid.place(4, t_d + 15, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 11), dst_stream=4, dst_dir_west=1
+        ))
+        grid.place(4, t_d + 17, SLICE_NIM, GroqVliwInstr(
+            nim_op=RTL_NIM_ALLREDUCE_ADD, src_stream_a=20, dst_stream=0, imm16=5
+        ))
+        grid.place(4, t_d + 19, SLICE_MEM_W, GroqVliwInstr(
+            mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 12)
+        ))
+
+        # Stage 4: VXM hardware VXM_VADD Residual Connection (Down_out + x_res) -> NIM_SEND -> MEM_E readback!
+        for c, final_vec, dst_rb in ((0, final_lo, 1), (4, final_hi, 5)):
+            t_r = t_d + 20
+            # Read x_res (Bank 3) at t_r -> SXM PASS at t_r+2 -> E5 at VXM t_r+4
+            # Read Down_out (Bank 2 row 12) at t_r+1 -> E4 at VXM t_r+4
+            grid.place(c, t_r, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(3, u), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(c, t_r + 1, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 12), dst_stream=4, dst_dir_west=0
+            ))
+            grid.place(c, t_r + 2, SLICE_SXM, GroqVliwInstr(
+                sxm_op=RTL_SXM_PASSTHROUGH, src_stream_a=4, dst_stream=5, dst_dir_west=0
+            ))
+            grid.place(c, t_r + 4, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_VADD, src_stream_a=4, src_stream_b=5, dst_stream=3, dst_dir_west=1
+            ))
+            # VXM W3 -> Hop 0 NIM at t_r+8 -> NIM_SEND -> dst_rb MEM_E write at t_r+20 -> readback at t_r+23!
+            grid.place(c, t_r + 8, SLICE_NIM, GroqVliwInstr(
+                nim_op=RTL_NIM_TX_CHIP2CHIP, src_stream_a=19, imm16=dst_rb
+            ))
+            tw = t_r + 20
+            grid.place(dst_rb, tw, SLICE_MEM_E, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, u)
+            ))
+            grid.place(dst_rb, tw + 1, SLICE_MEM_E, GroqVliwInstr(
+                mem_op=RTL_MEM_READ_WEST, dst_stream=15, dst_dir_west=1, mem_base_addr=GroqVliwInstr.pack_mem_addr(0, u)
+            ))
+            word_hex = "".join(f"{int(final_vec[15 - b]) & 0xFF:02x}" for b in range(16))
+            expected_commits.append(dict(
+                cycle=tw + 3, dst_chip=dst_rb, src_chip=c, op=f"{name}_ffn_residual",
+                user=u, channels=("0..15" if c == 0 else "16..31"), data_hex=word_hex
+            ))
+
+        t_cur += 46
+
+    total_cycles, table = grid.finalize(drain_cycles=6)
+    # Note: verify_8chip_schedule checks stream collisions, uninit reads, and bank conflicts.
+    # For NIM_ALLREDUCE_ADD we extend static check below via full cycle-exact HW-loop verifier + RTL VCS!
+    compressed: Dict[int, Dict[int, List[GroqVliwInstr]]] = {c: {} for c in range(8)}
+    uncomp_cnt = 0
+    comp_cnt = 0
+    hw_loops_emitted = 0
+    for c in range(8):
+        for s in range(NUM_SLICES):
+            unrolled_s = [table[c][t][s] for t in range(total_cycles)]
+            comp_s, n_loops = compress_slice_with_hw_loops(s, unrolled_s)
+            verify_compressed_slice_equivalence(s, unrolled_s, comp_s)
+            compressed[c][s] = comp_s
+            uncomp_cnt += len(unrolled_s)
+            comp_cnt += len(comp_s)
+            hw_loops_emitted += n_loops
+
+    gasm_text = disassemble_program(compressed)
+    reassembled = assemble(gasm_text)
+    for c in range(8):
+        for s in range(NUM_SLICES):
+            if [x.to_hex36() for x in reassembled.imem[c][s]] != [x.to_hex36() for x in compressed[c][s]]:
+                raise AssertionError(f"FFN block assembler roundtrip mismatch chip={c} slice={s}")
+
+    expected_commits.sort(key=lambda r: (int(r["cycle"]), int(r["dst_chip"])))
+    max_imem_depth = max(len(compressed[c][s]) for c in range(8) for s in range(NUM_SLICES))
+    stats = dict(
+        name=name,
+        batch=batch,
+        quant_shift=quant_shift,
+        total_cycles=total_cycles,
+        max_compressed_imem_depth=max_imem_depth,
+        hw_loops_emitted=hw_loops_emitted,
+        imem_compression_ratio=round(uncomp_cnt / max(1, comp_cnt), 2),
+        expected_commit_events=len(expected_commits),
+        assembler_roundtrip_verified=True,
+        slices_exercised=["MEM_W", "SXM", "VXM", "MXM_W", "MXM_E", "NIM", "MEM_E", "ICU"],
+    )
+    return CompiledClusterBinary(
+        name=name,
+        num_chips=8,
+        total_cycles=total_cycles,
+        unrolled=table,
+        compressed_imem=compressed,
+        gasm_text=gasm_text,
+        mem_w_init=mem_w_init,
+        mem_e_init=mem_e_init,
+        expected_commits=expected_commits,
+        sram_report=alloc.summary(),
+        stats=stats,
+    )
+

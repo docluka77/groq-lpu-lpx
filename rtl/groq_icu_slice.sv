@@ -68,6 +68,9 @@ module groq_icu_slice #(
   logic [P_NUM_SLICES-1:0][P_NUM_SLICES-1:0] sync_mask_q;
   logic [P_NUM_SLICES-1:0]                 notify_latched_q;
   logic [P_NUM_SLICES-1:0]                 slice_halted_q;
+  // 2-slot per-slice deterministic zero-overhead hardware loop counters & targets
+  logic [P_NUM_SLICES-1:0][1:0][15:0]      loop_cnt_q;
+  logic [P_NUM_SLICES-1:0][1:0][P_PC_WIDTH-1:0] loop_target_q;
 
   logic [63:0]                             realsync_cycle_cnt_q;
   logic signed [15:0]                      realsync_deskew_q;
@@ -150,6 +153,10 @@ module groq_icu_slice #(
         sync_mask_q[s]       <= '0;
         notify_latched_q[s]  <= 1'b0;
         slice_halted_q[s]    <= 1'b0;
+        loop_cnt_q[s][0]     <= 16'd0;
+        loop_cnt_q[s][1]     <= 16'd0;
+        loop_target_q[s][0]  <= '0;
+        loop_target_q[s][1]  <= '0;
       end
       realsync_cycle_cnt_q  <= 64'd0;
       realsync_deskew_q     <= 16'sd0;
@@ -223,6 +230,24 @@ module groq_icu_slice #(
               slice_halted_q[s] <= 1'b1;
               pc_slice_q[s]     <= pc_slice_q[s];
             end
+            groq_pkg::ICU_LOOP_SET: begin
+              loop_cnt_q[s][s_sync_mask[s][0]]    <= s_nop_cnt[s];
+              loop_target_q[s][s_sync_mask[s][0]] <= (s_imm16[s] == 16'd0)
+                                                     ? (pc_slice_q[s] + P_PC_WIDTH'(1))
+                                                     : s_imm16[s][P_PC_WIDTH-1:0];
+              pc_slice_q[s]                       <= pc_slice_q[s] + P_PC_WIDTH'(1);
+            end
+            groq_pkg::ICU_LOOP_DEC: begin
+              if (loop_cnt_q[s][s_sync_mask[s][0]] > 16'd1) begin
+                loop_cnt_q[s][s_sync_mask[s][0]] <= loop_cnt_q[s][s_sync_mask[s][0]] - 16'd1;
+                pc_slice_q[s] <= (s_sync_mask[s][1] || (s_imm16[s] == 16'd0))
+                                 ? loop_target_q[s][s_sync_mask[s][0]]
+                                 : s_imm16[s][P_PC_WIDTH-1:0];
+              end else begin
+                loop_cnt_q[s][s_sync_mask[s][0]] <= 16'd0;
+                pc_slice_q[s]                    <= pc_slice_q[s] + P_PC_WIDTH'(1);
+              end
+            end
             default: begin
               pc_slice_q[s] <= pc_slice_q[s] + P_PC_WIDTH'(1);
             end
@@ -251,6 +276,10 @@ module groq_icu_slice #(
   // Shadow state for exact NOP_DELAY(N) timing proof on slice 0 (N=1,2,3)
   logic                    f_nop_n2_c1, f_nop_n2_c2, f_nop_n2_c3;
   logic [P_PC_WIDTH-1:0]   f_nop_pc_c1, f_nop_pc_c2, f_nop_pc_c3;
+  // Shadow state for hardware loop zero-overhead counter decrement proof (slice 0 slot 0)
+  logic                    f_loop_dec_prev;
+  logic [15:0]             f_loop_cnt_prev;
+  logic [P_PC_WIDTH-1:0]   f_loop_tgt_prev;
 
   initial begin
     f_cycle            = 4'd0;
@@ -265,6 +294,9 @@ module groq_icu_slice #(
     f_nop_pc_c1        = '0;
     f_nop_pc_c2        = '0;
     f_nop_pc_c3        = '0;
+    f_loop_dec_prev    = 1'b0;
+    f_loop_cnt_prev    = 16'd0;
+    f_loop_tgt_prev    = '0;
   end
 
   always @(*) begin
@@ -289,6 +321,9 @@ module groq_icu_slice #(
       f_nop_pc_c1        <= '0;
       f_nop_pc_c2        <= '0;
       f_nop_pc_c3        <= '0;
+      f_loop_dec_prev    <= 1'b0;
+      f_loop_cnt_prev    <= 16'd0;
+      f_loop_tgt_prev    <= '0;
     end else begin
       if (f_cycle < 4'd15) f_cycle <= f_cycle + 4'd1;
 
@@ -309,6 +344,12 @@ module groq_icu_slice #(
 
       f_nop_n2_c3 <= f_nop_n2_c2;
       f_nop_pc_c3 <= f_nop_pc_c2;
+
+      f_loop_dec_prev <= icu_enable_i & ~slice_halted_q[0] & ~nop_active_q[0] &
+                         ~slice_sync_active[0] & (s_icu_op[0] == groq_pkg::ICU_LOOP_DEC) &
+                         (s_sync_mask[0][0] == 1'b0) & (s_sync_mask[0][1] == 1'b1);
+      f_loop_cnt_prev <= loop_cnt_q[0][0];
+      f_loop_tgt_prev <= loop_target_q[0][0];
 
       if (f_cycle >= 4'd2) begin
         // Theorem 1: Deadlock-Free Barrier Release & Simultaneous Advance
@@ -343,6 +384,17 @@ module groq_icu_slice #(
 
         // Theorem 3: RealSync Monotonic Counter
         assert(realsync_cycle_cnt_o == (f_realsync_prev + 64'd1));
+
+        // Theorem 4: Zero-Overhead Hardware Loop Strict Decrement & Termination
+        if (f_loop_dec_prev) begin
+          if (f_loop_cnt_prev > 16'd1) begin
+            assert(loop_cnt_q[0][0] == (f_loop_cnt_prev - 16'd1));
+            assert(pc_slice_o[0]    == f_loop_tgt_prev);
+          end else begin
+            assert(loop_cnt_q[0][0] == 16'd0);
+            assert(pc_slice_o[0]    == (f_pc_s0_prev + P_PC_WIDTH'(1)));
+          end
+        end
       end
     end
   end

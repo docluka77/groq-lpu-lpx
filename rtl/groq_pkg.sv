@@ -60,7 +60,9 @@ package groq_pkg;
     ICU_NOTIFY       = 4'd3, // Assert slice readiness to hardware barrier
     ICU_JUMP_IMM     = 4'd4, // Deterministic loop branch
     ICU_REALSYNC_ADJ = 4'd5, // Update plesiochronous RealSync deskew offset
-    ICU_HALT         = 4'd6  // End of scheduled inference program
+    ICU_HALT         = 4'd6, // End of scheduled inference program
+    ICU_LOOP_SET     = 4'd7, // Load hardware loop counter (slot=sync_mask[0], N=nop_delay_cnt)
+    ICU_LOOP_DEC     = 4'd8  // Zero-overhead loop decrement & branch (if cnt>1 jump to saved/imm16)
   } icu_op_e;
 
   typedef enum logic [3:0] {
