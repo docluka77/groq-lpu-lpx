@@ -32,6 +32,23 @@ module turbo_top;
 `else
   localparam int KVU = 4;
 `endif
+`ifdef WEST_EJECT_EN
+  localparam bit WEJECT = 1;
+`else
+  localparam bit WEJECT = 0;
+`endif
+  localparam int PIPE_COMMIT = WEJECT ? 17 : 26;
+  localparam int PIPE_REPLY  = WEJECT ? 18 : 27;
+`ifdef FAST_LAUNCH_EN
+  localparam bit FLAUNCH = 1;
+`else
+  localparam bit FLAUNCH = 0;
+`endif
+`ifdef LOOKAHEAD2_EN
+  localparam bit LA2 = 1;
+`else
+  localparam bit LA2 = 0;
+`endif
 
   bit clk = 0, rst_n = 0, load = 0, take = 0, clean = 0;
   always #5 clk = ~clk;
@@ -58,7 +75,10 @@ module turbo_top;
     .SINGLE_PASS (SPASS),
     .FAST_II1    (FAST1),
     .ACT_REUSE   (AREUSE),
-    .KV_UNROLL   (KVU)
+    .KV_UNROLL   (KVU),
+    .WEST_EJECT  (WEJECT),
+    .FAST_LAUNCH (FLAUNCH),
+    .LOOKAHEAD2  (LA2)
   ) dut (
     .clk          (clk),
     .rst_n        (rst_n),
@@ -176,8 +196,8 @@ module turbo_top;
     if (|fire) begin
       if (fire !== 8'hff || dut.tx >= 3 * $countones(dut.cohort))
         `uvm_fatal("TURBO_PAD", "partial or padded issue")
-      due[cycle + 26] = 1;
-      tags[cycle + 27] = (int'(dut.serial) * 512) + (int'(dut.tx) / 3) * 4 + (int'(dut.tx) % 3);
+      due[cycle + PIPE_COMMIT] = 1;
+      tags[cycle + PIPE_REPLY] = (int'(dut.serial) * 512) + (int'(dut.tx) / 3) * 4 + (int'(dut.tx) % 3);
       if (!clean && dut.tx == 1) flip[cycle + 12] = 1;
       planes++;
     end

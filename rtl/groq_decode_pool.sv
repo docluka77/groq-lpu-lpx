@@ -1,4 +1,4 @@
-module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0, SINGLE_PASS=0, FAST_II1=0, ACT_REUSE=0, parameter int KV_UNROLL=1)(
+module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter bit ROLLING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0, SINGLE_PASS=0, FAST_II1=0, ACT_REUSE=0, parameter int KV_UNROLL=1, parameter bit WEST_EJECT=0, FAST_LAUNCH=0, LOOKAHEAD2=0)(
     input logic clk,rst_n,load_i,stress_crc_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -82,7 +82,7 @@ module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter
     for(genvar s=0;s<N;s++) begin : lane
         wire [1:0] got;
         assign grant_o[s]=got[0];
-        groq_story_decode #(.EXTERNAL(1),.KV_UNROLL(KV_UNROLL)) decoder(
+        groq_story_decode #(.EXTERNAL(1),.KV_UNROLL(KV_UNROLL),.FAST_LAUNCH(FAST_LAUNCH)) decoder(
             .clk(clk),.rst_n(rst_n),.load_i(load_i && active==0),
             .address_i(address_i),.image_i(image_i),.request_i({1'b0,offers[s]}),
             .restart_i({1'b0,restart_i[s]}),.feedback_i({1'b0,feedback_i[s]}),
@@ -98,12 +98,12 @@ module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter
     logic fetching,pending;
     logic [4:0] issued;
     logic [3:0] staged;
-    logic [7:0] target;
+    logic [7:0] target, loaded_tile;
     wire [7:0][127:0] resident;
     wire read_en=fetching && issued<16 && (!pending || fill_ready);
-    assign complete=phase==DRAIN && !fetching && can_rearm;
-    wire [5:0] local_row=pending ? {target[0],1'b0,staged} : beat[5:0];
-    wire [1:0] local_bank=pending ? 2'd0 : (USE_ACT_BANK ? 2'd1 : 2'd0);
+    assign complete=phase==DRAIN && !fetching && !pending && can_rearm;
+    wire [5:0] local_row=pending ? (LOOKAHEAD2 ? {2'b00,staged} : {target[0],1'b0,staged}) : beat[5:0];
+    wire [1:0] local_bank=pending ? (LOOKAHEAD2 ? (target[0] ? 2'd2 : 2'd0) : 2'd0) : (USE_ACT_BANK ? 2'd1 : 2'd0);
     wire push=pending || phase==FILL;
     wire [W-1:0] act_owner=users[beat[W-1:0]];
     wire [14:0] offset=address_i>=17245 ? address_i-17245 : address_i%3449;
@@ -122,13 +122,14 @@ module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter
     // the last plane to stream the next 16 rows into the eight MXMs.
     // Do not change cohort ownership until the old tile actually drains.
     logic launched;
+    wire next_tile_loaded = LOOKAHEAD2 ? (loaded_tile != 8'hFF && loaded_tile >= tile + 8'd1) : !fetching;
     wire tail_load=TAIL_LOAD && DENSE && EARLY_ISSUE && phase==RUN &&
-                   tile<130 && !fetching && !launched && tx==count;
+                   tile<130 && next_tile_loaded && !launched && tx==count;
     always_ff @(posedge clk or negedge rst_n)
         if(!rst_n) launched<=0;
         else if(phase==START) launched<=0;
         else if(tail_load) launched<=1;
-    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE),.TAIL_LOAD(TAIL_LOAD),.SINGLE_PASS(SINGLE_PASS),.FAST_II1(FAST_II1),.ACT_BANK(USE_ACT_BANK)) engine(
+    groq_matvec_cluster #(.ACC_BYTES(1),.LOCAL_FILL(1),.PING(1),.EARLY_ISSUE(EARLY_ISSUE),.DENSE(DENSE),.TAIL_LOAD(TAIL_LOAD),.SINGLE_PASS(SINGLE_PASS),.FAST_II1(FAST_II1),.ACT_BANK(USE_ACT_BANK),.WEST_EJECT(WEST_EJECT),.SPLIT_WT_BANK(LOOKAHEAD2)) engine(
         .tail_load_i(tail_load),
         .clk(clk),.rst_n(rst_n),.start_i(phase==START),.rearm_i(phase==DRAIN && !fetching),.ping_i(tile[0]),
         .rearm_ready_o(can_rearm),.dma_chip_i('0),.dma_desc_valid_i(1'b0),
@@ -148,7 +149,7 @@ module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter
     always_ff @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             phase<=WAIT_TILE;turn<=0;active<=0;cohort<=0;draining<=0;serial<=0;
-            fetching<=0;pending<=0;issued<=0;staged<=0;target<=0;
+            fetching<=0;pending<=0;issued<=0;staged<=0;target<=0;loaded_tile<=8'hFF;
             error<=0;tx<=0;beat<=0;flips<=0;tile<=0;returned<=0;
         end else begin
             flips<={flips[10:0],(stress_crc_i && &fire_o && tx==1)};
@@ -166,28 +167,38 @@ module groq_decode_pool #(parameter int N=16, W=(N>1 ? $clog2(N) : 1), parameter
             if((|fire_o && !(&fire_o)) || (|response && phase!=RUN)) error<=1;
             if(read_en) begin issued<=issued+1'b1;pending<=1;staged<=issued[3:0];end
             else if(pending && fill_ready) pending<=0;
-            if(pending && fill_ready && staged==15) fetching<=0;
+            if(pending && fill_ready && staged==15) begin fetching<=0; loaded_tile<=target; end
             case(phase)
                 WAIT_TILE:if(|active && |cohort && (req & cohort)==cohort) begin
                     for(int j=0;j<N;j++) if(cohort[j] && index[j]!=index[selected]) error<=1;
                     tile<=index[selected];beat<=USE_ACT_BANK ? 7'd0 : 7'd16;
                     if(index[selected]==0) begin
-                        target<=0;issued<=0;fetching<=1;phase<=PRIME;
+                        target<=0;loaded_tile<=8'hFF;issued<=0;fetching<=1;phase<=PRIME;
                     end else begin
-                        if(index[selected]!=target) error<=1;
+                        if(LOOKAHEAD2 ? (loaded_tile==8'hFF || loaded_tile<index[selected]) : (index[selected]!=target)) error<=1;
                         phase<=(ACT_REUSE && !needs_act_fill(index[selected])) ? START : FILL;
                     end
                 end
-                PRIME:if(!fetching) phase<=FILL;
+                PRIME:if(!fetching && !pending) phase<=FILL;
                 FILL:if(fill_ready) begin
                     if(USE_ACT_BANK ? (beat+7'd1==7'(size)) : (beat==7'd15+7'(size))) phase<=START;
                     else beat<=beat+1'b1;
                 end
-                START:begin tx<=0;returned<=0;phase<=RUN;end
+                START:begin
+                    tx<=0;returned<=0;phase<=RUN;
+                    // In LOOKAHEAD2 mode, prefetch Tile 1 into Bank 2 during Tile 0's 18-cycle warm-up!
+                    if(LOOKAHEAD2 && tile==0 && !fetching && loaded_tile==8'd0) begin
+                        target<=8'd1;issued<=0;fetching<=1;
+                    end
+                end
                 RUN:begin
                     if(&fire_o) begin
                         tx<=tx+1'b1;
-                        if(tx==0 && tile<130) begin
+                        if(LOOKAHEAD2) begin
+                            if(tx==0 && tile<129 && !fetching) begin
+                                target<=tile+8'd2;issued<=0;fetching<=1;
+                            end
+                        end else if(tx==0 && tile<130) begin
                             target<=tile+1'b1;issued<=0;fetching<=1;
                         end
                     end

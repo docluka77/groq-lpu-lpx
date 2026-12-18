@@ -31,6 +31,7 @@ module groq_dragonfly_8chip_cluster #(
  parameter int unsigned P_MEM_ADDR_W = 10
 `endif
   ,parameter bit P_SNAPSHOT = 0
+  ,parameter bit P_WEST_EJECT = 0
 ) (
  input logic clk,
  input logic rst_n,
@@ -253,7 +254,8 @@ module groq_dragonfly_8chip_cluster #(
 
   // Per-Chip DMA Target Selection & Preloaded IMEM Latch Array
   logic [P_NUM_CHIPS-1:0] chip_dma_sel;
-  assign local_ready_o=P_LOCAL_FILL && !dma_vliw_sram_busy_i && !(|chip_vliw_sram_w_busy) && !dma_busy_o && !dma_mem_w_wr_en;
+  logic [P_NUM_CHIPS-1:0] chip_local_bank_busy;
+  assign local_ready_o=P_LOCAL_FILL && !dma_vliw_sram_busy_i && !(|chip_local_bank_busy) && !dma_busy_o && !dma_mem_w_wr_en;
   wire local_write=local_ready_o && local_write_i;
   logic [P_NUM_CHIPS-1:0] chip_dma_w_wr_en;
   logic [P_NUM_CHIPS-1:0] chip_dma_e_wr_en;
@@ -347,8 +349,12 @@ module groq_dragonfly_8chip_cluster #(
     logic signed [7:0] vmax_unused;
 
     // Detect active VLIW SRAM operations on West (Hop 1) and East (Hop 7) slices
-    assign chip_vliw_sram_w_busy[c] = vval_unused[groq_pkg::SLICE_MEM_W] &&
-                                      (vbun_obs[groq_pkg::SLICE_MEM_W*groq_pkg::VLIW_INSTR_BITS + 132 +: 4] != groq_pkg::MEM_NOP);
+    wire [3:0] w_mem_op_c = vbun_obs[groq_pkg::SLICE_MEM_W*groq_pkg::VLIW_INSTR_BITS + 132 +: 4];
+    wire [P_MEM_BANK_ID_W-1:0] w_rd_bank_c = vbun_obs[groq_pkg::SLICE_MEM_W*groq_pkg::VLIW_INSTR_BITS + 56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
+    wire w_is_rd_only_c = (w_mem_op_c == groq_pkg::MEM_READ_EAST) || (w_mem_op_c == groq_pkg::MEM_READ_WEST);
+    assign chip_vliw_sram_w_busy[c] = vval_unused[groq_pkg::SLICE_MEM_W] && (w_mem_op_c != groq_pkg::MEM_NOP);
+    // Allow conflict-free concurrent local_write to a distinct MEM_W bank while VLIW only reads another bank
+    assign chip_local_bank_busy[c]  = chip_vliw_sram_w_busy[c] && !(w_is_rd_only_c && (w_rd_bank_c != local_bank_i));
     assign chip_vliw_sram_e_busy[c] = vval_unused[groq_pkg::SLICE_MEM_E] &&
                                       (vbun_obs[groq_pkg::SLICE_MEM_E*groq_pkg::VLIW_INSTR_BITS + 132 +: 4] != groq_pkg::MEM_NOP);
 
@@ -588,9 +594,9 @@ module groq_dragonfly_8chip_cluster #(
     assign lpu_rx_ts[c]    = pcs_rx_ts_wire[c];
     assign lpu_rx_crc8[c]  = pcs_rx_crc8_wire[c];
 
-    assign cluster_sink_valid_o[c] = eval_unused[groq_pkg::SLICE_MEM_E][0];
-    assign cluster_readback_valid_o[c] = wval_unused[groq_pkg::SLICE_MXM_E][15];
-    assign cluster_readback_data_o[c] = wdat_unused[groq_pkg::SLICE_MXM_E][15];
+    assign cluster_sink_valid_o[c]     = P_WEST_EJECT ? eval_unused[groq_pkg::SLICE_MEM_W][0] : eval_unused[groq_pkg::SLICE_MEM_E][0];
+    assign cluster_readback_valid_o[c] = P_WEST_EJECT ? eval_unused[groq_pkg::SLICE_MEM_W][0] : wval_unused[groq_pkg::SLICE_MXM_E][15];
+    assign cluster_readback_data_o[c]  = P_WEST_EJECT ? edat_unused[groq_pkg::SLICE_MEM_W][0] : wdat_unused[groq_pkg::SLICE_MXM_E][15];
 
     // Per-Chip Telemetry
     assign chip_all_slices_halted[c]  = &chip_slice_halted_o[c];

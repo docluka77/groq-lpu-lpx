@@ -25,7 +25,7 @@ def invoke(command, directory, logfile, timeout):
 SG13_SUITES = (
     "decode_pool", "decode_steady", "decode_residency", "decode_rolling",
     "scheduled_pool", "tail_pool", "tail_long", "base_pool",
-    "turbo_pool", "turbo_pool64", "turbo_replay",
+    "turbo_pool", "turbo_pool64", "turbo_replay", "lowlat_pool",
 )
 
 

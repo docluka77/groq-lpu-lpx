@@ -1,7 +1,7 @@
 // Two resident contexts. A grant runs one single-position Transformer
 // through five layers, then holds each logit block until accepted.
 // A new sequence logically invalidates one user's KV by resetting length.
-module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0, parameter int KV_UNROLL=1)(
+module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0, parameter int KV_UNROLL=1, parameter bit FAST_LAUNCH=0)(
     input logic clk,rst_n,load_i,
     input logic [14:0] address_i,
     input logic [127:0] image_i,
@@ -165,7 +165,7 @@ module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0, parameter int KV
                         if(i<64 || (tile==17 && i<172)) packed_a[i]<=8'(divround(wide'(a[i])*127,mx));
                         else packed_a[i]<=0;
                     end
-                    state<=LAUNCH;
+                    state<=FAST_LAUNCH ? LINEAR : LAUNCH;
                 end
                 LAUNCH:state<=LINEAR;
                 LINEAR:begin
@@ -191,7 +191,7 @@ module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0, parameter int KV
                             3:begin stage_o<=2;state<=ROTARY;end
                             5,22:state<=RESIDUAL;
                             16:begin stage_o<=7;state<=ACT;end
-                            default:state<=LAUNCH;
+                            default:state<=FAST_LAUNCH ? LINEAR : LAUNCH;
                         endcase
                     end
                 end
@@ -273,7 +273,7 @@ module groq_story_decode #(parameter bit CLUSTER=0, EXTERNAL=0, parameter int KV
                     if(tile==15) begin
                         length[owner_o]<=10'(position_o)+1'b1;
                         state<=IDLE;
-                    end else begin tile<=tile+1'b1;state<=LAUNCH;end
+                    end else begin tile<=tile+1'b1;state<=FAST_LAUNCH ? LINEAR : LAUNCH;end
                 end
                 default:err<=1;
             endcase
