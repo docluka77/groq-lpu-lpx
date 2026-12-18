@@ -1,0 +1,17 @@
+[options]
+mode bmc
+depth 20
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --single-unit -DFORMAL --top csr_ctrl_formal groq_pkg.sv groq_csr_ctrl.sv csr_ctrl_formal.sv
+prep -top csr_ctrl_formal -flatten
+async2sync
+
+[files]
+rtl/groq_pkg.sv
+rtl/groq_csr_ctrl.sv
+formal/csr_ctrl/csr_ctrl_formal.sv

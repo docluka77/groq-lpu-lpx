@@ -4,7 +4,7 @@
 // 16 tiles per batch. A pair of 16-lane results retires atomically.
 // The three bytes suffice because |dot16| <= 262144. Output logits
 // have one common scale within a row. Equal scores prefer lower IDs.
-module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0) (
+module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parameter bit P_PIPE_ARGMAX=1'b0) (
     input logic clk, rst_n,
     input logic [7:0] valid_i,
     output logic [7:0] ready_o,
@@ -27,13 +27,13 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0) (
     logic [7:0][127:0] low, middle;
     localparam int ROW_W   = (ROWS > 1) ? $clog2(ROWS) : 1;
     localparam int ROW_CAP = 1 << ROW_W;
-    wire [ROW_W-1:0] row_idx = (ROWS == 1) ? 1'b0 : row_o[ROW_W-1:0];
     // Exact 26-bit signed arithmetic: sum of four 24-bit signed shards fits in [-2^25, 2^25-4].
     logic signed [25:0] best[ROW_CAP];
     logic [8:0] id[ROW_CAP];
-    logic signed [25:0] next_best;
     logic mismatch;
-    wire [31:0] expected_tag={19'd0,tile_o,row_o,plane};
+    logic [3:0] stg_tile_q;
+    logic [6:0] stg_row_q;
+    wire [31:0] expected_tag={19'd0,stg_tile_q,stg_row_q,plane};
     always_comb begin
         mismatch=0;
         for(int s=0;s<8;s++)
@@ -41,8 +41,6 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0) (
                 mismatch=1;
     end
     wire complete=(&valid_i) && !fault_o && !mismatch;
-    assign valid_o=complete && plane==2;
-    assign ready_o={8{complete && (plane!=2 || ready_i)}};
     logic signed [25:0] sum26[32];
     for(genvar i=0;i<32;i++) begin : lane
         logic signed [25:0] partial[4];
@@ -52,42 +50,150 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0) (
             assign partial[k]={{2{raw[23]}},raw};
         end
         assign sum26[i]=(partial[0]+partial[1])+(partial[2]+partial[3]);
-        assign logits_o[i]={{6{sum26[i][25]}},sum26[i]};
     end
-    // Pairwise max tree, with the older candidate on the left.
-    logic signed [25:0] score[1:63];
-    logic [4:0] column[1:63];
-    for(genvar j=0;j<32;j++) begin : leaf
-        assign score[32+j]=sum26[j];
-        assign column[32+j]=5'(j);
-    end
-    for(genvar j=1;j<32;j++) begin : pair
-        wire left_wins=score[2*j]>=score[2*j+1];
-        assign score[j]=left_wins ? score[2*j] : score[2*j+1];
-        assign column[j]=left_wins ? column[2*j] : column[2*j+1];
-    end
-    always_comb begin
-        next_best=score[1];top1_o={tile_o,column[1]};
-        if(tile_o!=0 && best[row_idx]>=score[1]) begin
-            next_best=best[row_idx];top1_o=id[row_idx];
+
+    if (!P_PIPE_ARGMAX) begin : gen_comb_argmax
+        wire [ROW_W-1:0] row_idx = (ROWS == 1) ? 1'b0 : stg_row_q[ROW_W-1:0];
+        logic signed [25:0] next_best;
+        assign tile_o  = stg_tile_q;
+        assign row_o   = stg_row_q;
+        assign valid_o = complete && plane==2;
+        assign ready_o = {8{complete && (plane!=2 || ready_i)}};
+        for(genvar i=0;i<32;i++) begin : out_logit
+            assign logits_o[i]={{6{sum26[i][25]}},sum26[i]};
         end
-    end
-    always_ff @(posedge clk or negedge rst_n) begin
-        if(!rst_n) begin tile_o<=0;row_o<=0;plane<=0;fault_o<=0;end
-        else begin
-            if(mismatch) fault_o<=1;
-            if(&ready_o) begin
-                case(plane)
-                    0:begin low<=data_i;plane<=1;end
-                    1:begin middle<=data_i;plane<=2;end
-                    default:begin
-                        plane<=0;
-                        best[row_idx]<=next_best;
-                        id[row_idx]<=top1_o;
-                        if((DYNAMIC && single_i) || row_o==7'(ROWS-1)) begin row_o<=0;tile_o<=tile_o+1'b1;end
-                        else row_o<=row_o+1'b1;
+        // Pairwise max tree, with the older candidate on the left.
+        logic signed [25:0] score[1:63];
+        logic [4:0] column[1:63];
+        for(genvar j=0;j<32;j++) begin : leaf
+            assign score[32+j]=sum26[j];
+            assign column[32+j]=5'(j);
+        end
+        for(genvar j=1;j<32;j++) begin : pair
+            wire left_wins=score[2*j]>=score[2*j+1];
+            assign score[j]=left_wins ? score[2*j] : score[2*j+1];
+            assign column[j]=left_wins ? column[2*j] : column[2*j+1];
+        end
+        always_comb begin
+            next_best=score[1];top1_o={stg_tile_q,column[1]};
+            if(stg_tile_q!=0 && best[row_idx]>=score[1]) begin
+                next_best=best[row_idx];top1_o=id[row_idx];
+            end
+        end
+        always_ff @(posedge clk or negedge rst_n) begin
+            if(!rst_n) begin stg_tile_q<=0;stg_row_q<=0;plane<=0;fault_o<=0;end
+            else begin
+                if(mismatch) fault_o<=1;
+                if(&ready_o) begin
+                    case(plane)
+                        0:begin low<=data_i;plane<=1;end
+                        1:begin middle<=data_i;plane<=2;end
+                        default:begin
+                            plane<=0;
+                            best[row_idx]<=next_best;
+                            id[row_idx]<=top1_o;
+                            if((DYNAMIC && single_i) || stg_row_q==7'(ROWS-1)) begin stg_row_q<=0;stg_tile_q<=stg_tile_q+1'b1;end
+                            else stg_row_q<=stg_row_q+1'b1;
+                        end
+                    endcase
+                end
+            end
+        end
+    end else begin : gen_pipe_argmax
+        // 2-Stage High-Fmax Pipelined ArgMax:
+        //   Stage 1 (plane==2 accept): 4-input 26b sum26 + Level-1 32->16 pairwise compare
+        //   Stage 2 (registered out) : Level-2..5 16->1 compare + cross-tile best[] update
+        // Preserves full II=3 throughput with zero bubbles and exact backpressure.
+        logic               p_valid_q;
+        logic [3:0]         p_tile_q;
+        logic [6:0]         p_row_q;
+        logic signed [25:0] p_sum26_q [32];
+        logic signed [25:0] p_s16_q   [16];
+        logic [4:0]         p_c16_q   [16];
+
+        wire stage2_can_accept = !p_valid_q || ready_i;
+        wire stage1_fire       = complete && (plane != 2 || stage2_can_accept);
+        assign ready_o = {8{stage1_fire}};
+        assign valid_o = p_valid_q && !fault_o;
+        assign tile_o  = p_tile_q;
+        assign row_o   = p_row_q;
+
+        for(genvar i=0;i<32;i++) begin : p_out_logit
+            assign logits_o[i]={{6{p_sum26_q[i][25]}},p_sum26_q[i]};
+        end
+
+        // Stage 1: 32->16 first-level pairwise max (short combinational path after sum26)
+        logic signed [25:0] stg1_s16 [16];
+        logic [4:0]         stg1_c16 [16];
+        for(genvar k=0;k<16;k++) begin : stg1_pair
+            wire lw = sum26[2*k] >= sum26[2*k+1];
+            assign stg1_s16[k] = lw ? sum26[2*k] : sum26[2*k+1];
+            assign stg1_c16[k] = lw ? 5'(2*k)    : 5'(2*k+1);
+        end
+
+        // Stage 2: 16->1 4-level balanced max tree + cross-tile best comparison
+        logic signed [25:0] s2_score [1:31];
+        logic [4:0]         s2_col   [1:31];
+        for(genvar k=0;k<16;k++) begin : s2_leaf
+            assign s2_score[16+k] = p_s16_q[k];
+            assign s2_col[16+k]   = p_c16_q[k];
+        end
+        for(genvar j=1;j<16;j++) begin : s2_pair
+            wire lw = s2_score[2*j] >= s2_score[2*j+1];
+            assign s2_score[j] = lw ? s2_score[2*j] : s2_score[2*j+1];
+            assign s2_col[j]   = lw ? s2_col[2*j]   : s2_col[2*j+1];
+        end
+
+        wire [ROW_W-1:0] p_row_idx = (ROWS == 1) ? 1'b0 : p_row_q[ROW_W-1:0];
+        logic signed [25:0] p_next_best;
+        always_comb begin
+            p_next_best = s2_score[1];
+            top1_o      = {p_tile_q, s2_col[1]};
+            if (p_tile_q != 0 && best[p_row_idx] >= s2_score[1]) begin
+                p_next_best = best[p_row_idx];
+                top1_o      = id[p_row_idx];
+            end
+        end
+
+        always_ff @(posedge clk or negedge rst_n) begin
+            if(!rst_n) begin
+                stg_tile_q <= 0; stg_row_q <= 0; plane <= 0; fault_o <= 0;
+                p_valid_q  <= 1'b0; p_tile_q <= 0; p_row_q <= 0;
+                for (int i = 0; i < 32; i++) p_sum26_q[i] <= '0;
+                for (int k = 0; k < 16; k++) begin p_s16_q[k] <= '0; p_c16_q[k] <= '0; end
+            end else begin
+                if(mismatch) fault_o <= 1'b1;
+
+                // Stage 2 retirement updates cross-tile best[]
+                if (p_valid_q && ready_i && !fault_o) begin
+                    best[p_row_idx] <= p_next_best;
+                    id[p_row_idx]   <= top1_o;
+                end
+
+                if (stage1_fire && plane == 2) begin
+                    p_valid_q <= 1'b1;
+                    p_tile_q  <= stg_tile_q;
+                    p_row_q   <= stg_row_q;
+                    for (int i = 0; i < 32; i++) p_sum26_q[i] <= sum26[i];
+                    for (int k = 0; k < 16; k++) begin
+                        p_s16_q[k] <= stg1_s16[k];
+                        p_c16_q[k] <= stg1_c16[k];
                     end
-                endcase
+                end else if (ready_i) begin
+                    p_valid_q <= 1'b0;
+                end
+
+                if (stage1_fire) begin
+                    case(plane)
+                        0: begin low <= data_i; plane <= 1; end
+                        1: begin middle <= data_i; plane <= 2; end
+                        default: begin
+                            plane <= 0;
+                            if((DYNAMIC && single_i) || stg_row_q==7'(ROWS-1)) begin stg_row_q<=0;stg_tile_q<=stg_tile_q+1'b1;end
+                            else stg_row_q<=stg_row_q+1'b1;
+                        end
+                    endcase
+                end
             end
         end
     end

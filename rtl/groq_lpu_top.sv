@@ -32,6 +32,7 @@ module groq_lpu_top #(
   ,parameter bit P_SNAPSHOT = 0
   ,parameter bit P_MXM_ENABLE_FP8  = 1'b1
   ,parameter bit P_MXM_ENABLE_FP16 = 1'b1
+  ,parameter bit P_VXM_PIPE_STAGE  = 1'b0
 ) (
   input  logic                                                    clk,
   input  logic                                                    rst_n,
@@ -122,7 +123,19 @@ module groq_lpu_top #(
   output logic                                                    mul_gate_active_o,
   output logic                                                    lut_gate_active_o,
   output logic signed [15:0]                                      vxm_reduce_sum_o,
-  output logic signed [7:0]                                       vxm_reduce_max_o
+  output logic signed [7:0]                                       vxm_reduce_max_o,
+
+  // ---------------------------------------------------------------------------
+  // 6. Production RAS / DFT / Power-Management Sideband (Default-Tied Compatible)
+  // ---------------------------------------------------------------------------
+  input  logic                                                    mem_mbist_en_i = 1'b0,
+  input  logic [P_MEM_BANKS-1:0]                                  mem_sleep_n_i = {P_MEM_BANKS{1'b1}},
+  input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_w_i = '0,
+  input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_w_i = '0,
+  input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_e_i = '0,
+  input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_e_i = '0,
+  output logic                                                    mem_mbist_done_o,
+  output logic                                                    mem_mbist_fail_o
 );
 
   // ---------------------------------------------------------------------------
@@ -368,12 +381,12 @@ module groq_lpu_top #(
     .rd_req_addr         (mem_w_rd_addr),
     .stream_out_valid    (mem_w_out_valid),
     .stream_out_data     (mem_w_out_data),
-    .bank_slp_n          (mem_w_sleep_en ? ~slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][16 +: P_MEM_BANKS] : {P_MEM_BANKS{1'b1}}),
+    .bank_slp_n          (mem_sleep_n_i & (mem_w_sleep_en ? ~slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][16 +: P_MEM_BANKS] : {P_MEM_BANKS{1'b1}})),
     .bank_ds_n           ({P_MEM_BANKS{1'b1}}),
     .bank_sd_n           ({P_MEM_BANKS{1'b1}}),
-    .bank_repair_en      ({P_MEM_BANKS{1'b0}}),
-    .bank_repair_addr    ({P_MEM_ADDR_W{1'b0}}),
-    .mbist_en            (1'b0),
+    .bank_repair_en      (bank_repair_en_w_i),
+    .bank_repair_addr    (bank_repair_addr_w_i),
+    .mbist_en            (mem_mbist_en_i),
     .mbist_done          (mem_w_mbist_done_unused),
     .mbist_fail          (mem_w_mbist_fail_unused),
     .err_inject_en       (mem_err_inject_en_i),
@@ -456,12 +469,12 @@ module groq_lpu_top #(
     .rd_req_addr         (mem_e_rd_addr),
     .stream_out_valid    (mem_e_out_valid),
     .stream_out_data     (mem_e_out_data),
-    .bank_slp_n          (mem_e_sleep_en ? ~slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][16 +: P_MEM_BANKS] : {P_MEM_BANKS{1'b1}}),
+    .bank_slp_n          (mem_sleep_n_i & (mem_e_sleep_en ? ~slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][16 +: P_MEM_BANKS] : {P_MEM_BANKS{1'b1}})),
     .bank_ds_n           ({P_MEM_BANKS{1'b1}}),
     .bank_sd_n           ({P_MEM_BANKS{1'b1}}),
-    .bank_repair_en      ({P_MEM_BANKS{1'b0}}),
-    .bank_repair_addr    ({P_MEM_ADDR_W{1'b0}}),
-    .mbist_en            (1'b0),
+    .bank_repair_en      (bank_repair_en_e_i),
+    .bank_repair_addr    (bank_repair_addr_e_i),
+    .mbist_en            (mem_mbist_en_i),
     .mbist_done          (mem_e_mbist_done_unused),
     .mbist_fail          (mem_e_mbist_fail_unused),
     .err_inject_en       (mem_err_inject_en_i),
@@ -550,7 +563,8 @@ module groq_lpu_top #(
   groq_vxm_slice #(
     .P_LANES        (groq_pkg::SUPERLANE_LANES),
     .P_ELEM_BITS    (groq_pkg::ELEM_BITS),
-    .P_STREAM_WIDTH (P_STREAM_WIDTH)
+    .P_STREAM_WIDTH (P_STREAM_WIDTH),
+    .P_PIPE_STAGE   (P_VXM_PIPE_STAGE)
   ) u_vxm (
     .clk                 (clk),
     .rst_n               (rst_n),
@@ -745,8 +759,10 @@ module groq_lpu_top #(
     slice_inj_valid[groq_pkg::SLICE_SXM]   = sxm_out_valid;
     slice_inj_data[groq_pkg::SLICE_SXM]    = sxm_out_data;
 
-    // Hop 3: VXM Vector Slice output injection (1-cycle pipeline)
+    // Hop 3: VXM Vector Slice output injection (1-cycle legacy or 2-cycle pipelined)
     slice_inj_valid[groq_pkg::SLICE_VXM]   = vxm_out_valid;
+    slice_inj_sid[groq_pkg::SLICE_VXM]     = P_VXM_PIPE_STAGE ? dst_sid_d2_q[groq_pkg::SLICE_VXM]  : dst_sid_d1_q[groq_pkg::SLICE_VXM];
+    slice_inj_west[groq_pkg::SLICE_VXM]    = P_VXM_PIPE_STAGE ? dst_west_d2_q[groq_pkg::SLICE_VXM] : dst_west_d1_q[groq_pkg::SLICE_VXM];
     slice_inj_data[groq_pkg::SLICE_VXM]    = vxm_out_data;
 
     // Hop 4: West MXM Systolic Slice output injection (2-cycle pipeline)
@@ -799,15 +815,18 @@ module groq_lpu_top #(
     end
   end
 
+  assign mem_mbist_done_o = mem_w_mbist_done_unused & mem_e_mbist_done_unused;
+  assign mem_mbist_fail_o = mem_w_mbist_fail_unused | mem_e_mbist_fail_unused;
+
   // Tie off unused diagnostic signals cleanly for Verilator -Wall
   wire _unused_ok = &{1'b0,
     fab_collision_east_unused, fab_collision_west_unused,
     slice_nop_timer_unused, barrier_ready_mask_unused,
     realsync_cycle_cnt_unused, realsync_deskew_offset_unused,
     nim_deskew_target_unused, nim_ping_ack,
-    mem_w_mbist_done_unused, mem_w_mbist_fail_unused, mem_w_syndrome_unused,
+    mem_w_syndrome_unused,
     mem_w_rd_done, mem_w_wr_done,
-    mem_e_mbist_done_unused, mem_e_mbist_fail_unused, mem_e_syndrome_unused,
+    mem_e_syndrome_unused,
     mem_e_rd_done, mem_e_wr_done,
     sxm_comb_unused, vxm_comb_unused,
     mxm_w_active_bank_unused, mxm_w_zero_mask_unused,

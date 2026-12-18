@@ -379,7 +379,11 @@ extern "C" void dpi_vxm_step(
         case 14u: out_acc = static_cast<int32_t>(tree_sum); out_lane = sat_int8_ref(out_acc); break;
         case 15u: out_lane = tree_max; out_acc = static_cast<int32_t>(tree_max); break;
         case 9u:  out_acc = (use_accum_32b_i & 1u) ? in_acc32[i] : static_cast<int32_t>(ai);
-                  out_lane = quant_scale_elem_ref(out_acc, quant_shift_i & 0x7u, prec_mode_i & 0xFu);
+                  if ((use_accum_32b_i & 1u) && ((prec_mode_i & 0xFu) == 7u)) {
+                    out_lane = static_cast<int8_t>((in_acc32[i] >> (8u * (quant_shift_i & 3u))) & 0xFF);
+                  } else {
+                    out_lane = quant_scale_elem_ref(out_acc, quant_shift_i & 0x7u, prec_mode_i & 0xFu);
+                  }
                   break;
         default:  out_lane = 0; out_acc = 0; break;
       }
@@ -467,6 +471,8 @@ extern "C" void dpi_nim_step(
   const bool buffered = pre_slot_match_valid;
   const bool admissible = rx_v && !rx_crc_err && !(nvalid && nop == 4u);
   const bool on_time = admissible && static_cast<uint16_t>(r_time - rx_ts) == f_cycles;
+  const uint16_t incoming_lateness = static_cast<uint16_t>(r_time - incoming_target_cycle);
+  const bool incoming_late = admissible && (incoming_lateness != 0u) && ((incoming_lateness & 0x8000u) == 0u);
   if (!buffered && on_time) {
     pre_slot_match_valid = true;
     std::memcpy(pre_released_data, rx_bytes, 16);
@@ -549,8 +555,14 @@ extern "C" void dpi_nim_step(
       default: break;
     }
   }
-  if (buffered) g_nim.buf_valid[pre_slot_match_idx] = false;
-  if (admissible && !on_time) {
+  if (buffered) {
+    for (int s = 0; s < 4; ++s) {
+      if (g_nim.buf_valid[s] && (g_nim.buf_target_cycle[s] == r_time)) {
+        g_nim.buf_valid[s] = false;
+      }
+    }
+  }
+  if (admissible && !on_time && !incoming_late) {
     // The released entry is available on this edge. Preserve occupied
     // slots when flits arrive with out-of-order target timestamps.
     for (int slot = 0; slot < 4; ++slot) {

@@ -253,8 +253,113 @@ module groq_sram_macro_sp #(
     wire [WORD_W-1:0]  eff_wdata = mbist_en ? bist_wdata_mux : wdata;
     wire               hit_spare = repair_en && (eff_addr == repair_addr);
 
-    logic [WORD_W-1:0] mem [0:DEPTH-1];
     logic [WORD_W-1:0] spare_word;
+
+`ifdef SYNTH_SG13_SRAM
+    // -------------------------------------------------------------------------
+    // Real IHP SG13G2 Foundry Hard SRAM Macro Binding (64b Data + 8b ECC = 72b)
+    // Pairs RM_IHPSG13_1P_2048x64_c2_bm_bist + RM_IHPSG13_1P_4096x8_c3_bm_bist
+    // with full active-high bit write masking, sleep clamping & spare repair.
+    // -------------------------------------------------------------------------
+    wire        sg13_active = sram_ready && !eff_ce_n && !hit_spare;
+    wire        sg13_wen    = sg13_active && !eff_we_n;
+    wire        sg13_ren    = sg13_active &&  eff_we_n;
+    wire [10:0] sg13_addr11 = 11'(eff_addr);
+    wire [11:0] sg13_addr12 = 12'(eff_addr);
+    logic [63:0] sg13_dat_bm;
+    logic [7:0]  sg13_ecc_bm;
+    always_comb begin
+        for (int bi = 0; bi < 8; bi++) begin
+            sg13_dat_bm[bi*8 +: 8] = {8{~eff_bwe_n[bi]}};
+        end
+        sg13_ecc_bm = {8{~eff_bwe_n[8]}};
+    end
+
+    wire [63:0] sg13_dat_dout;
+    wire [7:0]  sg13_ecc_dout;
+
+    RM_IHPSG13_1P_2048x64_c2_bm_bist u_sg13_data_ram (
+        .A_CLK       (clk),
+        .A_MEN       (sg13_active),
+        .A_WEN       (sg13_wen),
+        .A_REN       (sg13_ren),
+        .A_ADDR      (sg13_addr11),
+        .A_DIN       (eff_wdata[63:0]),
+        .A_DLY       (1'b1),
+        .A_DOUT      (sg13_dat_dout),
+        .A_BM        (sg13_dat_bm),
+        .A_BIST_CLK  (1'b0),
+        .A_BIST_EN   (1'b0),
+        .A_BIST_MEN  (1'b0),
+        .A_BIST_WEN  (1'b0),
+        .A_BIST_REN  (1'b0),
+        .A_BIST_ADDR (11'd0),
+        .A_BIST_DIN  (64'd0),
+        .A_BIST_BM   (64'd0)
+    );
+
+    RM_IHPSG13_1P_4096x8_c3_bm_bist u_sg13_ecc_ram (
+        .A_CLK       (clk),
+        .A_MEN       (sg13_active),
+        .A_WEN       (sg13_wen),
+        .A_REN       (sg13_ren),
+        .A_ADDR      (sg13_addr12),
+        .A_DIN       (eff_wdata[71:64]),
+        .A_DLY       (1'b1),
+        .A_DOUT      (sg13_ecc_dout),
+        .A_BM        (sg13_ecc_bm),
+        .A_BIST_CLK  (1'b0),
+        .A_BIST_EN   (1'b0),
+        .A_BIST_MEN  (1'b0),
+        .A_BIST_WEN  (1'b0),
+        .A_BIST_REN  (1'b0),
+        .A_BIST_ADDR (12'd0),
+        .A_BIST_DIN  (8'd0),
+        .A_BIST_BM   (8'd0)
+    );
+
+    logic              sg13_clamped_q;
+    logic              sg13_rd_spare_q;
+    logic [WORD_W-1:0] sg13_spare_rd_q;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rvalid          <= 1'b0;
+            spare_word      <= '0;
+            sg13_clamped_q  <= 1'b1;
+            sg13_rd_spare_q <= 1'b0;
+            sg13_spare_rd_q <= '0;
+        end else if (!sd_n) begin
+            rvalid          <= 1'b0;
+            spare_word      <= '0;
+            sg13_clamped_q  <= 1'b1;
+            sg13_rd_spare_q <= 1'b0;
+            sg13_spare_rd_q <= '0;
+        end else if (!sram_ready) begin
+            rvalid          <= 1'b0;
+            sg13_clamped_q  <= 1'b1;
+        end else if (!eff_ce_n) begin
+            if (!eff_we_n) begin
+                rvalid <= 1'b0;
+                if (hit_spare) begin
+                    for (int b = 0; b < BWE_W; b++) begin
+                        if (!eff_bwe_n[b]) spare_word[b*8 +: 8] <= eff_wdata[b*8 +: 8];
+                    end
+                end
+            end else begin
+                rvalid          <= 1'b1;
+                sg13_clamped_q  <= 1'b0;
+                sg13_rd_spare_q <= hit_spare;
+                if (hit_spare) sg13_spare_rd_q <= spare_word;
+            end
+        end else begin
+            rvalid <= 1'b0;
+        end
+    end
+
+    assign rdata = sg13_clamped_q ? '0 : (sg13_rd_spare_q ? sg13_spare_rd_q : {sg13_ecc_dout, sg13_dat_dout});
+`else
+    logic [WORD_W-1:0] mem [0:DEPTH-1];
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -290,6 +395,7 @@ module groq_sram_macro_sp #(
             rvalid <= 1'b0;
         end
     end
+`endif
 
 
 `ifdef FORMAL

@@ -26,6 +26,7 @@ SG13_SUITES = (
     "decode_pool", "decode_steady", "decode_residency", "decode_rolling",
     "scheduled_pool", "tail_pool", "tail_long", "base_pool",
     "turbo_pool", "turbo_pool64", "turbo_replay", "lowlat_pool",
+    "sg13_sram_macro",
 )
 
 
@@ -33,7 +34,10 @@ def sources(manifest):
     # SG13 functional models are supplied by the external PDK.
     if manifest.parent.name in SG13_SUITES:
         views = Path(os.environ["VIEWS"]).resolve(strict=True)
-        models = [views / f"RM_IHPSG13_1P_{s}.v" for s in ("core_behavioral_bm_bist", "2048x64_c2_bm_bist")]
+        names = ["core_behavioral_bm_bist", "2048x64_c2_bm_bist"]
+        if manifest.parent.name == "sg13_sram_macro":
+            names.append("4096x8_c3_bm_bist")
+        models = [views / f"RM_IHPSG13_1P_{s}.v" for s in names]
         if any(not x.is_file() or x.resolve().parent != views for x in models):
             raise ValueError("missing SG13 SRAM models")
     args = []
