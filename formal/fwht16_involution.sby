@@ -1,0 +1,18 @@
+[options]
+mode bmc
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --single-unit -DFORMAL -DFORMAL_INVOLUTION_ONLY -I. --top groq_fwht16_bf16_rotator groq_fwht16_bf16_rotator.sv
+hierarchy -check -top groq_fwht16_bf16_rotator
+proc
+async2sync
+opt
+prep -top groq_fwht16_bf16_rotator
+
+[files]
+rtl/groq_fwht16_bf16_rotator.sv

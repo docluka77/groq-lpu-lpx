@@ -1,0 +1,19 @@
+[options]
+mode bmc
+depth 4
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --single-unit -DFORMAL -I. --top kv_autopromote_formal_wrap kv_autopromote_formal_wrap.sv
+hierarchy -check -top kv_autopromote_formal_wrap
+proc
+async2sync
+opt
+prep -top kv_autopromote_formal_wrap
+
+[files]
+formal/kv_autopromote_formal_wrap.sv
+rtl/groq_c2c_kv_quant_rx_engine.sv

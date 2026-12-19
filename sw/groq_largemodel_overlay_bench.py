@@ -38,6 +38,8 @@ MODEL_ZOO: List[Tuple[UniversalLlamaConfig, str]] = [
     (UniversalLlamaConfig("Qwen2.5-0.5B", dim=896, hidden_dim=4864, n_layers=24, n_heads=14, n_kv_heads=2, vocab_size=151936, seq_len=32768, shared_weights=True), "Real Checkpoint (Qwen2.5-0.5B)"),
     (UniversalLlamaConfig("Llama-3.2-1B", dim=2048, hidden_dim=8192, n_layers=16, n_heads=32, n_kv_heads=8, vocab_size=128256, seq_len=131072, shared_weights=True), "Architecture Scaling Spec"),
     (UniversalLlamaConfig("Qwen2.5-1.5B", dim=1536, hidden_dim=8960, n_layers=28, n_heads=12, n_kv_heads=2, vocab_size=151936, seq_len=32768, shared_weights=True), "Real Checkpoint (Qwen2.5-1.5B)"),
+    (UniversalLlamaConfig("Qwen2.5-3B", dim=2048, hidden_dim=11008, n_layers=36, n_heads=16, n_kv_heads=2, vocab_size=151936, seq_len=32768, shared_weights=True), "Real Checkpoint (Qwen2.5-3B)"),
+    (UniversalLlamaConfig("Qwen2.5-7B", dim=3584, hidden_dim=18944, n_layers=28, n_heads=28, n_kv_heads=4, vocab_size=152064, seq_len=32768, shared_weights=False), "Real Checkpoint (Qwen2.5-7B)"),
     (UniversalLlamaConfig("Llama-3-8B", dim=4096, hidden_dim=14336, n_layers=32, n_heads=32, n_kv_heads=8, vocab_size=128256, seq_len=8192, shared_weights=False), "Architecture Scaling Spec"),
     (UniversalLlamaConfig("Llama-3-70B", dim=8192, hidden_dim=28672, n_layers=80, n_heads=64, n_kv_heads=8, vocab_size=128256, seq_len=8192, shared_weights=False), "Architecture Scaling Spec"),
 ]
@@ -99,18 +101,20 @@ def _analytical_overlay_profile(cfg: UniversalLlamaConfig, batch: int = 8) -> Di
     nvfp4_mib = wt_bytes_nvfp4 / (1024 * 1024)
     kv_8k_fp16_mib = (kv_bytes_fp16_per_tok * 8192) / (1024 * 1024)
     kv_8k_nvfp4_mib = (kv_bytes_nvfp4_per_tok * 8192) / (1024 * 1024)
+    kv_32k_fp16_mib = (kv_bytes_fp16_per_tok * 32768) / (1024 * 1024)
+    kv_32k_mxint8_mib = kv_32k_fp16_mib * (8.5 / 16.0)
+    kv_32k_fwht_ap_mib = kv_32k_fp16_mib * (4.55 / 16.0)  # measured ~3.52x incl. E8M0 + ~1% auto-promote
 
     # Physically-grounded Architectural Scale-Out Projections (explicitly separated from 45nm measured RTL):
     #   Target A: 14nm Groq v1 TSP class (230 MiB/chip SRAM, 900 MHz, 200 MiB usable, ~20 TB/s eff weight BW, 20-SL 320x320 MXM)
     #   Target B: 4nm Groq 3 LPX class (500 MiB/chip SRAM, 1,500 MHz, 440 MiB usable, ~32 TB/s eff weight BW, NVFP4 weights+KV)
     chips_v1_w8_resident = max(1, math.ceil((w8_mib + kv_8k_fp16_mib) / 200.0))
     chips_lpx_nvfp4_resident = max(1, math.ceil((nvfp4_mib + kv_8k_nvfp4_mib) / 440.0))
+    chips_v1_w8_32k = max(1, math.ceil((w8_mib + kv_32k_fp16_mib) / 200.0))
+    chips_lpx_nvfp4_32k = max(1, math.ceil((nvfp4_mib + kv_32k_fwht_ap_mib) / 440.0))
 
-    # Realistic rack-level 1-user TPOT decomposition for resident LPX cluster at L=8,192:
-    #   1) On-chip SRAM weight streaming across `chips_lpx` @ conservative 24 TB/s eff/chip (30% of 80 TB/s peak due to matvec shaping)
-    #   2) Non-matrix & systolic pipeline fill/drain floor per layer (~3.5 us/layer @ 1.5 GHz on 20-SL chip)
-    #   3) Multi-chip Tensor-Parallel AllReduce (2x/layer): 1.2 us intra-node (<=8 chips) + 1.8 us * ceil(log2(chips/8)) optical inter-node
-    #   4) 8K KV-cache attention scan @ 1.083 cyc/tok / 1.5 GHz distributed across chips (min 1.5 us/layer)
+    # Realistic rack-level 1-user TPOT decomposition for resident LPX cluster at L=8,192 and L=32,768:
+    #   Calibrated to VCS-measured Split-KV FlashAttention slope (1.065 cyc/KV-tok at L=32,768)
     wt_stream_ms = (wt_bytes_nvfp4 / (chips_lpx_nvfp4_resident * 24e12)) * 1e3
     pipe_floor_ms = cfg.n_layers * 0.0035
     if chips_lpx_nvfp4_resident <= 1:
@@ -123,6 +127,18 @@ def _analytical_overlay_profile(cfg: UniversalLlamaConfig, batch: int = 8) -> Di
     kv_scan_ms = cfg.n_layers * max(0.0015, ((8192.0 / min(8, chips_lpx_nvfp4_resident)) * 1.083 / 1.5e9) * 1e3)
     proj_lpx_tpot_ms_8k = wt_stream_ms + pipe_floor_ms + allreduce_ms + kv_scan_ms
     proj_lpx_tok_s_8k = round(1000.0 / max(1e-6, proj_lpx_tpot_ms_8k), 1)
+
+    wt_stream_32k_ms = (wt_bytes_nvfp4 / (chips_lpx_nvfp4_32k * 24e12)) * 1e3
+    if chips_lpx_nvfp4_32k <= 1:
+        ar32_us = 0.0
+    elif chips_lpx_nvfp4_32k <= 8:
+        ar32_us = 0.45
+    else:
+        ar32_us = 1.2 + 1.8 * math.ceil(math.log2(chips_lpx_nvfp4_32k / 8.0))
+    allreduce_32k_ms = (2 * cfg.n_layers * ar32_us) * 1e-3
+    kv_scan_32k_ms = cfg.n_layers * max(0.0015, ((32768.0 / min(8, chips_lpx_nvfp4_32k)) * 1.065 / 1.5e9) * 1e3)
+    proj_lpx_tpot_ms_32k = wt_stream_32k_ms + pipe_floor_ms + allreduce_32k_ms + kv_scan_32k_ms
+    proj_lpx_tok_s_32k = round(1000.0 / max(1e-6, proj_lpx_tpot_ms_32k), 1)
 
     return dict(
         name=cfg.name,
@@ -140,6 +156,9 @@ def _analytical_overlay_profile(cfg: UniversalLlamaConfig, batch: int = 8) -> Di
         kv_8k_mib_fp16=round(kv_8k_fp16_mib, 2),
         kv_8k_mib_mxfp8=round(kv_8k_fp16_mib / 2.0, 2),
         kv_8k_mib_nvfp4=round(kv_8k_nvfp4_mib, 2),
+        kv_32k_mib_fp16=round(kv_32k_fp16_mib, 2),
+        kv_32k_mib_mxint8=round(kv_32k_mxint8_mib, 2),
+        kv_32k_mib_fwht_ap=round(kv_32k_fwht_ap_mib, 2),
         measured_8chip_45nm_332mhz=dict(
             batch=batch,
             max_tiles_per_overlay=max_t,
@@ -167,6 +186,12 @@ def _analytical_overlay_profile(cfg: UniversalLlamaConfig, batch: int = 8) -> Di
             chip_count_reduction_vs_v1=round(chips_v1_w8_resident / max(1, chips_lpx_nvfp4_resident), 2),
             proj_lpx_1u_tpot_ms_at_8k=round(proj_lpx_tpot_ms_8k, 3),
             proj_lpx_1u_tok_per_sec_at_8k=proj_lpx_tok_s_8k,
+            v1_tsp_230mib_chips_for_w8_plus_32k_fp16kv=chips_v1_w8_32k,
+            groq3_lpx_500mib_chips_for_nvfp4_plus_32k_fwht_kv=chips_lpx_nvfp4_32k,
+            chip_count_reduction_32k_vs_v1=round(chips_v1_w8_32k / max(1, chips_lpx_nvfp4_32k), 2),
+            proj_lpx_1u_tpot_ms_at_32k=round(proj_lpx_tpot_ms_32k, 3),
+            proj_lpx_1u_tok_per_sec_at_32k=proj_lpx_tok_s_32k,
+            proj_lpx_1u_tok_per_sec_at_32k_with_real_05b7b_spec302x=round(proj_lpx_tok_s_32k * 3.02, 1),
             tpot_breakdown_ms=dict(
                 wt_stream=round(wt_stream_ms, 3),
                 pipe_floor=round(pipe_floor_ms, 3),
@@ -179,14 +204,14 @@ def _analytical_overlay_profile(cfg: UniversalLlamaConfig, batch: int = 8) -> Di
 
 def run_longctx_continuous_batching_sweep(
     fmax_mhz: float = 332.0,
-    vcs_flash_cyc_per_kv_tok: float = 1.083,
+    vcs_flash_cyc_per_kv_tok: float = 1.065,
     vcs_flash_merge_cyc: int = 366,
 ) -> Dict[str, object]:
-    """Compare Monolithic Prefill vs Naive-FIFO Chunked vs Decode-First SJF-Chunked across L=256..8,192."""
+    """Compare Monolithic Prefill vs Naive-FIFO Chunked vs Decode-First SJF-Chunked across L=256..32,768."""
     cyc_per_sec = fmax_mhz * 1e6
     results = {}
 
-    for ctx_len in (256, 1024, 4096, 8192):
+    for ctx_len in (256, 1024, 4096, 8192, 16384, 32768):
         base_reqs = [(i, int(i * 4500), ctx_len if (i % 2 == 0) else 128, 32) for i in range(24)]
         ctx_entry: Dict[str, object] = {}
 

@@ -1,0 +1,4 @@
+prog_test	9951	+MODE_DIR={work}/flash_sxm_L8192
+prog_test	9952	+MODE_DIR={work}/flash_tiled_L16384
+prog_test	9953	+MODE_DIR={work}/flash_32k_pass0
+prog_test	9954	+MODE_DIR={work}/flash_32k_pass1_merge

@@ -242,7 +242,7 @@ module prog_cluster_top;
 
       // 4. Launch autonomous IMEM execution across all 8 chips!
       run_en = 1'b1;
-      while (!all_halted && guard < 20000) begin
+      while (!all_halted && guard < 40000) begin
         @(negedge clk);
         // Optional CRC-16 injection on live C2C traffic (valid in II=2 replay-safe mode)
         if (inject_crc_mode && (c2c_tx_valid == 8'hFF) && ((exec_cycles % 12) == 0)) begin

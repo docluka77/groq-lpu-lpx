@@ -1,26 +1,25 @@
 #!/usr/bin/env python3
 """
 8-Chip Context-Parallel (Split-KV) Systolic Flash-Attention VLIW Compiler
-with 2-Slot Nested Hardware Loop Compression (Outer Block Loop x Inner AGU Load).
+with 2-Slot Nested Hardware Loop Compression (Outer Block Loop x Inner AGU Load),
+Dual-Bank On-Chip Residency (up to L = 16,384 tokens zero-reload), and Multi-Pass
+DMA-Paged Online-Softmax Chaining (L = 32,768 .. 128K+ unlimited context).
 
-Compiles long-context Attention (L = 128 .. 8,192 tokens across 8 chips) onto
-`rtl/groq_programmable_cluster.sv` (64 spatial slices, P_IMEM_DEPTH=1024,
-1024-row/bank SRAM) using pure 144-bit VLIW instructions:
-  - Each chip owns L/8 KV tokens arranged as B_c = L/128 tiles of 16 tokens
-    (up to 64 tiles = 1,024 tokens/chip = 8,192 tokens resident across 8 chips!).
-  - Supports two modes:
-      1) `sxm_dynamic`: Native (L, 16) K layout -> live SXM 16x16 transpose -> MXM_W.
-      2) `tiled_kt`: Tile-transposed K^T in MEM_W Bank 3 + native V in MEM_E Bank 3
-         with dual-hemisphere parallel AGU loads + zero-roundtrip VXM->MXM_E P@V.
+Compiles long-context Attention onto `rtl/groq_programmable_cluster.sv`
+(64 spatial slices, P_IMEM_DEPTH=1024, 4x1024-row/bank SRAM) using pure 144-bit VLIW:
+  - Single-pass on-chip resident up to L = 16,384 tokens across 8 chips:
+      * Bank 3 holds first 1,024 KV tokens/chip (L <= 8,192).
+      * Bank 0 holds second 1,024 KV tokens/chip (8,192 < L <= 16,384).
+  - Multi-pass DMA-paged chaining (`prev_pass_state` on Chip 0 Bank 2 rows 18..19)
+    merges arbitrary 16K passes (e.g. L = 32,768 = 2 x 16,384) via hardware
+    Online-Softmax on Chip 0 with zero SRAM capacity ceiling.
   - Uses 2-slot nested ICU hardware loops (Slot 1 = outer KV block loop up to
-    15 blocks = 240 rows per AGU descriptor; Slot 0 = inner 16-row AGU/auto_row
-    load loop) to keep compressed IMEM depth O(1) (~230-380 entries << 1,024)
-    even at L = 8,192 tokens!
-  - Finishes with a 3-stage Dragonfly tree Online-Softmax merge across all 8 chips.
+    15 blocks = 240 rows per AGU descriptor within a bank; Slot 0 = inner 16-row
+    AGU/auto_row load loop) keeping compressed IMEM depth <= 1,024 even at 16K/32K.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from compiler.groq_assembler import assemble, disassemble_program
@@ -118,7 +117,7 @@ def _compress_nop_runs(sl: int, seq: List[GroqVliwInstr]) -> List[GroqVliwInstr]
 def _compress_with_nested_segments(
     sl: int,
     unrolled_s: List[GroqVliwInstr],
-    segments: List[Tuple[int, int, int, int]],  # (t_start, n_iters, period, base_row)
+    segments: List[Tuple[int, int, int, int, int]],  # (t_start, n_iters, period, bank, base_row)
 ) -> Tuple[List[GroqVliwInstr], int]:
     """Compress slice schedule using 2-slot nested hardware loops on specified KV-block segments."""
     if not segments:
@@ -127,7 +126,7 @@ def _compress_with_nested_segments(
     out: List[GroqVliwInstr] = []
     loops = 0
     cur = 0
-    for t_start, n_iters, period, base_row in segments:
+    for t_start, n_iters, period, bank, base_row in segments:
         seg_end = t_start + n_iters * period
         # If this slice is 100% idle across the entire segment (e.g., NIM/ICU), skip nested loop so NOP_DELAY collapses it to 1 instr!
         if all(_is_pure_nop(u) for u in unrolled_s[t_start:seg_end]):
@@ -145,11 +144,11 @@ def _compress_with_nested_segments(
                 raise AssertionError(f"Nested loop setup slot busy slice={sl} t={ts}")
 
         if sl in (SLICE_MEM_W, SLICE_MEM_E):
-            # Configure AGU once for entire n_iters * 16 contiguous KV rows (<= 240 <= 255)
+            # Configure AGU once for entire n_iters * 16 contiguous KV rows (<= 240 <= 255) within `bank`
             out.append(GroqVliwInstr(
                 target_slice=sl,
                 mem_op=RTL_MEM_STRIDE_CFG,
-                mem_base_addr=GroqVliwInstr.pack_mem_addr(3, base_row),
+                mem_base_addr=GroqVliwInstr.pack_mem_addr(bank, base_row),
                 mem_stride=1,
                 vec_length=n_iters * 16,
                 imm16=0,
@@ -183,7 +182,7 @@ def _compress_with_nested_segments(
                     icu_op=RTL_ICU_LOOP_DEC,
                     sync_mask=0x2,  # slot 0, use_saved=1
                     mem_op=first_rd.mem_op,
-                    mem_base_addr=GroqVliwInstr.pack_mem_addr(3, base_row),
+                    mem_base_addr=GroqVliwInstr.pack_mem_addr(bank, base_row),
                     dst_stream=first_rd.dst_stream,
                     dst_dir_west=first_rd.dst_dir_west,
                     imm16=(1 << 2),  # rd_agu_use=1
@@ -218,17 +217,18 @@ def _compress_with_nested_segments(
 def compile_splitkv_systolic_flash_attention(
     name: str,
     q_vec: np.ndarray,       # (16,) int8
-    k_cache: np.ndarray,     # (L, 16) int8, L multiple of 128 in [128, 8192]
+    k_cache: np.ndarray,     # (L, 16) int8, L multiple of 128 in [128, 16384]
     v_cache: np.ndarray,     # (L, 16) int8
     mode: str = "tiled_kt",  # "tiled_kt" or "sxm_dynamic"
     quant_shift_qk: int = 4,
     quant_shift_pv: int = 7,
+    prev_pass_state: Optional[Tuple[np.ndarray, np.ndarray]] = None,
 ) -> CompiledClusterBinary:
     L = int(k_cache.shape[0])
     if q_vec.shape != (16,) or k_cache.shape != (L, 16) or v_cache.shape != (L, 16):
         raise ValueError(f"Invalid shapes: q={q_vec.shape} k={k_cache.shape} v={v_cache.shape}")
-    if L < 128 or L % 128 != 0 or L > 8192:
-        raise ValueError(f"Context length L must be a multiple of 128 in [128, 8192], got {L}")
+    if L < 128 or L % 128 != 0 or L > 16384:
+        raise ValueError(f"Context length L must be a multiple of 128 in [128, 16384], got {L}")
     if mode not in ("tiled_kt", "sxm_dynamic"):
         raise ValueError(f"Unsupported mode: {mode}")
 
@@ -244,8 +244,13 @@ def compile_splitkv_systolic_flash_attention(
 
     alloc.allocate("q_vec", SLICE_MEM_W, 1, 4, 0, -1)
     alloc.allocate("flash_state", SLICE_MEM_W, 2, 32, 0, -1)
-    alloc.allocate(f"k_shard_{toks_per_chip}tok", SLICE_MEM_W, 3, toks_per_chip, 0, -1)
-    alloc.allocate(f"v_shard_{toks_per_chip}tok", SLICE_MEM_E, 3, toks_per_chip, 0, -1)
+    bank3_rows = min(toks_per_chip, 1024)
+    bank0_rows = max(0, toks_per_chip - 1024)
+    alloc.allocate(f"k_shard_b3_{bank3_rows}tok", SLICE_MEM_W, 3, bank3_rows, 0, -1)
+    alloc.allocate(f"v_shard_b3_{bank3_rows}tok", SLICE_MEM_E, 3, bank3_rows, 0, -1)
+    if bank0_rows > 0:
+        alloc.allocate(f"k_shard_b0_{bank0_rows}tok", SLICE_MEM_W, 0, bank0_rows, 0, -1)
+        alloc.allocate(f"v_shard_b0_{bank0_rows}tok", SLICE_MEM_E, 0, bank0_rows, 0, -1)
 
     q_i8 = q_vec.astype(np.int8)
     k_i8 = k_cache.astype(np.int8)
@@ -255,12 +260,19 @@ def compile_splitkv_systolic_flash_attention(
         mem_w_init[c][(1, 0)] = q_i8.copy()
         tok0 = c * toks_per_chip
         for blk in range(blocks_per_chip):
+            kv_bank = 3 if blk < 64 else 0
+            row_base = (blk % 64) * 16
             k_blk = k_i8[tok0 + blk * 16 : tok0 + (blk + 1) * 16]
             v_blk = v_i8[tok0 + blk * 16 : tok0 + (blk + 1) * 16]
             k_store = k_blk.T if mode == "tiled_kt" else k_blk
             for r in range(16):
-                mem_w_init[c][(3, blk * 16 + r)] = k_store[r].copy()
-                mem_e_init[c][(3, blk * 16 + r)] = v_blk[r].copy()
+                mem_w_init[c][(kv_bank, row_base + r)] = k_store[r].copy()
+                mem_e_init[c][(kv_bank, row_base + r)] = v_blk[r].copy()
+    if prev_pass_state is not None:
+        m_prev_i8 = prev_pass_state[0].astype(np.int8).copy()
+        o_prev_i8 = prev_pass_state[1].astype(np.int8).copy()
+        mem_w_init[0][(2, 18)] = m_prev_i8
+        mem_w_init[0][(2, 19)] = o_prev_i8
 
     # Golden per-chip local online-softmax
     chip_m: Dict[int, np.ndarray] = {}
@@ -294,12 +306,13 @@ def compile_splitkv_systolic_flash_attention(
         """Emit one fixed-duration 16-token KV block starting at t0.
         Always loads into MXM_W/MXM_E Bank 0 (zero SWAP_W -> identical instruction template across all blk>=1!).
         Cycle t0+0 is kept pure NOP across all slices (for inner Slot 0 LOOP_SET on MEM_W/MEM_E)."""
-        row0 = blk * 16
+        kv_bank = 3 if blk < 64 else 0
+        row0 = (blk % 64) * 16
         t_rd = t0 + 1
         for c in all_chips:
             for r in range(16):
                 grid.place(c, t_rd + r, SLICE_MEM_E, GroqVliwInstr(
-                    mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(3, row0 + r),
+                    mem_op=RTL_MEM_READ_WEST, mem_base_addr=GroqVliwInstr.pack_mem_addr(kv_bank, row0 + r),
                     dst_stream=4, dst_dir_west=1,
                 ))
                 grid.place(c, t_rd + 2 + r, SLICE_MXM_E, GroqVliwInstr(
@@ -307,7 +320,7 @@ def compile_splitkv_systolic_flash_attention(
                 ))
                 if mode == "tiled_kt":
                     grid.place(c, t_rd + r, SLICE_MEM_W, GroqVliwInstr(
-                        mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(3, row0 + r),
+                        mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(kv_bank, row0 + r),
                         dst_stream=3, dst_dir_west=0,
                     ))
                     grid.place(c, t_rd + 4 + r, SLICE_MXM_W, GroqVliwInstr(
@@ -315,7 +328,7 @@ def compile_splitkv_systolic_flash_attention(
                     ))
                 else:
                     grid.place(c, t_rd + r, SLICE_MEM_W, GroqVliwInstr(
-                        mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(3, row0 + r),
+                        mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(kv_bank, row0 + r),
                         dst_stream=4, dst_dir_west=0,
                     ))
                     grid.place(c, t_rd + 2 + r, SLICE_SXM, GroqVliwInstr(
@@ -390,11 +403,13 @@ def compile_splitkv_systolic_flash_attention(
     # Block 0 (initializes m_run & o_run)
     t = emit_kv_block(0, t0=2, is_first=True)
 
-    # Blocks 1..blocks_per_chip-1 grouped into nested-loop segments (max 15 blocks = 240 rows <= 255 per AGU cfg!)
-    nested_segments: List[Tuple[int, int, int, int]] = []
+    # Blocks 1..blocks_per_chip-1 grouped into nested-loop segments (max 15 blocks = 240 rows <= 255 per AGU cfg, never crossing bank boundary!)
+    nested_segments: List[Tuple[int, int, int, int, int]] = []
     blk = 1
     while blk < blocks_per_chip:
-        n_seg = min(15, blocks_per_chip - blk)
+        cur_bank = 3 if blk < 64 else 0
+        bank_end_blk = 64 if blk < 64 else blocks_per_chip
+        n_seg = min(15, bank_end_blk - blk)
         if n_seg >= 2:
             t += 2  # 2 pure NOPs for MEM_STRIDE_CFG + outer Slot 1 LOOP_SET
             seg_start = t
@@ -405,7 +420,7 @@ def compile_splitkv_systolic_flash_attention(
                 t_end = emit_kv_block(blk + k, t0=t, is_first=False)
                 assert t_end - t == period, "Non-uniform block period!"
                 t = t_end
-            nested_segments.append((seg_start, n_seg, period, blk * 16))
+            nested_segments.append((seg_start, n_seg, period, cur_bank, (blk % 64) * 16))
             blk += n_seg
         else:
             t += 2
@@ -458,6 +473,30 @@ def compile_splitkv_systolic_flash_attention(
         t = emit_binary(dsts, t, 2, 15, 2, 16, RTL_VXM_VADD, 2, 5)
         t = emit_unary(dsts, t, 2, 12, RTL_VXM_QUANT_CLIP, 2, 4, prec=RTL_PREC_INT8_RNE, imm=0)
 
+    # Optional Stage 4: Cross-Pass Online-Softmax Merge on Chip 0 (chains 16K passes to 32K/64K/128K!)
+    cross_pass_merge_cycles = 0
+    if prev_pass_state is not None:
+        t_cp0 = t
+        chip_m[0], chip_o[0] = _golden_online_merge(chip_m[0], chip_o[0], m_prev_i8, o_prev_i8)
+        t = emit_binary([0], t, 2, 4, 2, 18, RTL_VXM_MAX_ELEM, 2, 12)
+        t = emit_binary([0], t, 2, 4, 2, 12, RTL_VXM_SUB, 2, 13)
+        t = emit_unary([0], t, 2, 13, RTL_VXM_SOFTMAX_EXP, 2, 13)
+        t = emit_unary([0], t, 2, 13, RTL_VXM_QUANT_CLIP, 2, 13, prec=RTL_PREC_INT8_RNE,
+                       imm=encode_vxm_quant_imm(5, False, False, False))
+        t = emit_binary([0], t, 2, 18, 2, 12, RTL_VXM_SUB, 2, 14)
+        t = emit_unary([0], t, 2, 14, RTL_VXM_SOFTMAX_EXP, 2, 14)
+        t = emit_unary([0], t, 2, 14, RTL_VXM_QUANT_CLIP, 2, 14, prec=RTL_PREC_INT8_RNE,
+                       imm=encode_vxm_quant_imm(5, False, False, False))
+        t = emit_binary([0], t, 2, 5, 2, 13, RTL_VXM_VMUL, 2, 15)
+        t = emit_unary([0], t, 2, 15, RTL_VXM_QUANT_CLIP, 2, 15, prec=RTL_PREC_INT8_RNE,
+                       imm=encode_vxm_quant_imm(2, False, False, False))
+        t = emit_binary([0], t, 2, 19, 2, 14, RTL_VXM_VMUL, 2, 16)
+        t = emit_unary([0], t, 2, 16, RTL_VXM_QUANT_CLIP, 2, 16, prec=RTL_PREC_INT8_RNE,
+                       imm=encode_vxm_quant_imm(2, False, False, False))
+        t = emit_binary([0], t, 2, 15, 2, 16, RTL_VXM_VADD, 2, 5)
+        t = emit_unary([0], t, 2, 12, RTL_VXM_QUANT_CLIP, 2, 4, prec=RTL_PREC_INT8_RNE, imm=0)
+        cross_pass_merge_cycles = t - t_cp0
+
     merge_cycles = t - local_compute_cycles
     emit_checkpoint(0, 1, t, 2, 4, 0, f"global_max_L{L}", chip_m[0])
     emit_checkpoint(0, 2, t + 6, 2, 5, 0, f"global_attn_out_L{L}", chip_o[0])
@@ -495,6 +534,9 @@ def compile_splitkv_systolic_flash_attention(
         total_cycles=total_cycles,
         local_compute_cycles=local_compute_cycles,
         tree_merge_cycles=merge_cycles,
+        cross_pass_merge_cycles=cross_pass_merge_cycles,
+        has_prev_pass_merge=(prev_pass_state is not None),
+        sram_banks_used=(2 if bank0_rows > 0 else 1),
         cycles_per_kv_tok=round(total_cycles / L, 3),
         latency_us_at_332mhz=round(total_cycles / 332.0, 2),
         max_compressed_imem_depth=max_imem,
@@ -502,9 +544,12 @@ def compile_splitkv_systolic_flash_attention(
         hw_loops_emitted=hw_loops,
         imem_compression_ratio=round(uncomp_cnt / max(1, comp_cnt), 2),
         sram_kv_rows_per_chip=toks_per_chip,
-        sram_bank3_util_pct=round(toks_per_chip * 100.0 / 1024.0, 2),
+        sram_bank3_util_pct=round(bank3_rows * 100.0 / 1024.0, 2),
+        sram_bank0_util_pct=round(bank0_rows * 100.0 / 1024.0, 2),
         expected_commit_events=len(expected_commits),
         assembler_roundtrip_verified=True,
+        final_global_max=chip_m[0].astype(int).tolist(),
+        final_global_out=chip_o[0].astype(int).tolist(),
     )
     return CompiledClusterBinary(
         name=name,

@@ -1,0 +1,6 @@
+prog_test	9971	+MODE_DIR={work}/qwen3b_l0_wq_ov0
+prog_test	9972	+MODE_DIR={work}/qwen3b_l0_wq_ov1
+prog_test	9973	+MODE_DIR={work}/qwen7b_l0_wq_ov0
+prog_test	9974	+MODE_DIR={work}/qwen7b_l0_wq_ov1
+prog_test	9975	+MODE_DIR={work}/qwen7b_l0_wq_ov2
+prog_test	9976	+MODE_DIR={work}/qwen7b_l0_wq_ov3

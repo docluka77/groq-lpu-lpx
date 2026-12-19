@@ -18,9 +18,10 @@
 `define GROQ_C2C_KV_QUANT_RX_ENGINE_SV
 
 module groq_c2c_kv_quant_rx_engine #(
-  parameter int P_NUM_LANES = 16,
-  parameter int P_BANK_W    = 2,
-  parameter int P_ADDR_W    = 16
+  parameter int P_NUM_LANES  = 16,
+  parameter int P_BANK_W     = 2,
+  parameter int P_ADDR_W     = 16,
+  parameter bit P_PIPE_STAGE = 1'b0  // 0: 1-cycle legacy; 1: 2-cycle high-Fmax (>400 MHz 45nm)
 ) (
   input  logic                clk,
   input  logic                rst_n,
@@ -46,7 +47,11 @@ module groq_c2c_kv_quant_rx_engine #(
   output logic                nan_inf_clamped_o,
   output logic [1:0]          compression_ratio_code_o,
   // Backward-compatible 7-bit linear-mantissa MXINT8 2x KV mode (default 0 preserves legacy MXFP8)
-  input  logic                mxint8_en_i = 1'b0
+  input  logic                mxint8_en_i `ifndef SYNTHESIS = 1'b0 `endif,
+  // Backward-compatible Hardware Outlier Auto-Promotion (NVFP4 -> MXINT8 when block e_max >= thresh)
+  input  logic                outlier_auto_promote_en_i `ifndef SYNTHESIS = 1'b0 `endif,
+  input  logic [7:0]          outlier_exp_thresh_i `ifndef SYNTHESIS = 8'd133 `endif, // Default |x| >= 64.0 (2^6)
+  output logic                auto_promoted_mxint8_o
 );
 
   // Quantization Mode Encodings
@@ -112,6 +117,7 @@ module groq_c2c_kv_quant_rx_engine #(
   logic [7:0] max_tree_exp8_c;
   logic [7:0] e_max_c;
   logic [7:0] scale_e8m0_c;
+  logic       auto_promote_c;
   logic [2:0] max_emax_frac3_c;
   logic [3:0] nvfp4_e4m3_exp4_c;
   logic [7:0] scale_nvfp4_e4m3_c;
@@ -137,6 +143,13 @@ module groq_c2c_kv_quant_rx_engine #(
     // Default E_max is 8'd127 when all lanes have zero or NaN/Inf exponents
     e_max_c = (|is_finite_nz_c) ? max_tree_exp8_c : 8'd127;
 
+    // Hardware Outlier Auto-Promotion: in 4x NVFP4 mode, promote rare outlier blocks
+    // (e.g., Qwen2.5/Llama-3 Key-bias or BOS sink blocks with e_max >= thresh) to 2x MXINT8.
+    auto_promote_c = (quant_mode_i == QUANT_BF16_TO_NVFP4_E2M1) &&
+                     outlier_auto_promote_en_i &&
+                     (|is_finite_nz_c) &&
+                     (e_max_c >= outlier_exp_thresh_i);
+
     case (quant_mode_i)
       QUANT_BF16_TO_MXFP8_E4M3,
       QUANT_FP16_TO_MXFP8_E4M3: begin
@@ -151,7 +164,11 @@ module groq_c2c_kv_quant_rx_engine #(
         end
       end
       QUANT_BF16_TO_NVFP4_E2M1: begin
-        scale_e8m0_c = (e_max_c > 8'd3) ? (e_max_c - 8'd3) : 8'd0;
+        if (auto_promote_c) begin
+          scale_e8m0_c = (e_max_c < 8'd254) ? (e_max_c + 8'd1) : 8'd254;
+        end else begin
+          scale_e8m0_c = (e_max_c > 8'd3) ? (e_max_c - 8'd3) : 8'd0;
+        end
       end
       default: begin // QUANT_BYPASS_RAW128
         scale_e8m0_c = 8'd127;
@@ -178,7 +195,90 @@ module groq_c2c_kv_quant_rx_engine #(
   end
 
   // ---------------------------------------------------------------------------
-  // Step 3: Per-Lane Microscaling Quantization (MXFP8 E4M3 & NVFP4 E2M1)
+  // Step 2.5: Optional High-Fmax Pipeline Stage Between E_max Tree & Quantizers
+  // ---------------------------------------------------------------------------
+  logic                s1_valid;
+  logic [1:0]          s1_quant_mode;
+  logic                s1_mxint8_en;
+  logic [P_BANK_W-1:0] s1_bank;
+  logic [P_ADDR_W-1:0] s1_addr;
+  logic [127:0]        s1_kv_in_lo;
+  logic                s1_sign        [0:P_NUM_LANES-1];
+  logic [7:0]          s1_exp8        [0:P_NUM_LANES-1];
+  logic [6:0]          s1_frac7       [0:P_NUM_LANES-1];
+  logic [15:0]         s1_is_zero;
+  logic [15:0]         s1_is_nan_inf;
+  logic [7:0]          s1_e_max;
+  logic [7:0]          s1_scale_e8m0;
+  logic [7:0]          s1_scale_nvfp4_e4m3;
+  logic                s1_auto_promote;
+
+  generate
+    if (P_PIPE_STAGE) begin : gen_pipe_s1
+      always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+          s1_valid            <= 1'b0;
+          s1_quant_mode       <= 2'd0;
+          s1_mxint8_en        <= 1'b0;
+          s1_bank             <= '0;
+          s1_addr             <= '0;
+          s1_kv_in_lo         <= 128'd0;
+          s1_is_zero          <= 16'd0;
+          s1_is_nan_inf       <= 16'd0;
+          s1_e_max            <= 8'd127;
+          s1_scale_e8m0       <= 8'd127;
+          s1_scale_nvfp4_e4m3 <= 8'd0;
+          s1_auto_promote     <= 1'b0;
+          for (int i = 0; i < P_NUM_LANES; i++) begin
+            s1_sign[i]  <= 1'b0;
+            s1_exp8[i]  <= 8'd0;
+            s1_frac7[i] <= 7'd0;
+          end
+        end else begin
+          s1_valid            <= valid_i;
+          s1_quant_mode       <= quant_mode_i;
+          s1_mxint8_en        <= mxint8_en_i;
+          s1_bank             <= target_sram_bank_i;
+          s1_addr             <= target_sram_addr_i;
+          s1_kv_in_lo         <= kv_in_lo_i;
+          s1_is_zero          <= is_zero_c;
+          s1_is_nan_inf       <= is_nan_inf_c;
+          s1_e_max            <= e_max_c;
+          s1_scale_e8m0       <= scale_e8m0_c;
+          s1_scale_nvfp4_e4m3 <= scale_nvfp4_e4m3_c;
+          s1_auto_promote     <= auto_promote_c;
+          for (int i = 0; i < P_NUM_LANES; i++) begin
+            s1_sign[i]  <= sign_c[i];
+            s1_exp8[i]  <= exp8_c[i];
+            s1_frac7[i] <= frac7_c[i];
+          end
+        end
+      end
+    end else begin : gen_comb_s1
+      always_comb begin
+        s1_valid            = valid_i;
+        s1_quant_mode       = quant_mode_i;
+        s1_mxint8_en        = mxint8_en_i;
+        s1_bank             = target_sram_bank_i;
+        s1_addr             = target_sram_addr_i;
+        s1_kv_in_lo         = kv_in_lo_i;
+        s1_is_zero          = is_zero_c;
+        s1_is_nan_inf       = is_nan_inf_c;
+        s1_e_max            = e_max_c;
+        s1_scale_e8m0       = scale_e8m0_c;
+        s1_scale_nvfp4_e4m3 = scale_nvfp4_e4m3_c;
+        s1_auto_promote     = auto_promote_c;
+        for (int i = 0; i < P_NUM_LANES; i++) begin
+          s1_sign[i]  = sign_c[i];
+          s1_exp8[i]  = exp8_c[i];
+          s1_frac7[i] = frac7_c[i];
+        end
+      end
+    end
+  endgenerate
+
+  // ---------------------------------------------------------------------------
+  // Step 3: Per-Lane Microscaling Quantization (MXFP8 E4M3, MXINT8 & NVFP4 E2M1)
   // ---------------------------------------------------------------------------
   logic [7:0]   rel_exp_c        [0:P_NUM_LANES-1];
   logic [7:0]   mxfp8_lane_c     [0:P_NUM_LANES-1];
@@ -195,64 +295,64 @@ module groq_c2c_kv_quant_rx_engine #(
   always_comb begin
     zero_lanes_cnt_c = 5'd0;
     for (int i = 0; i < P_NUM_LANES; i++) begin
-      zero_lanes_cnt_c = zero_lanes_cnt_c + {4'd0, is_zero_c[i]};
-      rel_exp_c[i]     = exp8_c[i] - scale_e8m0_c;
+      zero_lanes_cnt_c = zero_lanes_cnt_c + {4'd0, s1_is_zero[i]};
+      rel_exp_c[i]     = s1_exp8[i] - s1_scale_e8m0;
 
       // MXFP8_E4M3 Quantization with 1-bit round-to-nearest (frac7[3]):
       // [7]=sign, [6:3]=exp4 (1..14), [2:0]=mant3 — full 14-exponent dynamic range
-      if (is_zero_c[i]) begin
-        mxfp8_lane_c[i] = {sign_c[i], 7'd0};
-      end else if (is_nan_inf_c[i]) begin
-        mxfp8_lane_c[i] = {sign_c[i], 4'd14, 3'd7};
-      end else if (exp8_c[i] <= scale_e8m0_c) begin
-        mxfp8_lane_c[i] = {sign_c[i], 7'd0};
+      if (s1_is_zero[i]) begin
+        mxfp8_lane_c[i] = {s1_sign[i], 7'd0};
+      end else if (s1_is_nan_inf[i]) begin
+        mxfp8_lane_c[i] = {s1_sign[i], 4'd14, 3'd7};
+      end else if (s1_exp8[i] <= s1_scale_e8m0) begin
+        mxfp8_lane_c[i] = {s1_sign[i], 7'd0};
       end else begin
         logic [3:0] m8_rnd;
         logic [7:0] e8_rnd;
-        m8_rnd = {1'b0, frac7_c[i][6:4]} + {3'd0, frac7_c[i][3]};
+        m8_rnd = {1'b0, s1_frac7[i][6:4]} + {3'd0, s1_frac7[i][3]};
         e8_rnd = rel_exp_c[i] + {7'd0, m8_rnd[3]};
         if (e8_rnd > 8'd14) begin
-          mxfp8_lane_c[i] = {sign_c[i], 4'd14, 3'd7};
+          mxfp8_lane_c[i] = {s1_sign[i], 4'd14, 3'd7};
         end else begin
-          mxfp8_lane_c[i] = {sign_c[i], e8_rnd[3:0], m8_rnd[2:0]};
+          mxfp8_lane_c[i] = {s1_sign[i], e8_rnd[3:0], m8_rnd[2:0]};
         end
       end
 
       // NVFP4_E2M1 Quantization with 1-bit round-to-nearest (eliminates systematic truncation bias):
       // [3]=sign, [2:1]=exp2 (0=subnormal 0.5, 1..3=normal), [0]=mant1
-      if (is_zero_c[i]) begin
-        nvfp4_lane_c[i] = {sign_c[i], 3'd0};
-      end else if (is_nan_inf_c[i]) begin
-        nvfp4_lane_c[i] = {sign_c[i], 2'd3, 1'b1};
-      end else if (exp8_c[i] < scale_e8m0_c) begin
+      if (s1_is_zero[i]) begin
+        nvfp4_lane_c[i] = {s1_sign[i], 3'd0};
+      end else if (s1_is_nan_inf[i]) begin
+        nvfp4_lane_c[i] = {s1_sign[i], 2'd3, 1'b1};
+      end else if (s1_exp8[i] < s1_scale_e8m0) begin
         // Values in [0.5, 1.0) * 2^(scale-127) round to nearest subnormal 1.0 (3'b001) instead of flushing to 0
-        nvfp4_lane_c[i] = (({1'b0, exp8_c[i]} + 9'd1) == {1'b0, scale_e8m0_c}) ? {sign_c[i], 3'b001} : {sign_c[i], 3'd0};
-      end else if (exp8_c[i] == scale_e8m0_c) begin
-        nvfp4_lane_c[i] = {sign_c[i], (frac7_c[i][6] ? 3'b010 : 3'b001)};
+        nvfp4_lane_c[i] = (({1'b0, s1_exp8[i]} + 9'd1) == {1'b0, s1_scale_e8m0}) ? {s1_sign[i], 3'b001} : {s1_sign[i], 3'd0};
+      end else if (s1_exp8[i] == s1_scale_e8m0) begin
+        nvfp4_lane_c[i] = {s1_sign[i], (s1_frac7[i][6] ? 3'b010 : 3'b001)};
       end else begin
         logic [1:0] m4_rnd;
         logic [7:0] e4_rnd;
-        m4_rnd = {1'b0, frac7_c[i][6]} + {1'b0, frac7_c[i][5]};
+        m4_rnd = {1'b0, s1_frac7[i][6]} + {1'b0, s1_frac7[i][5]};
         e4_rnd = rel_exp_c[i] + {7'd0, m4_rnd[1]};
         if (e4_rnd >= 8'd4) begin
-          nvfp4_lane_c[i] = {sign_c[i], 2'd3, 1'b1};
+          nvfp4_lane_c[i] = {s1_sign[i], 2'd3, 1'b1};
         end else begin
-          nvfp4_lane_c[i] = {sign_c[i], e4_rnd[1:0], m4_rnd[0]};
+          nvfp4_lane_c[i] = {s1_sign[i], e4_rnd[1:0], m4_rnd[0]};
         end
       end
 
       // MXINT8 (7-bit linear mantissa + sign, zero multipliers — pure barrel right shift + round-to-nearest)
-      if (is_zero_c[i]) begin
+      if (s1_is_zero[i]) begin
         mxint8_lane_c[i] = 8'd0;
-      end else if (is_nan_inf_c[i]) begin
-        mxint8_lane_c[i] = sign_c[i] ? 8'h81 : 8'h7F; // -127 / +127
+      end else if (s1_is_nan_inf[i]) begin
+        mxint8_lane_c[i] = s1_sign[i] ? 8'h81 : 8'h7F; // -127 / +127
       end else begin
         logic [7:0] sh_diff;
         logic [8:0] mant9;
         logic [7:0] mag8;
         logic [6:0] mag7;
-        sh_diff = (e_max_c >= exp8_c[i]) ? (e_max_c - exp8_c[i]) : 8'd0;
-        mant9   = {1'b0, 1'b1, frac7_c[i]};
+        sh_diff = (s1_e_max >= s1_exp8[i]) ? (s1_e_max - s1_exp8[i]) : 8'd0;
+        mant9   = {1'b0, 1'b1, s1_frac7[i]};
         unique case (sh_diff)
           8'd0: mag8 = (mant9 + 9'd1)   >> 1;
           8'd1: mag8 = (mant9 + 9'd2)   >> 2;
@@ -265,7 +365,7 @@ module groq_c2c_kv_quant_rx_engine #(
           default: mag8 = 8'd0;
         endcase
         mag7 = (mag8 >= 8'd127) ? 7'd127 : mag8[6:0];
-        mxint8_lane_c[i] = sign_c[i] ? (-{1'b0, mag7}) : {1'b0, mag7};
+        mxint8_lane_c[i] = s1_sign[i] ? (-{1'b0, mag7}) : {1'b0, mag7};
       end
 
       mxfp8_pack128_c[i*8 +: 8]  = mxfp8_lane_c[i];
@@ -273,25 +373,25 @@ module groq_c2c_kv_quant_rx_engine #(
       nvfp4_pack64_c[i*4 +: 4]   = nvfp4_lane_c[i];
     end
 
-    case (quant_mode_i)
+    case (s1_quant_mode)
       QUANT_BF16_TO_MXFP8_E4M3,
       QUANT_FP16_TO_MXFP8_E4M3: begin
-        quant_vec_c       = mxint8_en_i ? mxint8_pack128_c : mxfp8_pack128_c;
-        nan_inf_clamped_c = |is_nan_inf_c;
+        quant_vec_c       = s1_mxint8_en ? mxint8_pack128_c : mxfp8_pack128_c;
+        nan_inf_clamped_c = |s1_is_nan_inf;
         comp_ratio_c      = COMP_RATIO_2X_MXFP8;
       end
       QUANT_BF16_TO_NVFP4_E2M1: begin
-        quant_vec_c       = {nvfp4_pack64_c, nvfp4_pack64_c};
-        nan_inf_clamped_c = |is_nan_inf_c;
-        comp_ratio_c      = COMP_RATIO_4X_NVFP4;
+        quant_vec_c       = s1_auto_promote ? mxint8_pack128_c : {nvfp4_pack64_c, nvfp4_pack64_c};
+        nan_inf_clamped_c = |s1_is_nan_inf;
+        comp_ratio_c      = s1_auto_promote ? COMP_RATIO_2X_MXFP8 : COMP_RATIO_4X_NVFP4;
       end
       QUANT_BYPASS_RAW128: begin
-        quant_vec_c       = kv_in_lo_i;
+        quant_vec_c       = s1_kv_in_lo;
         nan_inf_clamped_c = 1'b0;
         comp_ratio_c      = COMP_RATIO_1X_BYPASS;
       end
       default: begin
-        quant_vec_c       = kv_in_lo_i;
+        quant_vec_c       = s1_kv_in_lo;
         nan_inf_clamped_c = 1'b0;
         comp_ratio_c      = COMP_RATIO_1X_BYPASS;
       end
@@ -299,7 +399,7 @@ module groq_c2c_kv_quant_rx_engine #(
   end
 
   // ---------------------------------------------------------------------------
-  // Step 4: Single-Cycle Registered Output Stage & SRAM Write Forwarding
+  // Step 4: Registered Output Stage & SRAM Write Forwarding
   // ---------------------------------------------------------------------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -313,17 +413,19 @@ module groq_c2c_kv_quant_rx_engine #(
       nan_inf_clamped_o        <= 1'b0;
       compression_ratio_code_o <= COMP_RATIO_1X_BYPASS;
       scale_nvfp4_e4m3_q       <= 8'd0;
+      auto_promoted_mxint8_o   <= 1'b0;
     end else begin
-      valid_o                  <= valid_i;
+      valid_o                  <= s1_valid;
       quant_vec_o              <= quant_vec_c;
-      scale_e8m0_o             <= scale_e8m0_c;
-      sram_wr_en_o             <= valid_i;
-      sram_wr_bank_o           <= target_sram_bank_i;
-      sram_wr_addr_o           <= target_sram_addr_i;
+      scale_e8m0_o             <= s1_scale_e8m0;
+      sram_wr_en_o             <= s1_valid;
+      sram_wr_bank_o           <= s1_bank;
+      sram_wr_addr_o           <= s1_addr;
       zero_lanes_cnt_o         <= zero_lanes_cnt_c;
       nan_inf_clamped_o        <= nan_inf_clamped_c;
       compression_ratio_code_o <= comp_ratio_c;
-      scale_nvfp4_e4m3_q       <= scale_nvfp4_e4m3_c;
+      scale_nvfp4_e4m3_q       <= s1_scale_nvfp4_e4m3;
+      auto_promoted_mxint8_o   <= s1_valid && s1_auto_promote;
     end
   end
 
@@ -332,22 +434,25 @@ module groq_c2c_kv_quant_rx_engine #(
   logic        f_past_valid;
   logic [1:0]  f_past_mode;
   logic        f_past_mxint8;
+  logic        f_past_autoprom;
   logic [15:0] f_past_sign;
   logic [15:0] f_past_is_zero;
   logic [15:0] f_past_is_emax;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      f_past_valid   <= 1'b0;
-      f_past_mode    <= 2'd0;
-      f_past_mxint8  <= 1'b0;
-      f_past_sign    <= 16'd0;
-      f_past_is_zero <= 16'd0;
-      f_past_is_emax <= 16'd0;
+      f_past_valid    <= 1'b0;
+      f_past_mode     <= 2'd0;
+      f_past_mxint8   <= 1'b0;
+      f_past_autoprom <= 1'b0;
+      f_past_sign     <= 16'd0;
+      f_past_is_zero  <= 16'd0;
+      f_past_is_emax  <= 16'd0;
     end else begin
-      f_past_valid  <= 1'b1;
-      f_past_mode   <= quant_mode_i;
-      f_past_mxint8 <= mxint8_en_i;
+      f_past_valid    <= 1'b1;
+      f_past_mode     <= quant_mode_i;
+      f_past_mxint8   <= mxint8_en_i;
+      f_past_autoprom <= auto_promote_c;
       for (int k = 0; k < P_NUM_LANES; k++) begin
         f_past_sign[k]    <= sign_c[k];
         f_past_is_zero[k] <= is_zero_c[k];
@@ -385,8 +490,12 @@ module groq_c2c_kv_quant_rx_engine #(
             assert (mxfp8_lane_c[k][6:3] >= 4'd1 && mxfp8_lane_c[k][6:3] <= 4'd14);
           end
         end
-        if (quant_mode_i == QUANT_BF16_TO_NVFP4_E2M1) begin
+        if (quant_mode_i == QUANT_BF16_TO_NVFP4_E2M1 && !auto_promote_c) begin
           assert (nvfp4_lane_c[k][2:1] >= 2'd1 && nvfp4_lane_c[k][2:1] <= 2'd3);
+        end
+        if (quant_mode_i == QUANT_BF16_TO_NVFP4_E2M1 && auto_promote_c) begin
+          if (sign_c[k]) assert ($signed(mxint8_lane_c[k]) <= -8'sd64 && $signed(mxint8_lane_c[k]) >= -8'sd127);
+          else           assert ($signed(mxint8_lane_c[k]) >= 8'sd64  && $signed(mxint8_lane_c[k]) <= 8'sd127);
         end
       end
     end
@@ -412,9 +521,14 @@ module groq_c2c_kv_quant_rx_engine #(
               if (f_past_is_emax[k]) assert (quant_vec_o[k*8 + 3 +: 4] >= 4'd1 && quant_vec_o[k*8 + 3 +: 4] <= 4'd14);
             end
           end else if (f_past_mode == QUANT_BF16_TO_NVFP4_E2M1) begin
-            assert (quant_vec_o[k*4 + 3] == f_past_sign[k]);
-            if (f_past_is_zero[k]) assert (quant_vec_o[k*4 +: 3] == 3'd0);
-            if (f_past_is_emax[k]) assert (quant_vec_o[k*4 + 1 +: 2] >= 2'd1 && quant_vec_o[k*4 + 1 +: 2] <= 2'd3);
+            if (f_past_autoprom) begin
+              if (f_past_is_zero[k]) assert (quant_vec_o[k*8 +: 8] == 8'd0);
+              if (f_past_is_emax[k]) assert (quant_vec_o[k*8 +: 8] != 8'd0 && quant_vec_o[k*8 +: 8] != 8'h80);
+            end else begin
+              assert (quant_vec_o[k*4 + 3] == f_past_sign[k]);
+              if (f_past_is_zero[k]) assert (quant_vec_o[k*4 +: 3] == 3'd0);
+              if (f_past_is_emax[k]) assert (quant_vec_o[k*4 + 1 +: 2] >= 2'd1 && quant_vec_o[k*4 + 1 +: 2] <= 2'd3);
+            end
           end
         end
       end
