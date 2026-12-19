@@ -367,7 +367,7 @@ def main() -> None:
     meta["kv_query_ref"] = q_ref.tolist()
 
     with (out / "kv_quant_vec.txt").open("w", encoding="utf-8") as f:
-        for mode_name, qmode in (("BF16_TO_MXFP8", 0), ("FP16_TO_MXFP8", 1), ("BF16_TO_NVFP4", 2)):
+        for mode_name, qmode in (("BF16_TO_MXFP8", 0), ("FP16_TO_MXFP8", 1), ("BF16_TO_NVFP4", 2), ("BF16_TO_MXINT8", 4)):
             for kind, tok_i, vec16 in kv_vecs:
                 if qmode == 1:
                     u16s = [f32_to_fp16_u16(float(x)) for x in vec16]

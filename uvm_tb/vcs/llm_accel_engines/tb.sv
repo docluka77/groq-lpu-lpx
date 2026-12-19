@@ -81,7 +81,7 @@ module llm_accel_engines_top;
   );
 
   // ---- 3. NVLink-C2C KV-Cache On-the-Fly Microscaling Quantizer ----
-  logic         kv_v = 1'b0;
+  logic         kv_v = 1'b0, kv_mxint8 = 1'b0;
   logic [1:0]   kv_mode = 2'd0;
   logic [127:0] kv_lo = '0, kv_hi = '0;
   logic [15:0]  kv_addr = 16'd0;
@@ -109,7 +109,8 @@ module llm_accel_engines_top;
     .sram_wr_addr_o           (kv_waddr),
     .zero_lanes_cnt_o         (kv_zcnt),
     .nan_inf_clamped_o        (kv_nan),
-    .compression_ratio_code_o (kv_cratio)
+    .compression_ratio_code_o (kv_cratio),
+    .mxint8_en_i              (kv_mxint8)
   );
 
   // ---- 4. Speculative Decode 8-Node Tree Verifier & Bitonic Top-K/P Sampler ----
@@ -250,16 +251,16 @@ module llm_accel_engines_top;
       fo = $fopen({workdir, "/rtl_out_kv.txt"}, "w");
       if (fd == 0 || fo == 0) `uvm_fatal("IO", "kv file open fail")
       while ($fscanf(fd, "%s %d %d %h %h", kind, mode_i, tok_i, v0, v1) == 5) begin
-        kv_v = 1'b1; kv_mode = mode_i[1:0]; kv_addr = tok_i[15:0]; kv_lo = v0; kv_hi = v1;
+        kv_v = 1'b1; kv_mode = mode_i[1:0]; kv_mxint8 = mode_i[2]; kv_addr = tok_i[15:0]; kv_lo = v0; kv_hi = v1;
         @(posedge clk); #1;
         if (!kv_vo || !kv_wr_en) `uvm_fatal("KV_LAT", "expected kv_vo==1 at 1-cycle latency")
         $fwrite(fo, "%0d %0d %02h %032h %0d %0d %0d\n", mode_i, tok_i, kv_scale, kv_qvec, kv_cratio, kv_zcnt, kv_nan);
         kv_cnt++;
         @(negedge clk);
-        kv_v = 1'b0;
+        kv_v = 1'b0; kv_mxint8 = 1'b0;
       end
       // Safety edge check: BF16 Inf/NaN clamp (0x7F80)
-      kv_v = 1'b1; kv_mode = 2'd0; kv_lo = {112'd0, 16'h7F80}; kv_hi = '0;
+      kv_v = 1'b1; kv_mode = 2'd0; kv_mxint8 = 1'b0; kv_lo = {112'd0, 16'h7F80}; kv_hi = '0;
       @(posedge clk); #1;
       if (!kv_nan || kv_qvec[7:0] !== 8'h77) `uvm_fatal("KV_NAN", "KV NaN/Inf clamping failed")
       @(negedge clk); kv_v = 1'b0;

@@ -1,0 +1,4 @@
+prog_test	9901	+MODE_DIR={work}/stories15m_l0_wq_d288
+prog_test	9902	+MODE_DIR={work}/stories110m_l0_wq_d768
+prog_test	9903	+MODE_DIR={work}/qwen05b_l0_wq_d896
+prog_test	9904	+MODE_DIR={work}/qwen15b_l0_wq_d1024slice

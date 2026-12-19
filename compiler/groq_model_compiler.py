@@ -1176,8 +1176,35 @@ def verify_compressed_slice_equivalence(
                 if (ins.imm16 >> 4) & 1:
                     auto_row = (auto_row + 1) & 0xF
         else:
-            if ins.to_hex36() != ref.to_hex36():
-                raise AssertionError(f"HW-loop non-loop slice mismatch slice={sl} t={t}")
+            # Pure control LOOP_DEC on an idle cycle matches a pure NOP in unrolled_s;
+            # otherwise compare all functional fields (ignoring trace_tag & piggybacked icu_op/sync_mask).
+            is_pure_ldec = (
+                ins.icu_op == RTL_ICU_LOOP_DEC
+                and ins.mem_op == RTL_MEM_NOP
+                and ins.sxm_op == 0
+                and ins.vxm_op == RTL_VXM_NOP
+                and ins.mxm_op == 0
+                and ins.nim_op == 0
+            )
+            if is_pure_ldec:
+                if not _is_pure_nop(ref):
+                    raise AssertionError(f"HW-loop pure LOOP_DEC on non-NOP slice={sl} t={t}")
+            else:
+                if (
+                    ins.mem_op != ref.mem_op
+                    or ins.sxm_op != ref.sxm_op
+                    or ins.vxm_op != ref.vxm_op
+                    or ins.mxm_op != ref.mxm_op
+                    or ins.nim_op != ref.nim_op
+                    or ins.prec_mode != ref.prec_mode
+                    or ins.src_stream_a != ref.src_stream_a
+                    or ins.src_stream_b != ref.src_stream_b
+                    or ins.dst_stream != ref.dst_stream
+                    or ins.dst_dir_west != ref.dst_dir_west
+                    or ins.sxm_shift_amt != ref.sxm_shift_amt
+                    or ins.imm16 != ref.imm16
+                ):
+                    raise AssertionError(f"HW-loop non-loop slice mismatch slice={sl} t={t}")
 
         # Advance PC (handling piggybacked ICU_LOOP_DEC)
         if ins.icu_op == RTL_ICU_LOOP_DEC:

@@ -1,0 +1,9 @@
+prog_test	9801	+MODE_DIR={work}/flash_sxm_L128
+prog_test	9802	+MODE_DIR={work}/flash_sxm_L512
+prog_test	9803	+MODE_DIR={work}/flash_sxm_L2048
+prog_test	9804	+MODE_DIR={work}/flash_tiled_L128
+prog_test	9805	+MODE_DIR={work}/flash_tiled_L512
+prog_test	9806	+MODE_DIR={work}/flash_tiled_L1024
+prog_test	9807	+MODE_DIR={work}/flash_tiled_L2048
+prog_test	9808	+MODE_DIR={work}/flash_tiled_L4096
+prog_test	9809	+MODE_DIR={work}/flash_tiled_L8192

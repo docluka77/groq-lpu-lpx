@@ -36,7 +36,13 @@ def unpack_fp32_hex(h: str) -> float:
 def dequant_kv_vec(qmode: int, scale_e8m0: int, qvec_hex: str) -> np.ndarray:
     raw = int(qvec_hex, 16)
     out = np.zeros(16, dtype=np.float32)
-    if qmode in (0, 1):  # MXFP8 E4M3 (16 x 8b)
+    if qmode == 4:  # MXINT8 (16 x signed int8, shared scale = 2^(scale_e8m0 - 127 - 7))
+        step = 2.0 ** (scale_e8m0 - 127 - 7)
+        for i in range(16):
+            b = (raw >> (8 * i)) & 0xFF
+            sv = b - 256 if (b & 0x80) else b
+            out[i] = float(sv) * step
+    elif qmode in (0, 1):  # MXFP8 E4M3 (16 x 8b)
         for i in range(16):
             b = (raw >> (8 * i)) & 0xFF
             s = -1.0 if (b & 0x80) else 1.0
