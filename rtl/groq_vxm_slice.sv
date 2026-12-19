@@ -15,6 +15,7 @@
 
 `include "groq_pkg.sv"
 
+/* verilator lint_off DECLFILENAME */
 module groq_vxm_lane (
   input  logic               op_valid_i,
   input  logic               is_mul_op_i,
@@ -359,6 +360,7 @@ module groq_vxm_lane (
     end
   end
 endmodule : groq_vxm_lane
+/* verilator lint_on DECLFILENAME */
 
 module groq_vxm_slice #(
   parameter int P_LANES        = groq_pkg::SUPERLANE_LANES, // 16 lanes
@@ -768,6 +770,7 @@ module groq_vxm_slice #(
 
 endmodule : groq_vxm_slice
 
+/* verilator lint_off DECLFILENAME */
 module groq_vxm_lane_s1 (
   input  logic               is_lut_op_i,
   input  logic [3:0]         vxm_op_i,
@@ -839,10 +842,15 @@ module groq_vxm_lane_s1 (
     logic [5:0]         neg_x;
     logic [6:0]         abs_x;
     logic [2:0]         seg_e, seg_r;
-    logic signed [15:0] frac_e, frac_r, base_e, del_e, base_r, del_r, interp_e, interp_r;
+    logic signed [15:0] frac_e, frac_r, base_e, del_e, base_r, del_r;
     logic signed [31:0] raw_val;
     logic               half_bit, low_zero, quot_lsb_even, is_exact_tie;
 
+    neg_x  = 6'd0;
+    seg_e  = 3'd0;
+    frac_e = 16'sd0;
+    base_e = 16'sd0;
+    del_e  = 16'sd0;
     lut_in = is_lut_op_i ? in_a_i : 8'sd0;
 
     // Nonlinear SiLU / GELU
@@ -871,8 +879,7 @@ module groq_vxm_lane_s1 (
         3'd6: begin base_e = 16'sd23;  del_e = frac_e; end
         default: begin base_e = 16'sd15; del_e = frac_e; end
       endcase
-      interp_e = base_e - del_e;
-      exp_o    = interp_e[6:0];
+      exp_o  = 7'(base_e - del_e);
     end
 
     // RSQRT LUT (strictly positive in [25, 127] -> 7-bit unsigned magnitude)
@@ -889,8 +896,7 @@ module groq_vxm_lane_s1 (
       3'd6: begin base_r = 16'sd28;  del_r = 16'sd0; end
       default: begin base_r = 16'sd25; del_r = 16'sd0; end
     endcase
-    interp_r = base_r - (del_r >>> 1);
-    rsqrt_o  = interp_r[6:0];
+    rsqrt_o  = 7'(base_r - (del_r >>> 1));
 
     // Quantizer shift & RNE tie pre-computation (exact 32-bit signed base)
     raw_val = use_accum_32b_i ? in_acc32_i : {{24{in_a_i[7]}}, in_a_i};
@@ -1083,5 +1089,6 @@ module groq_vxm_reduce16 (
     max_o = (max_l3[0] >= max_l3[1]) ? max_l3[0] : max_l3[1];
   end
 endmodule : groq_vxm_reduce16
+/* verilator lint_on DECLFILENAME */
 
 `endif // GROQ_VXM_SLICE_SV

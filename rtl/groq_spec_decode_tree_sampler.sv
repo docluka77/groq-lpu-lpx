@@ -14,6 +14,80 @@
 `ifndef GROQ_SPEC_DECODE_TREE_SAMPLER_SV
 `define GROQ_SPEC_DECODE_TREE_SAMPLER_SV
 
+/* verilator lint_off DECLFILENAME */
+// Hierarchical leaf: 16-Lane 10-Layer Descending Bitonic Sorting Network
+// Preserves a clean bottom-up Formality LEC boundary without touching P&R flattening.
+module groq_bitonic_sort16 (
+  input  logic [127:0] logits_i,
+  input  logic [127:0] token_ids_i,
+  output logic [127:0] sorted_logits_o,
+  output logic [127:0] sorted_tokens_o
+);
+  always_comb begin
+    logic [127:0] cur_v, nxt_v;
+    logic [127:0] cur_t, nxt_t;
+    cur_v = logits_i;
+    cur_t = token_ids_i;
+
+    for (int gs = 0; gs < 10; gs++) begin
+      int lk, lj;
+      lk = (gs == 0) ? 2 : (gs < 3) ? 4 : (gs < 6) ? 8 : 16;
+      lj = (gs == 0 || gs == 2 || gs == 5 || gs == 9) ? 1 :
+           (gs == 1 || gs == 4 || gs == 8) ? 2 :
+           (gs == 3 || gs == 7) ? 4 : 8;
+      nxt_v = cur_v;
+      nxt_t = cur_t;
+      for (int gi = 0; gi < 16; gi++) begin
+        int ixj;
+        bit dir_desc;
+        logic signed [7:0] va, vb;
+        logic [7:0]        ta, tb;
+        logic              swap;
+        ixj      = gi ^ lj;
+        dir_desc = ((gi & lk) == 0);
+        va       = 8'sd0;
+        vb       = 8'sd0;
+        ta       = 8'd0;
+        tb       = 8'd0;
+        swap     = 1'b0;
+        if (ixj > gi) begin
+          va   = $signed(cur_v[8*gi  +: 8]);
+          ta   = cur_t[8*gi  +: 8];
+          vb   = $signed(cur_v[8*ixj +: 8]);
+          tb   = cur_t[8*ixj +: 8];
+          swap = dir_desc ? (va < vb) : (va > vb);
+          nxt_v[8*gi  +: 8] = swap ? vb : va;
+          nxt_t[8*gi  +: 8] = swap ? tb : ta;
+          nxt_v[8*ixj +: 8] = swap ? va : vb;
+          nxt_t[8*ixj +: 8] = swap ? ta : tb;
+`ifdef FORMAL
+          if (dir_desc) begin
+            assert ($signed(nxt_v[8*gi  +: 8]) >= $signed(nxt_v[8*ixj +: 8]));
+          end else begin
+            assert ($signed(nxt_v[8*gi  +: 8]) <= $signed(nxt_v[8*ixj +: 8]));
+          end
+`endif
+        end
+      end
+      cur_v = nxt_v;
+      cur_t = nxt_t;
+    end
+
+    sorted_logits_o = cur_v;
+    sorted_tokens_o = cur_t;
+  end
+endmodule
+
+// Hierarchical leaf: Unsigned 16x8 Multiplier (clean bottom-up Formality LEC boundary)
+module groq_spec_mul16x8 (
+  input  logic [15:0] a_i,
+  input  logic [7:0]  b_i,
+  output logic [23:0] p_o
+);
+  assign p_o = {8'd0, a_i} * {16'd0, b_i};
+endmodule
+/* verilator lint_on DECLFILENAME */
+
 module groq_spec_decode_tree_sampler #(
   parameter int P_LANES      = 16,
   parameter int P_TREE_NODES = 8
@@ -38,7 +112,9 @@ module groq_spec_decode_tree_sampler #(
   input  logic [P_TREE_NODES*3-1:0] tree_parent_idx_i,
   input  logic [P_TREE_NODES*8-1:0] tree_draft_prob_i,
   input  logic [P_TREE_NODES*8-1:0] tree_target_prob_i,
-  input  logic [P_TREE_NODES*8-1:0] tree_rand_u_i,
+  /* verilator lint_off UNUSEDSIGNAL */
+  input  logic [P_TREE_NODES*8-1:0] tree_rand_u_i, // Root node [7:0] always accepted
+  /* verilator lint_on UNUSEDSIGNAL */
   input  logic [P_TREE_NODES*8-1:0] tree_draft_tok_i,
   input  logic [7:0]                bonus_tok_i,
 
@@ -68,68 +144,47 @@ module groq_spec_decode_tree_sampler #(
   localparam logic [1:0] SAMPLER_SPEC_VERIFY_TREE = 2'd2;
 
   // ---------------------------------------------------------------------------
-  // 2. 16-Input 10-Layer Bitonic Sorting Network (Descending Order)
+  // 2. 16-Input 10-Layer Bitonic Sorting Network (Descending Order, DAG-Clean)
   // ---------------------------------------------------------------------------
-  /* verilator lint_off UNOPTFLAT */
-  logic [127:0] b_val [0:10];
-  logic [127:0] b_tok [0:10];
-  /* verilator lint_on UNOPTFLAT */
-
-  assign b_val[0] = logits_i;
-  assign b_tok[0] = token_ids_i;
-
-  genvar gs, gi;
-  generate
-    for (gs = 0; gs < 10; gs++) begin : gen_bitonic_stage
-      localparam int LK = (gs == 0) ? 2 : (gs < 3) ? 4 : (gs < 6) ? 8 : 16;
-      localparam int LJ = (gs == 0 || gs == 2 || gs == 5 || gs == 9) ? 1 :
-                          (gs == 1 || gs == 4 || gs == 8) ? 2 :
-                          (gs == 3 || gs == 7) ? 4 : 8;
-      for (gi = 0; gi < 16; gi++) begin : gen_lane
-        localparam int IXJ = gi ^ LJ;
-        localparam bit DIR_DESC = ((gi & LK) == 0);
-        if (IXJ > gi) begin : gen_cas
-          logic signed [7:0] va, vb;
-          logic [7:0]        ta, tb;
-          logic              swap;
-          assign va   = $signed(b_val[gs][8*gi  +: 8]);
-          assign ta   = b_tok[gs][8*gi  +: 8];
-          assign vb   = $signed(b_val[gs][8*IXJ +: 8]);
-          assign tb   = b_tok[gs][8*IXJ +: 8];
-          assign swap = DIR_DESC ? (va < vb) : (va > vb);
-          assign b_val[gs+1][8*gi  +: 8] = swap ? vb : va;
-          assign b_tok[gs+1][8*gi  +: 8] = swap ? tb : ta;
-          assign b_val[gs+1][8*IXJ +: 8] = swap ? va : vb;
-          assign b_tok[gs+1][8*IXJ +: 8] = swap ? ta : tb;
-`ifdef FORMAL
-          always_comb begin
-            if (DIR_DESC) begin
-              assert ($signed(b_val[gs+1][8*gi  +: 8]) >= $signed(b_val[gs+1][8*IXJ +: 8]));
-            end else begin
-              assert ($signed(b_val[gs+1][8*gi  +: 8]) <= $signed(b_val[gs+1][8*IXJ +: 8]));
-            end
-          end
-`endif
-        end
-      end
-    end
-  endgenerate
-
   logic [127:0] sorted_logits_comb;
   logic [127:0] sorted_tokens_comb;
-  assign sorted_logits_comb = b_val[10];
-  assign sorted_tokens_comb = b_tok[10];
+
+  groq_bitonic_sort16 u_bitonic_sort16 (
+    .logits_i        (logits_i),
+    .token_ids_i     (token_ids_i),
+    .sorted_logits_o (sorted_logits_comb),
+    .sorted_tokens_o (sorted_tokens_comb)
+  );
 
   // ---------------------------------------------------------------------------
   // 3. Top-K & Top-P Nucleus Sampler with Piecewise-Linear Exp & PRNG
   // ---------------------------------------------------------------------------
   logic [31:0]  prng_state_q, prng_state_next;
+  logic [15:0]  diff_pos_arr [0:15];
+  /* verilator lint_off UNUSEDSIGNAL */
+  logic [23:0]  scaled_drop_full [0:15];
+  logic [23:0]  target_mass_full;
+  logic [23:0]  rhs_uq_full [1:7];
+  /* verilator lint_on UNUSEDSIGNAL */
   logic [255:0] cum_weight_vec;
   logic [15:0]  nucleus_mask_comb;
   logic [15:0]  total_nucleus_mass_comb;
   logic [7:0]   eff_rng_u_comb;
   logic [15:0]  target_mass_comb;
   logic [3:0]   sampled_rank_comb;
+
+  genvar gr;
+  generate
+    for (gr = 0; gr < 16; gr = gr + 1) begin : gen_drop_mul
+      assign diff_pos_arr[gr] = 16'($signed({{8{sorted_logits_comb[7]}}, sorted_logits_comb[7:0]}) -
+                                    $signed({{8{sorted_logits_comb[8*gr + 7]}}, sorted_logits_comb[8*gr +: 8]}));
+      groq_spec_mul16x8 u_mul_drop (
+        .a_i (diff_pos_arr[gr]),
+        .b_i (inv_temp_i),
+        .p_o (scaled_drop_full[gr])
+      );
+    end
+  endgenerate
 
   always_comb begin
     logic [31:0] s_tmp;
@@ -145,15 +200,13 @@ module groq_spec_decode_tree_sampler #(
     run_cum                 = 16'd0;
 
     for (int r = 0; r < 16; r++) begin
-      logic [15:0] diff_pos;
       logic [15:0] scaled_drop;
       logic [15:0] w_r;
       logic [15:0] c_r;
       logic        topk_ok;
       logic        topp_ok;
 
-      diff_pos    = 16'(signed'(sorted_logits_comb[7:0]) - signed'(sorted_logits_comb[8*r +: 8]));
-      scaled_drop = diff_pos * {8'd0, inv_temp_i};
+      scaled_drop = scaled_drop_full[r][15:0];
       w_r         = (scaled_drop >= 16'd255) ? 16'd1 : (16'd256 - scaled_drop);
       c_r         = run_cum + w_r;
 
@@ -169,8 +222,17 @@ module groq_spec_decode_tree_sampler #(
       run_cum = c_r;
     end
 
-    eff_rng_u_comb    = rng_threshold_i ^ (rng_seed_step_i ? prng_state_q[7:0] : 8'd0);
-    target_mass_comb  = 16'(({16'd0, total_nucleus_mass_comb} * {24'd0, eff_rng_u_comb}) >> 8);
+    eff_rng_u_comb = rng_threshold_i ^ (rng_seed_step_i ? prng_state_q[7:0] : 8'd0);
+  end
+
+  groq_spec_mul16x8 u_mul_target (
+    .a_i (total_nucleus_mass_comb),
+    .b_i (eff_rng_u_comb),
+    .p_o (target_mass_full)
+  );
+  assign target_mass_comb = target_mass_full[23:8];
+
+  always_comb begin
     sampled_rank_comb = 4'd0;
     for (int r = 15; r >= 0; r--) begin
       if (nucleus_mask_comb[r] && (cum_weight_vec[16*r +: 16] > target_mass_comb)) begin
@@ -203,21 +265,31 @@ module groq_spec_decode_tree_sampler #(
   logic [15:0] eagle2_tree_confidence_q;
   /* verilator lint_on UNUSEDSIGNAL */
 
+  genvar gd;
+  generate
+    for (gd = 1; gd < 8; gd = gd + 1) begin : gen_spec_mul
+      groq_spec_mul16x8 u_mul_spec (
+        .a_i ({8'd0, tree_rand_u_i[8*gd +: 8]}),
+        .b_i (tree_draft_prob_i[8*gd +: 8]),
+        .p_o (rhs_uq_full[gd])
+      );
+    end
+  endgenerate
+
   always_comb begin
     node_local_accept_comb = 8'h01;
     node_path_valid_comb   = 8'h01;
     node_depth_vec         = 24'h00_0001; // node 0 depth = 3'd1
 
     for (int d = 1; d < 8; d++) begin
-      logic [7:0]  p_d, q_d, u_d;
+      logic [7:0]  p_d, q_d;
       logic [15:0] lhs_p, rhs_uq;
       logic [2:0]  p_idx, p_depth;
 
       p_d    = tree_target_prob_i[8*d +: 8];
       q_d    = tree_draft_prob_i[8*d +: 8];
-      u_d    = tree_rand_u_i[8*d +: 8];
-      lhs_p  = {8'd0, p_d} * 16'd256;
-      rhs_uq = {8'd0, u_d} * {8'd0, q_d};
+      lhs_p  = {p_d, 8'd0};
+      rhs_uq = rhs_uq_full[d][15:0];
       node_local_accept_comb[d] = (p_d >= q_d) || (lhs_p >= rhs_uq);
 
       p_idx   = tree_parent_idx_i[3*d +: 3];

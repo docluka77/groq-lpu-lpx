@@ -3,8 +3,9 @@
 import uvm_pkg::*;
 import groq_pkg::*;
 
-interface chip_comm_if (input logic clk);
+interface chip_comm_if (input logic clk, input logic host_clk);
   logic        rst_n;
+  logic        host_rst_n;
   logic        scan_mode;
 
   // APB3 CSR
@@ -13,13 +14,49 @@ interface chip_comm_if (input logic clk);
   logic [31:0] pwdata, prdata;
   logic        pready, pslverr, irq;
 
-  // DMA
+  // Native DMA
   logic        dma_desc_valid, dma_desc_ready;
   logic [127:0] dma_desc_data;
   logic        dma_pay_valid, dma_pay_ready;
   logic [127:0] dma_pay_data;
   logic [15:0] dma_pay_parity;
   logic [7:0]  dma_sl_mask;
+
+  // AMBA AXI4-Stream Host Ingress (Dual-Clock CDC)
+  logic        s_axis_tvalid, s_axis_tready;
+  logic [127:0] s_axis_tdata;
+  logic [15:0] s_axis_tkeep;
+  logic        s_axis_tlast;
+  logic [1:0]  s_axis_tuser;
+
+  // Integrated LPX Disaggregated KV Ingress (FWHT-16 -> KV-Quant -> SRAM)
+  logic        kv_in_valid;
+  logic [127:0] kv_in_lo, kv_in_hi;
+  logic [1:0]  kv_in_bank;
+  logic [2:0]  kv_in_addr;
+  logic        kv_out_valid;
+  logic [127:0] kv_out_vec;
+  logic [7:0]  kv_out_scale;
+  logic        kv_out_autoprom;
+
+  // Integrated LPX OCP MXFP8/NVFP4 Dot Coprocessor
+  logic        dot_valid_i, dot_accum_en, dot_accum_clear;
+  logic [7:0]  dot_act_scale, dot_wt_scale;
+  logic [127:0] dot_act_stream, dot_wt_stream;
+  logic        dot_valid_o;
+  logic [31:0] dot_fp32_o;
+  logic signed [31:0] dot_accum_o;
+
+  // Integrated LPX 8-Node EAGLE-2 Speculative Tree Verifier & Sampler
+  logic        spec_valid_i, spec_rng_seed_step;
+  logic [127:0] spec_logits, spec_token_ids;
+  logic [23:0] spec_tree_parent;
+  logic [63:0] spec_tree_draft_prob, spec_tree_target_prob, spec_tree_rand_u, spec_tree_draft_tok;
+  logic [7:0]  spec_bonus_tok;
+  logic        spec_valid_o;
+  logic [7:0]  spec_selected_tok;
+  logic [2:0]  spec_total_emitted, spec_kv_advance;
+  logic [39:0] spec_committed_toks;
 
   // C2C PCS
   logic        rx_ts1, rx_ts2, deskew_done, retrain_req, nack_req_in;
@@ -36,14 +73,13 @@ interface chip_comm_if (input logic clk);
   logic        obs_east_v, obs_west_v;
   logic [127:0] obs_east_d, obs_west_d;
   logic [7:0]  slice_halted, droop_bleed;
-  logic [11:0] fault_flags;
+  logic [12:0] fault_flags;
   logic        emerg_throttle;
 endinterface
 
 // Lockstep verification harness for 1-stage vs 2-stage VXM & HeadReduce
 interface pipe_lockstep_if (input logic clk);
   logic         rst_n;
-  // VXM lockstep
   logic         vxm_valid;
   logic [3:0]   vxm_op, vxm_prec;
   logic [2:0]   vxm_shift;
@@ -53,7 +89,6 @@ interface pipe_lockstep_if (input logic clk);
   logic         vxm0_v, vxm1_v;
   logic [127:0] vxm0_d, vxm1_d;
   logic [511:0] vxm0_acc, vxm1_acc;
-  // HeadReduce lockstep
   logic [7:0]   hr_valid_i;
   logic [7:0]   hr0_ready_o, hr1_ready_o;
   logic [7:0][2:0]   hr_src_i;
@@ -72,26 +107,40 @@ class chip_commercial_test extends uvm_test;
   `uvm_component_utils(chip_commercial_test)
   virtual chip_comm_if     vif1;
   virtual chip_comm_if     vif2;
+  virtual chip_comm_if     vif_cdc;
   virtual pipe_lockstep_if pif;
   string mode = "full";
 
-  localparam logic [11:0] REG_CHIP_ID        = 12'h000;
-  localparam logic [11:0] REG_VERSION        = 12'h004;
-  localparam logic [11:0] REG_CTRL           = 12'h008;
-  localparam logic [11:0] REG_STATUS         = 12'h00C;
-  localparam logic [11:0] REG_FAULT_STATUS   = 12'h010;
-  localparam logic [11:0] REG_IRQ_ENABLE     = 12'h014;
-  localparam logic [11:0] REG_IRQ_STATUS     = 12'h018;
-  localparam logic [11:0] REG_DROOP_CFG      = 12'h028;
-  localparam logic [11:0] REG_DROOP_THRESH   = 12'h02C;
-  localparam logic [11:0] REG_DROOP_TELEM    = 12'h030;
-  localparam logic [11:0] REG_EFUSE_REPAIR_W = 12'h034;
-  localparam logic [11:0] REG_ERR_INJ_MASK_0 = 12'h03C;
-  localparam logic [11:0] REG_PERF_ACTIVE    = 12'h04C;
-  localparam logic [11:0] REG_ECC_SEC_CNT    = 12'h050;
-  localparam logic [11:0] REG_ECC_DED_CNT    = 12'h054;
-  localparam logic [11:0] REG_DROOP_DMA_CNT  = 12'h058;
-  localparam logic [11:0] REG_OBS_CTRL       = 12'h05C;
+  localparam logic [11:0] REG_CHIP_ID           = 12'h000;
+  localparam logic [11:0] REG_VERSION           = 12'h004;
+  localparam logic [11:0] REG_CTRL              = 12'h008;
+  localparam logic [11:0] REG_STATUS            = 12'h00C;
+  localparam logic [11:0] REG_FAULT_STATUS      = 12'h010;
+  localparam logic [11:0] REG_IRQ_ENABLE        = 12'h014;
+  localparam logic [11:0] REG_IRQ_STATUS        = 12'h018;
+  localparam logic [11:0] REG_DROOP_CFG         = 12'h028;
+  localparam logic [11:0] REG_DROOP_THRESH      = 12'h02C;
+  localparam logic [11:0] REG_DROOP_TELEM       = 12'h030;
+  localparam logic [11:0] REG_EFUSE_REPAIR_W    = 12'h034;
+  localparam logic [11:0] REG_ERR_INJ_MASK_0    = 12'h03C;
+  localparam logic [11:0] REG_PERF_ACTIVE       = 12'h04C;
+  localparam logic [11:0] REG_ECC_SEC_CNT       = 12'h050;
+  localparam logic [11:0] REG_ECC_DED_CNT       = 12'h054;
+  localparam logic [11:0] REG_DROOP_DMA_CNT     = 12'h058;
+  localparam logic [11:0] REG_OBS_CTRL          = 12'h05C;
+  localparam logic [11:0] REG_WDT_CFG           = 12'h064;
+  localparam logic [11:0] REG_WDT_LOAD          = 12'h068;
+  localparam logic [11:0] REG_WDT_KICK          = 12'h06C;
+  localparam logic [11:0] REG_LPX_CFG           = 12'h070;
+  localparam logic [11:0] REG_PMU_STALL_CYC     = 12'h078;
+  localparam logic [11:0] REG_PMU_KV_BLOCKS     = 12'h080;
+  localparam logic [11:0] REG_PMU_KV_AUTOPROM   = 12'h084;
+  localparam logic [11:0] REG_PMU_SPEC_TOKENS   = 12'h08C;
+  localparam logic [11:0] REG_PMU_OVERLAP_BEATS = 12'h090;
+  localparam logic [11:0] REG_LPX_STATUS        = 12'h094;
+  localparam logic [11:0] REG_DOT_RESULT        = 12'h098;
+  localparam logic [11:0] REG_SPEC_COMMIT_LO    = 12'h09C;
+  localparam logic [11:0] REG_SPEC_COMMIT_HI    = 12'h0A0;
 
   function new(string name = "chip_commercial_test", uvm_component parent = null);
     super.new(name, parent);
@@ -103,6 +152,8 @@ class chip_commercial_test extends uvm_test;
       `uvm_fatal("NO_VIF1", "Missing vif1")
     if (!uvm_config_db#(virtual chip_comm_if)::get(this, "", "vif2", vif2))
       `uvm_fatal("NO_VIF2", "Missing vif2")
+    if (!uvm_config_db#(virtual chip_comm_if)::get(this, "", "vif_cdc", vif_cdc))
+      `uvm_fatal("NO_VIF_CDC", "Missing vif_cdc")
     if (!uvm_config_db#(virtual pipe_lockstep_if)::get(this, "", "pif", pif))
       `uvm_fatal("NO_PIF", "Missing pif")
     void'($value$plusargs("MODE=%s", mode));
@@ -197,8 +248,7 @@ class chip_commercial_test extends uvm_test;
     @(negedge v.clk);
     v.dma_desc_valid = 1'b0;
 
-    // Wait until dma_pay_ready
-    repeat (6) begin
+    repeat (8) begin
       @(negedge v.clk);
       if (v.dma_pay_ready) break;
     end
@@ -211,41 +261,92 @@ class chip_commercial_test extends uvm_test;
     repeat (2) @(posedge v.clk);
   endtask
 
+  task automatic axis_send_beat(
+    virtual chip_comm_if v,
+    input logic [127:0] data,
+    input logic         last,
+    input logic [1:0]   user = 2'b00
+  );
+    @(negedge v.host_clk);
+    v.s_axis_tvalid = 1'b1;
+    v.s_axis_tdata  = data;
+    v.s_axis_tkeep  = 16'hFFFF;
+    v.s_axis_tlast  = last;
+    v.s_axis_tuser  = user;
+    forever begin
+      @(posedge v.host_clk);
+      if (v.s_axis_tready) break;
+    end
+    @(negedge v.host_clk);
+    v.s_axis_tvalid = 1'b0;
+    v.s_axis_tlast  = 1'b0;
+    v.s_axis_tuser  = 2'b00;
+  endtask
+
   task automatic init_chip_vif(virtual chip_comm_if v);
-    v.rst_n          = 1'b0;
-    v.scan_mode      = 1'b0;
-    v.psel           = 1'b0;
-    v.penable        = 1'b0;
-    v.pwrite         = 1'b0;
-    v.paddr          = '0;
-    v.pwdata         = '0;
-    v.dma_desc_valid = 1'b0;
-    v.dma_desc_data  = '0;
-    v.dma_pay_valid  = 1'b0;
-    v.dma_pay_data   = '0;
-    v.dma_pay_parity = '0;
-    v.dma_sl_mask    = 8'hFF;
-    v.rx_ts1         = 1'b1;
-    v.rx_ts2         = 1'b1;
-    v.deskew_done    = 1'b1;
-    v.retrain_req    = 1'b0;
-    v.nack_req_in    = 1'b0;
-    v.nack_seq_in    = 2'd0;
-    v.rx_ts          = 16'd0;
-    v.rx_crc8        = 8'd0;
-    v.phy_rx_valid   = 1'b0;
-    v.phy_rx_frame   = '0;
-    repeat (4) @(posedge v.clk);
-    v.rst_n = 1'b1;
-    repeat (4) @(posedge v.clk);
+    v.rst_n                 = 1'b0;
+    v.host_rst_n            = 1'b0;
+    v.scan_mode             = 1'b0;
+    v.psel                  = 1'b0;
+    v.penable               = 1'b0;
+    v.pwrite                = 1'b0;
+    v.paddr                 = '0;
+    v.pwdata                = '0;
+    v.dma_desc_valid        = 1'b0;
+    v.dma_desc_data         = '0;
+    v.dma_pay_valid         = 1'b0;
+    v.dma_pay_data          = '0;
+    v.dma_pay_parity        = '0;
+    v.dma_sl_mask           = 8'hFF;
+    v.s_axis_tvalid         = 1'b0;
+    v.s_axis_tdata          = '0;
+    v.s_axis_tkeep          = 16'hFFFF;
+    v.s_axis_tlast          = 1'b0;
+    v.s_axis_tuser          = 2'b00;
+    v.kv_in_valid           = 1'b0;
+    v.kv_in_lo              = '0;
+    v.kv_in_hi              = '0;
+    v.kv_in_bank            = 2'd0;
+    v.kv_in_addr            = 3'd0;
+    v.dot_valid_i           = 1'b0;
+    v.dot_accum_en          = 1'b0;
+    v.dot_accum_clear       = 1'b0;
+    v.dot_act_scale         = 8'd0;
+    v.dot_wt_scale          = 8'd0;
+    v.dot_act_stream        = '0;
+    v.dot_wt_stream         = '0;
+    v.spec_valid_i          = 1'b0;
+    v.spec_rng_seed_step    = 1'b0;
+    v.spec_logits           = '0;
+    v.spec_token_ids        = '0;
+    v.spec_tree_parent      = '0;
+    v.spec_tree_draft_prob  = '0;
+    v.spec_tree_target_prob = '0;
+    v.spec_tree_rand_u      = '0;
+    v.spec_tree_draft_tok   = '0;
+    v.spec_bonus_tok        = 8'd0;
+    v.rx_ts1                = 1'b1;
+    v.rx_ts2                = 1'b1;
+    v.deskew_done           = 1'b1;
+    v.retrain_req           = 1'b0;
+    v.nack_req_in           = 1'b0;
+    v.nack_seq_in           = 2'd0;
+    v.rx_ts                 = 16'd0;
+    v.rx_crc8               = 8'd0;
+    v.phy_rx_valid          = 1'b0;
+    v.phy_rx_frame          = '0;
+    repeat (6) @(posedge v.clk);
+    v.rst_n      = 1'b1;
+    v.host_rst_n = 1'b1;
+    repeat (6) @(posedge v.clk);
   endtask
 
   task automatic run_chip_commercial_flow(virtual chip_comm_if v, int expected_superlanes);
-    logic [31:0] rdat;
-    logic        serr;
+    logic [31:0]  rdat;
+    logic         serr;
     logic [127:0] test_vec, obs_cap;
-    int          waited;
-    bit          saw_obs;
+    int           waited;
+    bit           saw_obs;
 
     init_chip_vif(v);
 
@@ -262,41 +363,38 @@ class chip_commercial_test extends uvm_test;
 
     // 2. Enable IRQs + Power-On Self-Test (March C- MBIST across all SRAM banks)
     apb_write(v, REG_IRQ_ENABLE, 32'h0000_7FFF, serr);
-    apb_write(v, REG_CTRL, 32'h0000_003C, serr); // mbist_en=1, droop_en=1, c2c_en=1
+    apb_write(v, REG_CTRL, 32'h0000_003C, serr);
     waited = 0;
     forever begin
       apb_read(v, REG_STATUS, rdat, serr);
-      if (rdat[12]) break; // mbist_done
+      if (rdat[12]) break;
       waited++;
       if (waited > 600) `uvm_fatal("MBIST_TO", "MBIST timed out")
     end
     if (rdat[13]) `uvm_fatal("MBIST_FAIL", "MBIST reported failure on healthy SRAM")
     if (!v.irq)   `uvm_fatal("IRQ_MBIST", "Expected IRQ asserted on MBIST completion")
-    // Disable MBIST & clear IRQ status (RW1C)
     apb_write(v, REG_CTRL, 32'h0000_001C, serr);
     apb_write(v, REG_IRQ_STATUS, 32'h0000_FFFF, serr);
 
     // 3. Configure eFuse Row-Repair on West Bank 0 Addr 2 & DMA-load SRAM + IMEM
-    apb_write(v, REG_EFUSE_REPAIR_W, 32'h0000_0021, serr); // bank_en=0001, addr=2
+    apb_write(v, REG_EFUSE_REPAIR_W, 32'h0000_0021, serr);
     test_vec = 128'h1122_3344_5566_7788_99AA_BBCC_DDEE_FF01;
-    // Negative check: corrupt parity must NOT write and MUST set dma_parity_err
     dma_send_single(v, 2'b01, 3'd0, 16'd2, {16'd0, test_vec}, 1'b1);
     apb_read(v, REG_FAULT_STATUS, rdat, serr);
     if (!rdat[8]) `uvm_fatal("DMA_PAR", $sformatf("Expected dma_parity_err bit[8], got 0x%08x", rdat))
-    // Soft-reset core to flush aborted DMA descriptor, verify FAULT_STATUS survives soft-reset!
-    apb_write(v, REG_CTRL, 32'h0000_001E, serr); // soft_rst=1
-    repeat (3) @(posedge v.clk);
+
+    // 2-FF synchronized soft-reset: verify FAULT_STATUS survives soft-reset!
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
     apb_read(v, REG_FAULT_STATUS, rdat, serr);
     if (!rdat[8]) `uvm_fatal("SOFT_RST_LOG", "FAULT_STATUS lost across core soft-reset!")
-    apb_write(v, REG_FAULT_STATUS, 32'h0000_0FFF, serr); // W1C clear
+    apb_write(v, REG_FAULT_STATUS, 32'h0000_1FFF, serr);
     apb_write(v, REG_IRQ_STATUS, 32'h0000_FFFF, serr);
-    apb_write(v, REG_CTRL, 32'h0000_001C, serr); // release soft_rst
-    repeat (3) @(posedge v.clk);
+    apb_write(v, REG_CTRL, 32'h0000_001C, serr);
+    repeat (5) @(posedge v.clk);
 
-    // Clean DMA write to repaired row (West Bank 0 Addr 2)
     dma_send_single(v, 2'b01, 3'd0, 16'd2, {16'd0, test_vec}, 1'b0);
 
-    // DMA-load VLIW program: Slice 1 (MEM_W) reads Bank 0 Addr 2 -> East Stream 0, then all slices HALT
     for (int s = 0; s < 8; s++) begin
       logic [143:0] b0, b1;
       if (s == SLICE_MEM_W) begin
@@ -310,11 +408,9 @@ class chip_commercial_test extends uvm_test;
       dma_send_single(v, 2'b00, s[2:0], 16'd1, b1, 1'b0);
     end
 
-    // Observe Slice 2 (SXM, 1 hop east of MEM_W) East Stream 0
     apb_write(v, REG_OBS_CTRL, {25'd0, 4'd0, 3'd2}, serr);
-    // Inject single-bit SRAM ECC error (bit 5) to verify transparent SECDED healing!
     apb_write(v, REG_ERR_INJ_MASK_0, 32'h0000_0020, serr);
-    apb_write(v, REG_CTRL, 32'h0000_005D, serr); // icu_en=1, err_inj=1, droop=1, c2c=1
+    apb_write(v, REG_CTRL, 32'h0000_005D, serr);
 
     saw_obs = 1'b0;
     obs_cap = '0;
@@ -336,14 +432,14 @@ class chip_commercial_test extends uvm_test;
     apb_read(v, REG_DROOP_DMA_CNT, rdat, serr);
     if (rdat[31:16] < 17) `uvm_fatal("DMA_BEATS", $sformatf("Expected >=17 DMA beats, got %0d", rdat[31:16]))
 
-    // 4. Inject Double-Bit ECC Error (DED) + Thermal/Droop Emergency Threshold Check
-    apb_write(v, REG_CTRL, 32'h0000_001E, serr); // soft_rst core
-    repeat (2) @(posedge v.clk);
-    apb_write(v, REG_FAULT_STATUS, 32'h0000_0FFF, serr);
-    apb_write(v, REG_ERR_INJ_MASK_0, 32'h0000_0003, serr); // 2-bit flip
-    apb_write(v, REG_DROOP_THRESH, 32'd900, serr);         // > Vdd nominal (850mV) -> emerg_throttle
-    apb_write(v, REG_CTRL, 32'h0000_001C, serr);           // release soft_rst
-    repeat (2) @(posedge v.clk);
+    // 4. Inject Double-Bit ECC Error (DED) + Registered Droop Emergency Threshold Check
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
+    apb_write(v, REG_FAULT_STATUS, 32'h0000_1FFF, serr);
+    apb_write(v, REG_ERR_INJ_MASK_0, 32'h0000_0003, serr);
+    apb_write(v, REG_DROOP_THRESH, 32'd900, serr);
+    apb_write(v, REG_CTRL, 32'h0000_001C, serr);
+    repeat (5) @(posedge v.clk);
     dma_send_single(v, 2'b01, 3'd0, 16'd2, {16'd0, test_vec}, 1'b0);
     for (int s = 0; s < 8; s++) begin
       logic [143:0] b0, b1;
@@ -354,7 +450,7 @@ class chip_commercial_test extends uvm_test;
       dma_send_single(v, 2'b00, s[2:0], 16'd1, b1, 1'b0);
     end
     apb_write(v, REG_CTRL, 32'h0000_005D, serr);
-    repeat (12) @(posedge v.clk);
+    repeat (16) @(posedge v.clk);
 
     apb_read(v, REG_FAULT_STATUS, rdat, serr);
     if (!rdat[1]) `uvm_fatal("ECC_DED", $sformatf("Expected DED fault bit[1], got 0x%08x", rdat))
@@ -367,13 +463,404 @@ class chip_commercial_test extends uvm_test;
       expected_superlanes, rdat[11:0], rdat[27:20]), UVM_LOW)
   endtask
 
+  // ===========================================================================
+  // NEW Commercial LPX SoC Integration Suite (9504):
+  //   A) Bank-Level Non-Blocking DMA-Compute Overlap + Same-Bank Conflict Stall
+  //   B) Integrated FWHT-16 -> C2C KV Quantizer (P_PIPE=1, CSR=131) -> SRAM
+  //   C) Integrated OCP MXFP8/NVFP4 Microscaling Dot Coprocessor
+  //   D) Integrated 8-Node EAGLE-2 Speculative Decode Tree Verifier
+  //   E) Hardware Watchdog Timer (WDT) Kick + Deadlock Fault + Soft-Reset Recovery
+  // ===========================================================================
+  task automatic run_lpx_soc_integrated_flow(virtual chip_comm_if v);
+    logic [31:0]  rdat, lpx_cfg;
+    logic         serr;
+    logic [127:0] desc, exp_kv0, exp_kv1, cap0, cap1;
+    int           kv_seen, obs_cnt, sent_beats;
+
+    init_chip_vif(v);
+
+    // -------------------------------------------------------------------------
+    // Phase A: Bank-Level Non-Blocking DMA-Compute Overlap & Conflict Guard
+    // -------------------------------------------------------------------------
+    apb_read(v, REG_LPX_CFG, lpx_cfg, serr);
+    if (serr || lpx_cfg[15:8] !== 8'd131)
+      `uvm_fatal("LPX_CFG_RST", $sformatf("Expected default KV thresh=131, got 0x%08x", lpx_cfg))
+    // Enable bank-level non-blocking DMA overlap (bit 0)
+    apb_write(v, REG_LPX_CFG, lpx_cfg | 32'h0000_0001, serr);
+
+    // Preload West Bank 0 Addr 0 sentinel
+    dma_send_single(v, 2'b01, 3'd0, 16'd0, {16'd0, 128'hA5A5_5A5A_1234_5678_9ABC_DEF0_CAFE_BABE}, 1'b0);
+
+    // Load 6-cycle Bank-0 read loop on Slice 1 (SLICE_MEM_W), HALT at PC 6
+    for (int s = 0; s < 8; s++) begin
+      for (int pc = 0; pc < 6; pc++) begin
+        logic [143:0] ins;
+        ins = (s == SLICE_MEM_W) ? mk_vliw(4'(s), ICU_NOP, MEM_READ_EAST, 5'd0, 1'b0, 16'd0)
+                                 : mk_vliw(4'(s), ICU_NOP, MEM_NOP, 5'd0, 1'b0, 16'd0);
+        dma_send_single(v, 2'b00, s[2:0], pc[15:0], ins, 1'b0);
+      end
+      dma_send_single(v, 2'b00, s[2:0], 16'd6, mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0), 1'b0);
+    end
+
+    // Push 4-beat burst DMA descriptor targeting West Bank 1 Addr 0..3 BEFORE enabling ICU
+    desc        = '0;
+    desc[1:0]   = 2'b01; // SRAM_W
+    desc[4:2]   = 3'd1;  // Bank 1 (distinct from VLIW Bank 0!)
+    desc[23:8]  = 16'd0;
+    desc[31:24] = 8'd1;
+    desc[39:32] = 8'd4;  // 4 beats
+    @(negedge v.clk);
+    v.dma_desc_valid = 1'b1;
+    v.dma_desc_data  = desc;
+    @(posedge v.clk);
+    @(negedge v.clk);
+    v.dma_desc_valid = 1'b0;
+
+    // Launch VLIW core while DMA descriptor is active (overlap_en=1 allows concurrent execution!)
+    apb_write(v, REG_CTRL, 32'h0000_001D, serr);
+    sent_beats = 0;
+    repeat (12) begin
+      logic [127:0] beat_d;
+      beat_d = {32'hDEAD_0000 | sent_beats, 32'hBEEF_0000 | sent_beats, 64'h0123_4567_89AB_CDEF};
+      @(negedge v.clk);
+      if (sent_beats < 4) begin
+        v.dma_pay_valid  = 1'b1;
+        v.dma_pay_data   = beat_d;
+        v.dma_pay_parity = calc_parity(beat_d);
+      end else begin
+        v.dma_pay_valid  = 1'b0;
+      end
+      @(posedge v.clk);
+      if (v.dma_pay_valid && v.dma_pay_ready) sent_beats++;
+    end
+    @(negedge v.clk);
+    v.dma_pay_valid = 1'b0;
+    if (sent_beats != 4) `uvm_fatal("OVL_BEATS", $sformatf("Expected 4 overlapped beats, sent %0d", sent_beats))
+
+    apb_read(v, REG_PMU_OVERLAP_BEATS, rdat, serr);
+    if (rdat < 4) `uvm_fatal("PMU_OVL", $sformatf("Expected PMU_OVERLAP_BEATS >= 4, got %0d", rdat))
+    apb_read(v, REG_FAULT_STATUS, rdat, serr);
+    if (rdat[2]) `uvm_fatal("OVL_CONF", "Unexpected bank_conflict during distinct-bank DMA overlap!")
+
+    // Same-bank conflict auto-stall check: restart VLIW on Bank 0 and target DMA at Bank 0!
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
+    apb_write(v, REG_CTRL, 32'h0000_001C, serr);
+    repeat (5) @(posedge v.clk);
+    for (int s = 0; s < 8; s++) begin
+      for (int pc = 0; pc < 6; pc++) begin
+        logic [143:0] ins;
+        ins = (s == SLICE_MEM_W) ? mk_vliw(4'(s), ICU_NOP, MEM_READ_EAST, 5'd0, 1'b0, 16'd0)
+                                 : mk_vliw(4'(s), ICU_NOP, MEM_NOP, 5'd0, 1'b0, 16'd0);
+        dma_send_single(v, 2'b00, s[2:0], pc[15:0], ins, 1'b0);
+      end
+      dma_send_single(v, 2'b00, s[2:0], 16'd6, mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0), 1'b0);
+    end
+    desc        = '0;
+    desc[1:0]   = 2'b01;
+    desc[4:2]   = 3'd0; // Bank 0 (CONFLICTS with VLIW Bank 0!)
+    desc[23:8]  = 16'd1;
+    desc[31:24] = 8'd1;
+    desc[39:32] = 8'd1;
+    @(negedge v.clk);
+    v.dma_desc_valid = 1'b1;
+    v.dma_desc_data  = desc;
+    @(posedge v.clk);
+    @(negedge v.clk);
+    v.dma_desc_valid = 1'b0;
+    apb_write(v, REG_CTRL, 32'h0000_001D, serr);
+    sent_beats = 0;
+    repeat (20) begin
+      logic [127:0] beat_d;
+      beat_d = 128'hFACE_FEED_1111_2222_3333_4444_5555_6666;
+      @(negedge v.clk);
+      v.dma_pay_valid  = (sent_beats == 0);
+      v.dma_pay_data   = beat_d;
+      v.dma_pay_parity = calc_parity(beat_d);
+      @(posedge v.clk);
+      if (v.dma_pay_valid && v.dma_pay_ready) sent_beats++;
+    end
+    @(negedge v.clk);
+    v.dma_pay_valid = 1'b0;
+    if (sent_beats != 1) `uvm_fatal("CONF_DONE", "Same-bank DMA beat failed to drain after VLIW halt!")
+    apb_read(v, REG_PMU_STALL_CYC, rdat, serr);
+    if (rdat < 1) `uvm_fatal("CONF_STALL", $sformatf("Expected PMU_STALL_CYC >= 1 on same-bank conflict, got %0d", rdat))
+    apb_read(v, REG_FAULT_STATUS, rdat, serr);
+    if (rdat[2]) `uvm_fatal("CONF_ERR", "Same-bank guard leaked a bank_conflict!")
+
+    // -------------------------------------------------------------------------
+    // Phase B: Integrated Disaggregated KV Ingress (FWHT-16 -> KV-Quant -> SRAM)
+    // -------------------------------------------------------------------------
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
+    apb_write(v, REG_CTRL, 32'h0000_001C, serr);
+    repeat (5) @(posedge v.clk);
+
+    kv_seen = 0;
+    exp_kv0 = '0;
+    exp_kv1 = '0;
+    // Cycle 0: Outlier KV block (Lane 0 = BF16 +256.0 = 16'h4380 -> post-FWHT ~64 >= 16 -> AutoPromote!)
+    @(negedge v.clk);
+    v.kv_in_valid = 1'b1;
+    v.kv_in_lo    = {{7{16'h3F80}}, 16'h4380};
+    v.kv_in_hi    = {8{16'h3F80}};
+    v.kv_in_bank  = 2'd2;
+    v.kv_in_addr  = 3'd0;
+    @(posedge v.clk);
+    // Cycle 1: Normal KV block (all 16 lanes = BF16 +2.0 = 16'h4000 -> post-FWHT +8 < 16 -> 4x NVFP4!)
+    @(negedge v.clk);
+    v.kv_in_valid = 1'b1;
+    v.kv_in_lo    = {8{16'h4000}};
+    v.kv_in_hi    = {8{16'h4000}};
+    v.kv_in_bank  = 2'd2;
+    v.kv_in_addr  = 3'd1;
+    @(posedge v.clk);
+    @(negedge v.clk);
+    v.kv_in_valid = 1'b0;
+
+    repeat (10) begin
+      @(posedge v.clk);
+      #1;
+      if (v.kv_out_valid) begin
+        if (kv_seen == 0) begin
+          if (!v.kv_out_autoprom) `uvm_fatal("KV_AP0", "Outlier KV block did not auto-promote to MXINT8!")
+          exp_kv0 = v.kv_out_vec;
+        end else if (kv_seen == 1) begin
+          if (v.kv_out_autoprom) `uvm_fatal("KV_AP1", "Normal KV block spuriously auto-promoted!")
+          exp_kv1 = v.kv_out_vec;
+        end
+        kv_seen++;
+      end
+    end
+    if (kv_seen != 2) `uvm_fatal("KV_CNT", $sformatf("Expected 2 KV outputs, saw %0d", kv_seen))
+
+    apb_read(v, REG_PMU_KV_BLOCKS, rdat, serr);
+    if (rdat !== 32'd2) `uvm_fatal("PMU_KV_BLK", $sformatf("Expected PMU_KV_BLOCKS=2, got %0d", rdat))
+    apb_read(v, REG_PMU_KV_AUTOPROM, rdat, serr);
+    if (rdat !== 32'd1) `uvm_fatal("PMU_KV_AP", $sformatf("Expected PMU_KV_AUTOPROM=1, got %0d", rdat))
+
+    // Read both quantized KV rows back from West Bank 2 Addr 0 & 1 via VLIW stream fabric!
+    for (int s = 0; s < 8; s++) begin
+      logic [143:0] b0, b1, b2;
+      if (s == SLICE_MEM_W) begin
+        b0 = mk_vliw(4'(s), ICU_NOP, MEM_READ_EAST, 5'd0, 1'b0, 16'd16); // Bank 2 Addr 0
+        b1 = mk_vliw(4'(s), ICU_NOP, MEM_READ_EAST, 5'd0, 1'b0, 16'd17); // Bank 2 Addr 1
+        b2 = mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0);
+      end else begin
+        b0 = mk_vliw(4'(s), ICU_NOP_DELAY, MEM_NOP, 5'd0, 1'b0, 16'd0, 16'd3);
+        b1 = mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0);
+        b2 = mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0);
+      end
+      dma_send_single(v, 2'b00, s[2:0], 16'd0, b0, 1'b0);
+      dma_send_single(v, 2'b00, s[2:0], 16'd1, b1, 1'b0);
+      dma_send_single(v, 2'b00, s[2:0], 16'd2, b2, 1'b0);
+    end
+    apb_write(v, REG_OBS_CTRL, {25'd0, 4'd0, 3'd2}, serr);
+    apb_write(v, REG_CTRL, 32'h0000_001D, serr);
+    obs_cnt = 0;
+    cap0 = '0; cap1 = '0;
+    repeat (16) begin
+      @(posedge v.clk);
+      #1;
+      if (v.obs_east_v) begin
+        if (obs_cnt == 0) cap0 = v.obs_east_d;
+        else if (obs_cnt == 1) cap1 = v.obs_east_d;
+        obs_cnt++;
+      end
+    end
+    if (obs_cnt < 2 || cap0 !== exp_kv0 || cap1 !== exp_kv1)
+      `uvm_fatal("KV_SRAM_RB", $sformatf("KV SRAM readback mismatch! cnt=%0d cap0=%032x exp0=%032x cap1=%032x exp1=%032x",
+                                        obs_cnt, cap0, exp_kv0, cap1, exp_kv1))
+
+    // -------------------------------------------------------------------------
+    // Phase C: Integrated OCP MXFP8/NVFP4 Microscaling Dot Coprocessor
+    // -------------------------------------------------------------------------
+    @(negedge v.clk);
+    v.dot_valid_i     = 1'b1;
+    v.dot_accum_en    = 1'b1;
+    v.dot_accum_clear = 1'b1;
+    v.dot_act_scale   = 8'h38; // E4M3 1.0
+    v.dot_wt_scale    = 8'h38; // E4M3 1.0
+    v.dot_act_stream  = {32{4'h2}}; // 32 x +1.0
+    v.dot_wt_stream   = {32{4'h2}}; // 32 x +1.0
+    @(posedge v.clk);
+    @(negedge v.clk);
+    v.dot_valid_i     = 1'b0;
+    repeat (4) @(posedge v.clk);
+    apb_read(v, REG_DOT_RESULT, rdat, serr);
+    if (rdat !== 32'h4300_0000)
+      `uvm_fatal("LPX_DOT", $sformatf("Expected NVFP4 dot FP32=0x43000000 (128.0 raw 4x = 32.0), got 0x%08x", rdat))
+
+    // -------------------------------------------------------------------------
+    // Phase D: Integrated 8-Node EAGLE-2 Speculative Decode Tree Verifier
+    // -------------------------------------------------------------------------
+    @(negedge v.clk);
+    v.spec_valid_i          = 1'b1;
+    v.spec_tree_parent      = {3'd3, 3'd2, 3'd1, 3'd3, 3'd2, 3'd1, 3'd0, 3'd0};
+    v.spec_tree_draft_prob  = {8'd200, 8'd200, 8'd200, 8'd200, 8'd200, 8'd100, 8'd100, 8'd100};
+    v.spec_tree_target_prob = {8'd10,  8'd10,  8'd10,  8'd10,  8'd10,  8'd200, 8'd200, 8'd200};
+    v.spec_tree_rand_u      = {8'd250, 8'd250, 8'd250, 8'd250, 8'd250, 8'd50,  8'd50,  8'd50};
+    v.spec_tree_draft_tok   = {8'h27, 8'h16, 8'hF5, 8'hE4, 8'hD3, 8'hC2, 8'hB1, 8'hA0};
+    v.spec_bonus_tok        = 8'h77;
+    @(posedge v.clk);
+    @(negedge v.clk);
+    v.spec_valid_i          = 1'b0;
+    repeat (3) @(posedge v.clk);
+    apb_read(v, REG_PMU_SPEC_TOKENS, rdat, serr);
+    if (rdat !== 32'd4) `uvm_fatal("LPX_SPEC_CNT", $sformatf("Expected 4 committed spec tokens, got %0d", rdat))
+    apb_read(v, REG_SPEC_COMMIT_LO, rdat, serr);
+    if (rdat !== 32'h77C2_B1A0) `uvm_fatal("LPX_SPEC_LO", $sformatf("Expected 0x77C2B1A0, got 0x%08x", rdat))
+    apb_read(v, REG_SPEC_COMMIT_HI, rdat, serr);
+    if (rdat[10:8] !== 3'd3) `uvm_fatal("LPX_SPEC_ADV", $sformatf("Expected kv_ring_advance=3, got %0d", rdat[10:8]))
+
+    // -------------------------------------------------------------------------
+    // Phase E: Hardware Watchdog Timer (WDT) Kick + Deadlock Fault + Recovery
+    // -------------------------------------------------------------------------
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
+    apb_write(v, REG_FAULT_STATUS, 32'h0000_1FFF, serr);
+    apb_write(v, REG_IRQ_STATUS, 32'h0000_FFFF, serr);
+    apb_write(v, REG_CTRL, 32'h0000_001C, serr);
+    repeat (5) @(posedge v.clk);
+
+    for (int s = 0; s < 8; s++) begin
+      dma_send_single(v, 2'b00, s[2:0], 16'd0, mk_vliw(4'(s), ICU_NOP_DELAY, MEM_NOP, 5'd0, 1'b0, 16'd0, 16'd500), 1'b0);
+      dma_send_single(v, 2'b00, s[2:0], 16'd1, mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0), 1'b0);
+    end
+    apb_write(v, REG_IRQ_ENABLE, 32'h0000_FFFF, serr);
+    apb_write(v, REG_WDT_LOAD, 32'd24, serr);
+    apb_write(v, REG_WDT_CFG, 32'd1, serr);
+    apb_write(v, REG_CTRL, 32'h0000_001D, serr);
+    repeat (12) @(posedge v.clk);
+    apb_write(v, REG_WDT_KICK, 32'd1, serr); // Kick prevents spurious expiry!
+    repeat (10) @(posedge v.clk);
+    apb_read(v, REG_FAULT_STATUS, rdat, serr);
+    if (rdat[12]) `uvm_fatal("WDT_SPUR", "WDT fired despite active software kick!")
+
+    // Now simulate hang (stop kicking) -> must fire WDT fault bit[12] & IRQ[15]
+    repeat (32) @(posedge v.clk);
+    apb_read(v, REG_FAULT_STATUS, rdat, serr);
+    if (!rdat[12]) `uvm_fatal("WDT_MISS", $sformatf("Expected WDT fault bit[12], got 0x%08x", rdat))
+    apb_read(v, REG_IRQ_STATUS, rdat, serr);
+    if (!rdat[15] || !v.irq) `uvm_fatal("WDT_IRQ", $sformatf("Expected WDT IRQ[15], got 0x%08x irq=%0b", rdat, v.irq))
+    apb_read(v, REG_LPX_STATUS, rdat, serr);
+    if (!rdat[13]) `uvm_fatal("WDT_EXP", "Expected wdt_expired bit[13] in REG_LPX_STATUS!")
+
+    // Recover via 2-FF synchronized soft-reset: FAULT_STATUS[12] must persist while wdt_expired clears!
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
+    apb_read(v, REG_FAULT_STATUS, rdat, serr);
+    if (!rdat[12]) `uvm_fatal("WDT_LOG_LOST", "WDT fault log lost across soft-reset!")
+    apb_read(v, REG_LPX_STATUS, rdat, serr);
+    if (rdat[13]) `uvm_fatal("WDT_STUCK", "wdt_expired did not clear on soft-reset!")
+
+    `uvm_info("LPX_SOC_INT",
+      "ALL 5 PHASES PASS: BankOverlap=PASS ConflictStall=PASS FWHT16+KV_AutoProm_SRAM=PASS NVFP4_Dot=PASS EAGLE2_Spec=PASS WDT_Recovery=PASS",
+      UVM_LOW)
+  endtask
+
+  // ===========================================================================
+  // NEW True Dual-Clock Asynchronous AMBA AXI4-Stream CDC Suite (9505):
+  //   host_clk (142.9 MHz) -> groq_async_fifo_cdc -> core_clk (333.3 MHz)
+  // ===========================================================================
+  task automatic run_async_axis_cdc_flow(virtual chip_comm_if v);
+    logic [31:0]  rdat;
+    logic         serr;
+    logic [127:0] desc, burst_exp [0:3], cap [0:3];
+    int           cap_cnt;
+
+    init_chip_vif(v);
+    repeat (6) @(posedge v.host_clk);
+
+    // 1. Send 1-beat AXI-S packet with parity-fault injection (tuser[1]=1) across async CDC
+    desc        = '0;
+    desc[1:0]   = 2'b01; // SRAM_W
+    desc[4:2]   = 3'd0;
+    desc[23:8]  = 16'd0;
+    desc[31:24] = 8'd1;
+    desc[39:32] = 8'd1;
+    axis_send_beat(v, desc, 1'b0, 2'b00);
+    axis_send_beat(v, 128'hBAD0_BAD0_1111_2222_3333_4444_5555_6666, 1'b1, 2'b10); // inject parity err
+    repeat (16) @(posedge v.clk);
+    apb_read(v, REG_FAULT_STATUS, rdat, serr);
+    if (!rdat[8]) `uvm_fatal("AXIS_PAR", $sformatf("Expected dma_parity_err via async AXI-S, got 0x%08x", rdat))
+
+    // Soft-reset core & clear fault log
+    apb_write(v, REG_CTRL, 32'h0000_001E, serr);
+    repeat (4) @(posedge v.clk);
+    apb_write(v, REG_FAULT_STATUS, 32'h0000_1FFF, serr);
+    apb_write(v, REG_CTRL, 32'h0000_001C, serr);
+    repeat (6) @(posedge v.clk);
+
+    // 2. Send 4-beat burst AXI-S packet (1 desc + 4 payloads) into West Bank 0 Addr 0..3 across async CDC!
+    desc        = '0;
+    desc[1:0]   = 2'b01;
+    desc[4:2]   = 3'd0;
+    desc[23:8]  = 16'd0;
+    desc[31:24] = 8'd1;
+    desc[39:32] = 8'd4;
+    axis_send_beat(v, desc, 1'b0, 2'b00);
+    for (int i = 0; i < 4; i++) begin
+      burst_exp[i] = {32'hCDC0_0000 | i, 32'hAA55_1230 | i, 64'hFEDC_BA98_7654_3210 ^ {60'd0, i[3:0]}};
+      if (i == 2) repeat (2) @(posedge v.host_clk); // inject host-side tvalid bubble!
+      axis_send_beat(v, burst_exp[i], (i == 3), 2'b00);
+    end
+
+    // 3. Load 4-read VLIW program into IMEM via async AXI-S packets!
+    for (int s = 0; s < 8; s++) begin
+      for (int pc = 0; pc < 5; pc++) begin
+        logic [143:0] ins;
+        if (pc < 4 && s == SLICE_MEM_W)
+          ins = mk_vliw(4'(s), ICU_NOP, MEM_READ_EAST, 5'd0, 1'b0, pc[15:0]);
+        else if (pc < 4)
+          ins = mk_vliw(4'(s), ICU_NOP, MEM_NOP, 5'd0, 1'b0, 16'd0);
+        else
+          ins = mk_vliw(4'(s), ICU_HALT, MEM_NOP, 5'd0, 1'b0, 16'd0);
+        desc        = '0;
+        desc[1:0]   = 2'b00; // IMEM
+        desc[4:2]   = s[2:0];
+        desc[23:8]  = pc[15:0];
+        desc[31:24] = 8'd1;
+        desc[39:32] = 8'd1;
+        desc[71:56] = ins[143:128];
+        axis_send_beat(v, desc, 1'b0, 2'b00);
+        axis_send_beat(v, ins[127:0], 1'b1, 2'b00);
+      end
+    end
+
+    // Wait for async CDC FIFO + DMA to drain completely
+    repeat (30) @(posedge v.clk);
+    apb_read(v, REG_DROOP_DMA_CNT, rdat, serr);
+    if (rdat[31:16] < 44) `uvm_fatal("AXIS_BEATS", $sformatf("Expected >=44 async CDC DMA beats, got %0d", rdat[31:16]))
+
+    // 4. Execute VLIW core on core_clk and check all 4 SRAM words stream out bit-exactly!
+    apb_write(v, REG_OBS_CTRL, {25'd0, 4'd0, 3'd2}, serr);
+    apb_write(v, REG_CTRL, 32'h0000_001D, serr);
+    cap_cnt = 0;
+    repeat (20) begin
+      @(posedge v.clk);
+      #1;
+      if (v.obs_east_v && cap_cnt < 4) begin
+        cap[cap_cnt] = v.obs_east_d;
+        cap_cnt++;
+      end
+    end
+    if (cap_cnt != 4) `uvm_fatal("AXIS_OBS_CNT", $sformatf("Expected 4 stream words, saw %0d", cap_cnt))
+    for (int i = 0; i < 4; i++) begin
+      if (cap[i] !== burst_exp[i])
+        `uvm_fatal("AXIS_MIS", $sformatf("Async CDC beat[%0d] mismatch: got=%032x exp=%032x", i, cap[i], burst_exp[i]))
+    end
+    `uvm_info("ASYNC_AXIS_CDC",
+      "PASS: host_clk(142.9MHz) -> Gray-CDC -> core_clk(333.3MHz) 44 beats + 4-word burst readback 100% BIT-EXACT (0 errors)",
+      UVM_LOW)
+  endtask
+
   task automatic run_pipe_lockstep_flow();
     logic         exp_v_q;
     logic [127:0] exp_d_q;
     logic [511:0] exp_acc_q;
     int           vxm_checks = 0;
 
-    // HeadReduce queues for lockstep comparison under random backpressure
     typedef struct {
       logic [3:0]        tile;
       logic [6:0]        row;
@@ -406,7 +893,6 @@ class chip_commercial_test extends uvm_test;
     pif.rst_n = 1'b1;
     @(posedge pif.clk);
 
-    // 1. Exhaustive 1-Stage vs 2-Stage VXM Lockstep Check (2,000 random cycles across all 16 opcodes)
     for (int cyc = 0; cyc < 2000; cyc++) begin
       @(negedge pif.clk);
       pif.vxm_valid   = (cyc < 1990) ? ($urandom_range(0, 9) != 0) : 1'b0;
@@ -437,7 +923,6 @@ class chip_commercial_test extends uvm_test;
       exp_acc_q = pif.vxm0_acc;
     end
 
-    // 2. HeadReduce Comb vs Pipelined ArgMax Lockstep Check (4 tiles x 4 rows x 3 planes with backpressure)
     for (int tile = 0; tile < 4; tile++) begin
       for (int row = 0; row < 4; row++) begin
         for (int pl = 0; pl < 3; pl++) begin
@@ -445,7 +930,6 @@ class chip_commercial_test extends uvm_test;
           for (int s = 0; s < 8; s++) begin
             for (int w = 0; w < 4; w++) beat_data[s][w*32 +: 32] = $urandom();
           end
-          // Drive until both accept (drive separately or keep ready=1 for lockstep, then backpressure test)
           @(negedge pif.clk);
           pif.hr_valid_i = 8'hFF;
           for (int s = 0; s < 8; s++) begin
@@ -455,15 +939,12 @@ class chip_commercial_test extends uvm_test;
           end
           pif.hr_ready_i = 1'b1;
           #1;
-          // Sample comb HeadReduce (hr0) BEFORE posedge (combinational handshake),
-          // and registered Pipelined HeadReduce (hr1) AFTER posedge!
           if (pif.hr0_valid_o && pif.hr_ready_i)
             q0.push_back('{pif.hr0_tile_o, pif.hr0_row_o, pif.hr0_top1_o, pif.hr0_logits_o});
           @(posedge pif.clk);
           #1;
           if (pif.hr1_valid_o && pif.hr_ready_i)
             q1.push_back('{pif.hr1_tile_o, pif.hr1_row_o, pif.hr1_top1_o, pif.hr1_logits_o});
-          // Exercise random stall cycles between beats to test Stage 2 skid backpressure
           @(negedge pif.clk);
           pif.hr_valid_i = 8'h00;
           pif.hr_ready_i = 1'b0;
@@ -477,7 +958,6 @@ class chip_commercial_test extends uvm_test;
         end
       end
     end
-    // Drain final pipelined output
     repeat (4) begin
       @(negedge pif.clk);
       pif.hr_valid_i = 8'h00;
@@ -507,6 +987,10 @@ class chip_commercial_test extends uvm_test;
       run_chip_commercial_flow(vif2, 2);
     end else if (mode == "pipe_lockstep") begin
       run_pipe_lockstep_flow();
+    end else if (mode == "lpx_soc_integrated") begin
+      run_lpx_soc_integrated_flow(vif1);
+    end else if (mode == "async_axis_cdc") begin
+      run_async_axis_cdc_flow(vif_cdc);
     end else begin
       `uvm_fatal("BAD_MODE", $sformatf("Unknown MODE=%s", mode))
     end
@@ -517,121 +1001,119 @@ endclass
 
 module chip_commercial_tb;
   logic clk = 1'b0;
-  always #5 clk = ~clk;
+  always #1.5 clk = ~clk;       // 333.3 MHz LPU Core Clock
 
-  chip_comm_if     if1(clk);
-  chip_comm_if     if2(clk);
+  logic host_clk = 1'b0;
+  always #3.5 host_clk = ~host_clk; // 142.9 MHz Asynchronous PCIe/C2C Host Clock
+
+  chip_comm_if     if1(clk, clk);
+  chip_comm_if     if2(clk, clk);
+  chip_comm_if     if_cdc(clk, host_clk);
   pipe_lockstep_if pif(clk);
 
-  groq_lpu_chip_top #(
-    .P_NUM_SUPERLANES (1),
-    .P_MEM_BANKS      (4),
-    .P_MEM_BANK_ID_W  (2),
-    .P_MEM_ADDR_W     (3),
-    .P_IMEM_DEPTH     (8),
-    .P_VXM_PIPE_STAGE (1'b1)
-  ) u_dut_sl1 (
-    .clk                   (clk),
-    .rst_n                 (if1.rst_n),
-    .scan_mode_i           (if1.scan_mode),
-    .csr_psel_i            (if1.psel),
-    .csr_penable_i         (if1.penable),
-    .csr_pwrite_i          (if1.pwrite),
-    .csr_paddr_i           (if1.paddr),
-    .csr_pwdata_i          (if1.pwdata),
-    .csr_prdata_o          (if1.prdata),
-    .csr_pready_o          (if1.pready),
-    .csr_pslverr_o         (if1.pslverr),
-    .irq_o                 (if1.irq),
-    .dma_desc_push_valid_i (if1.dma_desc_valid),
-    .dma_desc_push_data_i  (if1.dma_desc_data),
-    .dma_desc_push_ready_o (if1.dma_desc_ready),
-    .dma_payload_valid_i   (if1.dma_pay_valid),
-    .dma_payload_data_i    (if1.dma_pay_data),
-    .dma_payload_parity_i  (if1.dma_pay_parity),
-    .dma_payload_ready_o   (if1.dma_pay_ready),
-    .dma_superlane_mask_i  (if1.dma_sl_mask),
-    .c2c_rx_ts1_seen_i     (if1.rx_ts1),
-    .c2c_rx_ts2_seen_i     (if1.rx_ts2),
-    .c2c_deskew_done_i     (if1.deskew_done),
-    .c2c_retrain_req_i     (if1.retrain_req),
-    .c2c_nack_req_i        (if1.nack_req_in),
-    .c2c_nack_seq_i        (if1.nack_seq_in),
-    .c2c_rx_tx_timestamp_i (if1.rx_ts),
-    .c2c_rx_crc8_i         (if1.rx_crc8),
-    .phy_rx_valid_i        (if1.phy_rx_valid),
-    .phy_rx_frame_i        (if1.phy_rx_frame),
-    .phy_tx_valid_o        (if1.phy_tx_valid),
-    .phy_tx_frame_o        (if1.phy_tx_frame),
-    .c2c_link_up_o         (if1.link_up),
-    .c2c_replay_active_o   (if1.replay_active),
-    .c2c_nack_req_o        (if1.nack_req_out),
-    .c2c_nack_seq_o        (if1.nack_seq_out),
-    .obs_east_valid_o      (if1.obs_east_v),
-    .obs_east_data_o       (if1.obs_east_d),
-    .obs_west_valid_o      (if1.obs_west_v),
-    .obs_west_data_o       (if1.obs_west_d),
-    .slice_halted_o        (if1.slice_halted),
-    .fault_flags_o         (if1.fault_flags),
-    .droop_bleed_mask_o    (if1.droop_bleed),
-    .emerg_throttle_o      (if1.emerg_throttle)
+  `define BIND_CHIP_TOP(INST, SL_NUM, CDC_EN, IF) \
+  groq_lpu_chip_top #( \
+    .P_NUM_SUPERLANES     (SL_NUM), \
+    .P_MEM_BANKS          (4), \
+    .P_MEM_BANK_ID_W      (2), \
+    .P_MEM_ADDR_W         (3), \
+    .P_IMEM_DEPTH         (8), \
+    .P_VXM_PIPE_STAGE     (1'b1), \
+    .P_ENABLE_LPX_ENGINES (1'b1), \
+    .P_ENABLE_AXIS_CDC    (CDC_EN) \
+  ) INST ( \
+    .clk                     (IF.clk), \
+    .rst_n                   (IF.rst_n), \
+    .scan_mode_i             (IF.scan_mode), \
+    .csr_psel_i              (IF.psel), \
+    .csr_penable_i           (IF.penable), \
+    .csr_pwrite_i            (IF.pwrite), \
+    .csr_paddr_i             (IF.paddr), \
+    .csr_pwdata_i            (IF.pwdata), \
+    .csr_prdata_o            (IF.prdata), \
+    .csr_pready_o            (IF.pready), \
+    .csr_pslverr_o           (IF.pslverr), \
+    .irq_o                   (IF.irq), \
+    .dma_desc_push_valid_i   (IF.dma_desc_valid), \
+    .dma_desc_push_data_i    (IF.dma_desc_data), \
+    .dma_desc_push_ready_o   (IF.dma_desc_ready), \
+    .dma_payload_valid_i     (IF.dma_pay_valid), \
+    .dma_payload_data_i      (IF.dma_pay_data), \
+    .dma_payload_parity_i    (IF.dma_pay_parity), \
+    .dma_payload_ready_o     (IF.dma_pay_ready), \
+    .dma_superlane_mask_i    (IF.dma_sl_mask), \
+    .s_axis_aclk             (IF.host_clk), \
+    .s_axis_aresetn          (IF.host_rst_n), \
+    .s_axis_tvalid           (IF.s_axis_tvalid), \
+    .s_axis_tready           (IF.s_axis_tready), \
+    .s_axis_tdata            (IF.s_axis_tdata), \
+    .s_axis_tkeep            (IF.s_axis_tkeep), \
+    .s_axis_tlast            (IF.s_axis_tlast), \
+    .s_axis_tuser            (IF.s_axis_tuser), \
+    .kv_in_valid_i           (IF.kv_in_valid), \
+    .kv_in_lo_i              (IF.kv_in_lo), \
+    .kv_in_hi_i              (IF.kv_in_hi), \
+    .kv_in_bank_i            (IF.kv_in_bank), \
+    .kv_in_addr_i            (IF.kv_in_addr), \
+    .kv_out_valid_o          (IF.kv_out_valid), \
+    .kv_out_vec_o            (IF.kv_out_vec), \
+    .kv_out_scale_o          (IF.kv_out_scale), \
+    .kv_out_autoprom_o       (IF.kv_out_autoprom), \
+    .dot_valid_i             (IF.dot_valid_i), \
+    .dot_accum_en_i          (IF.dot_accum_en), \
+    .dot_accum_clear_i       (IF.dot_accum_clear), \
+    .dot_act_scale_i         (IF.dot_act_scale), \
+    .dot_wt_scale_i          (IF.dot_wt_scale), \
+    .dot_act_stream_i        (IF.dot_act_stream), \
+    .dot_wt_stream_i         (IF.dot_wt_stream), \
+    .dot_valid_o             (IF.dot_valid_o), \
+    .dot_fp32_o              (IF.dot_fp32_o), \
+    .dot_accum_o             (IF.dot_accum_o), \
+    .spec_valid_i            (IF.spec_valid_i), \
+    .spec_logits_i           (IF.spec_logits), \
+    .spec_token_ids_i        (IF.spec_token_ids), \
+    .spec_rng_seed_step_i    (IF.spec_rng_seed_step), \
+    .spec_tree_parent_i      (IF.spec_tree_parent), \
+    .spec_tree_draft_prob_i  (IF.spec_tree_draft_prob), \
+    .spec_tree_target_prob_i (IF.spec_tree_target_prob), \
+    .spec_tree_rand_u_i      (IF.spec_tree_rand_u), \
+    .spec_tree_draft_tok_i   (IF.spec_tree_draft_tok), \
+    .spec_bonus_tok_i        (IF.spec_bonus_tok), \
+    .spec_valid_o            (IF.spec_valid_o), \
+    .spec_selected_tok_o     (IF.spec_selected_tok), \
+    .spec_total_emitted_o    (IF.spec_total_emitted), \
+    .spec_committed_toks_o   (IF.spec_committed_toks), \
+    .spec_kv_advance_o       (IF.spec_kv_advance), \
+    .c2c_rx_ts1_seen_i       (IF.rx_ts1), \
+    .c2c_rx_ts2_seen_i       (IF.rx_ts2), \
+    .c2c_deskew_done_i       (IF.deskew_done), \
+    .c2c_retrain_req_i       (IF.retrain_req), \
+    .c2c_nack_req_i          (IF.nack_req_in), \
+    .c2c_nack_seq_i          (IF.nack_seq_in), \
+    .c2c_rx_tx_timestamp_i   (IF.rx_ts), \
+    .c2c_rx_crc8_i           (IF.rx_crc8), \
+    .phy_rx_valid_i          (IF.phy_rx_valid), \
+    .phy_rx_frame_i          (IF.phy_rx_frame), \
+    .phy_tx_valid_o          (IF.phy_tx_valid), \
+    .phy_tx_frame_o          (IF.phy_tx_frame), \
+    .c2c_link_up_o           (IF.link_up), \
+    .c2c_replay_active_o     (IF.replay_active), \
+    .c2c_nack_req_o          (IF.nack_req_out), \
+    .c2c_nack_seq_o          (IF.nack_seq_out), \
+    .obs_east_valid_o        (IF.obs_east_v), \
+    .obs_east_data_o         (IF.obs_east_d), \
+    .obs_west_valid_o        (IF.obs_west_v), \
+    .obs_west_data_o         (IF.obs_west_d), \
+    .slice_halted_o          (IF.slice_halted), \
+    .fault_flags_o           (IF.fault_flags), \
+    .droop_bleed_mask_o      (IF.droop_bleed), \
+    .emerg_throttle_o        (IF.emerg_throttle) \
   );
 
-  groq_lpu_chip_top #(
-    .P_NUM_SUPERLANES (2),
-    .P_MEM_BANKS      (4),
-    .P_MEM_BANK_ID_W  (2),
-    .P_MEM_ADDR_W     (3),
-    .P_IMEM_DEPTH     (8),
-    .P_VXM_PIPE_STAGE (1'b1)
-  ) u_dut_sl2 (
-    .clk                   (clk),
-    .rst_n                 (if2.rst_n),
-    .scan_mode_i           (if2.scan_mode),
-    .csr_psel_i            (if2.psel),
-    .csr_penable_i         (if2.penable),
-    .csr_pwrite_i          (if2.pwrite),
-    .csr_paddr_i           (if2.paddr),
-    .csr_pwdata_i          (if2.pwdata),
-    .csr_prdata_o          (if2.prdata),
-    .csr_pready_o          (if2.pready),
-    .csr_pslverr_o         (if2.pslverr),
-    .irq_o                 (if2.irq),
-    .dma_desc_push_valid_i (if2.dma_desc_valid),
-    .dma_desc_push_data_i  (if2.dma_desc_data),
-    .dma_desc_push_ready_o (if2.dma_desc_ready),
-    .dma_payload_valid_i   (if2.dma_pay_valid),
-    .dma_payload_data_i    (if2.dma_pay_data),
-    .dma_payload_parity_i  (if2.dma_pay_parity),
-    .dma_payload_ready_o   (if2.dma_pay_ready),
-    .dma_superlane_mask_i  (if2.dma_sl_mask),
-    .c2c_rx_ts1_seen_i     (if2.rx_ts1),
-    .c2c_rx_ts2_seen_i     (if2.rx_ts2),
-    .c2c_deskew_done_i     (if2.deskew_done),
-    .c2c_retrain_req_i     (if2.retrain_req),
-    .c2c_nack_req_i        (if2.nack_req_in),
-    .c2c_nack_seq_i        (if2.nack_seq_in),
-    .c2c_rx_tx_timestamp_i (if2.rx_ts),
-    .c2c_rx_crc8_i         (if2.rx_crc8),
-    .phy_rx_valid_i        (if2.phy_rx_valid),
-    .phy_rx_frame_i        (if2.phy_rx_frame),
-    .phy_tx_valid_o        (if2.phy_tx_valid),
-    .phy_tx_frame_o        (if2.phy_tx_frame),
-    .c2c_link_up_o         (if2.link_up),
-    .c2c_replay_active_o   (if2.replay_active),
-    .c2c_nack_req_o        (if2.nack_req_out),
-    .c2c_nack_seq_o        (if2.nack_seq_out),
-    .obs_east_valid_o      (if2.obs_east_v),
-    .obs_east_data_o       (if2.obs_east_d),
-    .obs_west_valid_o      (if2.obs_west_v),
-    .obs_west_data_o       (if2.obs_west_d),
-    .slice_halted_o        (if2.slice_halted),
-    .fault_flags_o         (if2.fault_flags),
-    .droop_bleed_mask_o    (if2.droop_bleed),
-    .emerg_throttle_o      (if2.emerg_throttle)
-  );
+  `BIND_CHIP_TOP(u_dut_sl1,      1, 1'b0, if1)
+  `BIND_CHIP_TOP(u_dut_sl2,      2, 1'b0, if2)
+  `BIND_CHIP_TOP(u_dut_axis_cdc, 1, 1'b1, if_cdc)
 
-  // VXM 1-stage vs 2-stage lockstep pair
   groq_vxm_slice #(.P_PIPE_STAGE(1'b0)) u_vxm_s1 (
     .clk(clk), .rst_n(pif.rst_n), .op_valid_i(pif.vxm_valid), .vxm_op_i(pif.vxm_op),
     .prec_mode_i(pif.vxm_prec), .quant_shift_i(pif.vxm_shift), .use_accum_32b_i(pif.vxm_use_acc),
@@ -648,7 +1130,6 @@ module chip_commercial_tb;
     .vxm_comb_data_o(), .reduce_sum_scalar_o(), .reduce_max_scalar_o(), .mul_gate_active_o(), .lut_gate_active_o()
   );
 
-  // HeadReduce Comb vs Pipelined ArgMax lockstep pair
   groq_head_reduce #(.ROWS(4), .P_PIPE_ARGMAX(1'b0)) u_hr_comb (
     .clk(clk), .rst_n(pif.rst_n), .valid_i(pif.hr_valid_i), .ready_o(pif.hr0_ready_o),
     .src_i(pif.hr_src_i), .tag_i(pif.hr_tag_i), .data_i(pif.hr_data_i),
@@ -668,6 +1149,7 @@ module chip_commercial_tb;
   initial begin
     uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif1", if1);
     uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif2", if2);
+    uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif_cdc", if_cdc);
     uvm_config_db#(virtual pipe_lockstep_if)::set(null, "*", "pif", pif);
     run_test();
   end

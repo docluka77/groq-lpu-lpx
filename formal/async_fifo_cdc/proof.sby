@@ -1,0 +1,17 @@
+[options]
+mode bmc
+depth 24
+multiclock on
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --single-unit -DFORMAL --top async_fifo_cdc_formal groq_async_fifo_cdc.sv async_fifo_cdc_formal.sv
+prep -top async_fifo_cdc_formal -flatten
+clk2fflogic
+
+[files]
+rtl/groq_async_fifo_cdc.sv
+formal/async_fifo_cdc/async_fifo_cdc_formal.sv

@@ -65,7 +65,7 @@ module groq_fwht16_bf16_rotator #(
   logic signed [12:0] aligned_c [0:15];
 
   always_comb begin
-    for (int i = 0; i < 16; i++) begin
+    for (int i = 0; i < P_NUM_LANES; i++) begin
       raw16_c[i]     = raw_in_c[i*16 +: 16];
       sign_c[i]      = raw16_c[i][15];
       exp8_c[i]      = raw16_c[i][14:7];
@@ -89,13 +89,16 @@ module groq_fwht16_bf16_rotator #(
 
     // Align each finite non-zero lane to shared e_max_c with 4 guard bits:
     // Full 12-bit magnitude = {1'b1, frac7, 4'b0} (2048..4080 represents [1.0, 2.0) * 2^(e_max-127))
-    for (int i = 0; i < 16; i++) begin
+    for (int i = 0; i < P_NUM_LANES; i++) begin
+      logic [7:0]  sh_diff;
+      logic [11:0] mant12;
+      logic [11:0] shifted12;
+      sh_diff   = 8'd0;
+      mant12    = 12'd0;
+      shifted12 = 12'd0;
       if (!is_fin_nz_c[i]) begin
         aligned_c[i] = 13'sd0;
       end else begin
-        logic [7:0]  sh_diff;
-        logic [11:0] mant12;
-        logic [11:0] shifted12;
         sh_diff = (e_max_c >= exp8_c[i]) ? (e_max_c - exp8_c[i]) : 8'd0;
         mant12  = {1'b1, frac7_c[i], 4'd0};
         if (sh_diff >= 8'd12) begin
@@ -177,23 +180,27 @@ module groq_fwht16_bf16_rotator #(
     end
 
     // Re-encode each 17-bit signed result / 4 directly into clean BF16 (with RNE rounding)
-    for (int i = 0; i < 16; i++) begin
+    for (int i = 0; i < P_NUM_LANES; i++) begin
+      logic              osgn;
+      logic [15:0]       mag16;
+      logic [3:0]        msb_pos;
+      logic [7:0]        norm8;
+      logic [7:0]        frac8;
+      logic signed [9:0] exp_calc;
+      osgn     = 1'b0;
+      mag16    = 16'd0;
+      msb_pos  = 4'd0;
+      norm8    = 8'd0;
+      frac8    = 8'd0;
+      exp_calc = 10'sd0;
+
       if (s1_bypass_q || s1_nan_inf_q) begin
         bf16_rot_c[i*16 +: 16] = s1_raw_q[i*16 +: 16];
       end else if (!s1_any_nz_q || (b4_c[i] == 17'sd0)) begin
         bf16_rot_c[i*16 +: 16] = 16'd0;
       end else begin
-        logic        osgn;
-        logic [16:0] neg_b4;
-        logic [15:0] mag16;
-        logic [3:0]  msb_pos;
-        logic [15:0] norm16;
-        logic [7:0]  frac8;
-        logic signed [9:0] exp_calc;
-
-        osgn   = b4_c[i][16];
-        neg_b4 = -b4_c[i];
-        mag16  = osgn ? neg_b4[15:0] : b4_c[i][15:0];
+        osgn  = b4_c[i][16];
+        mag16 = osgn ? (16'd0 - b4_c[i][15:0]) : b4_c[i][15:0];
 
         // Leading-one priority encoder over 16 bits
         msb_pos = 4'd0;
@@ -201,8 +208,8 @@ module groq_fwht16_bf16_rotator #(
           if (mag16[b]) msb_pos = 4'(b);
         end
 
-        norm16   = mag16 << (4'd15 - msb_pos);
-        frac8    = {1'b0, norm16[14:8]} + {7'd0, norm16[7]};
+        norm8    = 8'(16'(mag16 << (4'd15 - msb_pos)) >> 7);
+        frac8    = {1'b0, norm8[7:1]} + {7'd0, norm8[0]};
         // Exact normalization by 1/sqrt(16)=1/4 with 11-bit unit alignment => e_max + msb_pos - 13
         exp_calc = $signed({2'd0, s1_emax_q}) + $signed({6'd0, msb_pos}) - 10'sd13 + $signed({9'd0, frac8[7]});
 

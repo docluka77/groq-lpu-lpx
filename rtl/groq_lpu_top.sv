@@ -128,12 +128,12 @@ module groq_lpu_top #(
   // ---------------------------------------------------------------------------
   // 6. Production RAS / DFT / Power-Management Sideband (Default-Tied Compatible)
   // ---------------------------------------------------------------------------
-  input  logic                                                    mem_mbist_en_i = 1'b0,
-  input  logic [P_MEM_BANKS-1:0]                                  mem_sleep_n_i = {P_MEM_BANKS{1'b1}},
-  input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_w_i = '0,
-  input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_w_i = '0,
-  input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_e_i = '0,
-  input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_e_i = '0,
+  input  logic                                                    mem_mbist_en_i `ifndef SYNTHESIS `ifndef VERILATOR = 1'b0 `endif `endif,
+  input  logic [P_MEM_BANKS-1:0]                                  mem_sleep_n_i `ifndef SYNTHESIS `ifndef VERILATOR = {P_MEM_BANKS{1'b1}} `endif `endif,
+  input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_w_i `ifndef SYNTHESIS `ifndef VERILATOR = '0 `endif `endif,
+  input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_w_i `ifndef SYNTHESIS `ifndef VERILATOR = '0 `endif `endif,
+  input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_e_i `ifndef SYNTHESIS `ifndef VERILATOR = '0 `endif `endif,
+  input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_e_i `ifndef SYNTHESIS `ifndef VERILATOR = '0 `endif `endif,
   output logic                                                    mem_mbist_done_o,
   output logic                                                    mem_mbist_fail_o
 );

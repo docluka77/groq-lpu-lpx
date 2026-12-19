@@ -87,7 +87,7 @@ module groq_icu_slice #(
   logic [15:0]                             abs_deskew; // unsigned magnitude includes abs(-32768)
 
   // ---------------------------------------------------------------------------
-  // Combinational Per-Slice Decode & Hardware Barrier Resolution
+  // Combinational Per-Slice Decode (Independent of External slice_notify_ready_i)
   // ---------------------------------------------------------------------------
   always_comb begin
     active_sync_mask = '0;
@@ -108,12 +108,6 @@ module groq_icu_slice #(
                             (P_NUM_SLICES'(1) << s));
       end
 
-      barrier_ready_mask_o[s] = slice_sync_active[s] |
-                                notify_latched_q[s] |
-                                slice_notify_ready_i[s] |
-                                (icu_enable_i & ~slice_halted_q[s] & ~nop_active_q[s] &
-                                 ~barrier_waiting_q[s] & (s_icu_op[s] == groq_pkg::ICU_NOTIFY));
-
       pc_slice_o[s]        = pc_slice_q[s];
       slice_nop_timer_o[s] = nop_timer_q[s];
       slice_halted_o[s]    = slice_halted_q[s];
@@ -128,9 +122,6 @@ module groq_icu_slice #(
       slice_vliw_bundle_o[s] = slice_vliw_valid_o[s] ? imem_vliw_bundle_i[s] : '0;
     end
 
-    barrier_release_pulse_o = (|slice_sync_active) &
-                              ((barrier_ready_mask_o & active_sync_mask) == active_sync_mask);
-
     realsync_cycle_cnt_o     = realsync_cycle_cnt_q;
     realsync_deskew_offset_o = realsync_deskew_q;
     realsync_aligned_time_o  = realsync_cycle_cnt_q +
@@ -138,6 +129,19 @@ module groq_icu_slice #(
     abs_deskew               = (realsync_deskew_q < 16'sd0) ? -realsync_deskew_q : realsync_deskew_q;
     realsync_drift_fault_o   = (abs_deskew > 16'(P_MAX_DRIFT_CYC));
     barrier_release_cnt_o    = barrier_release_cnt_q;
+  end
+
+  // Combinational Hardware Barrier Resolution (Separate DAG from slice_vliw_valid_o)
+  always_comb begin
+    for (int s = 0; s < P_NUM_SLICES; s++) begin
+      barrier_ready_mask_o[s] = slice_sync_active[s] |
+                                notify_latched_q[s] |
+                                slice_notify_ready_i[s] |
+                                (icu_enable_i & ~slice_halted_q[s] & ~nop_active_q[s] &
+                                 ~barrier_waiting_q[s] & (s_icu_op[s] == groq_pkg::ICU_NOTIFY));
+    end
+    barrier_release_pulse_o = (|slice_sync_active) &
+                              ((barrier_ready_mask_o & active_sync_mask) == active_sync_mask);
   end
 
   // ---------------------------------------------------------------------------

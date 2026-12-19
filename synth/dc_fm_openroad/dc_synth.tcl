@@ -34,18 +34,39 @@ current_design $top
 link
 check_design > "$out_dir/check_design.rpt"
 
-# Clock & IO constraints
-set clk_ports [get_ports -quiet clk]
-if {[sizeof_collection $clk_ports] > 0} {
-    create_clock -name core_clk -period $period $clk_ports
-    set all_in [remove_from_collection [all_inputs] $clk_ports]
-    set rst_ports [get_ports -quiet rst_n]
-    if {[sizeof_collection $rst_ports] > 0} {
-        set_false_path -from $rst_ports
-        set all_in [remove_from_collection $all_in $rst_ports]
+# Clock & IO constraints (supports single-clock clk or multi-clock CDC ports)
+set clk_list {}
+foreach cname {clk core_clk wr_clk rd_clk s_axis_aclk} {
+    set cp [get_ports -quiet $cname]
+    if {[sizeof_collection $cp] > 0} {
+        create_clock -name $cname -period $period $cp
+        lappend clk_list $cname
     }
-    set_input_delay [expr {$period * 0.10}] -clock core_clk $all_in
-    set_output_delay [expr {$period * 0.10}] -clock core_clk [all_outputs]
+}
+if {[llength $clk_list] > 1} {
+    set grp_args {}
+    foreach cn $clk_list {
+        lappend grp_args -group [list $cn]
+    }
+    eval set_clock_groups -asynchronous $grp_args
+}
+if {[llength $clk_list] > 0} {
+    set prim_clk [lindex $clk_list 0]
+    set all_in [all_inputs]
+    foreach cname $clk_list {
+        set all_in [remove_from_collection $all_in [get_ports -quiet $cname]]
+    }
+    foreach rname {rst_n raw_rst_n_i wr_rst_n rd_rst_n core_rst_n s_axis_aresetn} {
+        set rp [get_ports -quiet $rname]
+        if {[sizeof_collection $rp] > 0} {
+            set_false_path -from $rp
+            set all_in [remove_from_collection $all_in $rp]
+        }
+    }
+    if {[sizeof_collection $all_in] > 0} {
+        set_input_delay [expr {$period * 0.10}] -clock $prim_clk $all_in
+    }
+    set_output_delay [expr {$period * 0.10}] -clock $prim_clk [all_outputs]
 }
 
 set_host_options -max_cores 2

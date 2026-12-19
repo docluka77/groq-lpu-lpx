@@ -1,0 +1,18 @@
+[options]
+mode bmc
+depth 20
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --single-unit -DFORMAL --top axis_dma_bridge_formal groq_rst_sync.sv groq_async_fifo_cdc.sv groq_axis_dma_bridge.sv axis_dma_bridge_formal.sv
+prep -top axis_dma_bridge_formal -flatten
+async2sync
+
+[files]
+rtl/groq_rst_sync.sv
+rtl/groq_async_fifo_cdc.sv
+rtl/groq_axis_dma_bridge.sv
+formal/axis_dma_bridge/axis_dma_bridge_formal.sv

@@ -10,7 +10,6 @@
 // =============================================================================
 `ifndef GROQ_MXFP8_NVFP4_DOT_ENGINE_SV
 `define GROQ_MXFP8_NVFP4_DOT_ENGINE_SV
-`timescale 1ns/1ps
 
 module groq_mxfp8_nvfp4_dot_engine #(
   parameter int P_LANES = 16

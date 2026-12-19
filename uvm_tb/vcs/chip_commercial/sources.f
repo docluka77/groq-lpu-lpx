@@ -13,9 +13,17 @@ rtl/groq_vxm_slice.sv
 rtl/groq_mxm_slice.sv
 rtl/groq_lpu_top.sv
 rtl/groq_lpu_imem.sv
+rtl/groq_rst_sync.sv
+rtl/groq_icg_cell.sv
+rtl/groq_async_fifo_cdc.sv
+rtl/groq_axis_dma_bridge.sv
 rtl/groq_pcie_c2c_dma.sv
 rtl/groq_power_droop_controller.sv
 rtl/groq_c2c_serdes_pcs.sv
+rtl/groq_fwht16_bf16_rotator.sv
+rtl/groq_c2c_kv_quant_rx_engine.sv
+rtl/groq_mxfp8_nvfp4_dot_engine.sv
+rtl/groq_spec_decode_tree_sampler.sv
 rtl/groq_csr_ctrl.sv
 rtl/groq_lpu_chip_top.sv
 rtl/groq_head_reduce.sv

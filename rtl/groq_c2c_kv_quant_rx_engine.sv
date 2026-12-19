@@ -47,10 +47,10 @@ module groq_c2c_kv_quant_rx_engine #(
   output logic                nan_inf_clamped_o,
   output logic [1:0]          compression_ratio_code_o,
   // Backward-compatible 7-bit linear-mantissa MXINT8 2x KV mode (default 0 preserves legacy MXFP8)
-  input  logic                mxint8_en_i `ifndef SYNTHESIS = 1'b0 `endif,
+  input  logic                mxint8_en_i `ifndef SYNTHESIS `ifndef VERILATOR = 1'b0 `endif `endif,
   // Backward-compatible Hardware Outlier Auto-Promotion (NVFP4 -> MXINT8 when block e_max >= thresh)
-  input  logic                outlier_auto_promote_en_i `ifndef SYNTHESIS = 1'b0 `endif,
-  input  logic [7:0]          outlier_exp_thresh_i `ifndef SYNTHESIS = 8'd133 `endif, // Default |x| >= 64.0 (2^6)
+  input  logic                outlier_auto_promote_en_i `ifndef SYNTHESIS `ifndef VERILATOR = 1'b0 `endif `endif,
+  input  logic [7:0]          outlier_exp_thresh_i `ifndef SYNTHESIS `ifndef VERILATOR = 8'd133 `endif `endif, // Default |x| >= 64.0 (2^6)
   output logic                auto_promoted_mxint8_o
 );
 
@@ -354,14 +354,14 @@ module groq_c2c_kv_quant_rx_engine #(
         sh_diff = (s1_e_max >= s1_exp8[i]) ? (s1_e_max - s1_exp8[i]) : 8'd0;
         mant9   = {1'b0, 1'b1, s1_frac7[i]};
         unique case (sh_diff)
-          8'd0: mag8 = (mant9 + 9'd1)   >> 1;
-          8'd1: mag8 = (mant9 + 9'd2)   >> 2;
-          8'd2: mag8 = (mant9 + 9'd4)   >> 3;
-          8'd3: mag8 = (mant9 + 9'd8)   >> 4;
-          8'd4: mag8 = (mant9 + 9'd16)  >> 5;
-          8'd5: mag8 = (mant9 + 9'd32)  >> 6;
-          8'd6: mag8 = (mant9 + 9'd64)  >> 7;
-          8'd7: mag8 = (mant9 + 9'd128) >> 8;
+          8'd0: mag8 = 8'((mant9 + 9'd1)   >> 1);
+          8'd1: mag8 = 8'((mant9 + 9'd2)   >> 2);
+          8'd2: mag8 = 8'((mant9 + 9'd4)   >> 3);
+          8'd3: mag8 = 8'((mant9 + 9'd8)   >> 4);
+          8'd4: mag8 = 8'((mant9 + 9'd16)  >> 5);
+          8'd5: mag8 = 8'((mant9 + 9'd32)  >> 6);
+          8'd6: mag8 = 8'((mant9 + 9'd64)  >> 7);
+          8'd7: mag8 = 8'((mant9 + 9'd128) >> 8);
           default: mag8 = 8'd0;
         endcase
         mag7 = (mag8 >= 8'd127) ? 7'd127 : mag8[6:0];

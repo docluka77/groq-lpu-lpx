@@ -436,6 +436,8 @@ module groq_nim_realsync #(
     end
   end
 
+  wire _unused_hac_lint = &{1'b0, hac_counter_q, hac_deskew_locked_q};
+
   // ===========================================================================
   // 4. Formal Verification Proofs (Yosys 0.60 Bounded Model Check)
   // ===========================================================================

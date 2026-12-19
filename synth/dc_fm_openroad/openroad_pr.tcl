@@ -133,7 +133,7 @@ if {$tech eq "sg13"} {
         clock_tree_synthesis -buf_list {sg13g2_buf_4 sg13g2_buf_8 sg13g2_buf_16} -root_buf sg13g2_buf_16
     }
     detailed_placement
-    set_propagated_clock [get_clocks core]
+    set_propagated_clock [all_clocks]
     estimate_parasitics -placement
     if {[llength [$block getInsts]] > 100000} {
         puts "=== OR_POST_CTS_CHECKPOINT top=$top tech=$tech die_side_um=$side period_ns=$period ==="
@@ -190,19 +190,30 @@ if {$tech eq "sg13"} {
     add_global_connection -net VSS -inst_pattern .* -pin_pattern {^VSS$} -ground
     global_connect
 
-    create_clock -name core -period $period [get_ports clk]
+    set clk_port_obj [get_ports -quiet clk]
+    if {[llength $clk_port_obj] == 0} { set clk_port_obj [get_ports -quiet core_clk] }
+    create_clock -name core -period $period $clk_port_obj
+    set has_host_clk [expr {[llength [get_ports -quiet s_axis_aclk]] > 0}]
+    if {$has_host_clk} {
+        create_clock -name host_clk -period [expr {$period * 2.0}] [get_ports s_axis_aclk]
+        set_clock_groups -asynchronous -group {core} -group {host_clk}
+    }
     set inputs {}
     foreach p [all_inputs] {
         set n [get_full_name $p]
-        if {$n ne "clk" && $n ne "rst_n"} { lappend inputs $p }
+        if {$n ne "clk" && $n ne "core_clk" && $n ne "s_axis_aclk" && $n ne "rst_n" && $n ne "core_rst_n" && $n ne "s_axis_aresetn"} {
+            lappend inputs $p
+        }
     }
     set_input_delay -clock core [expr {$period * 0.10}] $inputs
     set_driving_cell -lib_cell BUF_X1 $inputs
     set_output_delay -clock core [expr {$period * 0.10}] [all_outputs]
     set_load 5 [all_outputs]
-    if {[llength [get_ports -quiet rst_n]] > 0} {
-        set_false_path -from [get_ports rst_n]
-        set_case_analysis 1 [get_ports rst_n]
+    foreach rname {rst_n core_rst_n s_axis_aresetn raw_rst_n_i} {
+        if {[llength [get_ports -quiet $rname]] > 0} {
+            set_false_path -from [get_ports $rname]
+            set_case_analysis 1 [get_ports $rname]
+        }
     }
     if {[llength [get_ports -quiet scan_mode_i]] > 0} {
         set_case_analysis 0 [get_ports scan_mode_i]
@@ -217,7 +228,7 @@ if {$tech eq "sg13"} {
     detailed_placement
     clock_tree_synthesis -root_buf BUF_X4 -buf_list {BUF_X4 BUF_X8}
     detailed_placement
-    set_propagated_clock [get_clocks core]
+    set_propagated_clock [all_clocks]
     estimate_parasitics -placement
     if {[llength [$block getInsts]] > 100000} {
         puts "=== OR_POST_CTS_CHECKPOINT top=$top tech=$tech die_side_um=$side period_ns=$period ==="

@@ -247,6 +247,12 @@ module groq_mxm_slice #(
       );
       assign mac_delta_comb[gc] = {{(P_ACCUM_BITS-DELTA_W){mac_delta_narrow[gc][DELTA_W-1]}}, mac_delta_narrow[gc]};
     end
+    logic _unused_delta_xor;
+    always_comb begin
+      _unused_delta_xor = mode_is_fp8 ^ mode_is_fp16;
+      for (int gc_u = 0; gc_u < 16; gc_u++) _unused_delta_xor ^= ^mac_delta_comb[gc_u];
+    end
+    wire _unused_int8_cols = &{1'b0, _unused_delta_xor};
   end else begin : gen_multiprec_array
     logic signed [7:0]         pe_mul_a  [0:P_LANES-1][0:P_LANES-1];
     logic signed [7:0]         pe_mul_b  [0:P_LANES-1][0:P_LANES-1];
@@ -478,6 +484,7 @@ module groq_mxm_slice #(
 
 endmodule : groq_mxm_slice
 
+/* verilator lint_off DECLFILENAME */
 module groq_mxm_mul8s (
   input  logic signed [7:0]  a,
   input  logic signed [7:0]  b,
@@ -513,5 +520,6 @@ module groq_mxm_col_int8 (
     delta_o = l3[0] + l3[1];
   end
 endmodule : groq_mxm_col_int8
+/* verilator lint_on DECLFILENAME */
 
 `endif // GROQ_MXM_SLICE_SV
