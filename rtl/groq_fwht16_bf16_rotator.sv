@@ -202,7 +202,9 @@ module groq_fwht16_bf16_rotator #(
         end
 
         norm16   = mag16 << (4'd15 - msb_pos);
-        frac8    = {1'b0, norm16[14:8]} + {7'd0, norm16[7]};
+        // Guard plus sticky or an odd retained LSB. Exact ties go to even.
+        frac8    = {1'b0, norm16[14:8]} +
+                   {7'd0, norm16[7] && ((|norm16[6:0]) || norm16[8])};
         // Exact normalization by 1/sqrt(16)=1/4 with 11-bit unit alignment => e_max + msb_pos - 13
         exp_calc = $signed({2'd0, s1_emax_q}) + $signed({6'd0, msb_pos}) - 10'sd13 + $signed({9'd0, frac8[7]});
 

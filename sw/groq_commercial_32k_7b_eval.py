@@ -88,14 +88,27 @@ def rtl_fwht16_bf16(x: torch.Tensor) -> torch.Tensor:
     a3, b3 = s[:, :8], s[:, 8:]
     b4 = torch.cat((a3 + b3, a3 - b3), dim=-1)  # exact signed 17-bit in [-65280, +65280]
 
-    # Exact /4 normalization back to float + RNE BF16 re-pack
-    val = b4.float() * torch.ldexp(torch.ones_like(xf), (e_max - 127 - 13).clamp(-126, 126))
-    val = torch.where(any_nz, val, torch.zeros_like(val))
-    # Round-to-nearest BF16 (matching RTL frac8 = norm16[14:8] + norm16[7])
-    v_bits = val.contiguous().view(torch.int32)
-    v_bits_rne = (v_bits + 0x8000) & (-65536)
-    out = v_bits_rne.view(torch.float32)
-    return out.reshape(orig_shape).to(orig_dtype)
+    # Keep normalization in the integer domain. Forming the scale in
+    # FP32 first distorts the lowest exponents and can overflow near BF16 max.
+    mag = b4.abs()
+    msb = torch.frexp(mag.float())[1] - 1
+    norm = mag << (15 - msb)
+    # Round to nearest, ties to even, including rounding across an exponent.
+    significand = (norm + 0x7f + ((norm >> 8) & 1)) >> 8
+    exp = e_max + msb - 13 + (significand >> 8)
+    payload = (exp << 7) | (significand & 0x7f)
+    payload = torch.where(exp >= 255, torch.full_like(payload, 0x7f7f), payload)
+    payload = payload | ((b4 < 0).int() << 15)
+    payload = torch.where(any_nz & (mag != 0) & (exp > 0), payload, 0)
+    # A single non-finite lane bypasses the entire ingress block in RTL.
+    # Casting a NaN through FP32 may canonicalize its sign or payload.
+    # Select the original words after converting the finite results.
+    bypass = (exp8 == 255).any(dim=-1, keepdim=True)
+    out = (payload << 16).contiguous().view(torch.float32).to(orig_dtype)
+    if orig_dtype == torch.bfloat16:
+        raw = x.contiguous().view(torch.int16).reshape(-1, 16)
+        return torch.where(bypass, raw, out.view(torch.int16)).view(orig_dtype).reshape(orig_shape)
+    return torch.where(bypass, x.reshape(-1, 16), out).reshape(orig_shape)
 
 
 def rtl_kv_quant_autopromote(
