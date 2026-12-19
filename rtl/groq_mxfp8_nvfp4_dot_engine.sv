@@ -137,7 +137,8 @@ module groq_mxfp8_nvfp4_dot_engine #(
       logic        a_s, w_s, p_sign;
       logic [7:0]  a_iso, w_iso;
       logic [3:0]  a_e4, w_e4, a_ee4, w_ee4, a_sig4, w_sig4, a_sig5, w_sig5, w_fp4_mag;
-      logic [3:0]  exp_shift4, exp_shift5;
+      logic [4:0]  sum_e4, sh_e4;
+      logic [5:0]  sum_e5, sh_e5;
       logic [4:0]  a_e5, w_e5, a_ee5, w_ee5;
       logic [7:0]  sig_prod8;
       logic [15:0] int8_mag16;
@@ -162,23 +163,25 @@ module groq_mxfp8_nvfp4_dot_engine #(
       w_s       = (mode_i == MODE_W4A8_MIXED) ? w_fp4_nib[3] : w_iso[7];
       p_sign    = a_s ^ w_s;
 
-      // E4M3 decode (with full subnormal exp==0 support)
+      // E4M3 decode (exact Q10 alignment: 1.0 * 1.0 -> 64 << 4 = 1024)
       a_e4       = a_iso[6:3];
       w_e4       = w_iso[6:3];
       a_ee4      = (a_e4 == 4'd0) ? 4'd1 : a_e4;
       w_ee4      = (w_e4 == 4'd0) ? 4'd1 : w_e4;
       a_sig4     = (a_e4 == 4'd0) ? {1'b0, a_iso[2:0]} : {1'b1, a_iso[2:0]};
       w_sig4     = (w_e4 == 4'd0) ? {1'b0, w_iso[2:0]} : {1'b1, w_iso[2:0]};
-      exp_shift4 = {1'b0, a_ee4[3:1]} + {1'b0, w_ee4[3:1]} + {3'd0, a_ee4[0] & w_ee4[0]};
+      sum_e4     = {1'b0, a_ee4} + {1'b0, w_ee4};
+      sh_e4      = 5'd0;
 
-      // E5M2 decode (with full subnormal exp==0 support)
+      // E5M2 decode (exact Q10 alignment: 1.0 * 1.0 -> 64 << 4 = 1024)
       a_e5       = a_iso[6:2];
       w_e5       = w_iso[6:2];
       a_ee5      = (a_e5 == 5'd0) ? 5'd1 : a_e5;
       w_ee5      = (w_e5 == 5'd0) ? 5'd1 : w_e5;
       a_sig5     = (a_e5 == 5'd0) ? {1'b0, a_iso[1:0], 1'b0} : {1'b1, a_iso[1:0], 1'b0};
       w_sig5     = (w_e5 == 5'd0) ? {1'b0, w_iso[1:0], 1'b0} : {1'b1, w_iso[1:0], 1'b0};
-      exp_shift5 = {1'b0, a_ee5[4:2]} + {1'b0, w_ee5[4:2]} + {3'd0, |(a_ee5[1:0] & w_ee5[1:0])};
+      sum_e5     = {1'b0, a_ee5} + {1'b0, w_ee5};
+      sh_e5      = 6'd0;
 
       // W4A8 on-the-fly NVFP4 E2M1 weight dequantization
       w_fp4_mag  = fn_nvfp4_mag_2x(w_fp4_nib[2:0]);
@@ -205,13 +208,25 @@ module groq_mxfp8_nvfp4_dot_engine #(
             lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
           end
           MODE_MXFP8_E4M3: begin
-            sig_prod8        = a_sig4 * w_sig4;
-            aligned_mag24    = {16'd0, sig_prod8} << exp_shift4;
+            sig_prod8 = a_sig4 * w_sig4;
+            if (sum_e4 >= 5'd10) begin
+              sh_e4         = (sum_e4 > 5'd26) ? 5'd16 : (sum_e4 - 5'd10);
+              aligned_mag24 = {16'd0, sig_prod8} << sh_e4;
+            end else begin
+              sh_e4         = 5'd10 - sum_e4;
+              aligned_mag24 = {16'd0, (sig_prod8 >> sh_e4)};
+            end
             lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
           end
           MODE_MXFP8_E5M2: begin
-            sig_prod8        = a_sig5 * w_sig5;
-            aligned_mag24    = {16'd0, sig_prod8} << exp_shift5;
+            sig_prod8 = a_sig5 * w_sig5;
+            if (sum_e5 >= 6'd26) begin
+              sh_e5         = (sum_e5 > 6'd42) ? 6'd16 : (sum_e5 - 6'd26);
+              aligned_mag24 = {16'd0, sig_prod8} << sh_e5;
+            end else begin
+              sh_e5         = ((6'd26 - sum_e5) > 6'd8) ? 6'd8 : (6'd26 - sum_e5);
+              aligned_mag24 = {16'd0, (sig_prod8 >> sh_e5)};
+            end
             lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
           end
           default: begin // MODE_W4A8_MIXED
@@ -241,10 +256,12 @@ module groq_mxfp8_nvfp4_dot_engine #(
   end
 
   logic [3:0]         act_m4, wt_m4;
+  logic [7:0]         scale_m8;
   logic signed [31:0] nvfp4_e4m3_scaled_comb;
   assign act_m4 = (act_scale_e8m0_i[6:3] == 4'd0) ? {1'b0, act_scale_e8m0_i[2:0]} : {1'b1, act_scale_e8m0_i[2:0]};
   assign wt_m4  = (wt_scale_e8m0_i[6:3] == 4'd0)  ? {1'b0, wt_scale_e8m0_i[2:0]}  : {1'b1, wt_scale_e8m0_i[2:0]};
-  assign nvfp4_e4m3_scaled_comb = (nvfp4_tree_sum_comb * $signed({1'b0, act_m4 * wt_m4})) >>> 6;
+  assign scale_m8 = {4'd0, act_m4} * {4'd0, wt_m4};
+  assign nvfp4_e4m3_scaled_comb = (nvfp4_tree_sum_comb * $signed({24'd0, scale_m8})) >>> 6;
 
   assign zero_skip_lanes_comb = ((mode_i == MODE_NVFP4_E2M1) || (mode_i == MODE_NVFP4_E4M3_SCALE)) ? zero_cnt32_comb : zero_cnt16_comb;
   assign nan_inf_comb         = (mode_i == MODE_NVFP4_E2M1 || mode_i == MODE_INT8_SYM) ? 1'b0 :

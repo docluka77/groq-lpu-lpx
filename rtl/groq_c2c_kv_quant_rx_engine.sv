@@ -141,7 +141,7 @@ module groq_c2c_kv_quant_rx_engine #(
         scale_e8m0_c = (e_max_c > 8'd7) ? (e_max_c - 8'd7) : 8'd0;
       end
       QUANT_BF16_TO_NVFP4_E2M1: begin
-        scale_e8m0_c = (e_max_c > 8'd2) ? (e_max_c - 8'd2) : 8'd0;
+        scale_e8m0_c = (e_max_c > 8'd3) ? (e_max_c - 8'd3) : 8'd0;
       end
       default: begin // QUANT_BYPASS_RAW128
         scale_e8m0_c = 8'd127;
@@ -199,14 +199,17 @@ module groq_c2c_kv_quant_rx_engine #(
         mxfp8_lane_c[i] = {sign_c[i], rel_exp_c[i][3:0], frac7_c[i][6:4]};
       end
 
-      // NVFP4_E2M1 Quantization: [3]=sign, [2:1]=exp2 (1..3), [0]=mant1
+      // NVFP4_E2M1 Quantization: full 4-exponent range [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
+      // [3]=sign, [2:1]=exp2 (0=subnormal 0.5, 1..3=normal), [0]=mant1
       if (is_zero_c[i]) begin
         nvfp4_lane_c[i] = {sign_c[i], 3'd0};
       end else if (is_nan_inf_c[i]) begin
         nvfp4_lane_c[i] = {sign_c[i], 2'd3, 1'b1};
-      end else if (exp8_c[i] <= scale_e8m0_c) begin
+      end else if (exp8_c[i] < scale_e8m0_c) begin
         nvfp4_lane_c[i] = {sign_c[i], 3'd0};
-      end else if (rel_exp_c[i] >= 8'd3) begin
+      end else if (exp8_c[i] == scale_e8m0_c) begin
+        nvfp4_lane_c[i] = {sign_c[i], (frac7_c[i][6] ? 3'b010 : 3'b001)};
+      end else if (rel_exp_c[i] >= 8'd4) begin
         nvfp4_lane_c[i] = {sign_c[i], 2'd3, 1'b1};
       end else begin
         nvfp4_lane_c[i] = {sign_c[i], rel_exp_c[i][1:0], frac7_c[i][6]};
@@ -318,7 +321,7 @@ module groq_c2c_kv_quant_rx_engine #(
           assert (mxfp8_lane_c[k][5:0] == {rel_exp_c[k][2:0], frac7_c[k][6:4]});
         end
         if (quant_mode_i == QUANT_BF16_TO_NVFP4_E2M1) begin
-          assert (nvfp4_lane_c[k][2:1] >= 2'd1 && nvfp4_lane_c[k][2:1] <= 2'd2);
+          assert (nvfp4_lane_c[k][2:1] >= 2'd1 && nvfp4_lane_c[k][2:1] <= 2'd3);
           assert (nvfp4_lane_c[k][0]   == frac7_c[k][6]);
         end
       end
@@ -342,7 +345,7 @@ module groq_c2c_kv_quant_rx_engine #(
           end else if (f_past_mode == QUANT_BF16_TO_NVFP4_E2M1) begin
             assert (quant_vec_o[k*4 + 3] == f_past_sign[k]);
             if (f_past_is_zero[k]) assert (quant_vec_o[k*4 +: 3] == 3'd0);
-            if (f_past_is_emax[k]) assert (quant_vec_o[k*4 + 1 +: 2] >= 2'd1 && quant_vec_o[k*4 + 1 +: 2] <= 2'd2);
+            if (f_past_is_emax[k]) assert (quant_vec_o[k*4 + 1 +: 2] >= 2'd1 && quant_vec_o[k*4 + 1 +: 2] <= 2'd3);
           end
         end
       end

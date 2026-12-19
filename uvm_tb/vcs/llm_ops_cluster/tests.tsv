@@ -1,0 +1,7 @@
+prog_test	9701	+MODE_DIR={work}/prefill_gemm_b8
+prog_test	9702	+MODE_DIR={work}/gqa_flash_attn_16tok
+prog_test	9703	+MODE_DIR={work}/moe_top2_ffn
+prog_test	9704	+MODE_DIR={work}/layernorm_geglu_block
+prog_test	9705	+MODE_DIR={work}/sxm_transpose_kt_attn
+prog_test	9706	+MODE_DIR={work}/collective_8chip
+prog_test	9707	+MODE_DIR={work}/decode_gemm_b1

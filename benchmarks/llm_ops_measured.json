@@ -1,0 +1,77 @@
+{
+  "toolchain": {
+    "vcs": "Synopsys VCS X-2025.06-SP1 + UVM 1.2 + URG",
+    "formal": "Yosys 0.53+81 + slang SAT",
+    "reference_model": "stories260K.bin + tok512.model (PyTorch FP32)",
+    "core_clock_45nm_mhz": 332.0
+  },
+  "rtl_numerical_bugs_fixed": [
+    {
+      "module": "rtl/groq_mxfp8_nvfp4_dot_engine.sv",
+      "issue": "MXFP8 E4M3/E5M2 exponent sum compressed by 1/2 and 1/4",
+      "fix": "Exact Q10 shift alignment (1.0*1.0 -> 1024) with subnormal support",
+      "formal_reverified": "PASS (seq=6)"
+    },
+    {
+      "module": "rtl/groq_mxfp8_nvfp4_dot_engine.sv",
+      "issue": "4-bit self-determined act_m4*wt_m4 truncation in NVFP4_E4M3_SCALE (cosine 0.8470)",
+      "fix": "Explicit 8-bit unsigned scale_m8 = {4'd0, act_m4} * {4'd0, wt_m4}",
+      "post_fix_cosine": 0.994412,
+      "formal_reverified": "PASS (seq=6)"
+    },
+    {
+      "module": "rtl/groq_c2c_kv_quant_rx_engine.sv",
+      "issue": "NVFP4 KV quantizer used scale=e_max-2 leaving e2=3 unused (cosine 0.9021)",
+      "fix": "Full 4-exponent range scale=e_max-3 with 0.5 subnormal",
+      "post_fix_kv_cosine": 0.989185,
+      "post_fix_attn_score_cosine": 0.991556,
+      "formal_reverified": "PASS (seq=4)"
+    }
+  ],
+  "suite_a_8chip_vliw_cluster": {
+    "verdict": "7/7 PASS",
+    "urg_coverage": {"line_pct": 40.18, "cond_pct": 41.15, "toggle_pct": 25.86, "branch_pct": 27.73},
+    "operators": {
+      "prefill_gemm_b8": {"cycles": 393, "batch": 8, "cycles_per_token": 49.12, "imem": 335, "hw_loops": 32, "gops_at_332mhz": 276.82, "c2c_transfers": 1920},
+      "decode_gemm_b1": {"cycles": 157, "batch": 1, "cycles_per_token": 157.0, "imem": 113, "hw_loops": 32, "gops_at_332mhz": 86.62, "c2c_transfers": 240},
+      "gqa_flash_attn_16tok": {"cycles": 1144, "q_heads": 2, "kv_tokens": 16, "tiles": 4, "imem": 600, "imem_comp_ratio": 33.37},
+      "moe_top2_ffn": {"cycles": 207, "experts_active": 2, "imem": 77, "hw_loops": 34, "imem_comp_ratio": 24.53},
+      "layernorm_geglu_block": {"cycles": 233, "dim": 64, "imem": 95, "hw_loops": 18, "imem_comp_ratio": 24.13},
+      "sxm_transpose_kt_attn": {"cycles": 133, "queries": 4, "keys": 16, "imem": 36, "hw_loops": 2, "imem_comp_ratio": 36.69},
+      "collective_8chip": {"cycles": 92, "allreduce_cycles": 28, "allreduce_ns_at_332mhz": 84.34, "allgather_peak_gbps_at_332mhz": 42.5, "imem": 18}
+    }
+  },
+  "suite_b_groq3_lpx_engines": {
+    "verdict": "PASS (4 tracks / 8 engines)",
+    "urg_coverage": {"module_score_pct": 92.71, "line_pct": 92.44, "cond_pct": 91.78, "toggle_pct": 92.43, "branch_pct": 94.2},
+    "mxm_multiprec": {
+      "INT8": {"samples": 48, "cosine_sim": 0.999974, "sqnr_db": 42.77, "mae": 0.00336, "zero_skip_sparse_pct": 64.06},
+      "FP8_E4M3": {"samples": 48, "cosine_sim": 0.999693, "sqnr_db": 31.97, "mae": 0.010771, "zero_skip_sparse_pct": 64.06},
+      "W16A16_Q88": {"samples": 48, "cosine_sim": 1.0, "sqnr_db": 85.53, "mae": 0.000016, "zero_skip_sparse_pct": 62.5}
+    },
+    "mxfp8_nvfp4_dot": {
+      "INT8_SYM": {"blocks_32dim": 128, "density_gain_x": 1.0, "cosine_sim": 0.999975, "sqnr_db": 42.62, "mae": 0.006955, "zero_skip_pct": 1.59},
+      "MXFP8_E4M3": {"blocks_32dim": 128, "density_gain_x": 1.0, "cosine_sim": 0.999477, "sqnr_db": 29.79, "mae": 0.028184, "zero_skip_pct": 0.0},
+      "MXFP8_E5M2": {"blocks_32dim": 128, "density_gain_x": 1.0, "cosine_sim": 0.99836, "sqnr_db": 24.28, "mae": 0.057279, "zero_skip_pct": 0.0},
+      "W4A8_MIXED": {"blocks_32dim": 128, "density_gain_x": 1.0, "cosine_sim": 0.997725, "sqnr_db": 23.24, "mae": 0.068227, "zero_skip_pct": 9.5},
+      "NVFP4_E4M3_SCALE": {"blocks_32dim": 128, "density_gain_x": 2.0, "cosine_sim": 0.994412, "sqnr_db": 19.43, "mae": 0.096326, "zero_skip_pct": 15.58},
+      "NVFP4_E2M1": {"blocks_32dim": 128, "density_gain_x": 2.0, "cosine_sim": 0.993585, "sqnr_db": 18.91, "mae": 0.108205, "zero_skip_pct": 19.85}
+    },
+    "kv_quant_rx": {
+      "BF16_TO_MXFP8": {"vectors": 32, "compression_x": 2, "kv_cosine_sim": 0.999667, "kv_sqnr_db": 24.94, "attn_score_cosine_sim": 0.999608},
+      "FP16_TO_MXFP8": {"vectors": 32, "compression_x": 2, "kv_cosine_sim": 0.999667, "kv_sqnr_db": 24.94, "attn_score_cosine_sim": 0.999608},
+      "BF16_TO_NVFP4": {"vectors": 32, "compression_x": 4, "kv_cosine_sim": 0.989185, "kv_sqnr_db": 14.08, "attn_score_cosine_sim": 0.991556}
+    },
+    "spec_decode_sampler": {
+      "greedy_top1_exact_pct": 100.0,
+      "topk_nucleus_valid_pct": 100.0,
+      "bitonic_monotonic_verified": true,
+      "spec_tree_avg_tokens_per_step": {
+        "HIGH_ACCEPT_90": 4.88,
+        "MED_ACCEPT_65": 4.62,
+        "LOW_ACCEPT_25": 2.38,
+        "REJECT_FALLBACK": 2.0
+      }
+    }
+  }
+}
