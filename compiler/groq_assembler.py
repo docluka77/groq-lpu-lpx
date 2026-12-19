@@ -486,51 +486,65 @@ def assemble(source: str) -> AssembledProgram:
 
 def disassemble_instr(ins: GroqVliwInstr) -> str:
     """Disassemble one 144-bit `GroqVliwInstr` back into canonical `.gasm` text."""
-    tag_s = f" tag={ins.trace_tag}" if ins.trace_tag else ""
     has_func = (ins.mem_op != RTL_MEM_NOP) or (ins.sxm_op != RTL_SXM_NOP) or (ins.vxm_op != RTL_VXM_NOP) or (ins.mxm_op != RTL_MXM_NOP) or (ins.nim_op != RTL_NIM_NOP)
-    loop_suffix = f" loop_dec={ins.sync_mask & 1}" if (has_func and ins.icu_op == RTL_ICU_LOOP_DEC) else ""
+    # All functional slices support a fused decrement. Keep these fields in
+    # one suffix so a particular opcode cannot drop its loop or precision.
+    suffix = ""
+    if ins.prec_mode != RTL_PREC_INT8 or ins.vxm_op != RTL_VXM_NOP or ins.mxm_op == RTL_MXM_SYSTOLIC_EXEC:
+        suffix += f" prec={PREC_ID_TO_STR.get(ins.prec_mode, str(ins.prec_mode))}"
+    if has_func and ins.icu_op == RTL_ICU_LOOP_DEC:
+        suffix += f" loop_dec={ins.sync_mask & 1}"
+    if ins.trace_tag:
+        suffix += f" tag={ins.trace_tag}"
     if ins.icu_op != RTL_ICU_NOP and not has_func:
         if ins.icu_op == RTL_ICU_NOP_DELAY:
-            return f"NOP_DELAY {ins.nop_delay_cnt}{tag_s}"
+            return f"NOP_DELAY {ins.nop_delay_cnt}{suffix}"
         if ins.icu_op == RTL_ICU_SYNC_BARRIER:
-            return f"SYNC_BARRIER mask=0x{ins.sync_mask:02x}{tag_s}"
+            return f"SYNC_BARRIER mask=0x{ins.sync_mask:02x}{suffix}"
         if ins.icu_op == RTL_ICU_NOTIFY:
-            return f"NOTIFY{tag_s}"
+            return f"NOTIFY{suffix}"
         if ins.icu_op == RTL_ICU_JUMP_IMM:
-            return f"JUMP {ins.imm16}{tag_s}"
+            return f"JUMP {ins.imm16}{suffix}"
         if ins.icu_op == RTL_ICU_REALSYNC_ADJ:
-            return f"REALSYNC_ADJ {ins.imm16}{tag_s}"
+            return f"REALSYNC_ADJ {ins.imm16}{suffix}"
         if ins.icu_op == RTL_ICU_HALT:
-            return f"HALT{tag_s}"
+            return f"HALT{suffix}"
         if ins.icu_op == RTL_ICU_LOOP_SET:
             tgt_s = f" target={ins.imm16}" if ins.imm16 else ""
-            return f"LOOP_SET count={ins.nop_delay_cnt} slot={ins.sync_mask & 1}{tgt_s}{tag_s}"
+            return f"LOOP_SET count={ins.nop_delay_cnt} slot={ins.sync_mask & 1}{tgt_s}{suffix}"
         if ins.icu_op == RTL_ICU_LOOP_DEC:
-            tgt_s = f" target={ins.imm16}" if (not ((ins.sync_mask >> 1) & 1) and ins.imm16) else ""
-            return f"LOOP_DEC slot={ins.sync_mask & 1}{tgt_s}{tag_s}"
+            # Zero and an omitted target both select the saved PC in RTL,
+            # but only the latter sets sync_mask[1] in the encoded word.
+            tgt_s = "" if (ins.sync_mask & 2) else f" target={ins.imm16}"
+            return f"LOOP_DEC slot={ins.sync_mask & 1}{tgt_s}{suffix}"
     if ins.mem_op != RTL_MEM_NOP:
         bank, addr = GroqVliwInstr.unpack_mem_addr(ins.mem_base_addr)
         agu_rd_s = " agu=1" if ((ins.imm16 >> 2) & 1) else ""
         agu_wr_s = " agu=1" if ((ins.imm16 >> 3) & 1) else ""
+        if ins.mem_op in (RTL_MEM_READ_EAST, RTL_MEM_READ_WEST):
+            if ins.mem_stride:
+                agu_rd_s += f" stride={ins.mem_stride}"
+            if ins.vec_length:
+                agu_rd_s += f" len={ins.vec_length}"
         if ins.mem_op == RTL_MEM_READ_EAST:
-            return f"READ_E bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{agu_rd_s}{loop_suffix}{tag_s}"
+            return f"READ_E bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{agu_rd_s}{suffix}"
         if ins.mem_op == RTL_MEM_READ_WEST:
-            return f"READ_W bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{agu_rd_s}{loop_suffix}{tag_s}"
+            return f"READ_W bank={bank} addr={addr} dst={ins.dst_stream & 0xF}{agu_rd_s}{suffix}"
         if ins.mem_op == RTL_MEM_WRITE_EAST:
-            return f"WRITE_E src={ins.src_stream_a} bank={bank} addr={addr}{agu_wr_s}{loop_suffix}{tag_s}"
+            return f"WRITE_E src={ins.src_stream_a} bank={bank} addr={addr}{agu_wr_s}{suffix}"
         if ins.mem_op == RTL_MEM_WRITE_WEST:
-            return f"WRITE_W src={ins.src_stream_a} bank={bank} addr={addr}{agu_wr_s}{loop_suffix}{tag_s}"
+            return f"WRITE_W src={ins.src_stream_a} bank={bank} addr={addr}{agu_wr_s}{suffix}"
         if ins.mem_op == RTL_MEM_RW_DUAL_BANK:
             wb, wa, rb, ra = unpack_dual_mem_fields(ins.mem_base_addr, ins.mem_stride, ins.vec_length)
             dstr = "W" if ins.dst_dir_west else "E"
             return (
                 f"RW_DUAL src={ins.src_stream_a} wbank={wb} waddr={wa} "
-                f"rbank={rb} raddr={ra} dst={ins.dst_stream & 0xF} dir={dstr}{tag_s}"
+                f"rbank={rb} raddr={ra} dst={ins.dst_stream & 0xF} dir={dstr}{suffix}"
             )
         if ins.mem_op == RTL_MEM_STRIDE_CFG:
-            return f"STRIDE_CFG bank={bank} addr={addr} stride={ins.mem_stride} count={ins.vec_length} mode={ins.imm16 & 3}{tag_s}"
+            return f"STRIDE_CFG bank={bank} addr={addr} stride={ins.mem_stride} count={ins.vec_length} mode={ins.imm16 & 3}{suffix}"
         if ins.mem_op == RTL_MEM_BANK_SLEEP:
-            return f"BANK_SLEEP mask=0x{ins.imm16 & 0xF:x}{tag_s}"
+            return f"BANK_SLEEP mask=0x{ins.imm16 & 0xF:x}{suffix}"
     if ins.sxm_op != RTL_SXM_NOP:
         name = SXM_ID_TO_NAME[ins.sxm_op]
         dstr = "W" if ins.dst_dir_west else "E"
@@ -541,12 +555,11 @@ def disassemble_instr(ins: GroqVliwInstr) -> str:
         rneg = (ins.imm16 >> 8) & 1
         return (
             f"{name} src={ins.src_stream_a} dst={ins.dst_stream & 0xF} dir={dstr} "
-            f"shift={sh} lane={lane} mask={bfly} tidx={tidx} rope_neg={rneg}{tag_s}"
+            f"shift={sh} lane={lane} mask={bfly} tidx={tidx} rope_neg={rneg}{suffix}"
         )
     if ins.vxm_op != RTL_VXM_NOP:
         name = VXM_ID_TO_NAME[ins.vxm_op]
         dstr = "W" if ins.dst_dir_west else "E"
-        prec = PREC_ID_TO_STR.get(ins.prec_mode, str(ins.prec_mode))
         sc = ins.imm16 & 0x1F
         sh = (ins.imm16 >> 5) & 0x7
         use_acc = (ins.imm16 >> 8) & 1
@@ -555,28 +568,27 @@ def disassemble_instr(ins: GroqVliwInstr) -> str:
         acc_s = ("E" if sel_e else "W") if use_acc else "NONE"
         return (
             f"{name} src_a={ins.src_stream_a} src_b={ins.src_stream_b} src_c={sc} "
-            f"dst={ins.dst_stream & 0xF} dir={dstr} prec={prec} shift={sh} "
-            f"acc={acc_s} snap_only={snap_only}{tag_s}"
+            f"dst={ins.dst_stream & 0xF} dir={dstr} shift={sh} "
+            f"acc={acc_s} snap_only={snap_only}{suffix}"
         )
     if ins.mxm_op != RTL_MXM_NOP:
-        prec = PREC_ID_TO_STR.get(ins.prec_mode, str(ins.prec_mode))
         if ins.mxm_op == RTL_MXM_LOAD_WEIGHT_B0:
             ar_s = " auto_row=1" if ((ins.imm16 >> 4) & 1) else ""
-            return f"LOAD_W_B0 src={ins.src_stream_b} row={ins.imm16 & 0xF}{ar_s}{loop_suffix}{tag_s}"
+            return f"LOAD_W_B0 src={ins.src_stream_b} row={ins.imm16 & 0xF}{ar_s}{suffix}"
         if ins.mxm_op == RTL_MXM_LOAD_WEIGHT_B1:
             ar_s = " auto_row=1" if ((ins.imm16 >> 4) & 1) else ""
-            return f"LOAD_W_B1 src={ins.src_stream_b} row={ins.imm16 & 0xF}{ar_s}{loop_suffix}{tag_s}"
+            return f"LOAD_W_B1 src={ins.src_stream_b} row={ins.imm16 & 0xF}{ar_s}{suffix}"
         if ins.mxm_op == RTL_MXM_SWAP_WEIGHT:
-            return f"SWAP_W{tag_s}"
+            return f"SWAP_W{suffix}"
         if ins.mxm_op == RTL_MXM_SYSTOLIC_EXEC:
             dstr = "W" if ins.dst_dir_west else "E"
-            return f"EXEC src={ins.src_stream_a} dst={ins.dst_stream & 0xF} dir={dstr} prec={prec}{tag_s}"
+            return f"EXEC src={ins.src_stream_a} dst={ins.dst_stream & 0xF} dir={dstr}{suffix}"
         if ins.mxm_op == RTL_MXM_ACCUM_CLEAR:
-            return f"ACCUM_CLEAR{tag_s}"
+            return f"ACCUM_CLEAR{suffix}"
         if ins.mxm_op == RTL_MXM_ACCUM_PRELOAD:
-            return f"ACCUM_PRELOAD{tag_s}"
+            return f"ACCUM_PRELOAD{suffix}"
         if ins.mxm_op == RTL_MXM_ACCUM_FLUSH:
-            return f"ACCUM_FLUSH{tag_s}"
+            return f"ACCUM_FLUSH{suffix}"
     if ins.nim_op != RTL_NIM_NOP:
         nim_rev = {
             RTL_NIM_TX_CHIP2CHIP: "SEND",
@@ -591,8 +603,8 @@ def disassemble_instr(ins: GroqVliwInstr) -> str:
         dst_c = ins.imm16 & 0xF
         ugal = (ins.imm16 >> 4) & 1
         cong = (ins.imm16 >> 5) & 1
-        return f"{name} src={ins.src_stream_a} dst={ins.dst_stream & 0xF} dst_chip={dst_c} ugal={ugal} cong={cong}{tag_s}"
-    return f"NOP{tag_s}"
+        return f"{name} src={ins.src_stream_a} dst={ins.dst_stream & 0xF} dst_chip={dst_c} ugal={ugal} cong={cong}{suffix}"
+    return f"NOP{suffix}"
 
 
 def disassemble_program(imem: Dict[int, Dict[int, List[GroqVliwInstr]]]) -> str:
