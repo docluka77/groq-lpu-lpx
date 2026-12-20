@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Silicon-True ASAP7 7nm FinFET Physical Implementation (OpenROAD 2.0 TT 0.70V/25C + SS 0.63V/100C),
+# 7nm Hard-SRAM Macro P&R (fakeram7_2048x39), and Cross-Tool Synopsys Formality 7nm LEC.
+# Uses synth/dc_fm_openroad/asap7_dff_map_R.v to avoid Yosys 0.53+81 dfflibmap RESETN/SETN inversion bug.
+set -euo pipefail
+
+source /home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/env_groq.sh
+OUT_ROOT="${1:-/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/asap7_signoff_true}"
+MODE="${2:-slices}"
+OR_CPUS="${OR_CPUS:-20-23}"
+PD_ROOT="/home/heyiran/docluka77-chip-verification/runs/scale64/pd"
+ASAP7_PDK="/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/asap7_pdk"
+SEQ_LIB="$ASAP7_PDK/lib_unpacked/asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib"
+COMB_LIB="$ASAP7_PDK/lib_unpacked/asap7_rvt_tt_comb.lib"
+SRAM_LIB="$ASAP7_PDK/lib_unpacked/fakeram7_2048x39.lib"
+DFF_MAP="$REPO/synth/dc_fm_openroad/asap7_dff_map_R.v"
+STD_V="$ASAP7_PDK/verilog/stdcell/asap7sc7p5t_AO_RVT_TT_201020.v $ASAP7_PDK/verilog/stdcell/asap7sc7p5t_INVBUF_RVT_TT_201020.v $ASAP7_PDK/verilog/stdcell/asap7sc7p5t_OA_RVT_TT_201020.v $REPO/synth/dc_fm_openroad/asap7_seq_true.v $ASAP7_PDK/verilog/stdcell/asap7sc7p5t_SIMPLE_RVT_TT_201020.v"
+
+mkdir -p "$OUT_ROOT" "$OUT_ROOT/fm_asap7"
+cd "$REPO"
+
+run_asap7_block() {
+  local tag="$1" top="$2" slang_args="$3" period_ns="$4" util="$5" rep_tns="$6" rep_hold="$7" sram_mac="${8:-0}" mem_gb="${9:-8g}"
+  local work="$OUT_ROOT/$tag"
+  mkdir -p "$work"
+  local period_ps
+  period_ps=$(awk "BEGIN{printf \"%d\", $period_ns * 1000}")
+  echo ""
+  echo "=== [ASAP7 7nm Silicon-True Yosys+OpenROAD] $tag ($top, T=${period_ns}ns=${period_ps}ps, sram=$sram_mac) ==="
+  local extra_read=""
+  local extra_def="-DSYNTHESIS"
+  local bb_arg=""
+  if [ "$sram_mac" = "1" ]; then
+    extra_def="-DSYNTHESIS -DSYNTH_ASAP7_SRAM"
+    extra_read="read_liberty -lib $SRAM_LIB;"
+    cat > "$work/fakeram7_bb.sv" << 'BBEOF'
+(* blackbox *)
+module fakeram7_2048x39 (
+  output logic [38:0] rd_out,
+  input  logic [10:0] addr_in,
+  input  logic        we_in,
+  input  logic [38:0] wd_in,
+  input  logic        clk,
+  input  logic        ce_in
+);
+endmodule
+BBEOF
+    bb_arg="$work/fakeram7_bb.sv"
+  fi
+  taskset -c "$OR_CPUS" yosys -m slang -q -l "$work/yosys.log" -p "
+    $extra_read
+    read_slang --single-unit --keep-hierarchy $extra_def -Irtl -Isram_ip --top $top $bb_arg $slang_args;
+    hierarchy -check -top $top;
+    synth -top $top -noabc;
+    dfflegalize -cell \$_DFF_P_ 01 -cell \$_DFF_PN0_ 01 -cell \$_DFF_PN1_ 01;
+    techmap -map $DFF_MAP;
+    opt;
+    abc -liberty $COMB_LIB -D $period_ps;
+    flatten; setundef -zero; clean -purge;
+    stat -liberty $SEQ_LIB -liberty $COMB_LIB;
+    write_verilog -noattr $work/${top}_mapped.v
+  "
+  grep -E 'Chip area|Number of cells' "$work/yosys.log" | tail -n 3 || true
+  docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="$mem_gb" --memory-swap="$mem_gb" \
+    --user "$(id -u):$(id -g)" \
+    -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
+    -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+    -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
+    -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
+    -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \
+    -e OR_REPAIR_HOLD="$rep_hold" -e OR_SRAM_MACROS="$sram_mac" \
+    ubuntu:22.04 bash -lc "source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:\$LD_LIBRARY_PATH && openroad -no_init -exit /repo/synth/dc_fm_openroad/openroad_pr.tcl" \
+    > "$work/openroad.log" 2>&1 || echo "OR_FAIL tag=$tag rc=$?"
+  awk '/OR_METRICS_BEGIN/,/OPENROAD_DONE/' "$work/openroad.log" \
+    | grep -E 'OR_METRICS|Design area|Corner |slack \(|Total |OPENROAD_DONE' | head -n 30 || tail -n 20 "$work/openroad.log"
+  grep -E 'Total .* overflow|Total wirelength' "$work/openroad.log" | tail -n 3 || true
+}
+
+run_fm_asap7() {
+  local tag="$1" top="$2" rtl="$3" params="$4" merge_dup="${5:-0}"
+  if [ ! -f "$OUT_ROOT/$tag/${top}_mapped.v" ]; then return 0; fi
+  echo "=== [Formality Cross-Tool 7nm LEC] $tag ($top vs Silicon-True ASAP7 7nm Netlist, merge_dup=$merge_dup) ==="
+  rm -rf "$OUT_ROOT/fm_asap7/${tag}_work" "$OUT_ROOT/fm_asap7/$tag"
+  FM_TOP="$top" FM_RTL_FILES="$rtl" \
+    FM_GATE_NETLIST="$OUT_ROOT/$tag/${top}_mapped.v" \
+    FM_OUT="$OUT_ROOT/fm_asap7/$tag" FM_LIB_MODE="asap7_v" FM_ASAP7_STD_V="$STD_V" \
+    FM_PARAMS="$params" FM_SVF="" FM_MERGE_DUP_REGS="$merge_dup" \
+    timeout --kill-after=15s 300s taskset -c "$OR_CPUS" fm_shell -overwrite \
+    -work_path "$OUT_ROOT/fm_asap7/${tag}_work" -f synth/dc_fm_openroad/fm_equiv.tcl \
+    > "$OUT_ROOT/fm_asap7/${tag}.log" 2>&1 || echo "FM_ASAP7_RC=$?"
+  grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
+}
+
+if [ "$MODE" = "slices" ] || [ "$MODE" = "all" ]; then
+  run_asap7_block "csr_ctrl_v2"        "groq_csr_ctrl"               "rtl/groq_pkg.sv rtl/groq_csr_ctrl.sv"                                                                "1.00" "0.45" "25" "1"
+  run_asap7_block "axis_dma_bridge"    "groq_axis_dma_bridge"        "-G P_ASYNC_CDC=1 -G P_FIFO_ADDR_W=3 rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv" "0.80" "0.45" "25" "1"
+  run_asap7_block "retire_port"        "groq_retire_port"            "-G WIDTH=35 -G LG_DEPTH=5 rtl/groq_retire_port.sv"                                                    "0.80" "0.45" "25" "1"
+  run_asap7_block "icu_slice"          "groq_icu_slice"              "rtl/groq_pkg.sv rtl/groq_icu_slice.sv"                                                               "1.00" "0.45" "25" "1"
+  run_asap7_block "sxm_slice"          "groq_sxm_slice"              "rtl/groq_pkg.sv rtl/groq_sxm_slice.sv"                                                               "0.80" "0.45" "25" "1"
+  run_asap7_block "c2c_serdes_pcs"     "groq_c2c_serdes_pcs"         "rtl/groq_pkg.sv rtl/groq_c2c_serdes_pcs.sv"                                                          "0.80" "0.45" "25" "1"
+  run_asap7_block "nim_realsync"       "groq_nim_realsync"           "rtl/groq_pkg.sv rtl/groq_nim_realsync.sv"                                                            "1.00" "0.45" "25" "1"
+  run_asap7_block "fwht16_rotator"     "groq_fwht16_bf16_rotator"    "rtl/groq_fwht16_bf16_rotator.sv"                                                                     "1.00" "0.45" "25" "1"
+  run_asap7_block "kv_quant_pipe2"     "groq_c2c_kv_quant_rx_engine" "-G P_PIPE_STAGE=1 rtl/groq_c2c_kv_quant_rx_engine.sv"                                                "1.00" "0.45" "25" "1"
+  run_asap7_block "vxm_slice_pipe2"    "groq_vxm_slice"              "-G P_PIPE_STAGE=1 rtl/groq_pkg.sv rtl/groq_vxm_slice.sv"                                             "1.10" "0.45" "25" "1"
+  run_asap7_block "head_reduce_pipe2"  "groq_head_reduce"            "-G P_PIPE_ARGMAX=1 rtl/groq_head_reduce.sv"                                                          "1.10" "0.45" "25" "1"
+  run_asap7_block "mem_slice_7nm_sram" "groq_mem_slice"              "-G NUM_BANKS=4 -G BANK_ID_W=2 -G BANK_ADDR_W=11 -G BANK_DEPTH=2048 sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv" "1.40" "0.45" "25" "1" "1"
+fi
+
+if [ "$MODE" = "sram" ]; then
+  run_asap7_block "mem_slice_7nm_sram" "groq_mem_slice"              "-G NUM_BANKS=4 -G BANK_ID_W=2 -G BANK_ADDR_W=11 -G BANK_DEPTH=2048 sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv" "1.40" "0.45" "25" "1" "1"
+fi
+
+if [ "$MODE" = "mxm" ] || [ "$MODE" = "all" ]; then
+  run_asap7_block "mxm_slice_16x16"    "groq_mxm_slice"              "-G P_ENABLE_FP8=0 -G P_ENABLE_FP16=0 rtl/groq_pkg.sv rtl/groq_mxm_slice.sv"                          "1.20" "0.50" "25" "1" "0" "10g"
+fi
+
+if [ "$MODE" = "fm" ] || [ "$MODE" = "all" ]; then
+  run_fm_asap7 "csr_ctrl_v2"       "groq_csr_ctrl"               "rtl/groq_pkg.sv rtl/groq_csr_ctrl.sv" "" "0"
+  run_fm_asap7 "axis_dma_bridge"   "groq_axis_dma_bridge"        "rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv" "P_ASYNC_CDC=1,P_FIFO_ADDR_W=3" "1"
+  run_fm_asap7 "retire_port"       "groq_retire_port"            "rtl/groq_retire_port.sv" "WIDTH=35,LG_DEPTH=5" "0"
+  run_fm_asap7 "icu_slice"         "groq_icu_slice"              "rtl/groq_pkg.sv rtl/groq_icu_slice.sv" "" "0"
+  run_fm_asap7 "sxm_slice"         "groq_sxm_slice"              "rtl/groq_pkg.sv rtl/groq_sxm_slice.sv" "" "0"
+  run_fm_asap7 "c2c_serdes_pcs"    "groq_c2c_serdes_pcs"         "rtl/groq_pkg.sv rtl/groq_c2c_serdes_pcs.sv" "" "0"
+  run_fm_asap7 "nim_realsync"      "groq_nim_realsync"           "rtl/groq_pkg.sv rtl/groq_nim_realsync.sv" "" "0"
+  run_fm_asap7 "fwht16_rotator"    "groq_fwht16_bf16_rotator"    "rtl/groq_fwht16_bf16_rotator.sv" "" "0"
+  run_fm_asap7 "kv_quant_pipe2"    "groq_c2c_kv_quant_rx_engine" "rtl/groq_c2c_kv_quant_rx_engine.sv" "P_PIPE_STAGE=1" "1"
+  run_fm_asap7 "vxm_slice_pipe2"   "groq_vxm_slice"              "rtl/groq_pkg.sv rtl/groq_vxm_slice.sv" "P_PIPE_STAGE=1" "0"
+fi
+
+if [ "$MODE" = "fullchip" ] || [ "$MODE" = "all" ]; then
+  CHIP_FILES="rtl/groq_pkg.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv rtl/groq_pcie_c2c_dma.sv rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv rtl/groq_mxfp8_nvfp4_dot_engine.sv rtl/groq_spec_decode_tree_sampler.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv"
+  run_asap7_block "chip_top_v2_lpx_7nm" "groq_lpu_chip_top" \
+    "-G P_NUM_SUPERLANES=1 -G P_MEM_BANKS=4 -G P_MEM_BANK_ID_W=2 -G P_MEM_ADDR_W=3 -G P_IMEM_DEPTH=8 -G P_MXM_ENABLE_FP8=0 -G P_MXM_ENABLE_FP16=0 -G P_VXM_PIPE_STAGE=1 -G P_ENABLE_LPX_ENGINES=1 -G P_ENABLE_AXIS_CDC=1 $CHIP_FILES" \
+    "1.20" "0.45" "0" "0" "0" "12g"
+fi
+
+echo "ASAP7_7NM_SILICON_TRUE_${MODE}_DONE"

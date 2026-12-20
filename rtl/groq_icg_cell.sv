@@ -29,6 +29,13 @@ module groq_icg_cell (
     .GATE (en_i | scan_en_i),
     .GCLK (gclk_o)
   );
+`elsif SYNTH_ASAP7_ICG
+  ICGx1_ASAP7_75t_R u_icg (
+    .CLK  (clk_i),
+    .ENA  (en_i),
+    .SE   (scan_en_i),
+    .GCLK (gclk_o)
+  );
 `else
   logic en_latched_q;
 

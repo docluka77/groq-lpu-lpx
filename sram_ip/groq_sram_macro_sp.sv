@@ -358,6 +358,76 @@ module groq_sram_macro_sp #(
     end
 
     assign rdata = sg13_clamped_q ? '0 : (sg13_rd_spare_q ? sg13_spare_rd_q : {sg13_ecc_dout, sg13_dat_dout});
+`elsif SYNTH_ASAP7_SRAM
+    // -------------------------------------------------------------------------
+    // ASAP7 7nm FinFET Hard SRAM Macro Binding (2x fakeram7_2048x39 = 2048x78b)
+    // Covers full 72-bit SECDED word (64b data + 8b ECC) with sleep clamp &
+    // spare-row CAM repair.
+    // -------------------------------------------------------------------------
+    wire        asap7_active = sram_ready && !eff_ce_n && !hit_spare;
+    wire        asap7_wen    = asap7_active && !eff_we_n;
+    wire [10:0] asap7_addr11 = 11'(eff_addr);
+    wire [38:0] asap7_lo_dout;
+    wire [38:0] asap7_hi_dout;
+
+    fakeram7_2048x39 u_asap7_ram_lo (
+        .clk     (clk),
+        .ce_in   (asap7_active),
+        .we_in   (asap7_wen),
+        .addr_in (asap7_addr11),
+        .wd_in   (eff_wdata[38:0]),
+        .rd_out  (asap7_lo_dout)
+    );
+
+    fakeram7_2048x39 u_asap7_ram_hi (
+        .clk     (clk),
+        .ce_in   (asap7_active),
+        .we_in   (asap7_wen),
+        .addr_in (asap7_addr11),
+        .wd_in   ({6'd0, eff_wdata[71:39]}),
+        .rd_out  (asap7_hi_dout)
+    );
+
+    logic              asap7_clamped_q;
+    logic              asap7_rd_spare_q;
+    logic [WORD_W-1:0] asap7_spare_rd_q;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rvalid           <= 1'b0;
+            spare_word       <= '0;
+            asap7_clamped_q  <= 1'b1;
+            asap7_rd_spare_q <= 1'b0;
+            asap7_spare_rd_q <= '0;
+        end else if (!sd_n) begin
+            rvalid           <= 1'b0;
+            spare_word       <= '0;
+            asap7_clamped_q  <= 1'b1;
+            asap7_rd_spare_q <= 1'b0;
+            asap7_spare_rd_q <= '0;
+        end else if (!sram_ready) begin
+            rvalid           <= 1'b0;
+            asap7_clamped_q  <= 1'b1;
+        end else if (!eff_ce_n) begin
+            if (!eff_we_n) begin
+                rvalid <= 1'b0;
+                if (hit_spare) begin
+                    for (int b = 0; b < BWE_W; b++) begin
+                        if (!eff_bwe_n[b]) spare_word[b*8 +: 8] <= eff_wdata[b*8 +: 8];
+                    end
+                end
+            end else begin
+                rvalid           <= 1'b1;
+                asap7_clamped_q  <= 1'b0;
+                asap7_rd_spare_q <= hit_spare;
+                if (hit_spare) asap7_spare_rd_q <= spare_word;
+            end
+        end else begin
+            rvalid <= 1'b0;
+        end
+    end
+
+    assign rdata = asap7_clamped_q ? '0 : (asap7_rd_spare_q ? asap7_spare_rd_q : {asap7_hi_dout[32:0], asap7_lo_dout});
 `else
     logic [WORD_W-1:0] mem [0:DEPTH-1];
 

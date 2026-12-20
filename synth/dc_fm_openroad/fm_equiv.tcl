@@ -20,6 +20,9 @@ if {[info exists ::env(FM_SVF)] && $::env(FM_SVF) ne ""} {
     set_svf $::env(FM_SVF)
 } else {
     set synopsys_auto_setup false
+    if {[info exists ::env(FM_MERGE_DUP_REGS)] && $::env(FM_MERGE_DUP_REGS) eq "1"} {
+        set verification_merge_duplicated_registers true
+    }
 }
 # Optional multi-level bottom-up hierarchical verification:
 # FM_HIER_LEAF can list one or more space-separated sub-modules in bottom-up
@@ -37,6 +40,10 @@ if {[info exists ::env(FM_HIER_LEAF)] && $::env(FM_HIER_LEAF) ne ""} {
             read_db -i "$syn_root/libraries/syn/class.db"
         } elseif {$lib_mode eq "sg13_v"} {
             read_verilog -i $::env(FM_SG13_FUNC_V)
+        } elseif {$lib_mode eq "asap7_v"} {
+            foreach vf [split $::env(FM_ASAP7_STD_V) " "] {
+                if {$vf ne ""} { read_verilog -i $vf }
+            }
         }
         read_verilog -i $::env(FM_GATE_NETLIST)
         foreach p $proven { set_black_box "i:/WORK/$p" }
@@ -84,6 +91,10 @@ if {[info exists ::env(FM_HIER_LEAF)] && $::env(FM_HIER_LEAF) ne ""} {
             read_verilog -i $::env(FM_SG13_FUNC_V)
         } else {
             read_verilog -i -define {FUNCTIONAL} "$::env(VIEWS)/sg13g2_stdcell.v"
+        }
+    } elseif {$lib_mode eq "asap7_v"} {
+        foreach vf [split $::env(FM_ASAP7_STD_V) " "] {
+            if {$vf ne ""} { read_verilog -i $vf }
         }
     }
     read_verilog -i $::env(FM_GATE_NETLIST)

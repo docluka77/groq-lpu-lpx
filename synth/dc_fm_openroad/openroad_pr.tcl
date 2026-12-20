@@ -254,18 +254,217 @@ if {$tech eq "sg13"} {
     if {[llength [$block getInsts]] > 100000} { set grt_iters 15 }
     global_route -guide_file $work/route.guide -congestion_iterations $grt_iters -allow_congestion -verbose
     estimate_parasitics -global_routing
+} elseif {$tech eq "asap7"} {
+    # Official OpenROAD ASAP7 7nm FinFET PDK (RVT 7.5-track, TT 0.70V 25C + SS 0.63V 100C)
+    # NOTE: ASAP7 Liberty time_unit = 1ps, capacitive_load_unit = 1fF!
+    set pdk $::env(OR_ASAP7_PDK)
+    set period_ps [expr {$period * 1000.0}]
+    define_corners tt ss
+    read_lef $pdk/lef/asap7_tech_1x_201209.lef
+    read_lef $pdk/lef/asap7sc7p5t_28_R_1x_220121a.lef
+    foreach libf {
+        asap7sc7p5t_AO_RVT_TT_nldm_211120.lib
+        asap7sc7p5t_INVBUF_RVT_TT_nldm_220122.lib
+        asap7sc7p5t_OA_RVT_TT_nldm_211120.lib
+        asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib
+        asap7sc7p5t_SIMPLE_RVT_TT_nldm_211120.lib
+    } {
+        read_liberty -corner tt $pdk/lib_unpacked/$libf
+    }
+    foreach libf {
+        asap7sc7p5t_AO_RVT_SS_nldm_211120.lib
+        asap7sc7p5t_INVBUF_RVT_SS_nldm_220122.lib
+        asap7sc7p5t_OA_RVT_SS_nldm_211120.lib
+        asap7sc7p5t_SEQ_RVT_SS_nldm_220123.lib
+        asap7sc7p5t_SIMPLE_RVT_SS_nldm_211120.lib
+    } {
+        read_liberty -corner ss $pdk/lib_unpacked/$libf
+    }
+    if {[info exists ::env(OR_SRAM_MACROS)] && $::env(OR_SRAM_MACROS) eq "1"} {
+        read_lef $pdk/lef/fakeram7_2048x39.lef
+        read_liberty -corner tt $pdk/lib_unpacked/fakeram7_2048x39.lib
+        if {[file exists $pdk/lib_unpacked/fakeram7_2048x39_ss.lib]} {
+            read_liberty -corner ss $pdk/lib_unpacked/fakeram7_2048x39_ss.lib
+        } else {
+            read_liberty -corner ss $pdk/lib_unpacked/fakeram7_2048x39.lib
+        }
+    }
+    read_verilog $::env(OR_NETLIST)
+    link_design $top
+
+    set block [ord::get_db_block]
+    set dbu [$block getDbUnitsPerMicron]
+    set cell_area 0.0
+    set sram_macros {}
+    foreach inst [$block getInsts] {
+        set m [$inst getMaster]
+        set w_um [expr {double([$m getWidth])/$dbu}]
+        set h_um [expr {double([$m getHeight])/$dbu}]
+        set cell_area [expr {$cell_area + $w_um * $h_um}]
+        if {[string match fakeram7_* [$m getName]]} {
+            lappend sram_macros [list [$inst getName] $w_um $h_um]
+        }
+    }
+    set has_sram [expr {[info exists ::env(OR_SRAM_MACROS)] && $::env(OR_SRAM_MACROS) eq "1" && [llength $sram_macros] > 0}]
+    if {$has_sram} {
+        set sorted_macros [lsort -dictionary -index 0 $sram_macros]
+        set n_mac [llength $sorted_macros]
+        set per_row [expr {($n_mac + 1) / 2}]
+        set macro_gap 18.36
+        set pair_gap 70.20
+        set margin 20.25
+        set row0_w 0.0
+        set row1_w 0.0
+        set max_h 0.0
+        for {set i 0} {$i < $n_mac} {incr i} {
+            lassign [lindex $sorted_macros $i] mname mw mh
+            set mw_snap [expr {ceil($mw / 0.27) * 0.27}]
+            set mh_snap [expr {ceil($mh / 0.27) * 0.27}]
+            set max_h [expr {max($max_h, $mh_snap)}]
+            if {$i < $per_row} {
+                set row0_w [expr {$row0_w + $mw_snap + $macro_gap}]
+            } else {
+                set row1_w [expr {$row1_w + $mw_snap + $macro_gap}]
+            }
+        }
+        set die_w [expr {ceil((2.0*$margin + max($row0_w, $row1_w)) / 5.4) * 5.4}]
+        set die_h [expr {ceil((2.0*$margin + 2.0*$max_h + $pair_gap) / 5.4) * 5.4}]
+        set side $die_w
+        initialize_floorplan -site asap7sc7p5t -die_area [list 0 0 $die_w $die_h] \
+            -core_area [list 5.4 5.4 [expr {$die_w-5.4}] [expr {$die_h-5.4}]]
+        source $pdk/openRoad/make_tracks.tcl
+        source $pdk/setRC.tcl
+        set x0 $margin
+        set x1 $margin
+        for {set i 0} {$i < $n_mac} {incr i} {
+            lassign [lindex $sorted_macros $i] mname mw mh
+            set mw_snap [expr {ceil($mw / 0.27) * 0.27}]
+            if {$i < $per_row} {
+                place_macro -macro_name $mname -location [list $x0 $margin] -orientation R0
+                set x0 [expr {$x0 + $mw_snap + $macro_gap}]
+            } else {
+                place_macro -macro_name $mname -location [list $x1 [expr {$margin + $max_h + $pair_gap}]] -orientation MX
+                set x1 [expr {$x1 + $mw_snap + $macro_gap}]
+            }
+        }
+        set gp_dens 0.45
+        puts "ASAP7_SRAM_FLOORPLAN macros=$n_mac die_w=$die_w die_h=$die_h"
+    } else {
+        set num_pins [llength [$block getBTerms]]
+        # Snap die_area to exact 0.27um (row height) and 0.054um (site width) multiples
+        set side_area [expr {ceil(sqrt($cell_area / $util) / 2.7) * 2.7 + 8.1}]
+        set side_pins [expr {ceil(($num_pins * 0.144 / 4.0) / 2.7) * 2.7 + 8.1}]
+        set side [expr {max(16.2, max($side_area, $side_pins))}]
+        set core_area_um2 [expr {($side - 5.4) * ($side - 5.4)}]
+        set gp_dens [expr {min(0.65, max(0.30, $cell_area / $core_area_um2 + 0.12))}]
+        initialize_floorplan -site asap7sc7p5t \
+            -die_area [list 0 0 $side $side] -core_area [list 2.7 2.7 [expr {$side-2.7}] [expr {$side-2.7}]]
+        source $pdk/openRoad/make_tracks.tcl
+        source $pdk/setRC.tcl
+    }
+    add_global_connection -net VDD -inst_pattern .* -pin_pattern {^VDD$} -power
+    add_global_connection -net VSS -inst_pattern .* -pin_pattern {^VSS$} -ground
+    global_connect
+
+    set_dont_use {*x1p*_ASAP7* *xp*_ASAP7* SDF* ICG*}
+
+    set clk_port_obj [get_ports -quiet clk]
+    if {[llength $clk_port_obj] == 0} { set clk_port_obj [get_ports -quiet core_clk] }
+    create_clock -name core -period $period_ps $clk_port_obj
+    set has_host_clk [expr {[llength [get_ports -quiet s_axis_aclk]] > 0}]
+    if {$has_host_clk} {
+        create_clock -name host_clk -period [expr {$period_ps * 2.0}] [get_ports s_axis_aclk]
+        set_clock_groups -asynchronous -group {core} -group {host_clk}
+    }
+    set inputs {}
+    foreach p [all_inputs] {
+        set n [get_full_name $p]
+        if {$n ne "clk" && $n ne "core_clk" && $n ne "s_axis_aclk" && $n ne "rst_n" && $n ne "core_rst_n" && $n ne "s_axis_aresetn"} {
+            lappend inputs $p
+        }
+    }
+    set_input_delay -clock core [expr {$period_ps * 0.10}] $inputs
+    set_driving_cell -lib_cell BUFx2_ASAP7_75t_R $inputs
+    set_output_delay -clock core [expr {$period_ps * 0.10}] [all_outputs]
+    set_load 5.0 [all_outputs]
+    foreach rname {rst_n core_rst_n s_axis_aresetn raw_rst_n_i} {
+        if {[llength [get_ports -quiet $rname]] > 0} {
+            set_false_path -from [get_ports $rname]
+            set_case_analysis 1 [get_ports $rname]
+        }
+    }
+    if {[llength [get_ports -quiet scan_mode_i]] > 0} {
+        set_false_path -from [get_ports scan_mode_i]
+        set_case_analysis 0 [get_ports scan_mode_i]
+    }
+    repair_tie_fanout -separation 0.5 TIEHIx1_ASAP7_75t_R/H
+    repair_tie_fanout -separation 0.5 TIELOx1_ASAP7_75t_R/L
+    set_routing_layers -signal M2-M7 -clock M4-M7
+    set_global_routing_layer_adjustment M2-M7 0.25
+    place_pins -hor_layers M4 -ver_layers M5
+    global_placement -density $gp_dens -timing_driven
+    estimate_parasitics -placement
+    repair_design
+    detailed_placement
+    if {$has_sram} {
+        clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R -buf_list {BUFx2_ASAP7_75t_R BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R} -obstruction_aware
+    } else {
+        clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R -buf_list {BUFx2_ASAP7_75t_R BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R}
+    }
+    detailed_placement
+    set_propagated_clock [all_clocks]
+    estimate_parasitics -placement
+    if {[llength [$block getInsts]] > 100000} {
+        puts "=== OR_POST_CTS_CHECKPOINT top=$top tech=$tech die_side_um=$side period_ns=$period period_ps=$period_ps ==="
+        report_design_area
+        report_worst_slack -max -digits 4
+        report_worst_slack -min -digits 4
+        report_tns -digits 4
+        write_db $work/post_cts.odb
+    }
+    set repair_tns 25
+    if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
+    if {$repair_tns > 0} {
+        repair_timing -setup -max_passes 2 -repair_tns $repair_tns
+    }
+    set repair_hold 1
+    if {[info exists ::env(OR_REPAIR_HOLD)]} { set repair_hold $::env(OR_REPAIR_HOLD) }
+    if {$repair_hold > 0} {
+        catch { repair_timing -hold -hold_margin 0.0 -max_buffer_percent 30 }
+        detailed_placement
+        check_placement
+    }
+    set grt_iters 40
+    if {[llength [$block getInsts]] > 100000} { set grt_iters 15 }
+    global_route -guide_file $work/route.guide -congestion_iterations $grt_iters -allow_congestion -verbose
+    estimate_parasitics -global_routing
 } else {
     error "Unknown OR_TECH=$tech"
 }
 
 puts "=== OR_METRICS_BEGIN top=$top tech=$tech die_side_um=$side period_ns=$period ==="
 report_design_area
-report_worst_slack -max -digits 4
-report_worst_slack -min -digits 4
-report_tns -digits 4
-report_checks -path_delay max -digits 4
-set_power_activity -global -activity 0.15 -duty 0.5
-report_power -digits 5
+if {$tech eq "asap7"} {
+    puts "--- Overall Worst Slack (all corners, ps) ---"
+    report_worst_slack -max -digits 4
+    report_worst_slack -min -digits 4
+    report_tns -digits 4
+    puts "--- Corner TT (0.70V 25C, ps) Setup & Hold ---"
+    report_checks -path_delay max -corner tt -digits 4
+    report_checks -path_delay min -corner tt -digits 4
+    puts "--- Corner SS (0.63V 100C, ps) Setup & Hold ---"
+    report_checks -path_delay max -corner ss -digits 4
+    report_checks -path_delay min -corner ss -digits 4
+    set_power_activity -global -activity 0.15 -duty 0.5
+    report_power -corner tt -digits 5
+} else {
+    report_worst_slack -max -digits 4
+    report_worst_slack -min -digits 4
+    report_tns -digits 4
+    report_checks -path_delay max -digits 4
+    set_power_activity -global -activity 0.15 -duty 0.5
+    report_power -digits 5
+}
 puts "=== OR_METRICS_END ==="
 
 write_db $work/global.odb

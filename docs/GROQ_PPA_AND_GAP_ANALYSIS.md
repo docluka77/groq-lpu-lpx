@@ -1,11 +1,14 @@
-# Groq LPU / TSP / LPX Reproduction — Real PPA, 13/13 Formality & Gap Analysis
+# Groq LPU / TSP / LPX Reproduction — Real 3-Node Silicon PPA (`130nm → 45nm → 7nm FinFET`), Formality LEC & Gap Analysis
 
 > **Scope**: All numbers below are measured directly on the commercially hardened RTL (`rgsver/uvm-regression`, December 2026) using real EDA toolchains on `rgsver` (`node02`):
 > - **Synopsys Design Compiler (`dc_shell` X-2025.06-SP4)** (`class.db` reference library)
-> - **Synopsys Formality (`fm_shell` X-2025.06)** (**13/13 production modules `Verification SUCCEEDED`**, **38,761 / 38,761 compare points**, `0 failing`, `0 unmatched`, zero unverified black boxes — including cross-tool Yosys SG13G2 130nm proofs, `groq_csr_ctrl`, 2-stage `groq_vxm_slice`, and pipelined `groq_head_reduce`)
-> - **Yosys `0.53+81` + `slang` + OpenROAD `2.0` + OpenSTA `2.6.0`** on **IHP SG13G2 130nm** (`typ_1p20V_25C` + `slow_1p08V_125C`, including real `RM_IHPSG13_1P_2048x64_c2_bm_bist` + `4096x8` hard SRAM macros wired through `groq_mem_slice`) and **Nangate45 45nm** (`typical`, including full single-die commercial `groq_lpu_chip_top` zero-overflow Global Route)
-> - **Synopsys VCS `X-2025.06-SP1` + UVM 1.2 + URG Coverage** & **Yosys/Bitwuzla Formal (`10/10` suites PASS)** (cycle-accurate 8-chip cluster Decode 1–64 users, full Transformer Decoder Layer pure 144b VLIW + `.gbin`, and TinyStories validation perplexity audit: FP32 `3.0023` vs. HW W8A8 `3.0057`, `ΔPPL = +0.112%`)
-> - See [COMMERCIAL_READINESS_AUDIT.md](COMMERCIAL_READINESS_AUDIT.md) for the complete 6-gap commercial-readiness audit and closure matrix.
+> - **Synopsys Formality (`fm_shell` X-2025.06)**: **`20 / 20` DC production configurations (`45,886 / 45,886` compare points, `0` fail)** **+** **`13 / 13` Cross-Tool ASAP7 7nm silicon-true gate netlists (`12,984 / 12,984` compare points, `0` fail)** + **VCS official unmodified ASAP7 UDP Gate-Level Sim PASS**
+> - **Yosys `0.53+81` + `slang` + OpenROAD `2.0` + OpenSTA `2.6.0`** across **3 complete silicon process generations**:
+>   1. **IHP SG13G2 130nm** (`typ_1p20V_25C` + `slow_1p08V_125C`, incl. **8 foundry hard-SRAM macros** wired through `groq_mem_slice`)
+>   2. **Nangate45 45nm** (`typical`, incl. full unified commercial single-die `groq_lpu_chip_top` v2.0, `794,701` cells, `0/0/0` GRT overflow)
+>   3. **ASAP7 7nm FinFET RVT** *(open-source predictive 7nm academic PDK — NOT a foundry-NDA manufacturing PDK)* (`TT 0.70V 25°C` + `SS 0.63V 100°C`, incl. **14/14 zero-overflow blocks**: **16× `fakeram7_2048x39` hard-SRAM `groq_mem_slice`**, **16×16 `groq_mxm_slice`**, and **full single-die `groq_lpu_chip_top` v2.0** `770,143` cells, `0.1219 mm²`)
+> - **Synopsys VCS `X-2025.06-SP1` + UVM 1.2 + URG Coverage** & **Yosys/Bitwuzla Formal (`15/15` SBY + `21` Yosys proofs + `50/50` mutants)**
+> - See [COMMERCIAL_READINESS_AUDIT.md](COMMERCIAL_READINESS_AUDIT.md) for the complete v1.0 + v2.0 + ASAP7 7nm closure matrix.
 
 ---
 
@@ -81,6 +84,34 @@ All three physical bottlenecks identified in the baseline prototype were fixed d
 
 **Whole-Chip Measured 45nm Logic Aggregate**: **`0.793 mm²`** routed across all 8 slices + CSR + PCS + pipelined HeadReduce (**8.8× shrink vs. 130nm**), with **core 8-slice LPU Fmax = `332.0 MHz`** (now limited solely by 16×16 MXM, up **+52.9%** from `217.1 MHz`) and **end-to-end Fmax including pipelined `HeadReduce` = `322.6 MHz`** (up **+52.8%** from `211.1 MHz`!). On 130nm SG13G2, pipelining lifts VXM (`87.8 MHz TT / 58.0 MHz SS`) and HeadReduce (`82.2 MHz TT / 54.4 MHz SS`) past 16×16 MXM (`67.6 MHz TT`), raising whole-chip 130nm TT clock by **+54.0%** (`43.9 → 67.6 MHz`).
 
+### 2.4 Silicon-True ASAP7 7nm FinFET Dual-Corner (`TT` + `SS`) Physical Closure & 3-Generation Scaling
+
+> **Critical EDA Bug Caught & Fixed**: Cross-tool Synopsys Formality 7nm LEC discovered that `Yosys 0.53+81 dfflibmap` swaps `.RESETN` and `.SETN` on `DFFASRHQNx1_ASAP7_75t_R` (which would cause active-low reset-to-0 flip-flops to reset to `1` on ASAP7 silicon). We permanently fixed this with structural [`synth/dc_fm_openroad/asap7_dff_map_R.v`](../synth/dc_fm_openroad/asap7_dff_map_R.v) (`0` behavioral `assign ~`), proven 100% bit-exact in **Synopsys VCS against unmodified official ASAP7 UDP `asap7sc7p5t_SEQ_RVT_TT_220101.v` (`altos_dff_sr_0`)** and **13/13 Cross-Tool Synopsys Formality 7nm LEC blocks (`12,984 / 12,984` points, `0` fail)**.
+> **Honest PDK Boundary**: ASAP7 is an open-source predictive 7nm FinFET RVT academic PDK (7.5-track RVT only, no LVT/SLVT cells, no foundry DRC/LVS signoff decks) — not a commercial TSMC/GF foundry NDA PDK.
+
+| Module / Configuration (`ASAP7 7nm RVT`) | Cells / Macros | 45nm Area | **7nm Area (`mm²`)** | **45→7nm Shrink** | **7nm TT Fmax (0.70V 25°C)** | **7nm SS Fmax (0.63V 100°C)** | **7nm Power (TT)** | **7nm Leakage** | GRT Ovf |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `groq_axis_dma_bridge` (`P_ASYNC_CDC=1`) | 4,981 | 0.0121 mm² | **0.000907** (`907 µm²`) | **13.4×** | **1,298.5 MHz** *(+29.9ps MET)* | **941.2 MHz** | 2.43 mW | **0.55 µW** | `0/0/0` |
+| `groq_sxm_slice` | 12,261 | 0.0285 mm² | **0.002032** (`2,032 µm²`) | **14.0×** | **1,256.7 MHz** *(+4.2ps MET)* | **956.6 MHz** | 7.86 mW | **1.21 µW** | `0/0/0` |
+| `groq_c2c_serdes_pcs` | 5,755 | 0.0149 mm² | **0.001075** (`1,075 µm²`) | **13.9×** | **1,046.0 MHz** | **748.5 MHz** | 3.20 mW | **0.72 µW** | `0/0/0` |
+| `groq_retire_port` | 5,329 | 0.0109 mm² | **0.000821** (`821 µm²`) | **13.3×** | **891.0 MHz** | **591.4 MHz** | 4.25 mW | **0.64 µW** | `0/0/0` |
+| `groq_nim_realsync` | 6,312 | 0.0163 mm² | **0.001069** (`1,069 µm²`) | **15.2×** | **835.5 MHz** | **559.0 MHz** | 2.67 mW | **0.66 µW** | `0/0/0` |
+| `groq_csr_ctrl` v2.0 | 3,975 | 0.0099 mm² | **0.000716** (`716 µm²`) | **13.8×** | **830.2 MHz** | **542.9 MHz** | 2.17 mW | **0.40 µW** | `0/0/0` |
+| `groq_icu_slice` | 7,508 | 0.0099 mm² | **0.001369** (`1,369 µm²`) | **7.2×** *(pin)* | **658.3 MHz** | **428.9 MHz** | 4.23 mW | **0.87 µW** | `0/0/0` |
+| `groq_c2c_kv_quant_rx_engine` (`P_PIPE=1`) | 7,058 | 0.0148 mm² | **0.001011** (`1,011 µm²`) | **14.7×** | **610.0 MHz** | **423.6 MHz** | 2.44 mW | **0.64 µW** | `0/0/0` |
+| **`groq_mem_slice`** *(16× `fakeram7_2048x39`)* | `12,276` + **16 Macros** | *(130nm: 2.75 mm²)* | **0.056613** (`56,613 µm²`) | **48.5× vs 130nm** *(2× cap!)* | **581.6 MHz** *(128 KiB+ECC)* | **429.5 MHz** | 40.21 mW | **2.06 mW** | `0/0/0` |
+| `groq_fwht16_bf16_rotator` | 11,157 | 0.0251 mm² | **0.001649** (`1,649 µm²`) | **15.2×** | **565.5 MHz** | **374.1 MHz** | 3.56 mW | **1.06 µW** | `0/0/0` |
+| `groq_vxm_slice` (`P_PIPE_STAGE=1`) | 32,447 | 0.0647 mm² | **0.004799** (`4,799 µm²`) | **13.5×** | **531.8 MHz** | **367.8 MHz** | 10.32 mW | **3.07 µW** | `0/0/0` |
+| **`groq_mxm_slice`** *(16×16 INT8)* | **123,726** | 0.2935 mm² | **0.018087** (`18,087 µm²`) | **16.2×** *(135× vs 130nm)* | **511.5 MHz** *(+5.6ps hold)* | **361.9 MHz** | **29.50 mW** | **12.30 µW** | `0/0/0` |
+| `groq_head_reduce` (`P_PIPE_ARGMAX=1`) | 24,138 | 0.0559 mm² | **0.004052** (`4,052 µm²`) | **13.8×** | **479.5 MHz** | **325.5 MHz** | 12.16 mW | **2.84 µW** | `0/0/0` |
+| **`groq_lpu_chip_top` v2.0** *(Unified LPX Die)* | **770,143** *(71,718+1,066 CTS)* | **1.8374 mm²** | **0.121919** (`480.6×480.6 µm`, 54%) | **15.1×** *(3.89× shorter WL)* | **`emerg_throttle_o +119.1 ps MET`** `@833 MHz`; `host_clk 1.18 GHz` | `host_clk 821 MHz` *(+70ps hold)* | **277.89 mW** | **90.83 µW** *(547× lower!)* | `0/0/0` |
+
+**7nm FinFET System-Level Scaling Summary**:
+- **Aggregated 1-Chip Core Logic Area**: **`6.82 mm²` (130nm) → `0.793 mm²` (45nm) → `0.0521 mm²` (7nm ASAP7)** (**`15.2×`** shrink vs. 45nm, **`130.9×`** vs. 130nm!).
+- **Whole-Chip 8-Slice LPU Core Fmax (ASAP7 7nm TT)**: **`511.5 MHz`** (limited cleanly by 16×16 MXM; all 11 other slices including 16-macro 7nm Hard-SRAM `581.6 MHz` and `VXM Pipe2` `531.8 MHz` exceed `511.5 MHz`), **`479.5 MHz` TT / `325.5 MHz` SS** end-to-end with `HeadReduce Pipe2`.
+- **1-Chip Peak Compute @ `511.5 MHz` 7nm TT**: **`523.7 GOPS`** (`4.19 TOPS` for 8-chip cluster), collapsing the gap vs. official 14nm Groq v1 TSP (`250 TOPS`) to **`477.3×`** (`271.3×` 20-vs-1 superlanes × `1.76×` open ASAP7 RVT→foundry 14nm custom multi-Vt × `1.00×` microarchitecture).
+- **8-Chip Stories260K End-to-End Throughput @ `479.5 MHz` 7nm TT**: **`142,566 tok/s`** single-user (`7.01 µs/tok`), **`756,491 tok/s`** (16u dense), **`918,751 tok/s`** (64u dense; **`979,947 tok/s`** at `511.5 MHz` core).
+
 ---
 
 ## 3. Measured End-to-End Decode Latency & Throughput (1–64 Users on 8-Chip Cluster)
@@ -121,6 +152,6 @@ In P1.5 (`lowlat_pool`), combining **`WEST_EJECT=1`** (ejects results at Hop 1 i
 | **Pipeline / Software Efficiency** | **75.3%** of `II=1` peak @ 64u (`521.9` vs `393` cyc/tok); **1.76×** faster 1u | **75.3%** @ 64u; **1.76×** faster 1u | ~70–85% compiled deterministic util | ~75–85% | **~1.0× (ARCHITECTURAL PARITY!)** |
 
 ### Key Engineering Takeaway
-With P0 physical optimizations **and** our commercial 2-stage VXM + pipelined HeadReduce physical closure (`343.8 MHz` / `322.6 MHz` on 45nm), the **measured 45nm post-route compute gap vs. official 14nm Groq v1 TSP** collapsed from **`6,757×` (130nm baseline)** → `1,125×` → **`735.4×`** with **zero microarchitectural Fmax residual (`1.00×`)**:
-$$735.4\times \;=\; \underbrace{271.3\times}_{\text{20 superlanes vs. 1 superlane}} \;\times\; \underbrace{1.00\times}_{\text{VXM/HeadReduce pipelined (344/323 vs 332 MHz)}} \;\times\; \underbrace{2.71\times}_{\text{45nm }\to\text{ 14nm FinFET (332}\to\text{900 MHz)}}$$
-Every remaining factor is purely foundry process node migration + 20× superlane replication; architectural determinism, full-layer pure 144b VLIW compilation & `.gbin` packaging, APB3 CSR/DMA/Droop unification, real hard-SRAM macro P&R, 13/13 Formality (`38,761` points), 10/10 Formal proofs, TinyStories validation PPL (`+0.112%`), and multi-user decode efficiency are **all verified end-to-end on real EDA toolchains**.
+Across all three measured open PDKs (`130nm SG13G2 → 45nm Nangate45 → 7nm FinFET ASAP7`), the **measured post-route compute gap vs. official 14nm Groq v1 TSP (`250 TOPS` @ `900 MHz`)** collapsed from **`6,757×` (130nm baseline)** → **`735.4×` (45nm)** → **`477.3×` (7nm ASAP7 RVT @ `511.5 MHz`)** with **zero microarchitectural Fmax residual (`1.00×`)**:
+$$477.3\times \;=\; \underbrace{271.3\times}_{\text{20 superlanes vs. 1 superlane}} \;\times\; \underbrace{1.00\times}_{\text{all 11 core/LPX/SRAM slices }>511.5\text{ MHz}} \;\times\; \underbrace{1.76\times}_{\text{open ASAP7 RVT (511.5 MHz)}\to\text{foundry 14nm custom multi-}V_t\text{ (900 MHz)}}$$
+Every remaining factor is purely commercial foundry PDK / custom multi-$V_t$ datapath + 20× superlane replication; architectural determinism, full-layer pure 144b VLIW compilation & `.gbin` packaging, APB3 CSR/DMA/Droop/CDC unification, real hard-SRAM macro P&R (both 130nm SG13G2 & 7nm ASAP7), `20/20` DC + `13/13` cross-tool 7nm Formality LEC, `15/15` SBY Formal proofs, TinyStories validation PPL (`+0.112%`), and multi-user decode efficiency are **all verified end-to-end on real EDA toolchains**.
