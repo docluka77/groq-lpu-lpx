@@ -31,7 +31,7 @@ set_global_routing_layer_adjustment M2-M7 0.25
 # The clock ECO is gated by the pre-ECO netlist digest in run_sampler_eco.sh.
 set phase $::env(PHASE)
 if {$phase eq "ties"} {
-    source [file join [file dirname [info script]] asap7_literal_ties.tcl]
+    source /repo/synth/dc_fm_openroad/asap7_literal_ties.tcl
     materialize_asap7_ties 1
     global_connect
     detailed_placement

@@ -124,7 +124,12 @@ evidence is in `eco/tie02`, `eco/tie03`, `tie04/fm` and `tie04/replay`.
 The revised chip RTL passed Verilator CDC 0/1, six VCS/UVM cases and the
 Stories260K server self-test on CPU 46 in `check01/step0`.
 Use `python3 -B synth/dc_fm_openroad/check_sampler_eco.py "$GROQ_RUNS/eco/tie03" "$GROQ_RUNS/tie04/replay"`
-to check both archived routes.
+to check both archived routes. The consolidated driver was replayed in
+`package01/result` from the original `ss02` global database. The tie
+phase sources the helper from the container's read-only `/repo` mount
+because OpenROAD's top-level Tcl evaluator returned an empty script path.
+The metrics JSON matched the archive byte for byte and the repeated
+Formality run passed the same 6,988 points with no unmatched points.
 
 ## Historical standalone comparison at `1baab4d`
 
