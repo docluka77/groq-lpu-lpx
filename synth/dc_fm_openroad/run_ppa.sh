@@ -9,14 +9,13 @@
 #
 # Usage: bash synth/dc_fm_openroad/run_ppa.sh <OUT_DIR> [CPUS]
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/../.." && pwd)
+source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 OUT=$(realpath -m "${1:?need OUT_DIR}")
-CPUS="${2:-20,21}"
+CPUS="${2:-$OR_CPUS}"
 mkdir -p "$OUT"/{dc,fm,sg13,n45}
 
-PD_ROOT="/home/heyiran/docluka77-chip-verification/runs/scale64/pd"
-VIEWS="${VIEWS:-/home/heyiran/docluka77-chip-verification/runs/kv_sg13/public_views}"
-CORNERS="${CORNERS:-/home/heyiran/docluka77-chip-verification/runs/kv_sg13_close/views}"
+VIEWS="${VIEWS:-$GROQ_RUNS/kv_sg13/public_views}"
+CORNERS="${CORNERS:-$GROQ_RUNS/kv_sg13_close/views}"
 SG13_TT="$VIEWS/sg13g2_stdcell_typ_1p20V_25C.lib"
 SG13_SS="$CORNERS/sg13g2_stdcell_slow_1p08V_125C.lib"
 N45_LIB="$PD_ROOT/platform/NangateOpenCellLibrary_typical.lib"

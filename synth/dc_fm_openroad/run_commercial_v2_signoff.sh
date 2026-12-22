@@ -9,12 +9,11 @@
 #           Pipelined Cross-Die Droop, Overlap DMA, WDT/PMU CSR, and ALL 4 LPX Engines!).
 set -euo pipefail
 
-source /home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/env_groq.sh
-OUT_ROOT="${1:-/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/comm_v2_signoff}"
+source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
+OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/comm_v2_signoff}")
 mkdir -p "$OUT_ROOT/dc" "$OUT_ROOT/fm" "$OUT_ROOT/nangate45"
 cd "$REPO"
 
-PD_ROOT="/home/heyiran/docluka77-chip-verification/runs/scale64/pd"
 
 run_dc_fm() {
   local tag="$1" top="$2" files="$3" period="$4" params="$5" use_svf="${6:-0}" hier_leaf="${7:-}"
@@ -22,12 +21,12 @@ run_dc_fm() {
   echo "=== [DC+FM] $tag ($top, params='$params', svf=$use_svf, hier='$hier_leaf') ==="
   DC_TOP="$top" DC_FILES="$files" DC_OUT="$OUT_ROOT/dc/$tag" DC_PERIOD_NS="$period" \
     DC_PARAMS="$params" DC_KEEP_HIER="$hier_leaf" DC_FAST_MAP="1" DC_SVF="$use_svf" \
-    taskset -c 20-23 dc_shell -no_gui -f synth/dc_fm_openroad/dc_synth.tcl \
+    taskset -c "$OR_CPUS" dc_shell -no_gui -f synth/dc_fm_openroad/dc_synth.tcl \
     > "$OUT_ROOT/dc/${tag}.log" 2>&1
   if [ "$use_svf" = "1" ]; then svf_arg="$OUT_ROOT/dc/$tag/${top}.svf"; fi
   FM_TOP="$top" FM_RTL_FILES="$files" FM_GATE_NETLIST="$OUT_ROOT/dc/$tag/${top}_dc.v" \
     FM_OUT="$OUT_ROOT/fm/$tag" FM_LIB_MODE="dc_db" FM_PARAMS="$params" FM_HIER_LEAF="$hier_leaf" FM_SVF="$svf_arg" \
-    taskset -c 20-23 fm_shell -overwrite -work_path "$OUT_ROOT/fm/${tag}_work" -f synth/dc_fm_openroad/fm_equiv.tcl \
+    taskset -c "$OR_CPUS" fm_shell -overwrite -work_path "$OUT_ROOT/fm/${tag}_work" -f synth/dc_fm_openroad/fm_equiv.tcl \
     > "$OUT_ROOT/fm/${tag}.log" 2>&1
   grep -E 'FM_EQUIV_|Verification |Passing compare|Failing ' "$OUT_ROOT/fm/${tag}.log" | tail -n 10 || true
 }
@@ -38,7 +37,7 @@ run_yosys_or_n45() {
   mkdir -p "$work"
   echo "=== [Yosys+OpenROAD Nangate45] $tag ($top, T=${period}ns) ==="
   local lib_path="$PD_ROOT/platform/NangateOpenCellLibrary_typical.lib"
-  taskset -c 20-23 yosys -m slang -q -l "$work/yosys.log" -p "
+  taskset -c "$OR_CPUS" yosys -m slang -q -l "$work/yosys.log" -p "
     read_slang --single-unit --keep-hierarchy -DSYNTHESIS -Irtl -Isram_ip --top $top $slang_args;
     hierarchy -check -top $top;
     proc; opt; fsm; opt; memory; opt;
@@ -50,7 +49,7 @@ run_yosys_or_n45() {
     write_verilog -noattr $work/${top}_mapped.v
   "
   grep -E 'Chip area|Number of cells' "$work/yosys.log" | tail -n 6 || true
-  docker run --rm --network none --cpuset-cpus=20-23 --memory="8g" --memory-swap="8g" \
+  docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="8g" --memory-swap="8g" \
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" \
     -v "$REPO:/repo:ro" \
@@ -82,6 +81,11 @@ run_dc_fm "csr_ctrl_v2"      "groq_csr_ctrl"                  "rtl/groq_pkg.sv r
 run_dc_fm "spec_sampler"     "groq_spec_decode_tree_sampler"  "rtl/groq_spec_decode_tree_sampler.sv"                              "120.0" "" "0" "groq_bitonic_sort16 groq_spec_mul16x8"
 run_dc_fm "fwht16_clean"     "groq_fwht16_bf16_rotator"       "rtl/groq_fwht16_bf16_rotator.sv"                                   "80.0"  ""
 run_dc_fm "kv_quant_p2_cln"  "groq_c2c_kv_quant_rx_engine"    "rtl/groq_c2c_kv_quant_rx_engine.sv"                                "80.0"  "P_PIPE_STAGE=1"
+
+if [[ ${GROQ_DC_FM_ONLY:-0} == 1 ]]; then
+  echo "DC/Formality stage complete. Physical flow skipped by GROQ_DC_FM_ONLY."
+  exit 0
+fi
 
 # Part B: OpenROAD 2.0 Nangate45 Post-Route P&R (Control, Bridge, Full Unified Commercial LPX Die)
 run_yosys_or_n45 "csr_ctrl_v2"     "groq_csr_ctrl"        "rtl/groq_pkg.sv rtl/groq_csr_ctrl.sv"                                  "2.0" "0.45" "25" "1"

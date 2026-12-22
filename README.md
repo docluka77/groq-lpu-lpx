@@ -437,9 +437,14 @@ Measured on NVIDIA Tesla V100S-32GB using bit-exact emulators of our verified RT
 
 ## 9. Reproducible Quickstart Commands
 
+See [WSL recovery and tool checks](docs/WSL_RECOVERY.md) for the local prerequisites,
+the measured scope of the recovery run and site overrides. Run
+`bash synth/dc_fm_openroad/run_step0.sh` to check both CDC configurations,
+all five commercial UVM cases and the HTTP/SSE service with Stories260K.
+
 ```bash
 # 1. Cross-tool zero-warning RTL lint (Verilator -Wall + Yosys slang)
-verilator --lint-only -Wall -Irtl -Isram_ip -GP_ENABLE_AXIS_CDC=1'b1 --top-module groq_lpu_chip_top \
+verilator --lint-only -Wall -Irtl -Isram_ip "-GP_ENABLE_AXIS_CDC=1'b1" --top-module groq_lpu_chip_top \
   rtl/groq_pkg.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv \
   sram_ip/groq_mem_slice.sv rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv \
   rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv \

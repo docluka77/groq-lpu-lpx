@@ -58,7 +58,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     models_dir = Path(os.environ.get(
         "GROQ_MODELS_DIR",
-        "/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/models",
+        Path(os.environ.get("GROQ_RUNS", Path.home() / "groq_runs")) / "models",
     ))
 
     specs = [

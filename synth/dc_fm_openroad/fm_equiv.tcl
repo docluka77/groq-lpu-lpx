@@ -1,6 +1,14 @@
 # Synopsys Formality (X-2025.06) RTL vs Gate Netlist Formal Equivalence Check
 # Environment variables: FM_TOP, FM_RTL_FILES, FM_GATE_NETLIST, FM_OUT, FM_LIB_MODE (dc_db | sg13_v), FM_PARAMS (optional)
-set syn_root "/home/heyiran/synopsys-dc/syn/X-2025.06-SP4"
+if {[info exists ::env(GROQ_SYN_ROOT)]} {
+    set syn_root $::env(GROQ_SYN_ROOT)
+} elseif {[info exists ::env(SYNOPSYS)]} {
+    set syn_root $::env(SYNOPSYS)
+}
+if {$::env(FM_LIB_MODE) eq "dc_db" && (![info exists syn_root] || ![file readable "$syn_root/libraries/syn/class.db"])} {
+    puts stderr "Set GROQ_SYN_ROOT to the DC installation containing libraries/syn/class.db"
+    exit 1
+}
 set top $::env(FM_TOP)
 set out_dir $::env(FM_OUT)
 set lib_mode $::env(FM_LIB_MODE)

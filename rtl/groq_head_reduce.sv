@@ -21,7 +21,9 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
     input logic single_i
 );
 `ifndef SYNTHESIS
-    if (ROWS<1 || ROWS>128) initial $fatal(1,"unsupported head batch");
+    if (ROWS<1 || ROWS>128) begin : gen_invalid_rows
+        initial $fatal(1,"unsupported head batch");
+    end
 `endif
     logic [1:0] plane;
     logic [7:0][127:0] low, middle;

@@ -23,17 +23,19 @@ module groq_rst_sync #(
 
   wire async_rst_n = scan_mode_i ? raw_rst_n_i : (raw_rst_n_i & ~soft_rst_i);
 
-  logic [STG-1:0] sync_ff_q;
+  // Only the final stage drives asynchronous reset pins downstream.
+  logic [STG-2:0] sync_ff_q;
+  logic           sync_out_q;
 
   always_ff @(posedge clk or negedge async_rst_n) begin
     if (!async_rst_n) begin
-      sync_ff_q <= '0;
+      {sync_out_q, sync_ff_q} <= '0;
     end else begin
-      sync_ff_q <= {sync_ff_q[STG-2:0], 1'b1};
+      {sync_out_q, sync_ff_q} <= {sync_ff_q, 1'b1};
     end
   end
 
-  assign rst_sync_n_o = scan_mode_i ? raw_rst_n_i : sync_ff_q[STG-1];
+  assign rst_sync_n_o = scan_mode_i ? raw_rst_n_i : sync_out_q;
 
 `ifdef FORMAL
   logic f_past_valid;

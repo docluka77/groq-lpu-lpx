@@ -5,23 +5,22 @@
 #   3. groq_c2c_kv_quant_rx_engine P_PIPE=1    (Commercial 2-Stage High-Fmax >400 MHz Tapeout Mode)
 set -euo pipefail
 
-source /home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/env_groq.sh
-OUT_ROOT="${1:-/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/kv_fwht_signoff_v2}"
+source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
+OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/kv_fwht_signoff_v2}")
 mkdir -p "$OUT_ROOT/dc" "$OUT_ROOT/fm" "$OUT_ROOT/nangate45"
 cd "$REPO"
 
-PD_ROOT="/home/heyiran/docluka77-chip-verification/runs/scale64/pd"
 
 run_dc_fm() {
   local tag="$1" top="$2" files="$3" period="$4" params="$5"
   echo "=== [DC+FM] $tag ($top, params='$params', DC_T=${period}ns) ==="
   DC_TOP="$top" DC_FILES="$files" DC_OUT="$OUT_ROOT/dc/$tag" DC_PERIOD_NS="$period" \
     DC_PARAMS="$params" DC_KEEP_HIER="" DC_FAST_MAP="1" \
-    taskset -c 20-23 dc_shell -no_gui -f synth/dc_fm_openroad/dc_synth.tcl \
+    taskset -c "$OR_CPUS" dc_shell -no_gui -f synth/dc_fm_openroad/dc_synth.tcl \
     > "$OUT_ROOT/dc/${tag}.log" 2>&1
   FM_TOP="$top" FM_RTL_FILES="$files" FM_GATE_NETLIST="$OUT_ROOT/dc/$tag/${top}_dc.v" \
     FM_OUT="$OUT_ROOT/fm/$tag" FM_LIB_MODE="dc_db" FM_PARAMS="$params" FM_HIER_LEAF="" \
-    taskset -c 20-23 fm_shell -overwrite -work_path "$OUT_ROOT/fm/${tag}_work" -f synth/dc_fm_openroad/fm_equiv.tcl \
+    taskset -c "$OR_CPUS" fm_shell -overwrite -work_path "$OUT_ROOT/fm/${tag}_work" -f synth/dc_fm_openroad/fm_equiv.tcl \
     > "$OUT_ROOT/fm/${tag}.log" 2>&1
   grep -E 'FM_EQUIV_|Verification |Passing' "$OUT_ROOT/fm/${tag}.log" | tail -n 8 || true
 }
@@ -32,7 +31,7 @@ run_yosys_or_n45() {
   mkdir -p "$work"
   echo "=== [Yosys+OpenROAD Nangate45] $tag ($top, T=${period}ns) ==="
   local lib_path="$PD_ROOT/platform/NangateOpenCellLibrary_typical.lib"
-  taskset -c 20-23 yosys -m slang -q -l "$work/yosys.log" -p "
+  taskset -c "$OR_CPUS" yosys -m slang -q -l "$work/yosys.log" -p "
     read_slang --single-unit -DSYNTHESIS -Irtl --top $top $slang_args;
     hierarchy -check -top $top;
     proc; opt; fsm; opt; memory; opt; flatten; opt;
@@ -43,7 +42,7 @@ run_yosys_or_n45() {
     stat -liberty $lib_path;
     write_verilog -noattr $work/${top}_mapped.v
   "
-  docker run --rm --network none --cpuset-cpus=20-23 --memory="4g" --memory-swap="4g" \
+  docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="4g" --memory-swap="4g" \
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" \
     -v "$REPO:/repo:ro" \

@@ -4,12 +4,9 @@
 # Uses synth/dc_fm_openroad/asap7_dff_map_R.v to avoid Yosys 0.53+81 dfflibmap RESETN/SETN inversion bug.
 set -euo pipefail
 
-source /home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/env_groq.sh
-OUT_ROOT="${1:-/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/asap7_signoff_true}"
+source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
+OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/asap7_signoff_true}")
 MODE="${2:-slices}"
-OR_CPUS="${OR_CPUS:-20-23}"
-PD_ROOT="/home/heyiran/docluka77-chip-verification/runs/scale64/pd"
-ASAP7_PDK="/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/asap7_pdk"
 SEQ_LIB="$ASAP7_PDK/lib_unpacked/asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib"
 COMB_LIB="$ASAP7_PDK/lib_unpacked/asap7_rvt_tt_comb.lib"
 SRAM_LIB="$ASAP7_PDK/lib_unpacked/fakeram7_2048x39.lib"

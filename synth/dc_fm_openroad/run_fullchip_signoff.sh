@@ -5,12 +5,11 @@
 #      through Floorplan -> Pin Place -> Global Place -> CTS -> Global Route -> Post-Route STA & Power!
 set -euo pipefail
 
-source /home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/env_groq.sh
-OUT_ROOT="${1:-/home/heyiran/docluka77-chip-verification/runs/groq_eng_20261218/comm_fullchip_v1}"
+source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
+OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/comm_fullchip_v1}")
 mkdir -p "$OUT_ROOT/sg13_mem_macro" "$OUT_ROOT/n45_chip_top"
 cd "$REPO"
 
-PD_ROOT="/home/heyiran/docluka77-chip-verification/runs/scale64/pd"
 
 # ---------------------------------------------------------------------------
 # 1. SG13G2 Real Foundry Hard-SRAM Macro Slice (groq_mem_slice + SYNTH_SG13_SRAM)
@@ -36,7 +35,7 @@ module RM_IHPSG13_1P_4096x8_c3_bm_bist (
 endmodule
 EOF
 
-taskset -c 20-23 yosys -m slang -q -l "$W1/yosys.log" -p "
+taskset -c "$OR_CPUS" yosys -m slang -q -l "$W1/yosys.log" -p "
   read_verilog -lib $W1/sram_bb.v;
   read_slang --single-unit -DSYNTHESIS -DSYNTH_SG13_SRAM -Isram_ip --top groq_mem_slice \
     -G NUM_BANKS=2 -G BANK_ID_W=1 -G BANK_ADDR_W=10 -G BANK_DEPTH=1024 \
@@ -52,7 +51,7 @@ taskset -c 20-23 yosys -m slang -q -l "$W1/yosys.log" -p "
 "
 grep -E 'RM_IHPSG13|Chip area|Number of cells' "$W1/yosys.log" | tail -n 15
 
-docker run --rm --network none --cpuset-cpus=20-23 --memory="6g" --memory-swap="6g" \
+docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="6g" --memory-swap="6g" \
   --user "$(id -u):$(id -g)" \
   -v "$PD_ROOT:/pd:ro" \
   -v "$REPO:/repo:ro" \
@@ -74,7 +73,7 @@ grep -E 'SG13_SRAM_FLOORPLAN|OR_METRICS|Design area|worst slack|tns |Total |OPEN
 # ---------------------------------------------------------------------------
 echo "=== [2/2] Commercial Single-Die groq_lpu_chip_top Nangate45 45nm Full Closure ==="
 W2="$OUT_ROOT/n45_chip_top"
-taskset -c 20-23 yosys -m slang -q -l "$W2/yosys.log" -p "
+taskset -c "$OR_CPUS" yosys -m slang -q -l "$W2/yosys.log" -p "
   read_slang --single-unit -DSYNTHESIS -Irtl -Isram_ip --top groq_lpu_chip_top \
     -G P_NUM_SUPERLANES=1 -G P_MEM_BANKS=4 -G P_MEM_BANK_ID_W=2 -G P_MEM_ADDR_W=3 -G P_IMEM_DEPTH=8 \
     -G P_MXM_ENABLE_FP8=0 -G P_MXM_ENABLE_FP16=0 -G P_VXM_PIPE_STAGE=1 \
@@ -96,7 +95,7 @@ taskset -c 20-23 yosys -m slang -q -l "$W2/yosys.log" -p "
 "
 grep -E 'Chip area|Number of cells' "$W2/yosys.log" | tail -n 10
 
-docker run --rm --network none --cpuset-cpus=20-23 --memory="6g" --memory-swap="6g" \
+docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="6g" --memory-swap="6g" \
   --user "$(id -u):$(id -g)" \
   -v "$PD_ROOT:/pd:ro" \
   -v "$REPO:/repo:ro" \

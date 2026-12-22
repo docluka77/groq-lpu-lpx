@@ -1,7 +1,8 @@
 # Synopsys Design Compiler (X-2025.06-SP4) synthesis script for upgraded Groq LPU RTL
 # Environment variables: DC_TOP, DC_FILES, DC_OUT, DC_PERIOD_NS, DC_PARAMS (optional)
-set syn_root "/home/heyiran/synopsys-dc/syn/X-2025.06-SP4"
-set search_path [list . rtl sram_ip "$syn_root/libraries/syn"]
+set syn_root $synopsys_root
+if {[info exists ::env(GROQ_SYN_ROOT)]} { set syn_root $::env(GROQ_SYN_ROOT) }
+set search_path [concat [list . rtl sram_ip "$syn_root/libraries/syn"] $search_path]
 set target_library [list class.db]
 set link_library [list * class.db gtech.db]
 set symbol_library [list class.sdb]
