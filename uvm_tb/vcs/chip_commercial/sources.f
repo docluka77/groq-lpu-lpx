@@ -24,6 +24,7 @@ rtl/groq_fwht16_bf16_rotator.sv
 rtl/groq_c2c_kv_quant_rx_engine.sv
 rtl/groq_mxfp8_nvfp4_dot_engine.sv
 rtl/groq_spec_decode_tree_sampler.sv
+rtl/groq_spec_sampler_pipe.sv
 rtl/groq_csr_ctrl.sv
 rtl/groq_lpu_chip_top.sv
 rtl/groq_head_reduce.sv

@@ -1,5 +1,7 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Pipelined sampler update](SAMPLER_PIPELINE.md) — The original full-chip PPA below predates the RTL change. At 1200 ps the new standalone sampler meets TT setup and hold after global routing. SS remains open at −95.2557 ps setup and −18.9789 ps hold.
+
 > **Audit Baseline**: `rgsver/uvm-regression` @ `e171dd0` (research-grade functional prototype)  
 > **Post-Closure Target**: Commercial single-die SoC architecture, foundry hard-SRAM macro physical closure, 322–344 MHz 45nm pipelined compute/argmax, pure 144-bit VLIW full Transformer Decoder Layer compilation & `.gbin` binary packaging, real-corpus Perplexity audit, OpenAI HTTP/SSE production serving, 13/13 Formality, 10/10 Formal, and VCS URG coverage.  
 > **Tooling**: Synopsys VCS `X-2025.06-SP1` + UVM 1.2 + URG, Synopsys DC `X-2025.06-SP4`, Synopsys Formality `X-2025.06`, Yosys `0.53+81` + `slang` + Bitwuzla, OpenROAD `2.0` + OpenSTA `2.6.0` (IHP SG13G2 130nm + Nangate45 45nm), PyTorch / NumPy on `rgsver` (`node02`).

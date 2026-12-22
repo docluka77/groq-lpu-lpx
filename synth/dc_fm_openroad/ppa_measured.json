@@ -1353,5 +1353,64 @@
     "top5_agreement_pct": 100.0,
     "logit_mae": 0.107546,
     "logit_cosine_sim": 0.999914
+  },
+  "sampler_standalone_asap7_grt": {
+    "host": "rgsver/node02",
+    "flow": "OpenROAD v2.0-17598-ga008522d8, global routing with estimated parasitics",
+    "synthesis": "Yosys 0.53+81 86282027c with slang and ABC",
+    "pdk": "ASAP7 predictive RVT",
+    "period_ps": 1200,
+    "clock": "core",
+    "io_delay_ps": 120,
+    "output_load_ff": 5,
+    "activity": 0.15,
+    "duty": 0.5,
+    "util_target": 0.45,
+    "repair_tns_pct": 25,
+    "repair_hold": true,
+    "logical_cpu": 50,
+    "threads": 1,
+    "sha256": {
+      "groq_spec_decode_tree_sampler.sv": "de6230313dd01fb2fa4cf12ad799846a2f82bd674cb7bc6d4c2f20abb71d8858",
+      "groq_spec_sampler_pipe.sv": "39fab654e7512a10f62e372629d1e87910e4e1b9a06443725bdd554c9547fbd5"
+    },
+    "legacy": {
+      "top": "groq_spec_decode_tree_sampler",
+      "design_area_um2": 3138,
+      "wirelength_um": 152681,
+      "grt_overflow": [
+        0,
+        0,
+        0
+      ],
+      "tt": {
+        "setup_slack_ps": -5598.2446,
+        "hold_slack_ps": 34.0373
+      },
+      "ss": {
+        "setup_slack_ps": -8893.2256,
+        "hold_slack_ps": -0.1003
+      },
+      "tt_vectorless_power_mw": 4.03734
+    },
+    "pipe": {
+      "top": "groq_spec_sampler_pipe",
+      "design_area_um2": 4790,
+      "wirelength_um": 194425,
+      "grt_overflow": [
+        0,
+        0,
+        0
+      ],
+      "tt": {
+        "setup_slack_ps": 332.8329,
+        "hold_slack_ps": 14.4333
+      },
+      "ss": {
+        "setup_slack_ps": -95.2557,
+        "hold_slack_ps": -18.9789
+      },
+      "tt_vectorless_power_mw": 15.3953
+    }
   }
 }

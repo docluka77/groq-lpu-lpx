@@ -62,12 +62,13 @@ BBEOF
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
     -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
+    -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
     -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \
     -e OR_REPAIR_HOLD="$rep_hold" -e OR_SRAM_MACROS="$sram_mac" \
     ubuntu:22.04 bash -lc "source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:\$LD_LIBRARY_PATH && openroad -no_init -exit /repo/synth/dc_fm_openroad/openroad_pr.tcl" \
-    > "$work/openroad.log" 2>&1 || echo "OR_FAIL tag=$tag rc=$?"
+    > "$work/openroad.log" 2>&1 || { echo "OR_FAIL tag=$tag rc=$?" >&2; return 1; }
+  grep -q "^OPENROAD_DONE top=$top tech=asap7" "$work/openroad.log" || return 1
   awk '/OR_METRICS_BEGIN/,/OPENROAD_DONE/' "$work/openroad.log" \
     | grep -E 'OR_METRICS|Design area|Corner |slack \(|Total |OPENROAD_DONE' | head -n 30 || tail -n 20 "$work/openroad.log"
   grep -E 'Total .* overflow|Total wirelength' "$work/openroad.log" | tail -n 3 || true
@@ -87,6 +88,14 @@ run_fm_asap7() {
     > "$OUT_ROOT/fm_asap7/${tag}.log" 2>&1 || echo "FM_ASAP7_RC=$?"
   grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
 }
+
+if [[ $MODE == sampler ]]; then
+  # Standalone, identical constraints. Avoid reusing the historical full-chip tag.
+  run_asap7_block "sampler_legacy" "groq_spec_decode_tree_sampler" \
+    "rtl/groq_spec_decode_tree_sampler.sv" "1.20" "0.45" "25" "1" "0" "4g"
+  run_asap7_block "sampler_pipe" "groq_spec_sampler_pipe" \
+    "rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv" "1.20" "0.45" "25" "1" "0" "4g"
+fi
 
 if [ "$MODE" = "slices" ] || [ "$MODE" = "all" ]; then
   run_asap7_block "csr_ctrl_v2"        "groq_csr_ctrl"               "rtl/groq_pkg.sv rtl/groq_csr_ctrl.sv"                                                                "1.00" "0.45" "25" "1"
@@ -125,7 +134,7 @@ if [ "$MODE" = "fm" ] || [ "$MODE" = "all" ]; then
 fi
 
 if [ "$MODE" = "fullchip" ] || [ "$MODE" = "all" ]; then
-  CHIP_FILES="rtl/groq_pkg.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv rtl/groq_pcie_c2c_dma.sv rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv rtl/groq_mxfp8_nvfp4_dot_engine.sv rtl/groq_spec_decode_tree_sampler.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv"
+  CHIP_FILES="rtl/groq_pkg.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv rtl/groq_pcie_c2c_dma.sv rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv rtl/groq_mxfp8_nvfp4_dot_engine.sv rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv"
   run_asap7_block "chip_top_v2_lpx_7nm" "groq_lpu_chip_top" \
     "-G P_NUM_SUPERLANES=1 -G P_MEM_BANKS=4 -G P_MEM_BANK_ID_W=2 -G P_MEM_ADDR_W=3 -G P_IMEM_DEPTH=8 -G P_MXM_ENABLE_FP8=0 -G P_MXM_ENABLE_FP16=0 -G P_VXM_PIPE_STAGE=1 -G P_ENABLE_LPX_ENGINES=1 -G P_ENABLE_AXIS_CDC=1 $CHIP_FILES" \
     "1.20" "0.45" "0" "0" "0" "12g"

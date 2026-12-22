@@ -1,5 +1,7 @@
 # Groq LPU / TSP / LPX Reproduction — Real 3-Node Silicon PPA (`130nm → 45nm → 7nm FinFET`), Formality LEC & Gap Analysis
 
+> [Pipelined sampler update](SAMPLER_PIPELINE.md) — The original full-chip PPA below predates the RTL change. At 1200 ps the new standalone sampler meets TT setup and hold after global routing. SS remains open at −95.2557 ps setup and −18.9789 ps hold.
+
 > **Scope**: All numbers below are measured directly on the commercially hardened RTL (`rgsver/uvm-regression`, December 2026) using real EDA toolchains on `rgsver` (`node02`):
 > - **Synopsys Design Compiler (`dc_shell` X-2025.06-SP4)** (`class.db` reference library)
 > - **Synopsys Formality (`fm_shell` X-2025.06)**: **`20 / 20` DC production configurations (`45,886 / 45,886` compare points, `0` fail)** **+** **`13 / 13` Cross-Tool ASAP7 7nm silicon-true gate netlists (`12,984 / 12,984` compare points, `0` fail)** + **VCS official unmodified ASAP7 UDP Gate-Level Sim PASS**

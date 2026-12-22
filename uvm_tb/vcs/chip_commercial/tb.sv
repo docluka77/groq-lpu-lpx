@@ -72,6 +72,8 @@ interface chip_comm_if (input logic clk, input logic host_clk);
   // Telemetry
   logic        obs_east_v, obs_west_v;
   logic [127:0] obs_east_d, obs_west_d;
+  logic [3:0] lane_east_v;
+  logic [3:0][127:0] lane_east_d;
   logic [7:0]  slice_halted, droop_bleed;
   logic [12:0] fault_flags;
   logic        emerg_throttle;
@@ -107,6 +109,7 @@ class chip_commercial_test extends uvm_test;
   `uvm_component_utils(chip_commercial_test)
   virtual chip_comm_if     vif1;
   virtual chip_comm_if     vif2;
+  virtual chip_comm_if     vif4;
   virtual chip_comm_if     vif_cdc;
   virtual pipe_lockstep_if pif;
   string mode = "full";
@@ -152,6 +155,8 @@ class chip_commercial_test extends uvm_test;
       `uvm_fatal("NO_VIF1", "Missing vif1")
     if (!uvm_config_db#(virtual chip_comm_if)::get(this, "", "vif2", vif2))
       `uvm_fatal("NO_VIF2", "Missing vif2")
+    if (!uvm_config_db#(virtual chip_comm_if)::get(this, "", "vif4", vif4))
+      `uvm_fatal("NO_VIF4", "Missing vif4")
     if (!uvm_config_db#(virtual chip_comm_if)::get(this, "", "vif_cdc", vif_cdc))
       `uvm_fatal("NO_VIF_CDC", "Missing vif_cdc")
     if (!uvm_config_db#(virtual pipe_lockstep_if)::get(this, "", "pif", pif))
@@ -395,6 +400,16 @@ class chip_commercial_test extends uvm_test;
 
     dma_send_single(v, 2'b01, 3'd0, 16'd2, {16'd0, test_vec}, 1'b0);
 
+    // Overwrite one lane at a time. The shared VLIW read below must observe
+    // four independent values after ECC correction, with lane 0 unchanged.
+    if (expected_superlanes == 4) begin
+      for (int lane = 1; lane < 4; lane++) begin
+        v.dma_sl_mask = 8'd1 << lane;
+        dma_send_single(v, 2'b01, 3'd0, 16'd2, {16'd0, test_vec ^ 128'(lane)}, 1'b0);
+      end
+      v.dma_sl_mask = '1;
+    end
+
     for (int s = 0; s < 8; s++) begin
       logic [143:0] b0, b1;
       if (s == SLICE_MEM_W) begin
@@ -420,6 +435,14 @@ class chip_commercial_test extends uvm_test;
       if (v.obs_east_v && !saw_obs) begin
         saw_obs = 1'b1;
         obs_cap = v.obs_east_d;
+        if (expected_superlanes == 4) begin
+          for (int lane = 0; lane < 4; lane++) begin
+            if (v.lane_east_v[lane] !== 1'b1 ||
+                v.lane_east_d[lane] !== (test_vec ^ 128'(lane)))
+              `uvm_fatal("SL_ISOLATION", $sformatf("Lane %0d read %032x",lane,v.lane_east_d[lane]))
+          end
+          `uvm_info("SL_ISOLATION", "Four masked DMA destinations verified on a shared 144b instruction", UVM_LOW)
+        end
       end
     end
     if (!saw_obs || obs_cap !== test_vec)
@@ -705,7 +728,16 @@ class chip_commercial_test extends uvm_test;
     @(posedge v.clk);
     @(negedge v.clk);
     v.spec_valid_i          = 1'b0;
-    repeat (3) @(posedge v.clk);
+    // The input was sampled on edge N. The pipelined result retires on N+10.
+    repeat (10) begin
+      if (v.spec_valid_o !== 1'b0) `uvm_fatal("LPX_SPEC_EARLY", "Early speculative result")
+      @(negedge v.clk);
+    end
+    if (v.spec_valid_o !== 1'b1 || v.spec_committed_toks !== 40'h00_77C2_B1A0 ||
+        v.spec_total_emitted !== 3'd4 || v.spec_kv_advance !== 3'd3)
+      `uvm_fatal("LPX_SPEC_RETIRE", "Missing or incorrect speculative result at N+10")
+    @(negedge v.clk);
+    if (v.spec_valid_o !== 1'b0) `uvm_fatal("LPX_SPEC_DUP", "Repeated speculative result")
     apb_read(v, REG_PMU_SPEC_TOKENS, rdat, serr);
     if (rdat !== 32'd4) `uvm_fatal("LPX_SPEC_CNT", $sformatf("Expected 4 committed spec tokens, got %0d", rdat))
     apb_read(v, REG_SPEC_COMMIT_LO, rdat, serr);
@@ -985,6 +1017,8 @@ class chip_commercial_test extends uvm_test;
       run_chip_commercial_flow(vif1, 1);
     end else if (mode == "superlane2") begin
       run_chip_commercial_flow(vif2, 2);
+    end else if (mode == "superlane4") begin
+      run_chip_commercial_flow(vif4, 4);
     end else if (mode == "pipe_lockstep") begin
       run_pipe_lockstep_flow();
     end else if (mode == "lpx_soc_integrated") begin
@@ -1008,6 +1042,7 @@ module chip_commercial_tb;
 
   chip_comm_if     if1(clk, clk);
   chip_comm_if     if2(clk, clk);
+  chip_comm_if     if4(clk, clk);
   chip_comm_if     if_cdc(clk, host_clk);
   pipe_lockstep_if pif(clk);
 
@@ -1112,6 +1147,14 @@ module chip_commercial_tb;
 
   `BIND_CHIP_TOP(u_dut_sl1,      1, 1'b0, if1)
   `BIND_CHIP_TOP(u_dut_sl2,      2, 1'b0, if2)
+  `BIND_CHIP_TOP(u_dut_sl4,      4, 1'b0, if4)
+  for (genvar sl = 0; sl < 4; sl++) begin : gen_lane_monitor
+    // Match the top-level observation register on SL0.
+    always @(posedge clk) begin
+      if4.lane_east_v[sl] <= u_dut_sl4.gen_superlane[sl].ev_sl[2][0];
+      if4.lane_east_d[sl] <= u_dut_sl4.gen_superlane[sl].ed_sl[2][0];
+    end
+  end
   `BIND_CHIP_TOP(u_dut_axis_cdc, 1, 1'b1, if_cdc)
 
   groq_vxm_slice #(.P_PIPE_STAGE(1'b0)) u_vxm_s1 (
@@ -1149,6 +1192,7 @@ module chip_commercial_tb;
   initial begin
     uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif1", if1);
     uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif2", if2);
+    uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif4", if4);
     uvm_config_db#(virtual chip_comm_if)::set(null, "*", "vif_cdc", if_cdc);
     uvm_config_db#(virtual pipe_lockstep_if)::set(null, "*", "pif", pif);
     run_test();

@@ -82,7 +82,10 @@ taskset -c "$OR_CPUS" yosys -m slang -q -l "$W2/yosys.log" -p "
     rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv \
     rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv \
     rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv rtl/groq_pcie_c2c_dma.sv \
+    rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv \
     rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv \
+    rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv \
+    rtl/groq_mxfp8_nvfp4_dot_engine.sv rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv \
     rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv;
   hierarchy -check -top groq_lpu_chip_top;
   proc; opt; fsm; opt; memory; opt; flatten; opt;

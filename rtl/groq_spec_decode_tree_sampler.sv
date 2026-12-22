@@ -17,7 +17,10 @@
 /* verilator lint_off DECLFILENAME */
 // Hierarchical leaf: 16-Lane 10-Layer Descending Bitonic Sorting Network
 // Preserves a clean bottom-up Formality LEC boundary without touching P&R flattening.
-module groq_bitonic_sort16 (
+module groq_bitonic_sort16 #(
+  parameter int FIRST_LAYER = 0,
+  parameter int END_LAYER = 10
+) (
   input  logic [127:0] logits_i,
   input  logic [127:0] token_ids_i,
   output logic [127:0] sorted_logits_o,
@@ -29,7 +32,7 @@ module groq_bitonic_sort16 (
     cur_v = logits_i;
     cur_t = token_ids_i;
 
-    for (int gs = 0; gs < 10; gs++) begin
+    for (int gs = FIRST_LAYER; gs < END_LAYER; gs++) begin
       int lk, lj;
       lk = (gs == 0) ? 2 : (gs < 3) ? 4 : (gs < 6) ? 8 : 16;
       lj = (gs == 0 || gs == 2 || gs == 5 || gs == 9) ? 1 :

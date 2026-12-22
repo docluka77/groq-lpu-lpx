@@ -42,7 +42,8 @@ module groq_lpu_chip_top #(
   parameter bit          P_MXM_ENABLE_FP16    = 1'b0,
   parameter bit          P_VXM_PIPE_STAGE     = 1'b1,
   parameter bit          P_ENABLE_LPX_ENGINES = 1'b1,
-  parameter bit          P_ENABLE_AXIS_CDC    = 1'b0
+  parameter bit          P_ENABLE_AXIS_CDC    = 1'b0,
+  parameter bit          P_SPEC_PIPELINE      = 1'b1
 ) (
   input  logic                                     clk,
   input  logic                                     rst_n,
@@ -412,9 +413,8 @@ module groq_lpu_chip_top #(
       logic [2:0]   spec_best_leaf_unused, spec_acc_len_unused;
       logic [31:0]  spec_prng_unused;
 
-      groq_spec_decode_tree_sampler #(
-        .P_LANES      (16),
-        .P_TREE_NODES (8)
+      groq_spec_sampler_pipe #(
+        .P_PIPELINE (P_SPEC_PIPELINE)
       ) u_lpx_spec_sampler (
         .clk                    (clk),
         .rst_n                  (core_rst_n),
@@ -812,13 +812,23 @@ module groq_lpu_chip_top #(
 
   // Aggregate status across all Superlanes
   logic [groq_pkg::NUM_SLICES-1:0] agg_halted;
+  logic [groq_pkg::NUM_SLICES-1:0] agg_active;
+  logic [5:0] min_zero_skip;
   logic [1:0] agg_ecc_sec, agg_ecc_ded, agg_bank_conf;
   always_comb begin
     agg_halted    = {groq_pkg::NUM_SLICES{1'b1}};
+    agg_active    = '0;
+    min_zero_skip = '1;
     agg_ecc_sec   = 2'b00;
     agg_ecc_ded   = 2'b00;
     agg_bank_conf = 2'b00;
     for (int i = 0; i < P_NUM_SUPERLANES; i++) begin
+      // The droop model is normalized to one lane. Do not discount demand
+      // for skipped multiplies unless every lane skipped at least that many.
+      logic [5:0] skips;
+      skips = {1'b0, sl_zero_skip_w[i]} + {1'b0, sl_zero_skip_e[i]};
+      if (skips < min_zero_skip) min_zero_skip = skips;
+      agg_active    = agg_active | (sl_vliw_valid[i] & ~sl_halted[i]);
       agg_halted    = agg_halted & sl_halted[i];
       agg_ecc_sec   = agg_ecc_sec | sl_ecc_sec[i];
       agg_ecc_ded   = agg_ecc_ded | sl_ecc_ded[i];
@@ -854,8 +864,8 @@ module groq_lpu_chip_top #(
       droop_temp_q        <= 8'd45;
       emerg_throttle_q    <= 1'b0;
     end else begin
-      live_slice_active_q <= sl_vliw_valid[0] & ~sl_halted[0];
-      live_zero_skip_q    <= {1'b0, sl_zero_skip_w[0]} + {1'b0, sl_zero_skip_e[0]};
+      live_slice_active_q <= agg_active;
+      live_zero_skip_q    <= min_zero_skip;
       droop_eff_curr_q    <= droop_eff_current_c;
       droop_bleed_mask_q  <= droop_bleed_mask_c;
       droop_vdd_est_q     <= droop_vdd_est_mv_c;

@@ -11,13 +11,13 @@
 
 > **A full-stack, silicon-verified open-source engineering reproduction of the Groq Tensor Streaming Processor (TSP / LPU) and NVIDIA Groq 3 LPX AI inference accelerator.**
 >
-> Built from first principles across **42 synthesizable SystemVerilog RTL & custom 6T SRAM IP files (`14,437` lines)**, a **deterministic 144-bit VLIW compiler, `.gasm` assembler & CRC32 `.gbin` binary stack**, an **OpenAI-compatible HTTP/SSE serving runtime**, **44 Synopsys VCS/UVM 1.2 + 10 Accellera UVM suites**, **15 SBY/Bitwuzla + 21 Yosys Formal SAT proofs (`50/50` mutants killed)**, **20/20 Synopsys DC + 13/13 Cross-Tool ASAP7 7nm Formality LEC signoffs (`45,886` + `12,984` compare points)**, **3-generation OpenROAD 2.0 post-route P&R (`130nm SG13G2 → 45nm Nangate45 → 7nm FinFET ASAP7`, incl. 16-macro 7nm Hard-SRAM & full single-die `0.1219 mm²` LPX SoC)**, and **end-to-end real checkpoint verification up to `Qwen2.5-7B` at `32,768`-token context**.
+> Built from first principles across **43 synthesizable SystemVerilog RTL & custom 6T SRAM IP files (`14,729` lines)**, a **deterministic 144-bit VLIW compiler, `.gasm` assembler & CRC32 `.gbin` binary stack**, an **OpenAI-compatible HTTP/SSE serving runtime**, **44 Synopsys VCS/UVM 1.2 + 10 Accellera UVM suites**, **15 SBY/Bitwuzla + 21 Yosys Formal SAT proofs (`50/50` mutants killed)**, **20/20 Synopsys DC + 13/13 Cross-Tool ASAP7 7nm Formality LEC signoffs (`45,886` + `12,984` compare points)**, **3-generation OpenROAD 2.0 post-route P&R (`130nm SG13G2 → 45nm Nangate45 → 7nm FinFET ASAP7`, incl. 16-macro 7nm Hard-SRAM & full single-die `0.1219 mm²` LPX SoC)**, and **end-to-end real checkpoint verification up to `Qwen2.5-7B` at `32,768`-token context**.
 
 ---
 
 ## Navigation
 
-[Executive Highlights](#1-executive-engineering-highlights) · [System & Silicon Architecture](#2-system--silicon-architecture) · [RTL & SRAM IP Catalog](#3-synthesizable-rtl--custom-sram-ip-catalog-42-files-14437-lines) · [ISA, Compiler & Serving Stack](#4-144-bit-vliw-isa-compiler-gbin-packaging--serving-stack) · [Silicon Verification Matrix](#5-full-stack-silicon-verification-matrix) · [Physical Implementation & PPA](#6-physical-implementation--silicon-ppa-signoff-openroad-20) · [Real LLM & 32K Benchmarks](#7-real-llm--ultra-long-context-benchmarks-stories260k--qwen25-7b-l--12832768) · [Commercial Tapeout Readiness](#8-commercial-tapeout-readiness--honest-foundry-boundary) · [Quickstart](#9-reproducible-quickstart-commands) · [Repository Map](#10-repository-directory-map)
+[Executive Highlights](#1-executive-engineering-highlights) · [System & Silicon Architecture](#2-system--silicon-architecture) · [RTL & SRAM IP Catalog](#3-synthesizable-rtl--custom-sram-ip-catalog-43-files-14729-lines) · [ISA, Compiler & Serving Stack](#4-144-bit-vliw-isa-compiler-gbin-packaging--serving-stack) · [Silicon Verification Matrix](#5-full-stack-silicon-verification-matrix) · [Physical Implementation & PPA](#6-physical-implementation--silicon-ppa-signoff-openroad-20) · [Real LLM & 32K Benchmarks](#7-real-llm--ultra-long-context-benchmarks-stories260k--qwen25-7b-l--12832768) · [Commercial Tapeout Readiness](#8-commercial-tapeout-readiness--honest-foundry-boundary) · [Quickstart](#9-reproducible-quickstart-commands) · [Repository Map](#10-repository-directory-map)
 
 ---
 
@@ -27,10 +27,10 @@
 
 | Engineering Pillar | Verified Status & Tool-Measured Results | Primary Evidence |
 | :--- | :--- | :--- |
-| **Unified Commercial LPX SoC RTL** | **42 files (`14,437` lines SV)**: single-die `groq_lpu_chip_top` v2.0 unifying APB3 CSR+WDT+7-PMU, Dual-Clock Gray-CDC AMBA AXI4-Stream Ingress, Bank-Level Non-Blocking DMA/KV-Compute Overlap, 8-Slice Spatial Superlane, `FWHT-16 → C2C KV Quant (P_PIPE=1)`, `MXFP8/NVFP4` Dot, `EAGLE-2` 8-Node Sampler, Pipelined `L·di/dt` Droop, 64B/66B C2C PCS, & 130nm/45nm/7nm ICG+Hard-SRAM bindings. **`0` warnings / `0` errors** under raw `verilator --lint-only -Wall` (zero `-Wno-*` flags) & `yosys -m slang`. | [`rtl/`](rtl/) · [`sram_ip/`](sram_ip/) · [`COMMERCIAL_READINESS_AUDIT.md`](docs/COMMERCIAL_READINESS_AUDIT.md) |
+| **Unified Commercial LPX SoC RTL** | **43 files (`14,729` lines SV)**: single-die `groq_lpu_chip_top` v2.0 unifying APB3 CSR+WDT+7-PMU, Dual-Clock Gray-CDC AMBA AXI4-Stream Ingress, Bank-Level Non-Blocking DMA/KV-Compute Overlap, 8-Slice Spatial Superlane, `FWHT-16 → C2C KV Quant (P_PIPE=1)`, `MXFP8/NVFP4` Dot, `EAGLE-2` 8-Node Sampler, Pipelined `L·di/dt` Droop, 64B/66B C2C PCS, & 130nm/45nm/7nm ICG+Hard-SRAM bindings. **`0` warnings / `0` errors** under raw `verilator --lint-only -Wall` (zero `-Wno-*` flags) & `yosys -m slang`. | [`rtl/`](rtl/) · [`sram_ip/`](sram_ip/) · [`COMMERCIAL_READINESS_AUDIT.md`](docs/COMMERCIAL_READINESS_AUDIT.md) |
 | **Synopsys Formality LEC Signoff** | **`20 / 20` DC `class.db` configurations (`45,886 / 45,886` compare points)** **+** **`13 / 13` Cross-Tool Silicon-True ASAP7 7nm netlists (`12,984 / 12,984` points, `0` failing, `0` unmatched)** + **VCS official unmodified ASAP7 UDP Gate-Level Sim PASS** (caught & fixed Yosys `0.53+81 dfflibmap` `RESETN`/`SETN` swap on `DFFASRHQNx1`). | [`ppa_measured.json`](synth/dc_fm_openroad/ppa_measured.json) · [`GROQ_PPA_AND_GAP_ANALYSIS.md`](docs/GROQ_PPA_AND_GAP_ANALYSIS.md) |
 | **Formal SAT & Mutation Qualification** | **`15 / 15` SBY + Bitwuzla suites PASS** (incl. `multiclock on` dual-clock Gray-CDC ordering/safety, `FWHT-16` Parseval involution $B_k^2 = 2I$, WDT/CSR safety, KV auto-promote, retirement & PCS replay) + **`21` Yosys unbounded proofs `Q.E.D.`** + **`50 / 50` (`100%`) hardware mutants killed**. | [`formal/`](formal/) · [`STAGE25B_FORMAL_MUTATION_REPORT.md`](reports/STAGE25B_FORMAL_MUTATION_TESTING_REPORT.md) |
-| **Synopsys VCS/UVM 1.2 + Accellera UVM** | **`44` Synopsys VCS UVM 1.2 suites** + **`10` Accellera IEEE 1800.2-2020 UVM suites**: `chip_commercial` `5/5 PASS`, `sg13_sram_macro` verified on BOTH real **130nm SG13G2** AND **16× 7nm `fakeram7_2048x39`** Verilog models, `prog_cluster` `6/6`, `tail_long` (`8,192/8,192` reqs, `45.25M` checks), & `high_intensity_cross_ref` (`300K` DPI checks, **URG `98.34%` Line / `99.17%` Toggle / `100%` Group**). | [`uvm_tb/vcs/`](uvm_tb/vcs/) · [`uvm_tb/`](uvm_tb/) |
+| **Synopsys VCS/UVM 1.2 + Accellera UVM** | **`44` Synopsys VCS UVM 1.2 suites** + **`10` Accellera IEEE 1800.2-2020 UVM suites**: `chip_commercial` `6/6 PASS`, `sg13_sram_macro` verified on BOTH real **130nm SG13G2** AND **16× 7nm `fakeram7_2048x39`** Verilog models, `prog_cluster` `6/6`, `tail_long` (`8,192/8,192` reqs, `45.25M` checks), & `high_intensity_cross_ref` (`300K` DPI checks, **URG `98.34%` Line / `99.17%` Toggle / `100%` Group**). | [`uvm_tb/vcs/`](uvm_tb/vcs/) · [`uvm_tb/`](uvm_tb/) |
 | **OpenROAD 2.0 3-Node P&R (`130→45→7nm`)** | **`14 / 14` ASAP7 7nm FinFET Dual-Corner (`TT`+`SS`) blocks closed with `0/0/0` GRT**: `MXM` **`511.5 MHz` TT / `361.9 MHz` SS (`0.0181 mm²`, `16.2×` smaller than 45nm)**, `AXIS-CDC` **`1.30 GHz`**, `SXM` **`1.26 GHz`**, `PCS` **`1.05 GHz`**, **16-macro 7nm Hard-SRAM `groq_mem_slice`** (`0.0566 mm²`, `581.6 MHz`), & **full single-die `groq_lpu_chip_top` v2.0** (`770,143` cells, **`0.1219 mm²`**, `277.9 mW` / **`90.8 µW` leakage**, `emerg_throttle_o +119.1 ps MET`). | [`GROQ_PPA_AND_GAP_ANALYSIS.md`](docs/GROQ_PPA_AND_GAP_ANALYSIS.md) · [`ppa_measured.json`](synth/dc_fm_openroad/ppa_measured.json) |
 | **Real LLM & 32K Ultra-Long Context** | **14 modern LLM operators on VCS** (`276.8 GOPS` Prefill `B=8`, `28`-cyc 8-chip AllReduce); **8-chip VCS `32K` Split-KV FlashAttention** (`34,898` cyc = `1.065 cyc/KV-tok`, `96.85×` IMEM comp.); **`Qwen2.5-3B/7B` full-K multi-overlay VCS** (`38.15`/`47.11 dB`); **`120 / 120` (`100%`) 32K NIAH**; real **`Qwen2.5-0.5B → 7B` VCS SpecDecode** (`3.609 tok/step`, `64/64` bit-exact); **`4,367.5×` TTFT P99 SLA**. | [`COMMERCIAL_32K_7B_CHIP_EVAL.md`](docs/COMMERCIAL_32K_7B_CHIP_EVAL.md) · [`LLM_OPERATOR_BENCHMARKS.md`](docs/LLM_OPERATOR_BENCHMARKS.md) |
 | **144b VLIW Compiler, `.gbin` & Serving** | Full 8-chip Transformer Decoder Layer pure 144b VLIW (`569` cyc, `31.39×` comp.), `.gasm` roundtrip assembler, CRC32 `.gbin` packager, TinyStories real-corpus PPL audit (`3.0023` FP32 vs `3.0057` HW W8A8, **`+0.112%`**), and zero-dependency OpenAI HTTP/SSE server (`sw/groq_server.py`). | [`compiler/`](compiler/) · [`sw/`](sw/) |
@@ -166,7 +166,7 @@ Defined in [`rtl/groq_pkg.sv`](rtl/groq_pkg.sv#L156-L177), every spatial slice e
 
 ---
 
-## 3. Synthesizable RTL & Custom SRAM IP Catalog (`42` Files, `14,437` Lines)
+## 3. Synthesizable RTL & Custom SRAM IP Catalog (`43` Files, `14,729` Lines)
 
 Every module in the full commercial SoC (`groq_lpu_chip_top`) compiles with **`0` warnings / `0` errors** under raw `verilator --lint-only -Wall` (zero `-Wno-*` flags) and `yosys -m slang`.
 
@@ -174,9 +174,9 @@ Every module in the full commercial SoC (`groq_lpu_chip_top`) compiles with **`0
 
 | Module | File | Lines | Microarchitectural Features | Signoff |
 | :--- | :--- | :---: | :--- | :---: |
-| `groq_lpu_chip_top` | [`rtl/groq_lpu_chip_top.sv`](rtl/groq_lpu_chip_top.sv) | 1,100 | Unified commercial LPX SoC die: `P_NUM_SUPERLANES`, 2-FF AON/Core reset sync, Dual-Clock AXI4-Stream CDC, Bank-Level DMA/KV overlap, all 4 LPX engines, pipelined droop, C2C PCS | VCS 5/5 · OR 45nm & **7nm** |
+| `groq_lpu_chip_top` | [`rtl/groq_lpu_chip_top.sv`](rtl/groq_lpu_chip_top.sv) | 1,110 | Unified commercial LPX SoC die: `P_NUM_SUPERLANES`, 2-FF AON/Core reset sync, Dual-Clock AXI4-Stream CDC, Bank-Level DMA/KV overlap, all 4 LPX engines, pipelined droop, C2C PCS | VCS 5/5 · OR 45nm & **7nm** |
 | `groq_csr_ctrl` | [`rtl/groq_csr_ctrl.sv`](rtl/groq_csr_ctrl.sv) | 562 | APB3 32-bit MMIO control plane (`0x000–0x0A0`), RW1C faults, 16-src IRQ, Hardware WDT, LPX config (`CSR=131`), 7 PMU counters | **LEC #11** (DC+**7nm**) · **`830 MHz` 7nm** |
-| `groq_rst_sync` | [`rtl/groq_rst_sync.sv`](rtl/groq_rst_sync.sv) | 71 | 2-FF async-assert / sync-deassert reset synchronizer with `scan_mode_i` DFT bypass & embedded Formal assertions | **LEC #17** (DC+**7nm**) · **UDP GLS** |
+| `groq_rst_sync` | [`rtl/groq_rst_sync.sv`](rtl/groq_rst_sync.sv) | 73 | 2-FF async-assert / sync-deassert reset synchronizer with `scan_mode_i` DFT bypass & embedded Formal assertions | **LEC #17** (DC+**7nm**) · **UDP GLS** |
 | `groq_icg_cell` | [`rtl/groq_icg_cell.sv`](rtl/groq_icg_cell.sv) | 53 | Glitch-free negative-latch ICG with `scan_en_i` DFT override + `SYNTH_N45_ICG` (`CLKGATETST_X2`) / `SYNTH_SG13_ICG` / **`SYNTH_ASAP7_ICG`** (`ICGx1_ASAP7_75t_R`) hooks | Lint 0W · 3-Node Ready |
 | `groq_async_fifo_cdc` | [`rtl/groq_async_fifo_cdc.sv`](rtl/groq_async_fifo_cdc.sv) | 137 | Clifford Cummings dual-clock Gray-code asynchronous CDC FIFO (2-FF Gray syncs, zero-bubble FWFT read) | **LEC #18** (`1,198`) · MultiClk Formal |
 | `groq_axis_dma_bridge` | [`rtl/groq_axis_dma_bridge.sv`](rtl/groq_axis_dma_bridge.sv) | 216 | AMBA AXI4-Stream 128b host ingress bridge (`P_ASYNC_CDC=1`), coupled write-domain reset sync, auto 16b byte-parity + fault injection | **LEC #19** (DC+**7nm**) · **`1.30 GHz` 7nm** |
@@ -198,14 +198,15 @@ Every module in the full commercial SoC (`groq_lpu_chip_top`) compiles with **`0
 | `groq_nim_realsync` | [`rtl/groq_nim_realsync.sv`](rtl/groq_nim_realsync.sv) | 510 | Hop 0 `RealSync` ±4-cycle plesiochronous deskew FIFO, autonomous HAC lock, parallel GF(2) CRC-8, UGAL router | **LEC #2** (`1,209`, DC+SG13) · `433.7 MHz` |
 | `groq_lpu_top` | [`rtl/groq_lpu_top.sv`](rtl/groq_lpu_top.sv) | 898 | Single-superlane LPU top integrating all 8 functional slices, bidirectional stream fabric, and hardware telemetry | VCS · Accellera UVM · Lint 0W |
 
-### 3.3 Groq 3 LPX AI Acceleration Engines (`4` Modules)
+### 3.3 Groq 3 LPX AI Acceleration Engines (4 engines, 5 files)
 
 | Module | File | Lines | Microarchitectural Features | Signoff |
 | :--- | :--- | :---: | :--- | :---: |
 | `groq_fwht16_bf16_rotator` | [`rtl/groq_fwht16_bf16_rotator.sv`](rtl/groq_fwht16_bf16_rotator.sv) | 322 | Zero-multiplier 2-stage BF16 16-lane Walsh-Hadamard rotator ($B_k^2=2I$, isolates Qwen2.5 `±318` Layer-0 Key spikes) | **LEC #14** (`1,008`) · 2× Formal · `379.0 MHz` |
 | `groq_c2c_kv_quant_rx_engine` | [`rtl/groq_c2c_kv_quant_rx_engine.sv`](rtl/groq_c2c_kv_quant_rx_engine.sv) | 541 | Disaggregated `FP16`/`BF16` → `MXFP8`/`MXINT8`/`NVFP4` KV quantizer with HW Outlier Auto-Promote (`CSR=131`) & `P_PIPE_STAGE=1` | **LEC #15/#16** (`330`/`785`) · Formal · `404.3 MHz` |
 | `groq_mxfp8_nvfp4_dot_engine` | [`rtl/groq_mxfp8_nvfp4_dot_engine.sv`](rtl/groq_mxfp8_nvfp4_dot_engine.sv) | 590 | 6-format OCP microscaling dot-product engine (`INT8`, `MXFP8 E4M3/E5M2`, `W4A8`, `NVFP4 E8M0`, `NVFP4 E4M3_SCALE`), exact Q10 alignment | VCS `9801` · Formal SAT · Lint 0W |
-| `groq_spec_decode_tree_sampler` | [`rtl/groq_spec_decode_tree_sampler.sv`](rtl/groq_spec_decode_tree_sampler.sv) | 476 | 16-lane 10-layer bitonic sorter (`groq_bitonic_sort16`), Top-K/Top-P nucleus sampler & 8-node depth-4 Medusa/EAGLE-2 tree verifier | **LEC #20** (`1,872`, 3-unit) · VCS `64/64` |
+| `groq_spec_decode_tree_sampler` | [`rtl/groq_spec_decode_tree_sampler.sv`](rtl/groq_spec_decode_tree_sampler.sv) | 479 | 16-lane 10-layer bitonic sorter (`groq_bitonic_sort16`), Top-K/Top-P nucleus sampler & 8-node depth-4 Medusa/EAGLE-2 tree verifier | **LEC #20** (`1,872`, 3-unit) · VCS `64/64` |
+| `groq_spec_sampler_pipe` | [`rtl/groq_spec_sampler_pipe.sv`](rtl/groq_spec_sampler_pipe.sv) | 275 | SoC default, one request per clock, N+10 retirement. Set `P_SPEC_PIPELINE=0` for the old interface timing. | [Differential VCS and DC/LEC](docs/SAMPLER_PIPELINE.md) |
 
 ### 3.4 Multi-Chip Dragonfly Cluster & Scheduled Decode Fabric (`15` Modules)
 
@@ -214,7 +215,7 @@ Every module in the full commercial SoC (`groq_lpu_chip_top`) compiles with **`0
 | `groq_dragonfly_8chip_cluster` | [`rtl/groq_dragonfly_8chip_cluster.sv`](rtl/groq_dragonfly_8chip_cluster.sv) | 747 | 8-chip Dragonfly group (`a=8, p=4, h=4`), UGAL adaptive routing, Radix-2 XOR butterfly AllReduce, fault recovery |
 | `groq_lpu_cluster_top` | [`rtl/groq_lpu_cluster_top.sv`](rtl/groq_lpu_cluster_top.sv) | 381 | Dual-chip `RealSync` plesiochronous cluster with configurable flight latency & clock skew injection |
 | `groq_programmable_cluster` | [`rtl/groq_programmable_cluster.sv`](rtl/groq_programmable_cluster.sv) | 193 | Pure software-defined 8-chip VLIW cluster executing compiled Transformer layers, 14 LLM ops & `32K` Split-KV |
-| `groq_head_reduce` | [`rtl/groq_head_reduce.sv`](rtl/groq_head_reduce.sv) | 200 | Overflow-free 26-bit 8-chip logit reduction + 5-level ArgMax (`P_PIPE_ARGMAX=1`, **LEC #8/#13** `3,676`/`4,984`, `322.6 MHz` 45nm) |
+| `groq_head_reduce` | [`rtl/groq_head_reduce.sv`](rtl/groq_head_reduce.sv) | 202 | Overflow-free 26-bit 8-chip logit reduction + 5-level ArgMax (`P_PIPE_ARGMAX=1`, **LEC #8/#13** `3,676`/`4,984`, `322.6 MHz` 45nm) |
 | `groq_retire_port` | [`rtl/groq_retire_port.sv`](rtl/groq_retire_port.sv) | 53 | 32-credit `II=1` deterministic retirement queue (**LEC #1** `1,190`, Formal PASS, `502.5 MHz` 45nm) |
 | `groq_nim_pcs_fabric` | [`rtl/groq_nim_pcs_fabric.sv`](rtl/groq_nim_pcs_fabric.sv) | 192 | 8-chip elastic PCS switch & link fabric (Formal `switch_elastic` & `pcs_window` PASS) |
 | `groq_story_decode` / `groq_story_layer` | [`rtl/groq_story_decode.sv`](rtl/groq_story_decode.sv) · [`rtl/groq_story_layer.sv`](rtl/groq_story_layer.sv) | 282 / 254 | 5-layer Stories260K Transformer decode datapath & layer controller (`WEST_EJECT`, `FAST_LAUNCH`, `LOOKAHEAD2`) |
@@ -314,7 +315,7 @@ All **20** production RTL configurations synthesized via Synopsys DC (`X-2025.06
 
 | Suite (`uvm_tb/vcs/` or `uvm_tb/`) | Verdict | Key Verified Scope & Real URG / Functional Coverage |
 | :--- | :---: | :--- |
-| **`chip_commercial`** *(v2.0)* | **5/5 PASS** | `9501` SL=1 RAS/MBIST/eFuse/Droop; `9502` 2,000-cyc VXM/HeadReduce pipe lockstep; `9503` `SL=2`; **`9504` Unified LPX SoC** (Bank Overlap, Conflict Stall, FWHT+KV→SRAM, NVFP4 Dot, EAGLE-2, WDT); **`9505` Async CDC (`142.9 ↔ 333.3 MHz`, 44 beats + parity soft-reset)**. **URG Mod**: Line `85.04%` / Branch `81.75%` |
+| **`chip_commercial`** *(v2.0 + pipeline)* | **6/6 PASS** | `9501` SL=1 RAS/MBIST/eFuse/Droop; `9502` 2,000-cyc VXM/HeadReduce pipe lockstep; `9503` `SL=2`; **`9504` Unified LPX SoC** (Bank Overlap, Conflict Stall, FWHT+KV→SRAM, NVFP4 Dot, EAGLE-2, WDT); **`9505` Async CDC (`142.9 ↔ 333.3 MHz`, 44 beats + parity soft-reset)**. **`9506` SL=4 masked DMA and independent ECC-corrected reads**. **Historical five-test URG Mod**: Line `85.04%` / Branch `81.75%` |
 | **`sg13_sram_macro`** | **1/1 PASS** | Real IHP SG13G2 `2048x64` + `4096x8` foundry Verilog macros: dual-bank R/W, SECDED SEC/DED, eFuse row repair, sleep clamp |
 | **`prog_cluster`** | **6/6 PASS** | `9101–9105` + **`9106` Full 8-Chip Transformer Decoder Layer** (`569` cyc, `37` HW loops, IMEM `275/512`, `31.39×` comp., 0 err) |
 | **`llm_ops_cluster`** | **7/7 PASS** | Prefill B=8 (`276.8 GOPS`), Decode B=1, GQA FlashAttention, MoE Top-2, LayerNorm+GeGLU, SXM Transpose, 8-Chip AllReduce/AllGather |
@@ -440,7 +441,7 @@ Measured on NVIDIA Tesla V100S-32GB using bit-exact emulators of our verified RT
 See [WSL recovery and tool checks](docs/WSL_RECOVERY.md) for the local prerequisites,
 the measured scope of the recovery run and site overrides. Run
 `bash synth/dc_fm_openroad/run_step0.sh` to check both CDC configurations,
-all five commercial UVM cases and the HTTP/SSE service with Stories260K.
+all six commercial UVM cases and the HTTP/SSE service with Stories260K.
 
 ```bash
 # 1. Cross-tool zero-warning RTL lint (Verilator -Wall + Yosys slang)
@@ -451,7 +452,7 @@ verilator --lint-only -Wall -Irtl -Isram_ip "-GP_ENABLE_AXIS_CDC=1'b1" --top-mod
   rtl/groq_rst_sync.sv rtl/groq_icg_cell.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv \
   rtl/groq_pcie_c2c_dma.sv rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv \
   rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv rtl/groq_mxfp8_nvfp4_dot_engine.sv \
-  rtl/groq_spec_decode_tree_sampler.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv
+  rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv
 
 # 2. Formal SAT proofs (SymbiYosys + Bitwuzla) & 50-mutant formal qualification
 sby -f formal/async_fifo_cdc/proof.sby

@@ -41,9 +41,21 @@ per numerical library. No GPU was used.
 | VCS X-2025.06-SP1, UVM 1.2 | Seeds 9501–9505 passed at baseline and after the changes. Zero UVM errors and fatals in the rerun. The compiler log contains a WSL kernel warning and a shell redirection diagnostic. |
 | Python 3.12.3, NumPy 1.26.4, SentencePiece 0.2.1 | Stories260K service self-test passed with 3 requests, 48 generated tokens and 12 SSE chunks, including soft reset. This exercises the software service. |
 | DC X-2025.06-SP4, Formality X-2025.06 | Default reset synchronizer compiled to class.db with SVF. Both the revised RTL with SVF and the original RTL without SVF matched that netlist, 3/3 points each. |
-| Library Compiler | No standalone lc_shell found. DC topographical mode started, but read_lib on the bundled and_or.lib returned LCSH-3. No ASAP7 DB generated. |
+| Library Compiler | No standalone lc_shell found. DC topographical mode started. Actual read_lib tests on and_or.lib, official ASAP7 RVT SEQ TT/SS/FF and fakeram7_2048x39.lib all returned LCSH-3. No ASAP7 DB generated. |
 | Physical tools | Embedded icc2_shell and fc_shell both failed to load libsasl2.so.3. No runnable pt_shell, StarRC, standalone Verdi, vc_static, SpyGlass or TetraMAX found. DC exposes insert_dft and dft_drc. Scan insertion and ATPG need separate validation. |
 | Open tools | Yosys 0.33 ran with its private Tcl library. The slang plugin was absent. No sby or openroad on PATH. |
+
+The local v2 logic-only run on CPUs 2 and 3 returned `Verification SUCCEEDED`
+for all seven jobs. Formality reported 3 passing points for reset, 1198 for the
+FIFO, 1426 for AXIS, 1216 for CSR, 1008 for FWHT and 785 for KV. The legacy
+sampler passed 256 sorter points, 24 multiplier points and 1592 parent points.
+The parent report also lists two reference-only registers for bit zero of
+`accepted_node_mask_o` and `nucleus_mask_o`, both constant one after reset.
+Preserve this distinction when comparing against older unmatched-point totals.
+
+The local Liberty probe used the ORFS ASAP7 platform from
+`4d6cab2e7afe6b3eeb96b0dc625e405772aa4a92`. The standard cell time unit is
+1 ps while the SRAM Liberty uses 1 ns. Only a nominal SRAM view was present.
 
 ## Scope of the historical physical results
 

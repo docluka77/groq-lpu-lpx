@@ -1,7 +1,11 @@
 # OpenROAD 2.0 physical implementation (P&R + CTS + Global Route + Post-Route STA & Power)
 # Supports both IHP SG13G2 (130nm, TT/SS/FF multi-corner) and Nangate45 (45nm, TT).
 # Environment: OR_TECH (sg13 | nangate45), OR_TOP, OR_NETLIST, OR_OUT, OR_PERIOD_NS, OR_UTIL
-set_thread_count 2
+if {[info exists ::env(OR_THREADS)]} {
+    set_thread_count $::env(OR_THREADS)
+} else {
+    set_thread_count 2
+}
 set tech $::env(OR_TECH)
 set top $::env(OR_TOP)
 set work $::env(OR_OUT)

@@ -8,7 +8,7 @@ mkdir "$out"
 cd "$REPO"
 export STORIES_MODEL=${STORIES_MODEL:-$GROQ_RUNS/models/stories260k}
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-export LC_ALL=C.UTF-8
+export LC_ALL=C PYTHONUTF8=1
 echo "Step 0 logs in $out"
 {
   hostname
@@ -30,7 +30,7 @@ for cdc in 0 1; do
   echo "Lint CDC=$cdc PASS"
 done
 taskset -c "$OR_CPUS" python3 uvm_tb/vcs/run.py --out "$out/vcs" --jobs 1 chip_commercial | tee "$out/vcs.log"
-for seed in {9501..9505}; do
+for seed in {9501..9506}; do
   grep -qx "chip_commercial chip_commercial_test $seed PASS" "$out/vcs.log"
 done
 taskset -c "$OR_CPUS" python3 sw/groq_server.py --self-test --tokenizer "$STORIES_MODEL/tok512.model" \
