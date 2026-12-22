@@ -1,6 +1,8 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
-> [Sampler clock ECO](SAMPLER_PIPELINE.md) on predictive ASAP7 at 1200 ps. Two global routes give TT setup/hold +337.9862/+33.4796 ps and SS +7.2703/+20.0795 ps. Max slew and capacitance pass after fanout repair. This standalone result does not update the historical full-chip timing below.
+> [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
+>
+> [Pipelined LPX chip](CHIP_ASAP7_DUAL_CORNER.md) completed dual-clock global routing with zero overflow. SS core setup/hold remain open at −4608.7925/−729.3210 ps. Host timing passes both corners. Earlier chip tables below predate this flow.
 
 ## Scan insertion and functional equivalence on rgsver
 

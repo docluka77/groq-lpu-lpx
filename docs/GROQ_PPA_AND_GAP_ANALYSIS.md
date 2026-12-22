@@ -1,6 +1,8 @@
 # Groq LPU / TSP / LPX Reproduction — Real 3-Node Silicon PPA (`130nm → 45nm → 7nm FinFET`), Formality LEC & Gap Analysis
 
-> [Pipelined sampler update](SAMPLER_PIPELINE.md) — The original full-chip PPA below predates the RTL change. At 1200 ps the new standalone sampler meets TT setup and hold after global routing. SS remains open at −95.2557 ps setup and −18.9789 ps hold.
+> [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
+>
+> [Pipelined LPX chip](CHIP_ASAP7_DUAL_CORNER.md) completed dual-clock global routing with zero overflow. SS core setup/hold remain open at −4608.7925/−729.3210 ps. Host timing passes both corners. Earlier chip tables below predate this flow.
 
 > **Scope**: All numbers below are measured directly on the commercially hardened RTL (`rgsver/uvm-regression`, December 2026) using real EDA toolchains on `rgsver` (`node02`):
 > - **Synopsys Design Compiler (`dc_shell` X-2025.06-SP4)** (`class.db` reference library)

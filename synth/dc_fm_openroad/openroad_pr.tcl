@@ -296,6 +296,12 @@ if {$tech eq "sg13"} {
     read_verilog $::env(OR_NETLIST)
     link_design $top
 
+    # The chip is mapped with literal constants. Give each such load
+    # a physical driver before computing area, placing cells and timing.
+    if {$top eq "groq_lpu_chip_top"} {
+        source /repo/synth/dc_fm_openroad/asap7_literal_ties.tcl
+        materialize_asap7_ties 0
+    }
     set block [ord::get_db_block]
     set dbu [$block getDbUnitsPerMicron]
     set cell_area 0.0
@@ -380,16 +386,37 @@ if {$tech eq "sg13"} {
         create_clock -name host_clk -period [expr {$period_ps * 2.0}] [get_ports s_axis_aclk]
         set_clock_groups -asynchronous -group {core} -group {host_clk}
     }
+    # The AXIS interface belongs to the host domain. Assigning its IO
+    # delay to core would cut these checks under the asynchronous groups.
     set inputs {}
+    set outputs {}
+    set host_inputs {}
+    set host_outputs {}
     foreach p [all_inputs] {
         set n [get_full_name $p]
-        if {$n ne "clk" && $n ne "core_clk" && $n ne "s_axis_aclk" && $n ne "rst_n" && $n ne "core_rst_n" && $n ne "s_axis_aresetn"} {
+        if {$n in {clk core_clk s_axis_aclk rst_n core_rst_n s_axis_aresetn}} {continue}
+        if {$has_host_clk && [string match s_axis_t* $n]} {
+            lappend host_inputs $p
+        } else {
             lappend inputs $p
         }
     }
-    set_input_delay -clock core [expr {$period_ps * 0.10}] $inputs
-    set_driving_cell -lib_cell BUFx2_ASAP7_75t_R $inputs
-    set_output_delay -clock core [expr {$period_ps * 0.10}] [all_outputs]
+    foreach p [all_outputs] {
+        if {$has_host_clk && [string match s_axis_t* [get_full_name $p]]} {
+            lappend host_outputs $p
+        } else {
+            lappend outputs $p
+        }
+    }
+    if {[llength $inputs]} {set_input_delay -clock core [expr {$period_ps * 0.10}] $inputs}
+    if {[llength $outputs]} {set_output_delay -clock core [expr {$period_ps * 0.10}] $outputs}
+    if {[llength $host_inputs]} {set_input_delay -clock host_clk [expr {$period_ps * 0.20}] $host_inputs}
+    if {[llength $host_outputs]} {set_output_delay -clock host_clk [expr {$period_ps * 0.20}] $host_outputs}
+    set_driving_cell -lib_cell BUFx2_ASAP7_75t_R [concat $inputs $host_inputs]
+    puts "ASAP7_IO core_in=[llength $inputs] core_out=[llength $outputs] host_in=[llength $host_inputs] host_out=[llength $host_outputs]"
+    if {$top eq "groq_lpu_chip_top" && $has_host_clk && ([llength $host_inputs] != 148 || [llength $host_outputs] != 1)} {
+        error "Unexpected AXIS port count"
+    }
     set_load 5.0 [all_outputs]
     foreach rname {rst_n core_rst_n s_axis_aresetn raw_rst_n_i} {
         if {[llength [get_ports -quiet $rname]] > 0} {
@@ -401,8 +428,10 @@ if {$tech eq "sg13"} {
         set_false_path -from [get_ports scan_mode_i]
         set_case_analysis 0 [get_ports scan_mode_i]
     }
-    repair_tie_fanout -separation 0.5 TIEHIx1_ASAP7_75t_R/H
-    repair_tie_fanout -separation 0.5 TIELOx1_ASAP7_75t_R/L
+    if {$top ne "groq_lpu_chip_top"} {
+        repair_tie_fanout -separation 0.5 TIEHIx1_ASAP7_75t_R/H
+        repair_tie_fanout -separation 0.5 TIELOx1_ASAP7_75t_R/L
+    }
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
     place_pins -hor_layers M4 -ver_layers M5
@@ -424,6 +453,7 @@ if {$tech eq "sg13"} {
         report_worst_slack -max -digits 4
         report_worst_slack -min -digits 4
         report_tns -digits 4
+        write_sdc $work/post_cts.sdc
         write_db $work/post_cts.odb
     }
     set repair_tns 25
@@ -444,6 +474,7 @@ if {$tech eq "sg13"} {
         detailed_placement
         check_placement
     }
+    if {$top eq "groq_lpu_chip_top"} {check_placement}
     set grt_iters 40
     if {[llength [$block getInsts]] > 100000} { set grt_iters 15 }
     global_route -guide_file $work/route.guide -congestion_iterations $grt_iters -allow_congestion -verbose
@@ -480,5 +511,16 @@ puts "=== OR_METRICS_END ==="
 write_db $work/global.odb
 write_sdc $work/global.sdc
 write_verilog $work/routed_netlist.v
+if {$tech eq "asap7" && $top eq "groq_lpu_chip_top"} {
+    check_setup -verbose > $work/setup_coverage.rpt
+    foreach corner {tt ss} {
+        foreach delay {max min} {
+            report_checks -corner $corner -path_delay $delay -sort_by_slack -group_count 100 -format summary -digits 4 > $work/${corner}_${delay}.rpt
+            set neg [find_timing_paths -corner $corner -path_delay $delay -group_count 100000 -slack_max 0.0]
+            puts "ASAP7_NONPOSITIVE corner=$corner delay=$delay count=[llength $neg] group_limit=100000"
+        }
+    }
+    report_check_types -max_slew -max_capacitance -violators > $work/limits.rpt
+}
 puts "OPENROAD_DONE top=$top tech=$tech"
 exit

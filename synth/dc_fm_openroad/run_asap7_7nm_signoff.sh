@@ -144,8 +144,18 @@ fi
 if [ "$MODE" = "fullchip" ] || [ "$MODE" = "all" ]; then
   CHIP_FILES="rtl/groq_pkg.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv rtl/groq_pcie_c2c_dma.sv rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv rtl/groq_mxfp8_nvfp4_dot_engine.sv rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv"
   run_asap7_block "chip_top_v2_lpx_7nm" "groq_lpu_chip_top" \
-    "-G P_NUM_SUPERLANES=1 -G P_MEM_BANKS=4 -G P_MEM_BANK_ID_W=2 -G P_MEM_ADDR_W=3 -G P_IMEM_DEPTH=8 -G P_MXM_ENABLE_FP8=0 -G P_MXM_ENABLE_FP16=0 -G P_VXM_PIPE_STAGE=1 -G P_ENABLE_LPX_ENGINES=1 -G P_ENABLE_AXIS_CDC=1 $CHIP_FILES" \
-    "1.20" "0.45" "0" "0" "0" "12g"
+    "-G P_NUM_SUPERLANES=1 -G P_MEM_BANKS=4 -G P_MEM_BANK_ID_W=2 -G P_MEM_ADDR_W=3 -G P_IMEM_DEPTH=8 -G P_MXM_ENABLE_FP8=0 -G P_MXM_ENABLE_FP16=0 -G P_VXM_PIPE_STAGE=1 -G P_ENABLE_LPX_ENGINES=1 -G P_ENABLE_AXIS_CDC=1 -G P_SPEC_PIPELINE=1 $CHIP_FILES" \
+    "1.20" "0.45" "0" "0" "0" "${OR_CHIP_MEMORY:-12g}"
+  chip="$OUT_ROOT/chip_top_v2_lpx_7nm"
+  timing_rc=0
+  python3 -B "$REPO/synth/dc_fm_openroad/check_chip_grt.py" "$chip/openroad.log" "$chip/global.sdc" \
+    > "$chip/metrics.json" || timing_rc=$?
+  echo "$timing_rc" > "$chip/timing.rc"
+  if [[ $timing_rc == 2 ]]; then
+    echo "ASAP7 full-chip GRT completed with open timing or electrical checks. Inspect $chip/metrics.json" >&2
+  elif [[ $timing_rc != 0 ]]; then
+    exit "$timing_rc"
+  fi
 fi
 
 echo "ASAP7_7NM_SILICON_TRUE_${MODE}_DONE"

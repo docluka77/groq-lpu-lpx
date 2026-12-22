@@ -4,20 +4,22 @@
 [![Synopsys VCS/UVM](https://img.shields.io/badge/Synopsys_VCS_%2B_UVM_1.2-44_Suites_%7C_URG_98.3%25-blue)](uvm_tb/vcs/)
 [![Synopsys Formality](https://img.shields.io/badge/Synopsys_Formality_LEC-20_DC_%2B_13_7nm_PASS-success)](synth/dc_fm_openroad/ppa_measured.json)
 [![Formal SAT](https://img.shields.io/badge/Formal_SAT-15_SBY_%2B_21_Yosys_%7C_50%2F50_Mutants-teal)](formal/)
-[![OpenROAD P&R](https://img.shields.io/badge/OpenROAD_2.0_P%26R-7nm_ASAP7_%2F_45nm_%2F_130nm_Closed-blueviolet)](docs/GROQ_PPA_AND_GAP_ANALYSIS.md)
+[![OpenROAD P&R](https://img.shields.io/badge/OpenROAD_2.0_P%26R-7nm_ASAP7_%2F_45nm_%2F_130nm_GRT-blueviolet)](docs/GROQ_PPA_AND_GAP_ANALYSIS.md)
 [![LLM Eval](https://img.shields.io/badge/Real_LLM_Eval-Qwen2.5--7B_%40_32K_%7C_120%2F120_NIAH-orange)](docs/COMMERCIAL_32K_7B_CHIP_EVAL.md)
 [![Literature Audit](https://img.shields.io/badge/Papers_%26_Patents-115_Sources_%7C_56%2F56_Verified-informational)](docs/LITERATURE_115_SOURCES_MASTER_AUDIT.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **A full-stack, silicon-verified open-source engineering reproduction of the Groq Tensor Streaming Processor (TSP / LPU) and NVIDIA Groq 3 LPX AI inference accelerator.**
+> **A full-stack, RTL-verified open-source engineering reproduction of the Groq Tensor Streaming Processor (TSP / LPU) and NVIDIA Groq 3 LPX AI inference accelerator.**
 >
-> Built from first principles across **43 synthesizable SystemVerilog RTL & custom 6T SRAM IP files (`14,741` lines)**, a **deterministic 144-bit VLIW compiler, `.gasm` assembler & CRC32 `.gbin` binary stack**, an **OpenAI-compatible HTTP/SSE serving runtime**, **44 Synopsys VCS/UVM 1.2 + 10 Accellera UVM suites**, **15 SBY/Bitwuzla + 21 Yosys Formal SAT proofs (`50/50` mutants killed)**, **20/20 Synopsys DC + 13/13 Cross-Tool ASAP7 7nm Formality LEC signoffs (`45,886` + `12,984` compare points)**, **3-generation OpenROAD 2.0 post-route P&R (`130nm SG13G2 → 45nm Nangate45 → 7nm FinFET ASAP7`, incl. 16-macro 7nm Hard-SRAM & full single-die `0.1219 mm²` LPX SoC)**, and **end-to-end real checkpoint verification up to `Qwen2.5-7B` at `32,768`-token context**.
+> Built from first principles across **43 synthesizable SystemVerilog RTL & custom 6T SRAM IP files (`14,741` lines)**, a **deterministic 144-bit VLIW compiler, `.gasm` assembler & CRC32 `.gbin` binary stack**, an **OpenAI-compatible HTTP/SSE serving runtime**, **44 Synopsys VCS/UVM 1.2 + 10 Accellera UVM suites**, **15 SBY/Bitwuzla + 21 Yosys Formal SAT proofs (`50/50` mutants killed)**, **20/20 Synopsys DC + 13/13 Cross-Tool ASAP7 7nm Formality LEC signoffs (`45,886` + `12,984` compare points)**, **3-generation OpenROAD 2.0 global routing (`130nm SG13G2 → 45nm Nangate45 → 7nm FinFET ASAP7`, incl. 16-macro 7nm Hard-SRAM & full single-die `0.1219 mm²` LPX SoC)**, and **end-to-end real checkpoint verification up to `Qwen2.5-7B` at `32,768`-token context**.
 
 ---
 
 ## Navigation
 
-> [Standalone sampler](docs/SAMPLER_PIPELINE.md) at 1200 ps after global routing and clock ECO on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps. Max slew and capacitance pass in both corners. Historical chip figures below predate the new sampler.
+> [Standalone sampler](docs/SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
+>
+> [Pipelined LPX chip](docs/CHIP_ASAP7_DUAL_CORNER.md) completed dual-clock global routing with zero overflow. SS core setup/hold remain open at −4608.7925/−729.3210 ps. Host timing passes both corners. Earlier chip tables below predate this flow.
 
 [Executive Highlights](#1-executive-engineering-highlights) · [System & Silicon Architecture](#2-system--silicon-architecture) · [RTL & SRAM IP Catalog](#3-synthesizable-rtl--custom-sram-ip-catalog-43-files-14741-lines) · [ISA, Compiler & Serving Stack](#4-144-bit-vliw-isa-compiler-gbin-packaging--serving-stack) · [Silicon Verification Matrix](#5-full-stack-silicon-verification-matrix) · [Physical Implementation & PPA](#6-physical-implementation--silicon-ppa-signoff-openroad-20) · [Real LLM & 32K Benchmarks](#7-real-llm--ultra-long-context-benchmarks-stories260k--qwen25-7b-l--12832768) · [Commercial Tapeout Readiness](#8-commercial-tapeout-readiness--honest-foundry-boundary) · [Quickstart](#9-reproducible-quickstart-commands) · [Repository Map](#10-repository-directory-map)
 
