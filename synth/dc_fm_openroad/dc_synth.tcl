@@ -70,7 +70,12 @@ if {[llength $clk_list] > 0} {
     set_output_delay [expr {$period * 0.10}] -clock $prim_clk [all_outputs]
 }
 
-set_host_options -max_cores 2
+# Respect a launcher pinned to a single logical CPU.
+if {[info exists ::env(OR_CPUS)] && [string is integer -strict $::env(OR_CPUS)]} {
+    set_host_options -max_cores 1
+} else {
+    set_host_options -max_cores 2
+}
 if {[info exists ::env(DC_KEEP_HIER)] && $::env(DC_KEEP_HIER) ne ""} {
     foreach leaf [split $::env(DC_KEEP_HIER) " "] {
         if {$leaf eq ""} { continue }

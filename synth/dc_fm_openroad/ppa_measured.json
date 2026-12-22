@@ -1468,5 +1468,41 @@
       "failing": 0,
       "unmatched": 0
     }
+  },
+  "sampler_paired_class_db": {
+    "host": "rgsver/node02",
+    "run": "paired02",
+    "dc": "X-2025.06-SP4",
+    "period_ns": 120.0,
+    "fast_map": true,
+    "legacy": {
+      "cells": 34869,
+      "area_library_units": 64393,
+      "arrival_ns": 242.36,
+      "setup_slack_ns": -123.21,
+      "setup_tns_ns": -4291.19,
+      "violating_setup_paths": 83
+    },
+    "pipeline": {
+      "cells": 29740,
+      "area_library_units": 100551,
+      "arrival_ns": 84.94,
+      "setup_slack_ns": 34.26,
+      "setup_tns_ns": 0,
+      "violating_setup_paths": 0
+    },
+    "pipeline_rtl_lec": {
+      "tool": "Formality X-2025.06",
+      "native_svf": true,
+      "passing": 7204,
+      "outputs": 381,
+      "registers": 6823,
+      "failing": 0,
+      "unmatched_compare_points": 0,
+      "unread_reference_points": 2993,
+      "guidance_accepted": 1699,
+      "guidance_uniquify_rejected": 70,
+      "unused_dw_outputs": 117
+    }
   }
 }

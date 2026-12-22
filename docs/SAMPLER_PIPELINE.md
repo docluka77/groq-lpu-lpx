@@ -49,6 +49,55 @@ The droop controller uses the union of active slices and the smallest
 combined skip count across lanes. Its scale remains normalized to one lane.
 The zero-skip CSR still reads lane 0. Neither value measures full-die current.
 
+## Matched DC experiment and RTL equivalence
+
+The complete `paired02` run on rgsver (node02, CPU 46, no GPU) used
+DC X-2025.06-SP4, `class.db`, the same 120 ns period for both designs and
+the existing fast mapping option with design-rule optimization disabled.
+This comparison measures the logic tradeoff in the teaching library.
+
+| DC metric | Single-cycle oracle | N+10 pipeline |
+|---|---:|---:|
+| Cells reported by DC | 34,869 | 29,740 |
+| Area in library units | 64,393 | 100,551 |
+| Critical arrival (ns) | 242.36 | 84.94 |
+| Setup slack (ns) | −123.21 | +34.26 |
+| Setup TNS (ns) | −4,291.19 | 0 |
+| Violating setup paths | 83 | 0 |
+
+Formality X-2025.06 compared the pipeline RTL to its native DC netlist
+with the matching SVF. **7,204 points passed**, comprising 381 outputs
+and 6,823 registers. No failing or unmatched compare points were reported.
+The SVF report accepted all 834 constant-register and 24 multiplier commands.
+It rejected 70 of 307 uniquify commands (1,699 accepted out of 1,769 total).
+There were also 2,993 unread reference points. The 117 implementation
+nets flagged by FM-399 were traced to 87 omitted DesignWare carry outputs,
+22 unconnected sum bits and eight unconnected product bits. No functional
+output was excluded. The proof covers the revised RTL and its DC implementation.
+The separate ASAP7 proof compares mapped and routed gates.
+
+An earlier paired run timed out in legacy DC. A diagnostic comparison
+without guidance failed on seven bits of weight zero and had 834 unmatched
+reference points. The native SVF resolves the constant optimizations.
+An earlier worker could not connect back because the node name resolved
+to a nonlocal IP. On an affected node only, set `GROQ_FM_LOCAL_IPV4` to
+a verified local IPv4 address. The optional wrapper uses the installed
+`bwrap` to project a hostname mapping only into the child process tree.
+The host resolver, tool installations and license settings stay unchanged.
+
+```bash
+flow=synth/dc_fm_openroad
+# Set OR_CPUS to one allocated logical CPU and GROQ_SYN_ROOT to the DC root.
+bash "$flow/run_sampler.sh" "$GROQ_RUNS/paired-new"
+# To repeat only Formality against those exact DC outputs
+bash "$flow/run_sampler_lec.sh" "$GROQ_RUNS/paired-new/groq_spec_sampler_pipe/dc" "$GROQ_RUNS/lec-new"
+```
+
+`SAMPLER_PIPE_ONLY=1` skips the legacy DC baseline while retaining the
+differential simulations. The complete paired run and the standalone
+rerun in `lec02/result` both verified 7,204 points. The archived paired
+reports are under `paired02/results/groq_spec_sampler_pipe/{dc,lec}`.
+
 ## Sampler SS closure at 1200 ps
 
 On node02 the original pipelined checkpoint had 140 negative SS setup

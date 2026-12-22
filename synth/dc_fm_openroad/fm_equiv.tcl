@@ -14,7 +14,12 @@ set out_dir $::env(FM_OUT)
 set lib_mode $::env(FM_LIB_MODE)
 file mkdir $out_dir
 
-set_host_options -max_cores 2
+# Respect a launcher pinned to a single logical CPU.
+if {[info exists ::env(OR_CPUS)] && [string is integer -strict $::env(OR_CPUS)]} {
+    set_host_options -max_cores 1
+} else {
+    set_host_options -max_cores 2
+}
 set search_path [list . rtl sram_ip]
 set hdlin_sverilog_std 2017
 set hdlin_auto_top false

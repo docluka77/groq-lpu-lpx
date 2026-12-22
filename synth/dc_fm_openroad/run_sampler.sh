@@ -2,6 +2,7 @@
 # Differential simulation plus a matched class.db comparison and SVF-guided LEC.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
+export OR_CPUS
 out=$(realpath -m "${1:-$GROQ_RUNS/sampler-$(date +%Y%m%d-%H%M%S)}")
 mkdir -p "$(dirname "$out")"
 mkdir "$out" "$out/sim"
@@ -16,7 +17,9 @@ for seed in 9504 77121 17; do
   taskset -c "$OR_CPUS" ./simv "+ntb_random_seed=$seed" > "sim-$seed.log" 2>&1
   grep '^SAMPLER_PIPE_PASS ' "sim-$seed.log"
 done
-for top in "$legacy" "$pipe"; do
+tops=("$legacy" "$pipe")
+if [[ ${SAMPLER_PIPE_ONLY:-0} == 1 ]]; then tops=("$pipe"); fi
+for top in "${tops[@]}"; do
   mkdir "$out/$top"
   cd "$out/$top"
   files="$REPO/rtl/$legacy.sv"
@@ -34,6 +37,10 @@ for top in "$legacy" "$pipe"; do
   grep -m1 'slack (' dc/timing.rpt
 done
 # The original single-cycle core also has a hierarchical proof in the v2 flow.
+if [[ -n ${GROQ_FM_LOCAL_IPV4:-} ]]; then
+  bash "$flow/run_sampler_lec.sh" "$PWD/dc" "$PWD/lec"
+  exit 0
+fi
 FM_TOP="$pipe" FM_RTL_FILES="$files" FM_GATE_NETLIST="$PWD/dc/${pipe}_dc.v" \
   FM_OUT="$PWD/fm" FM_PARAMS="" FM_HIER_LEAF="" FM_LIB_MODE=dc_db FM_SVF="$PWD/dc/$pipe.svf" \
   taskset -c "$OR_CPUS" fm_shell -overwrite -work_path "$PWD/fmwork" \
