@@ -151,6 +151,14 @@ if __name__ == "__main__":
                 violations[group] += 1
         result["electrical_violations"] = violations
     result["grt_electrical_pass"] = limits.is_file() and not any(violations.values())
+    # A positive hold result is useful even with open max paths. The
+    # overall gate still requires both delay types and electrical limits.
+    result["min_delay_pass"] = bool(
+        result.get("coverage", {}).get("unresolved") == []
+        and result["axis_io_constrained_to_host"] and not any(result["grt_overflow"])
+        and all(result.get("nonpositive_path_counts", {}).get(c + "_min") == 0 for c in CORNERS)
+        and all(p["status"] == "MET" and p["slack_ps"] > 0
+                for c in CORNERS for p in result["paths"][c]["min"].values()))
     print(json.dumps(result, indent=2))
     if not (result["grt_timing_pass"] and result["grt_electrical_pass"]):
         raise SystemExit(2)

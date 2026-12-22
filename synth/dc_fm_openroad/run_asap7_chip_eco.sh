@@ -4,14 +4,15 @@
 set -euo pipefail
 flow=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 source "$flow/flow_env.sh"
-stage=${1:?Usage: repair|route|reset input_directory new_output_directory}
+stage=${1:?Usage: repair|route|reset|delay input_directory new_output_directory}
 base=$(realpath "${2:?Missing checkpoint directory}")
 work=$(realpath -m "${3:?Missing fresh output directory}")
 case "$stage" in
     repair) input=post_cts; memory=${OR_CHIP_MEMORY:-14g} ;;
     route) input=hold; memory=${OR_CHIP_MEMORY:-18g} ;;
     reset) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
-    *) echo "Expected repair, route or reset" >&2; exit 1 ;;
+    delay) input=reset; memory=${OR_CHIP_MEMORY:-18g} ;;
+    *) echo "Expected repair, route, reset or delay" >&2; exit 1 ;;
 esac
 test -s "$base/$input.odb" && test -s "$base/$input.sdc" || exit 1
 if [[ $stage == route ]]; then
@@ -28,6 +29,14 @@ else
     grep -Fxq "read_db /base/$input.odb" run.tcl
     if [[ $stage == reset ]]; then
         cat "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
+    elif [[ $stage == delay ]]; then
+        (cd "$base" && sha256sum -c - <<'CHECK'
+8fea55faca183c0de0af9df4c1a34342efc06ee62b5a022dee68714aa30390cd  reset.odb
+157b3b79603f2684831bf4c5029b8b307dfc7df28a4cbb22eeb119f42ee7dd49  ss_min_nonpositive.rpt
+5edca8f1bb0f197a167025f5aa038d23ae98ca4179ee1a7355d074276846ee7d  tt_min_nonpositive.rpt
+CHECK
+        )
+        cat "$flow/asap7_chip_delay.tcl" >> run.tcl
     fi
     if grep -q '^repair_timing' run.tcl; then exit 1; fi
     cat >> run.tcl <<'TCL'
@@ -49,6 +58,7 @@ foreach corner {tt ss} {
     foreach delay {max min} {
         report_checks -corner $corner -path_delay $delay -group_count 100000 -slack_max 0.0 -format summary -digits 4 > $work/${corner}_${delay}_nonpositive.rpt
     }
+    report_checks -corner $corner -path_delay min -group_count 100000 -slack_max 40 -format summary -digits 4 > $work/${corner}_min_near.rpt
     report_check_types -corner $corner -max_slew -max_capacitance -violators -digits 4 > $work/limits_$corner.rpt
 }
 puts "OPENROAD_DONE top=$top tech=$tech"
@@ -77,6 +87,9 @@ if [[ $stage != repair ]]; then
     sha256sum routed_netlist.v >> products.sha256
     rc=0
     python3 -B "$flow/check_chip_grt.py" openroad.log global.sdc > metrics.json || rc=$?
+    if [[ $stage == delay ]]; then
+        python3 -B "$flow/check_chip_delay.py" "$base/routed_netlist.v" routed_netlist.v 38537 | tee structural.log
+    fi
     echo "$rc" > timing.rc
     echo "Global-route timing/electrical gate rc=$rc"
     [[ $rc == 0 || $rc == 2 ]] || exit "$rc"

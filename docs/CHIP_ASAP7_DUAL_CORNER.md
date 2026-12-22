@@ -142,3 +142,88 @@ fresh inspection. The separate `repair` and `route` modes run a generic
 post-CTS hold repair and route its saved database, respectively. The table
 above reports only the reset experiment. The complete metrics are under
 `chip_asap7_grt_reset_tree` in the PPA data.
+
+## Hold closure with the balanced reset tree
+
+Run `chip_delay02` on rgsver (node02, 2026-12-23) meets both corners'
+minimum-delay checks with zero global routing overflow. **Setup and
+electrical checks remain open.** This is a single-superlane fullchip
+experiment with the same 1,200/2,400 ps clocks and IO delays as `chip02`.
+
+| Global route | TT setup / hold (ps) | SS setup / hold (ps) | TT / SS nonpositive min paths | Overflow |
+|---|---:|---:|---:|---:|
+| chip02 | −3145.2529 / −503.5910 | −4608.7925 / −729.3210 | 2,902 / 2,903 | 0/0/0 |
+| chip_reset01 | −3087.3496 / −534.2627 | −4550.9785 / −763.6224 | 2,907 / 2,904 | 0/0/0 |
+| chip_delay01 | −3109.1187 / −394.0043 | −4571.7842 / −561.9222 | 1,597 / 1,602 | 3/3/36 |
+| chip_delay02 | −3122.2021 / +6.0097 | −4583.9307 / +17.5156 | 0 / 0 | 0/0/0 |
+
+The independent automatic hold control on CPU 45 used a 14 GiB limit.
+Its placement-estimated worst hold stayed at −498.027 ps from iteration
+10 through the last logged iteration (230). The control was stopped to
+release resources. Its exit code 137 followed the explicit container stop.
+No routed result is attributed to that control.
+
+Both delay experiments used CPU 46, one OpenROAD thread, 17 GiB container
+limits and no GPU. They started from the saved reset-tree placement.
+The first version inserted 25,508 buffers. All remaining SS min paths
+originated at inputs outside the first port set. The revised run covers
+1,305 live input ports and six individual D pins, including the fast
+branch of `kv_in_hi_i[9]`. It uses **38,537 new buffers** including eight
+on the four reset trunks. A 10 µm placement grid limits additional load
+to 94 buffers per tile before legalization and estimates existing cell
+occupancy. The planning limit applies before detailed placement. Maximum
+displacement fell from 29.6 to 3.2 µm.
+
+* The exported SDC matches the original `chip02` post-CTS SDC after
+  excluding the timestamp header. The same 40 physically tied endpoints
+  appear in all three checked netlists. All timing groups remain visible.
+* The chip export matches all 1,807,649 statements from `chip_reset01`
+  after collapsing the 38,537 named non-inverting buffers and their wires.
+  The comparator rejects cycles, dangling branches, unexpected cell counts
+  and changes in other statements. This is a structural comparison.
+* TT recovery/removal is +568.0263/+74.4022 ps and SS +378.5327/+112.2311 ps.
+  Host setup/hold is +1248.1998/+49.0492 ps TT and +1025.8733/+68.0623 ps SS.
+  The min search through 40 ps still contains 413 TT and 27 SS paths.
+  Both worst min paths end at `_0801815_/D` in the sampler pipeline.
+  FF, variation and extracted RC could change those small margins.
+* The route covers 983,513 nets with 9,452,522 µm wirelength and 131,258 µm²
+  design area. TT vectorless power is 294.717 mW including 94.6892 µW leakage.
+  Relative to the reset-only route the cost is 2,907 µm² and 3.884 mW.
+* No reset-tree slew violation remains. Aggregate violations include 5,647
+  max slew and six max capacitance checks. Three slew failures are on the
+  first delay cells at `spec_logits_i[91]`, `spec_logits_i[9]` and
+  `spec_token_ids_i[31]`. Separate TT and SS limits reports contain
+  4,424/6 and 5,294/6 slew/capacitance violations. The aggregate report
+  includes overlapping pins across corners.
+
+### Remaining setup path
+
+The setup tradeoff against the reset-only route is 47 additional
+nonpositive TT paths and 225 additional SS paths. SS worst setup regresses
+by 32.9522 ps. Combined setup TNS is −93,471,904 ps. Of 62,362 SS max
+paths, 33,523 start at `_1409201_/QN` on the MBIST control path and 616
+start at primary inputs. On the worst SS path, the east MXM column 12,
+row 15 multiplier B[0] arrives at 4769.6235 ps (`_0974754_/Y`).
+The stage register D pin arrives at 6557.4697 ps against a requirement
+of 1973.5389 ps. The downstream arithmetic and gating alone consume
+1787.8462 ps on this path. The next RTL work must address both the
+control and operand selection before the multiplier and the product
+reduction before the existing first-stage register. Any new pipeline
+latency needs corresponding instruction scheduling and functional checks.
+
+### Replaying the measured delay experiment
+
+```bash
+delay="$GROQ_RUNS/chip-delay-new"
+OR_CHIP_MEMORY=17g bash "$flow/run_asap7_chip_eco.sh" delay "$tree" "$delay"
+cat "$delay/timing.rc"
+python3 -B "$flow/check_chip_grt.py" "$delay/openroad.log" "$delay/global.sdc"
+```
+
+The runner checks the exact reset database and both input reports by
+SHA-256. A changed physical database or report requires recalibration.
+It compares the SDC and runs the structural checker on the exported
+netlist. The replayed gate gives `min_delay_pass=true`, `grt_timing_pass=false`,
+`grt_electrical_pass=false` and code 2. The archived PPA entry is
+`chip_asap7_grt_hold`. The default fullchip preset still emits a fresh
+baseline before either physical experiment.

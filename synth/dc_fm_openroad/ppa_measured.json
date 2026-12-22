@@ -1825,5 +1825,169 @@
     "structural_sha256": "e3d8a8631743392ebe29eeacb65151609dca8f170435370c882321e10d498512",
     "routed_nets": 944976,
     "tt_vectorless_leakage_uw": 91.9809
+  },
+  "chip_asap7_grt_hold": {
+    "host": "rgsver/node02",
+    "run": "chip_delay02",
+    "date": "2026-12-23",
+    "design": "groq_lpu_chip_top",
+    "preset": "fullchip",
+    "pdk": "predictive ASAP7 RVT",
+    "stage": "global route, estimated RC",
+    "openroad": "v2.0-17598-ga008522d8",
+    "cpu_ids": [
+      46
+    ],
+    "openroad_threads": 1,
+    "flow_rc": 0,
+    "gate_rc": 2,
+    "sha256": {
+      "global.odb": "6f5d4ac824fa66796aa849a3778d1fba3574fd4d9d28da5329be80a2ed034d47",
+      "global.sdc": "c5e0aeb8e729c83f8debc85a0499858eb96bd17d959481b34a11864118d14631",
+      "openroad.log": "954b2497c41b7b938bb8f0e0b219e36758b98bfe0ce966b8caea51cd0de432f7",
+      "routed_netlist.v": "ddfd70e3da1ff1375fc977def6fc8d6682af26af623e55c67efc68d8ee37e991"
+    },
+    "period_ps": {
+      "core": 1200.0,
+      "host_clk": 2400.0
+    },
+    "axis_io_constrained_to_host": true,
+    "grt_overflow": [
+      0,
+      0,
+      0
+    ],
+    "design_area_um2": 131258.0,
+    "die_side_um": 494.1,
+    "wirelength_um": 9452522,
+    "tt_vectorless_power_mw": 294.717,
+    "tns_ps": -93471904.0,
+    "paths": {
+      "tt": {
+        "max": {
+          "core": {
+            "slack_ps": -3122.2021,
+            "status": "VIOLATED",
+            "start": "_1409201_",
+            "end": "_0985250_"
+          },
+          "host_clk": {
+            "slack_ps": 1248.1998,
+            "status": "MET",
+            "start": "s_axis_tvalid",
+            "end": "_0733043_"
+          },
+          "asynchronous": {
+            "slack_ps": 568.0263,
+            "status": "MET",
+            "start": "_1405933_",
+            "end": "_1326842_"
+          }
+        },
+        "min": {
+          "core": {
+            "slack_ps": 6.0097,
+            "status": "MET",
+            "start": "_0800773_",
+            "end": "_0801815_"
+          },
+          "host_clk": {
+            "slack_ps": 49.0492,
+            "status": "MET",
+            "start": "_0732773_",
+            "end": "_0732777_"
+          },
+          "asynchronous": {
+            "slack_ps": 74.4022,
+            "status": "MET",
+            "start": "_1399995_",
+            "end": "_1409825_"
+          }
+        }
+      },
+      "ss": {
+        "max": {
+          "core": {
+            "slack_ps": -4583.9307,
+            "status": "VIOLATED",
+            "start": "_1409201_",
+            "end": "_0985250_"
+          },
+          "host_clk": {
+            "slack_ps": 1025.8733,
+            "status": "MET",
+            "start": "s_axis_tvalid",
+            "end": "_0733811_"
+          },
+          "asynchronous": {
+            "slack_ps": 378.5327,
+            "status": "MET",
+            "start": "_1405933_",
+            "end": "_0744285_"
+          }
+        },
+        "min": {
+          "core": {
+            "slack_ps": 17.5156,
+            "status": "MET",
+            "start": "_0800773_",
+            "end": "_0801815_"
+          },
+          "host_clk": {
+            "slack_ps": 68.0623,
+            "status": "MET",
+            "start": "s_axis_tdata[105]",
+            "end": "_0733559_"
+          },
+          "asynchronous": {
+            "slack_ps": 112.2311,
+            "status": "MET",
+            "start": "_1399995_",
+            "end": "_1409825_"
+          }
+        }
+      }
+    },
+    "nonpositive_path_counts": {
+      "tt_max": 44895,
+      "tt_min": 0,
+      "ss_max": 62362,
+      "ss_min": 0
+    },
+    "per_group_search_limit": 100000,
+    "grt_timing_pass": false,
+    "coverage": {
+      "reported": 40,
+      "tied": 40,
+      "unresolved": []
+    },
+    "electrical_violations": {
+      "max slew": 5647,
+      "max capacitance": 6
+    },
+    "grt_electrical_pass": false,
+    "container_memory_gib": 17,
+    "source": "chip_reset01/reset.odb",
+    "new_buffers": 38537,
+    "affected_input_ports": 1305,
+    "affected_d_pins": 6,
+    "structural_sha256": "c73b7fba05e1d175fbdf51ad288145e8e133e72c082c1c91c4da8eea89c6419a",
+    "routed_nets": 983513,
+    "tt_vectorless_leakage_uw": 94.6892,
+    "min_delay_pass": true,
+    "min_paths_through_40ps": {
+      "tt": 413,
+      "ss": 27
+    },
+    "corner_electrical_violations": {
+      "tt": {
+        "max slew": 4424,
+        "max capacitance": 6
+      },
+      "ss": {
+        "max slew": 5294,
+        "max capacitance": 6
+      }
+    }
   }
 }
