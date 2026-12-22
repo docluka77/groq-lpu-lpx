@@ -2,6 +2,35 @@
 
 > [Pipelined sampler update](SAMPLER_PIPELINE.md) — The original full-chip PPA below predates the RTL change. At 1200 ps the new standalone sampler meets TT setup and hold after global routing. SS remains open at −95.2557 ps setup and −18.9789 ps hold.
 
+## Scan insertion and functional equivalence on rgsver
+
+Measured on node02, 2026-12-22, RTL `1baab4d`. DC X-2025.06-SP4 used
+`class.db`, a 30 ns functional constraint and one multiplexed-flop chain per
+block. Formality X-2025.06 read each scan SVF and the inserted netlist.
+The jobs ran serially on logical CPU 46 with GPU disabled.
+
+| Block | Valid / sequential | Scan path | Post-insertion DRC | Passing compare points | Unmatched compare points |
+|---|---:|---|---|---:|---:|
+| groq_csr_ctrl | 854 / 854 | test_si → wdt_fault_o | 0 | 1,216 | 0 |
+| groq_rst_sync | 2 / 2 | test_si → test_so | **1 open C17** | 3 | 0 |
+
+Both SPF files report scan inversion 1. Both functional proofs succeeded
+with the added input `test_se` tied low. This input is unmatched on each
+implementation. The proof includes CSR's reused functional output
+`wdt_fault_o`. Only the new reset-block serial output `test_so` is excluded.
+Neither block has a sequential-cell violation. DC flags the connection from
+`raw_rst_n_i` to `rst_sync_n_o` in test mode (C17-1). The reset bypass still
+needs review at integration. No waiver was applied. These experiments do
+not establish chip scan coverage, ATPG fault coverage or ASAP7 scan timing.
+
+Run `bash synth/dc_fm_openroad/run_scan_class.sh "$GROQ_RUNS/scan-new"`
+with `GROQ_SYN_ROOT` pointing to DC and `OR_CPUS` set to the assigned CPU.
+The regression checker expects the exact recorded chain lengths, DRC
+counts and functional results. Recheck the archived run with
+`bash synth/dc_fm_openroad/check_scan_class.sh "$GROQ_RUNS/scan"`.
+The run directory is `lpx_rgsver_2dd55d9/scan` on rgsver. Each block retains
+`after.rpt`, `scan.spf`, `fm.log` and `unmatched.rpt`.
+
 > **Audit Baseline**: `rgsver/uvm-regression` @ `e171dd0` (research-grade functional prototype)  
 > **Post-Closure Target**: Commercial single-die SoC architecture, foundry hard-SRAM macro physical closure, 322–344 MHz 45nm pipelined compute/argmax, pure 144-bit VLIW full Transformer Decoder Layer compilation & `.gbin` binary packaging, real-corpus Perplexity audit, OpenAI HTTP/SSE production serving, 13/13 Formality, 10/10 Formal, and VCS URG coverage.  
 > **Tooling**: Synopsys VCS `X-2025.06-SP1` + UVM 1.2 + URG, Synopsys DC `X-2025.06-SP4`, Synopsys Formality `X-2025.06`, Yosys `0.53+81` + `slang` + Bitwuzla, OpenROAD `2.0` + OpenSTA `2.6.0` (IHP SG13G2 130nm + Nangate45 45nm), PyTorch / NumPy on `rgsver` (`node02`).
