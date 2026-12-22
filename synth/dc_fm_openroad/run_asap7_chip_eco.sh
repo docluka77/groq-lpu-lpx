@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Two separate single-threaded passes so STA and routing do not retain each
+# other's working sets. Never write into the source checkpoint.
+set -euo pipefail
+flow=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+source "$flow/flow_env.sh"
+stage=${1:?Usage: repair|route|reset input_directory new_output_directory}
+base=$(realpath "${2:?Missing checkpoint directory}")
+work=$(realpath -m "${3:?Missing fresh output directory}")
+case "$stage" in
+    repair) input=post_cts; memory=${OR_CHIP_MEMORY:-14g} ;;
+    route) input=hold; memory=${OR_CHIP_MEMORY:-18g} ;;
+    reset) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
+    *) echo "Expected repair, route or reset" >&2; exit 1 ;;
+esac
+test -s "$base/$input.odb" && test -s "$base/$input.sdc" || exit 1
+if [[ $stage == route ]]; then
+    grep -qx HOLD_DONE "$base/openroad.log"
+fi
+mkdir "$work"
+cd "$work"
+sha256sum "$base/$input".{odb,sdc} > inputs.sha256
+if [[ $stage == repair ]]; then
+    cp "$flow/asap7_chip_hold.tcl" run.tcl
+else
+    # Reuse the same corner setup and the same metrics as a fresh fullchip run.
+    sed '/^puts "CHIP_ECO stage=before_hold"/,$d' "$flow/asap7_chip_hold.tcl" | sed "s|/base/post_cts\\.|/base/$input.|g" > run.tcl
+    grep -Fxq "read_db /base/$input.odb" run.tcl
+    if [[ $stage == reset ]]; then
+        cat "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
+    fi
+    if grep -q '^repair_timing' run.tcl; then exit 1; fi
+    cat >> run.tcl <<'TCL'
+set top groq_lpu_chip_top
+set tech asap7
+set period 1.20
+set block [ord::get_db_block]
+if {[$block getName] ne $top} {error "Unexpected design in checkpoint"}
+set side [expr {double([[$block getDieArea] dx])/[$block getDbUnitsPerMicron]}]
+puts "CHIP_ECO stage=reroute top=$top side=$side"
+check_placement
+global_route -guide_file $work/route.guide -congestion_iterations 15 -allow_congestion -verbose
+estimate_parasitics -global_routing
+TCL
+    sed -n '/^puts "=== OR_METRICS_BEGIN/,/^puts "OPENROAD_DONE/{ /^puts "OPENROAD_DONE/!p; }' "$flow/openroad_pr.tcl" >> run.tcl
+    cat >> run.tcl <<'TCL'
+# Keep all nonpositive endpoint summaries for diagnosis.
+foreach corner {tt ss} {
+    foreach delay {max min} {
+        report_checks -corner $corner -path_delay $delay -group_count 100000 -slack_max 0.0 -format summary -digits 4 > $work/${corner}_${delay}_nonpositive.rpt
+    }
+    report_check_types -corner $corner -max_slew -max_capacitance -violators -digits 4 > $work/limits_$corner.rpt
+}
+puts "OPENROAD_DONE top=$top tech=$tech"
+exit
+TCL
+    grep -q '^puts "=== OR_METRICS_END' run.tcl
+fi
+echo "stage=$stage cpuset=$OR_CPUS threads=1 memory=$memory"
+docker run --rm --name "groq-$(basename "$work")" --network none --cpuset-cpus="$OR_CPUS" \
+    --memory="$memory" --memory-swap="$memory" --user "$(id -u):$(id -g)" \
+    -v "$PD_ROOT:/pd:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$base:/base:ro" -v "$REPO:/repo:ro" -v "$work:/work" -w /work \
+    -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 ubuntu:22.04 \
+    bash -c 'source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:$LD_LIBRARY_PATH && exec openroad -threads 1 -no_init -exit /work/run.tcl' > openroad.log 2>&1
+if [[ $stage == repair ]]; then
+    grep -qx HOLD_DONE openroad.log
+    test -s hold.odb
+    result=hold
+else
+    grep -qx 'OPENROAD_DONE top=groq_lpu_chip_top tech=asap7' openroad.log
+    result=global
+fi
+# Ignore the timestamp header only.
+cmp <(tail -n+5 "$base/$input.sdc") <(tail -n+5 "$result.sdc")
+sha256sum "$result".{odb,sdc} openroad.log > products.sha256
+if [[ $stage != repair ]]; then
+    sha256sum routed_netlist.v >> products.sha256
+    rc=0
+    python3 -B "$flow/check_chip_grt.py" openroad.log global.sdc > metrics.json || rc=$?
+    echo "$rc" > timing.rc
+    echo "Global-route timing/electrical gate rc=$rc"
+    [[ $rc == 0 || $rc == 2 ]] || exit "$rc"
+fi

@@ -1677,5 +1677,153 @@
       "max capacitance": 7
     },
     "grt_electrical_pass": false
+  },
+  "chip_asap7_grt_reset_tree": {
+    "host": "rgsver/node02",
+    "run": "chip_reset01",
+    "date": "2026-12-23",
+    "design": "groq_lpu_chip_top",
+    "preset": "fullchip",
+    "pdk": "predictive ASAP7 RVT",
+    "stage": "global route, estimated RC",
+    "openroad": "v2.0-17598-ga008522d8",
+    "cpu_ids": [
+      46
+    ],
+    "openroad_threads": 1,
+    "flow_rc": 0,
+    "gate_rc": 2,
+    "sha256": {
+      "global.odb": "964a14c396c3a7533ecc0fde7e99a2f9135c45653758fdb13c60237b98439bbb",
+      "global.sdc": "7a26e9482969b3db886c4c9b2f2943748f93550baec2e5c86a4d1e5824258ade",
+      "openroad.log": "2221f1c010c567430e94fbe8ad9ee688c130472c89182ca8e79649e1e9bd97c3",
+      "routed_netlist.v": "8725636d4589532a53d9c069e3f678b2289343b09152bbea48e94239bce1ddbc"
+    },
+    "period_ps": {
+      "core": 1200.0,
+      "host_clk": 2400.0
+    },
+    "axis_io_constrained_to_host": true,
+    "grt_overflow": [
+      0,
+      0,
+      0
+    ],
+    "design_area_um2": 128351.0,
+    "die_side_um": 494.1,
+    "wirelength_um": 9322298,
+    "tt_vectorless_power_mw": 290.833,
+    "tns_ps": -91888312.0,
+    "paths": {
+      "tt": {
+        "max": {
+          "core": {
+            "slack_ps": -3087.3496,
+            "status": "VIOLATED",
+            "start": "_1409201_",
+            "end": "_0985250_"
+          },
+          "host_clk": {
+            "slack_ps": 1220.3088,
+            "status": "MET",
+            "start": "s_axis_tvalid",
+            "end": "_0733043_"
+          },
+          "asynchronous": {
+            "slack_ps": 454.5453,
+            "status": "MET",
+            "start": "_1405933_",
+            "end": "_0914637_"
+          }
+        },
+        "min": {
+          "core": {
+            "slack_ps": -534.2627,
+            "status": "VIOLATED",
+            "start": "spec_tree_parent_i[10]",
+            "end": "_0799681_"
+          },
+          "host_clk": {
+            "slack_ps": 49.0492,
+            "status": "MET",
+            "start": "_0732773_",
+            "end": "_0732777_"
+          },
+          "asynchronous": {
+            "slack_ps": 72.8653,
+            "status": "MET",
+            "start": "_1399995_",
+            "end": "_1409825_"
+          }
+        }
+      },
+      "ss": {
+        "max": {
+          "core": {
+            "slack_ps": -4550.9785,
+            "status": "VIOLATED",
+            "start": "_1409201_",
+            "end": "_0985250_"
+          },
+          "host_clk": {
+            "slack_ps": 1005.614,
+            "status": "MET",
+            "start": "s_axis_tvalid",
+            "end": "_0733811_"
+          },
+          "asynchronous": {
+            "slack_ps": 243.0867,
+            "status": "MET",
+            "start": "_1405933_",
+            "end": "_0914637_"
+          }
+        },
+        "min": {
+          "core": {
+            "slack_ps": -763.6224,
+            "status": "VIOLATED",
+            "start": "spec_tree_parent_i[10]",
+            "end": "_0799681_"
+          },
+          "host_clk": {
+            "slack_ps": 67.9536,
+            "status": "MET",
+            "start": "s_axis_tdata[105]",
+            "end": "_0733559_"
+          },
+          "asynchronous": {
+            "slack_ps": 109.8028,
+            "status": "MET",
+            "start": "_1399995_",
+            "end": "_1409825_"
+          }
+        }
+      }
+    },
+    "nonpositive_path_counts": {
+      "tt_max": 44848,
+      "tt_min": 2907,
+      "ss_max": 62137,
+      "ss_min": 2904
+    },
+    "per_group_search_limit": 100000,
+    "grt_timing_pass": false,
+    "coverage": {
+      "reported": 40,
+      "tied": 40,
+      "unresolved": []
+    },
+    "electrical_violations": {
+      "max slew": 5746,
+      "max capacitance": 6
+    },
+    "grt_electrical_pass": false,
+    "container_memory_gib": 18,
+    "reset_buffers": 5461,
+    "reset_sinks": 64023,
+    "reset_depth": 7,
+    "structural_sha256": "e3d8a8631743392ebe29eeacb65151609dca8f170435370c882321e10d498512",
+    "routed_nets": 944976,
+    "tt_vectorless_leakage_uw": 91.9809
   }
 }

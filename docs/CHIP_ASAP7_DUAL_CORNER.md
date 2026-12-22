@@ -88,3 +88,57 @@ for a blocking gate. The measured run completed with flow code 0 and gate
 code 2. The checker was replayed on the saved log, SDC, coverage, netlist
 and limits report. The measured data live under `chip_asap7_grt_pipeline`
 in [ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json).
+
+## Reset tree experiment
+
+Run `chip_reset01` reused the `chip02` post-CTS database, targeting
+the core reset path without changing its combinational driver, RTL, clock
+trees or constraints. Both runs use the same mapped chip. OpenROAD ran on
+CPU 46 with one thread and an 18 GiB container limit. This experiment is
+independent of the automatic hold repair on CPU 45.
+
+The original `core_rst_n` network used 1,770 non-inverting buffers with
+depths from zero to 46. The new network groups loads by position in
+quadrants with 15 or 16 loads per leaf and 5,461 buffers over seven levels.
+Both traversals reached the same 61,589 RESETN, 111 SETN, 2,319 A and four B
+pins by name. Detailed placement moved cells at most 1.3 µm.
+The SDC matched byte for byte after the four-line timestamp header.
+An independent comparison of the exported Verilog traced the two reset trees,
+removed their non-inverting buffers and wire declarations and compared all
+1,796,727 remaining statements after normalizing the reset net names.
+This structural check complements the block proofs. Full-chip Formality
+equivalence remains unverified.
+
+| Group | TT max (ps) | TT min (ps) | SS max (ps) | SS min (ps) |
+|---|---:|---:|---:|---:|
+| Recovery / removal | +454.5453 | +72.8653 | +243.0867 | +109.8028 |
+| Host | +1220.3088 | +49.0492 | +1005.6140 | +67.9536 |
+| Core | −3087.3496 | −534.2627 | −4550.9785 | −763.6224 |
+
+Recovery and removal pass in both corners. Setup TNS changed to
+−91,888,312 ps. The SS core min slack regressed by 34.3014 ps.
+Of the 2,904 nonpositive SS min paths, all start at primary inputs,
+and 1,168 end at pins that also have setup violations. TT has 2,902
+input min paths and five register min paths. Setup remains dominated by
+`_1409201_/QN` with 33,518 of the 62,137 nonpositive SS max paths.
+
+Global routing covered 944,976 nets with zero overflow and 9,322,298 µm
+wirelength. Design area was 128,351 µm² and TT vectorless power was
+290.833 mW. The aggregate limits report has 5,746 max slew and six max
+capacitance violations. The four long reset trunks exceed the 320 ps transition
+limit, so positive recovery alone is insufficient to accept the tree.
+This experiment is opt-in. The reference fullchip flow remains unchanged.
+
+```bash
+tree="$GROQ_RUNS/chip-reset-new"
+bash "$flow/run_asap7_chip_eco.sh" reset "$chip" "$tree"
+python3 -B "$flow/check_reset_tree.py" "$chip/routed_netlist.v" "$tree/routed_netlist.v"
+cat "$tree/timing.rc"
+```
+
+The reset experiment checks the root cell, buffer count, depth and fanout
+of this mapped design before making changes. A different mapping needs a
+fresh inspection. The separate `repair` and `route` modes run a generic
+post-CTS hold repair and route its saved database, respectively. The table
+above reports only the reset experiment. The complete metrics are under
+`chip_asap7_grt_reset_tree` in the PPA data.
