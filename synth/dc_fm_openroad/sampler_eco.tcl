@@ -30,6 +30,10 @@ set_routing_layers -signal M2-M7 -clock M4-M7
 set_global_routing_layer_adjustment M2-M7 0.25
 # The clock ECO is gated by the pre-ECO netlist digest in run_sampler_eco.sh.
 set phase $::env(PHASE)
+if {$phase eq "fanout"} {
+    source /repo/synth/dc_fm_openroad/sampler_fanout.tcl
+    check_placement
+}
 if {$phase eq "ties"} {
     source /repo/synth/dc_fm_openroad/asap7_literal_ties.tcl
     materialize_asap7_ties 1
@@ -86,11 +90,17 @@ if {$phase eq "setup1" || $phase eq "setup2"} {
         estimate_parasitics -global_routing
         inspect hold
     }
-} elseif {$phase in {skew pre_tie_replay final replay}} {
+} elseif {$phase in {skew pre_tie_replay tied fanout replay}} {
     inspect final
     report_checks -corner ss -path_delay max -to [get_pins _48990_/D] -format full_clock -digits 4
     report_checks -corner ss -path_delay max -from [get_pins _48990_/CLK] -format summary -digits 4
     report_check_types -max_slew -max_capacitance -violators > /work/limits.rpt
+    if {$phase in {fanout replay}} {
+        foreach corner {tt ss} {
+            report_check_types -corner $corner -max_slew -max_capacitance -digits 4 > /work/worst_$corner.rpt
+            report_check_types -corner $corner -max_slew -max_capacitance -violators -digits 4 > /work/limits_$corner.rpt
+        }
+    }
 } else {
     error "Invalid phase"
 }

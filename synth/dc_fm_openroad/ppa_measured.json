@@ -1416,25 +1416,29 @@
   "sampler_standalone_asap7_grt_eco": {
     "tt": {
       "setup_slack_ps": 337.9862,
-      "hold_slack_ps": 33.4796
+      "hold_slack_ps": 33.4796,
+      "slew_slack_ps": 71.8616,
+      "capacitance_slack_ff": 5.5082
     },
     "ss": {
       "setup_slack_ps": 7.2703,
-      "hold_slack_ps": 20.0795
+      "hold_slack_ps": 20.0795,
+      "slew_slack_ps": 5.1908,
+      "capacitance_slack_ff": 6.2498
     },
     "grt_overflow": [
       0,
       0,
       0
     ],
-    "design_area_um2": 4885,
-    "wirelength_um": 197589,
-    "tt_vectorless_power_mw": 15.4681,
+    "design_area_um2": 4888,
+    "wirelength_um": 197976,
+    "tt_vectorless_power_mw": 15.4721,
     "electrical_violations": {
-      "max slew": 645,
-      "max capacitance": 1
+      "max slew": 0,
+      "max capacitance": 0
     },
-    "netlist_sha256": "05da3bb0025eaddde020e436fe81f3f8c627a3c979c5cf3322aae854ad2ba59a",
+    "netlist_sha256": "e9c1bd1c2fcdfaf7d44eebc2d4340d90c08b09f0ac9e3fdb15c2c90bccf3815a",
     "top": "groq_spec_sampler_pipe",
     "host": "rgsver/node02",
     "source_sha256": "e8940870e8710fee0b43314f233b1ba54abef3f793b5d42da75a7ecf4677175a",
@@ -1467,7 +1471,20 @@
       "passing": 6988,
       "failing": 0,
       "unmatched": 0
-    }
+    },
+    "before_fanout_repair": {
+      "design_area_um2": 4885,
+      "wirelength_um": 197589,
+      "tt_vectorless_power_mw": 15.4681,
+      "netlist_sha256": "05da3bb0025eaddde020e436fe81f3f8c627a3c979c5cf3322aae854ad2ba59a",
+      "electrical_violations": {
+        "max slew": 645,
+        "max capacitance": 1
+      }
+    },
+    "run": "package02",
+    "cloned_combinational_drivers": 20,
+    "upsized_flops": 4
   },
   "sampler_paired_class_db": {
     "host": "rgsver/node02",

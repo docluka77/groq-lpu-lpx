@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def metrics(directory):
+def metrics(directory, check_limits=False):
     log = (directory / "openroad.log").read_text()
     if not re.search(r"^ECO_DONE$", log, re.M) or "[ERROR" in log:
         raise ValueError("Incomplete OpenROAD run")
@@ -41,6 +41,20 @@ def metrics(directory):
             group = line.strip()
         if "(VIOLATED)" in line:
             data["electrical_violations"][group] += 1
+    if check_limits:
+        if any(data["electrical_violations"].values()):
+            raise ValueError("Unresolved slew or capacitance")
+        for corner in ("tt", "ss"):
+            if (directory / ("limits_" + corner + ".rpt")).read_text().strip():
+                raise ValueError("Electrical violations in " + corner)
+            worst = (directory / ("worst_" + corner + ".rpt")).read_text()
+            entries = re.findall(r"^max (slew|capacitance)\n[\s\S]*?\s+([-\d.]+) \((\w+)\)", worst, re.M)
+            if [e[0] for e in entries] != ["slew", "capacitance"]:
+                raise ValueError("Missing worst slew/capacitance " + corner)
+            for kind, slack, state in entries:
+                if state != "MET" or float(slack) < 0:
+                    raise ValueError("Violation in " + corner)
+                data[corner][kind + "_slack_" + ("ps" if kind == "slew" else "ff")] = float(slack)
     netlist = (directory / "routed_netlist.v").read_bytes()
     data["netlist_sha256"] = hashlib.sha256(netlist).hexdigest()
     for cell, expected in (("TIEHI", 420), ("TIELO", 34)):
@@ -52,10 +66,11 @@ def metrics(directory):
 
 
 if __name__ == "__main__":
-    first, second = map(Path, sys.argv[1:])
+    strict = sys.argv[1:2] == ["--check-limits"]
+    first, second = map(Path, sys.argv[2:] if strict else sys.argv[1:])
     if first.resolve() == second.resolve():
         raise ValueError("Independent replay required")
-    result = metrics(first)
-    if result != metrics(second):
+    result = metrics(first, strict)
+    if result != metrics(second, strict):
         raise ValueError("Global-route replay mismatch")
     print(json.dumps(result, indent=2))

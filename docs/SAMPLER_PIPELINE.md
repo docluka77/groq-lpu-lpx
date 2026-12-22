@@ -140,17 +140,29 @@ gate-to-gate proof is separate from RTL-to-DC verification. The pre-tie
 reports in `eco/ss06` and `eco/ss07` are diagnostic only.
 
 The final ECO inserts one `BUFx2_ASAP7_75t_R` on the clock branch of
-`_48990_`. The next SS path from this register retains +64.9127 ps.
+`_48990_`. The next SS path from this register retains +101.5268 ps.
 A SHA-256 check ties that instance name to the exact pre-ECO netlist.
 A different mapping or placement requires fresh endpoint analysis.
-The last two runs agree on the output netlist hash, design area 4,885 µm²,
-wire length 197,589 µm, zero GRT overflow, TT setup +337.9862 ps, TT hold
-+33.4796 ps, zero reported TNS and 15.4681 mW TT vectorless power
+The last two runs agree on the output netlist hash, design area 4,888 µm²,
+wire length 197,976 µm, zero GRT overflow, TT setup +337.9862 ps, TT hold
++33.4796 ps, zero reported TNS and 15.4721 mW TT vectorless power
 (activity 0.15, duty cycle 0.5). The SDC content after the timestamp is
 identical before and after the ECO.
 
-**Electrical checks remain open.** The final report lists 645 pins over
-max slew and one over max capacitance. The minimum setup margin is only
+**Slew and capacitance checks pass in both corners.** The tied
+intermediate route had 645 over-limit slew pins and one capacitance
+violation. These traced back to 24 nets. The new phase splits the
+spatially sorted loads of 20 combinational gates between the original
+and a duplicate, and changes four DFFHQNx1 cells to DFFHQNx2. It
+does not duplicate state or modify the clock tree. Checks use the
+worst reported pin in each corner as well as the violation lists.
+
+| Corner | Max slew slack (ps) | Max capacitance slack (fF) | Violations |
+|---|---:|---:|---:|
+| TT | +71.8616 | +5.5082 | 0 |
+| SS | +5.1908 | +6.2498 | 0 |
+
+The minimum setup margin is only
 7.2703 ps. This evidence covers standalone predictive ASAP7 with estimated
 global-routing RC. It does not establish detailed route DRC, extracted timing,
 foundry signoff or chip-level closure.
@@ -158,7 +170,7 @@ foundry signoff or chip-level closure.
 Run with an assigned `OR_CPUS`, prepared ASAP7 platform and `PD_ROOT`.
 The first command writes the placement and initial global route.
 The second performs the two repair passes, inserts the buffer only on
-the matching checkpoint, connects physical constant drivers, compares two
+the matching checkpoint, connects physical constant drivers, repairs fanout, compares two
 fresh global routes and checks gate equivalence with Formality.
 
 ```bash
@@ -168,17 +180,21 @@ bash "$flow/run_sampler_eco.sh" "$GROQ_RUNS/pipe-new/sampler_pipe" "$GROQ_RUNS/p
 ```
 
 Archived on rgsver under `lpx_rgsver_2dd55d9`. See `ss02/sim`,
-`ss02/grt/sampler_pipe`, `eco/ss01` and `eco/ss04` through `eco/ss07`. Final
-evidence is in `eco/tie02`, `eco/tie03`, `tie04/fm` and `tie04/replay`.
-The revised chip RTL passed Verilator CDC 0/1, six VCS/UVM cases and the
-Stories260K server self-test on CPU 46 in `check01/step0`.
-Use `python3 -B synth/dc_fm_openroad/check_sampler_eco.py "$GROQ_RUNS/eco/tie03" "$GROQ_RUNS/tie04/replay"`
-to check both archived routes. The consolidated driver was replayed in
-`package01/result` from the original `ss02` global database. The tie
-phase sources the helper from the container's read-only `/repo` mount
-because OpenROAD's top-level Tcl evaluator returned an empty script path.
-The metrics JSON matched the archive byte for byte and the repeated
-Formality run passed the same 6,988 points with no unmatched points.
+`ss02/grt/sampler_pipe`, `eco/ss01` and `eco/ss04` through `eco/ss07`. The tied
+intermediate is archived in `eco/tie03` and `tie04/replay`. The final
+electrical ECO in `package02/result/{fanout,replay}` reproduced the
+independently generated `eco/limits04` netlist byte for byte. The two
+fresh global routes agree on timing, worst slew and capacitance,
+area, wire length, TT power and netlist hash. The final mapped-to-routed
+proof is in `package02/result/fm`. Use the installed container's read-only
+`/repo` mount for the Tcl helpers. The revised chip RTL passed Verilator
+CDC 0/1, six VCS/UVM cases and the Stories260K server self-test in
+`check01/step0`.
+
+```bash
+r="$GROQ_RUNS/package02/result"
+python3 -B synth/dc_fm_openroad/check_sampler_eco.py --check-limits "$r/fanout" "$r/replay"
+```
 
 ## Historical standalone comparison at `1baab4d`
 

@@ -1,6 +1,6 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
-> [Sampler clock ECO](SAMPLER_PIPELINE.md) on predictive ASAP7 at 1200 ps. Two global routes give TT setup/hold +337.9862/+33.4796 ps and SS +7.2703/+20.0795 ps. The sampler still has max-slew and max-capacitance violations. This standalone result does not update the historical full-chip timing below.
+> [Sampler clock ECO](SAMPLER_PIPELINE.md) on predictive ASAP7 at 1200 ps. Two global routes give TT setup/hold +337.9862/+33.4796 ps and SS +7.2703/+20.0795 ps. Max slew and capacitance pass after fanout repair. This standalone result does not update the historical full-chip timing below.
 
 ## Scan insertion and functional equivalence on rgsver
 

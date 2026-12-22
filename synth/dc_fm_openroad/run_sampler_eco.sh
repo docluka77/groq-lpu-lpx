@@ -11,7 +11,7 @@ mkdir "$out"
 start=$base
 test -r "$base/global.odb"
 test -r "$base/global.sdc"
-for phase in setup1 setup2 skew pre_tie_replay ties final replay; do
+for phase in setup1 setup2 skew pre_tie_replay ties tied fanout replay; do
   work="$out/$phase"
   mkdir "$work"
   echo "Running sampler $phase"
@@ -21,6 +21,9 @@ for phase in setup1 setup2 skew pre_tie_replay ties final replay; do
   fi
   if [[ $phase == ties ]]; then
     (cd "$base" && echo '9cd0a1a2d0733c50a894f0c76f5cab5c00dc351bc5f6710967c6f818ee886ace  routed_netlist.v' | sha256sum -c -)
+  fi
+  if [[ $phase == fanout ]]; then
+    (cd "$base" && echo '05da3bb0025eaddde020e436fe81f3f8c627a3c979c5cf3322aae854ad2ba59a  routed_netlist.v' | sha256sum -c -)
   fi
   sha256sum "$base"/global.{odb,sdc} > "$work/inputs.sha256"
   docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory=5g --memory-swap=5g \
@@ -34,5 +37,5 @@ for phase in setup1 setup2 skew pre_tie_replay ties final replay; do
   cmp <(tail -n+5 "$start/global.sdc") <(tail -n+5 "$work/global.sdc")
   base=$work
 done
-python3 -B "$flow/check_sampler_eco.py" "$out/final" "$out/replay" | tee "$out/metrics.json"
+python3 -B "$flow/check_sampler_eco.py" --check-limits "$out/fanout" "$out/replay" | tee "$out/metrics.json"
 bash "$flow/run_sampler_eco_fm.sh" "$start/groq_spec_sampler_pipe_mapped.v" "$out/replay/routed_netlist.v" "$out/fm"

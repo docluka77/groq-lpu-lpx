@@ -17,7 +17,7 @@
 
 ## Navigation
 
-> [Standalone sampler](docs/SAMPLER_PIPELINE.md) at 1200 ps after global routing and clock ECO on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps. Electrical limits remain open. Historical chip figures below predate the new sampler.
+> [Standalone sampler](docs/SAMPLER_PIPELINE.md) at 1200 ps after global routing and clock ECO on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps. Max slew and capacitance pass in both corners. Historical chip figures below predate the new sampler.
 
 [Executive Highlights](#1-executive-engineering-highlights) · [System & Silicon Architecture](#2-system--silicon-architecture) · [RTL & SRAM IP Catalog](#3-synthesizable-rtl--custom-sram-ip-catalog-43-files-14741-lines) · [ISA, Compiler & Serving Stack](#4-144-bit-vliw-isa-compiler-gbin-packaging--serving-stack) · [Silicon Verification Matrix](#5-full-stack-silicon-verification-matrix) · [Physical Implementation & PPA](#6-physical-implementation--silicon-ppa-signoff-openroad-20) · [Real LLM & 32K Benchmarks](#7-real-llm--ultra-long-context-benchmarks-stories260k--qwen25-7b-l--12832768) · [Commercial Tapeout Readiness](#8-commercial-tapeout-readiness--honest-foundry-boundary) · [Quickstart](#9-reproducible-quickstart-commands) · [Repository Map](#10-repository-directory-map)
 
