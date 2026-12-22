@@ -14,9 +14,9 @@ remains the single-cycle oracle for differential simulation.
 | Register stage | Sampling | Tree verification |
 |---|---|---|
 | 1–5 | Two bitonic layers each. Snapshot mode, thresholds, temperature and RNG on acceptance. | Verify local probabilities and extend valid paths to depth four. |
-| 6–7 | Scaled positive logit differences, clamped weights, four prefix levels | Select using depth, probability and lowest-index tie break. |
-| 8–10 | Nucleus mask and mass, integer target, first cumulative sum above target | Append the bonus token and align the result with the request. |
-| 11 | Retire the selected mode, tokens, masks, KV advance and post-step RNG state together. | Same valid signal for all modes. |
+| 6–7 | Registered unsigned difference, scaled and clamped weight | Select using depth, probability and lowest-index tie break. |
+| 8–10 | Four prefix levels, nucleus and mass, integer target | Append the bonus token and align the result with the request. |
+| 11 | Select the first crossing and retire the selected mode, tokens, masks, KV advance and post-step RNG state together. | Same valid signal for all modes. |
 
 ## Reproduction on rgsver
 
@@ -49,7 +49,84 @@ The droop controller uses the union of active slices and the smallest
 combined skip count across lanes. Its scale remains normalized to one lane.
 The zero-skip CSR still reads lane 0. Neither value measures full-die current.
 
-## Standalone predictive ASAP7 results
+## Sampler SS closure at 1200 ps
+
+On node02 the original pipelined checkpoint had 140 negative SS setup
+endpoints and 227 negative SS hold endpoints. The first physical repair
+eliminated the hold failures but left 116 setup failures. The revised RTL
+registers the sorted byte difference before multiplying by inverse temperature.
+It selects the unique crossing of the cumulative sum and the draw in parallel.
+All weights are positive and the draw is strictly below the selected mass.
+The change preserves N+10 retirement, bubble behavior and request throughput.
+
+All three differential VCS X-2025.06-SP1 seeds (9504, 77121, 17) passed
+20,012 checks each on the revised RTL. The standalone Verilator 5.018
+`--lint-only -Wall` check passed. VCS, Yosys 0.53+81 with slang and ABC,
+and OpenROAD v2.0-17598-ga008522d8 ran serially on CPU 45 with no GPU.
+The first placement held 35 ps in reserve during hold repair. The constraints
+remain 1200 ps, 120 ps IO, 5 fF load with propagated clocks.
+
+| Global route or incremental repair | SS setup ps | SS hold ps | Negative setup / hold endpoints |
+|---|---:|---:|---:|
+| Original pipeline, independent replay | −95.2557 | −18.9789 | 140 / 227 |
+| Original pipeline with timing repair | −93.1674 | +23.6117 | 116 / 0 |
+| Revised RTL, fresh global route | −100.4511 | +20.0795 | 61 / 0 |
+| First setup and hold pass | −55.6301 | +20.0795 | 16 / 0 |
+| Second setup pass after rerouting | −13.7523 | +20.0795 | 1 / 0 |
+| Clock buffer, literal ties and fresh global route | +7.2703 | +20.0795 | 0 / 0 |
+| Independent reload and fresh global route | +7.2703 | +20.0795 | 0 / 0 |
+
+The first timing-clean database still exported four undriven nets. Formality
+reported FM-399 and failed verification. OpenDB stored literal constants on
+`one_` and `zero_` with POWER and GROUND types. The exported Verilog lost
+those drivers, including bit zero of `accepted_node_mask_o` and
+`nucleus_mask_o`. The final database has 420 TIEHI and 34 TIELO instances,
+one per constant load or output. No constant assumptions were added to the proof.
+
+Formality X-2025.06 verified the Yosys mapped netlist against the final
+global-route netlist using the project's ASAP7 sequential models and
+TT combinational Verilog. All 6,988 compare points passed, including
+381 outputs and 6,607 registers. There were no unmatched points. This
+gate-to-gate proof is separate from RTL-to-DC verification. The pre-tie
+reports in `eco/ss06` and `eco/ss07` are diagnostic only.
+
+The final ECO inserts one `BUFx2_ASAP7_75t_R` on the clock branch of
+`_48990_`. The next SS path from this register retains +64.9127 ps.
+A SHA-256 check ties that instance name to the exact pre-ECO netlist.
+A different mapping or placement requires fresh endpoint analysis.
+The last two runs agree on the output netlist hash, design area 4,885 µm²,
+wire length 197,589 µm, zero GRT overflow, TT setup +337.9862 ps, TT hold
++33.4796 ps, zero reported TNS and 15.4681 mW TT vectorless power
+(activity 0.15, duty cycle 0.5). The SDC content after the timestamp is
+identical before and after the ECO.
+
+**Electrical checks remain open.** The final report lists 645 pins over
+max slew and one over max capacitance. The minimum setup margin is only
+7.2703 ps. This evidence covers standalone predictive ASAP7 with estimated
+global-routing RC. It does not establish detailed route DRC, extracted timing,
+foundry signoff or chip-level closure.
+
+Run with an assigned `OR_CPUS`, prepared ASAP7 platform and `PD_ROOT`.
+The first command writes the placement and initial global route.
+The second performs the two repair passes, inserts the buffer only on
+the matching checkpoint, connects physical constant drivers, compares two
+fresh global routes and checks gate equivalence with Formality.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_THREADS=1 bash "$flow/run_asap7_7nm_signoff.sh" "$GROQ_RUNS/pipe-new" sampler_pipe
+bash "$flow/run_sampler_eco.sh" "$GROQ_RUNS/pipe-new/sampler_pipe" "$GROQ_RUNS/pipe-eco"
+```
+
+Archived on rgsver under `lpx_rgsver_2dd55d9`. See `ss02/sim`,
+`ss02/grt/sampler_pipe`, `eco/ss01` and `eco/ss04` through `eco/ss07`. Final
+evidence is in `eco/tie02`, `eco/tie03`, `tie04/fm` and `tie04/replay`.
+The revised chip RTL passed Verilator CDC 0/1, six VCS/UVM cases and the
+Stories260K server self-test on CPU 46 in `check01/step0`.
+Use `python3 -B synth/dc_fm_openroad/check_sampler_eco.py "$GROQ_RUNS/eco/tie03" "$GROQ_RUNS/tie04/replay"`
+to check both archived routes.
+
+## Historical standalone comparison at `1baab4d`
 
 The source hashes and measured values are in
 [`sampler_standalone_asap7_grt`](../synth/dc_fm_openroad/ppa_measured.json).
@@ -72,6 +149,6 @@ parasitics. Power uses a uniform 0.15 activity factor and 0.5 duty cycle.
 
 The worst SS setup path starts at the fifth sorter register and ends in
 weight generation. The SS hold path starts at `logits_i[122]`. TT meets
-the specified period for this block. SS setup and hold remain open.
+the specified period for this block. Both SS slacks were negative on that revision.
 These estimates do not establish full-chip closure, detailed routing DRC,
 extracted STA, workload energy or signoff against a foundry PDK.

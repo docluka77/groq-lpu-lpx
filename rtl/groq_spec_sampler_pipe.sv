@@ -84,14 +84,16 @@ module groq_spec_sampler_pipe #(
     end
 
     // S6. Sorted signed bytes have a nonnegative difference in [0,255].
-    // S7. Four balanced prefix levels replace the serial chain of 16 sums.
+    // Register the difference before multiplication to remove the path
+    // from the highest-fanout sorted byte through the multiplier.
+    // S7 clamps the weight. S8 computes four balanced prefix levels.
     logic [15:0][8:0] weights;
-    logic [15:0][12:0] sums [7:9];
+    logic [15:0][12:0] sums [8:10];
     for (genvar i = 0; i < 16; i++) begin : gen_weight
       logic [7:0] delta;
       logic [15:0] drop;
-      assign delta = req[5].vals[7:0] - req[5].vals[8*i +: 8];
-      assign drop = delta * req[5].temp;
+      always_ff @(posedge clk) delta <= req[5].vals[7:0] - req[5].vals[8*i +: 8];
+      assign drop = delta * req[6].temp;
       always_ff @(posedge clk)
         weights[i] <= (drop >= 16'd255) ? 9'd1 : 9'd256 - drop[8:0];
     end
@@ -101,39 +103,49 @@ module groq_spec_sampler_pipe #(
       for (int level = 0; level < 4; level++)
         for (int i = 15; i >= (1 << level); i--)
           p[i] = p[i] + p[i-(1 << level)];
-      sums[7] <= p;
-      sums[8] <= sums[7];
+      sums[8] <= p;
       sums[9] <= sums[8];
+      sums[10] <= sums[9];
     end
 
-    // S8. The nucleus is a nonempty prefix. Select its last included sum.
-    logic [15:0] mask [8:10];
+    // S9. The nucleus is a nonempty prefix. Select its last included sum.
+    logic [15:0] mask [9:10];
     logic [12:0] mass;
     always_ff @(posedge clk) begin : nucleus
       logic [16:0] take;
       logic [12:0] last;
       take = 17'd1;
       for (int i = 1; i < 16; i++)
-        take[i] = ((req[7].k == 0) || (4'(i) < req[7].k)) &&
-                  ({3'd0,sums[7][i-1]} < req[7].threshold);
+        take[i] = ((req[8].k == 0) || (4'(i) < req[8].k)) &&
+                  ({3'd0,sums[8][i-1]} < req[8].threshold);
       last = '0;
       for (int i = 0; i < 16; i++)
-        last |= sums[7][i] & {13{take[i] && !take[i+1]}};
+        last |= sums[8][i] & {13{take[i] && !take[i+1]}};
       mass <= last;
-      mask[8] <= take[15:0];
-      mask[9] <= mask[8];
+      mask[9] <= take[15:0];
       mask[10] <= mask[9];
     end
-    // S9..10. The threshold is strictly below mass, including for random=255.
+    // S10. Random is in [0,255], so target is strictly below mass.
     logic [12:0] target;
-    logic [3:0] rank_q;
-    always_ff @(posedge clk) begin : draw
-      logic [3:0] rank;
-      target <= 13'((21'(mass) * req[8].random_byte) >> 8);
-      rank = '0;
-      for (int i = 15; i >= 0; i--)
-        if (mask[9][i] && sums[9][i] > target) rank = 4'(i);
-      rank_q <= rank;
+    always_ff @(posedge clk)
+      target <= 13'((21'(mass) * req[9].random_byte) >> 8);
+
+    // S11. Strictly positive weights make the cumulative sums increasing.
+    // The first crossing selects exactly one entry, including on ties at
+    // a bin boundary. Parallel compares avoid a priority encoder and mux.
+    logic [7:0] sampled_token, sampled_logit;
+    always_comb begin : draw
+      logic [16:0] above;
+      above = '0;
+      sampled_token = '0;
+      sampled_logit = '0;
+      for (int i = 0; i < 16; i++) begin
+        above[i+1] = sums[10][i] > target;
+        if (above[i+1] && !above[i]) begin
+          sampled_token |= req[10].ids[8*i +: 8];
+          sampled_logit |= req[10].vals[8*i +: 8];
+        end
+      end
     end
 
     // Tree S1..5 runs alongside sorting. Build a little-endian token path
@@ -246,8 +258,8 @@ module groq_spec_sampler_pipe #(
         if (valid_q[10]) begin
           case (req[10].mode)
             2'd1: begin
-              selected_token_o <= req[10].ids[8*rank_q +: 8];
-              selected_logit_o <= req[10].vals[8*rank_q +: 8];
+              selected_token_o <= sampled_token;
+              selected_logit_o <= sampled_logit;
             end
             2'd2: begin
               selected_token_o <= result[10].tok;

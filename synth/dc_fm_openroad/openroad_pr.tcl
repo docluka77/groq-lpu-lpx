@@ -434,7 +434,13 @@ if {$tech eq "sg13"} {
     set repair_hold 1
     if {[info exists ::env(OR_REPAIR_HOLD)]} { set repair_hold $::env(OR_REPAIR_HOLD) }
     if {$repair_hold > 0} {
-        catch { repair_timing -hold -hold_margin 0.0 -max_buffer_percent 30 }
+        set hold_margin_ps 0
+        if {[info exists ::env(OR_HOLD_MARGIN_PS)]} { set hold_margin_ps $::env(OR_HOLD_MARGIN_PS) }
+        if {![string is double -strict $hold_margin_ps] || $hold_margin_ps < 0} {
+            error "OR_HOLD_MARGIN_PS must be nonnegative"
+        }
+        puts "ASAP7 hold repair margin $hold_margin_ps ps"
+        repair_timing -hold -hold_margin $hold_margin_ps -max_buffer_percent 30
         detailed_placement
         check_placement
     }

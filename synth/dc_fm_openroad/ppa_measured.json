@@ -1412,5 +1412,61 @@
       },
       "tt_vectorless_power_mw": 15.3953
     }
+  },
+  "sampler_standalone_asap7_grt_eco": {
+    "tt": {
+      "setup_slack_ps": 337.9862,
+      "hold_slack_ps": 33.4796
+    },
+    "ss": {
+      "setup_slack_ps": 7.2703,
+      "hold_slack_ps": 20.0795
+    },
+    "grt_overflow": [
+      0,
+      0,
+      0
+    ],
+    "design_area_um2": 4885,
+    "wirelength_um": 197589,
+    "tt_vectorless_power_mw": 15.4681,
+    "electrical_violations": {
+      "max slew": 645,
+      "max capacitance": 1
+    },
+    "netlist_sha256": "05da3bb0025eaddde020e436fe81f3f8c627a3c979c5cf3322aae854ad2ba59a",
+    "top": "groq_spec_sampler_pipe",
+    "host": "rgsver/node02",
+    "source_sha256": "e8940870e8710fee0b43314f233b1ba54abef3f793b5d42da75a7ecf4677175a",
+    "flow": "predictive ASAP7, OpenROAD v2.0-17598-ga008522d8 fresh GRT replay, estimated RC",
+    "period_ps": 1200,
+    "io_delay_ps": 120,
+    "load_ff": 5,
+    "tt_activity": 0.15,
+    "tt_duty": 0.5,
+    "placement_hold_margin_ps": 35,
+    "differential_vcs_seeds": [
+      9504,
+      77121,
+      17
+    ],
+    "checks_per_seed": 20012,
+    "final_nonpositive_paths": {
+      "tt_max": 0,
+      "tt_min": 0,
+      "ss_max": 0,
+      "ss_min": 0
+    },
+    "signoff": false,
+    "TIEHI": 420,
+    "TIELO": 34,
+    "gate_lec": {
+      "tool": "Formality X-2025.06",
+      "reference": "Yosys mapped",
+      "implementation": "OpenROAD GRT with ties",
+      "passing": 6988,
+      "failing": 0,
+      "unmatched": 0
+    }
   }
 }

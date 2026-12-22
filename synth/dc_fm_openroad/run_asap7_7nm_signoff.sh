@@ -62,7 +62,7 @@ BBEOF
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
     -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
+    -e OR_HOLD_MARGIN_PS="${OR_HOLD_MARGIN_PS:-0}" -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
     -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \
     -e OR_REPAIR_HOLD="$rep_hold" -e OR_SRAM_MACROS="$sram_mac" \
@@ -88,6 +88,14 @@ run_fm_asap7() {
     > "$OUT_ROOT/fm_asap7/${tag}.log" 2>&1 || echo "FM_ASAP7_RC=$?"
   grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
 }
+
+if [[ $MODE == sampler_pipe ]]; then
+  # Keep the 1200 ps setup constraint. Reserve margin during placement to
+  # absorb the min-delay change after clock and data nets are routed.
+  OR_HOLD_MARGIN_PS=${OR_HOLD_MARGIN_PS:-35}
+  run_asap7_block "sampler_pipe" "groq_spec_sampler_pipe" \
+    "rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv" "1.20" "0.45" "25" "1" "0" "4g"
+fi
 
 if [[ $MODE == sampler ]]; then
   # Standalone, identical constraints. Avoid reusing the historical full-chip tag.

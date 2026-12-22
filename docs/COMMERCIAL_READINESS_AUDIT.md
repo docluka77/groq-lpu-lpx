@@ -1,6 +1,6 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
-> [Pipelined sampler update](SAMPLER_PIPELINE.md) — The original full-chip PPA below predates the RTL change. At 1200 ps the new standalone sampler meets TT setup and hold after global routing. SS remains open at −95.2557 ps setup and −18.9789 ps hold.
+> [Sampler clock ECO](SAMPLER_PIPELINE.md) on predictive ASAP7 at 1200 ps. Two global routes give TT setup/hold +337.9862/+33.4796 ps and SS +7.2703/+20.0795 ps. The sampler still has max-slew and max-capacitance violations. This standalone result does not update the historical full-chip timing below.
 
 ## Scan insertion and functional equivalence on rgsver
 
