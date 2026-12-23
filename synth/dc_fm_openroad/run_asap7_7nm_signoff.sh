@@ -62,6 +62,7 @@ BBEOF
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
     -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+    -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
     -e OR_HOLD_MARGIN_PS="${OR_HOLD_MARGIN_PS:-0}" -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
     -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \

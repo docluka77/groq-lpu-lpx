@@ -4,15 +4,15 @@
 set -euo pipefail
 flow=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 source "$flow/flow_env.sh"
-stage=${1:?Usage: repair|route|reset|delay input_directory new_output_directory}
+stage=${1:?Usage: repair|route|reset|delay|m9route input_directory new_output_directory}
 base=$(realpath "${2:?Missing checkpoint directory}")
 work=$(realpath -m "${3:?Missing fresh output directory}")
 case "$stage" in
     repair) input=post_cts; memory=${OR_CHIP_MEMORY:-14g} ;;
     route) input=hold; memory=${OR_CHIP_MEMORY:-18g} ;;
-    reset) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
+    reset|m9route) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
     delay) input=reset; memory=${OR_CHIP_MEMORY:-18g} ;;
-    *) echo "Expected repair, route, reset or delay" >&2; exit 1 ;;
+    *) echo "Expected repair, route, reset, delay or m9route" >&2; exit 1 ;;
 esac
 test -s "$base/$input.odb" && test -s "$base/$input.sdc" || exit 1
 if [[ $stage == route ]]; then
@@ -27,7 +27,21 @@ else
     # Reuse the same corner setup and the same metrics as a fresh fullchip run.
     sed '/^puts "CHIP_ECO stage=before_hold"/,$d' "$flow/asap7_chip_hold.tcl" | sed "s|/base/post_cts\\.|/base/$input.|g" > run.tcl
     grep -Fxq "read_db /base/$input.odb" run.tcl
-    if [[ $stage == reset ]]; then
+    # Replay exactly the placed and clocked design. Use the PDK's upper
+    # two layers for both domains while preserving the 25% track reserve.
+    if [[ $stage == m9route ]]; then
+        sed -i 's/M2-M7/M2-M9/g; s/M4-M7/M4-M9/g' run.tcl
+        grep -qx 'set_routing_layers -signal M2-M9 -clock M4-M9' run.tcl
+        grep -qx 'set_global_routing_layer_adjustment M2-M9 0.25' run.tcl
+    fi
+    if [[ $stage == m9route ]]; then
+        grep -q '^=== OR_POST_CTS_CHECKPOINT top=groq_lpu_chip_top tech=asap7 ' "$base/openroad.log"
+        sha256sum "$base/groq_lpu_chip_top_mapped.v" >> inputs.sha256
+        for x in post_cts.odb post_cts.sdc groq_lpu_chip_top_mapped.v; do
+            cp --reflink=auto "$base/$x" .
+            cmp "$base/$x" "$x"
+        done
+    elif [[ $stage == reset ]]; then
         cat "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
     elif [[ $stage == delay ]]; then
         (cd "$base" && sha256sum -c - <<'CHECK'
@@ -87,7 +101,10 @@ if [[ $stage != repair ]]; then
     sha256sum routed_netlist.v >> products.sha256
     rc=0
     python3 -B "$flow/check_chip_grt.py" openroad.log global.sdc > metrics.json || rc=$?
-    if [[ $stage == delay ]]; then
+    if [[ $stage == m9route ]]; then
+        grep -q '^M9 .*%' openroad.log
+        sha256sum post_cts.{odb,sdc} groq_lpu_chip_top_mapped.v >> products.sha256
+    elif [[ $stage == delay ]]; then
         python3 -B "$flow/check_chip_delay.py" "$base/routed_netlist.v" routed_netlist.v 38537 | tee structural.log
     fi
     echo "$rc" > timing.rc

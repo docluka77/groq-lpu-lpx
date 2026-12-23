@@ -435,7 +435,18 @@ if {$tech eq "sg13"} {
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
     place_pins -hor_layers M4 -ver_layers M5
-    global_placement -density $gp_dens -timing_driven
+    if {$top eq "groq_lpu_chip_top" && [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"} {
+        # Avoid the area jump from retained resizing inside Nesterov.
+        # Reweight once while placement is still virtual. Physical repair
+        # follows convergence under the same TT/SS timing constraints.
+        puts "LPX_GPL phi_max=1.03 reweight=45 keep_resize=0.1"
+        global_placement -density $gp_dens -timing_driven -max_phi_coef 1.03 \
+            -timing_driven_net_reweight_overflow {45} -keep_resize_below_overflow 0.1
+        write_db $work/placed.odb
+        write_sdc $work/placed.sdc
+    } else {
+        global_placement -density $gp_dens -timing_driven
+    }
     estimate_parasitics -placement
     repair_design
     detailed_placement

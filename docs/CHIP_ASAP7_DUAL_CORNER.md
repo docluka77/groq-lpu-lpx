@@ -227,3 +227,61 @@ netlist. The replayed gate gives `min_delay_pass=true`, `grt_timing_pass=false`,
 `grt_electrical_pass=false` and code 2. The archived PPA entry is
 `chip_asap7_grt_hold`. The default fullchip preset still emits a fresh
 baseline before either physical experiment.
+
+## Retimed INT8 top and upper metal
+
+The [two-cycle MXM and dispatch change](MXM_CTRL_RETIME.md) from
+`f86ced8` was measured on rgsver (node02) on 2026-12-23. Configuration
+is still the one-superlane `fullchip` preset with small synthesized
+memories. The comparison below holds synthesis, placement, clock trees,
+timing constraints, IO assumptions and the 25% routing adjustment fixed.
+Both corners use propagated clocks. Numbers are in ps.
+
+The first placement attempt after the RTL change diverged (GPL-0307).
+`OR_STABLE_GPL=1` limits the Nesterov coefficient to 1.03 and uses one
+virtual reweight at 45% overflow. It defers physical resizing until
+placement converges. Final density overflow was 0.099765. The repaired
+design has 85,698 core and 1,066 host sinks. Yosys 0.53+81 mapped
+779,215 cells before physical insertion. The identical mapping was
+reused after the failed trial. Both global routes use OpenROAD
+v2.0-17598-ga008522d8 on CPU 45 with one thread and a 21 GiB limit.
+
+| Signal layers | Clock layers | Max H / V / total overflow | Wire µm | TT power mW | Slew / cap failures |
+|---|---|---:|---:|---:|---:|
+| M2–M7 | M4–M7 | 12 / 5 / 2,088 | 9,222,871 | 296.471 | 9,783 / 11 |
+| M2–M9 | M4–M9 | 0 / 0 / 0 | 8,860,045 | 293.977 | 5,855 / 6 |
+
+Both routes have 937,805 nets, 128,121 µm² design area on a 499.5 µm
+square die, byte-identical gate exports and the same SDC after excluding
+the four-line header. The 40 coverage exceptions trace to constant
+drivers. The original M2–M7 route had TT/SS setup −3411.5737/−4771.7104
+and hold −536.6669/−772.3838. The original SS worst path starts at
+`pc_sl[96]` and passes through MXM east zero telemetry to CSR read data.
+Upper metal moves the worst launch to `pc_sl[66]` and retains the
+`csr_prdata_o[29]` endpoint.
+
+### M2–M9 before reset and delay repair
+
+| Corner | Core setup / hold | Host setup / hold | Recovery / removal | Nonpositive max / min |
+|---|---:|---:|---:|---:|
+| TT | -2677.0164 / -447.9687 | +1464.1837 / +43.9505 | -1335.7129 / +85.2309 | 88,425 / 2,909 |
+| SS | -3971.0796 / -671.3325 | +1054.7389 / +63.6149 | -2164.7437 / +139.0172 | 117,196 / 2,911 |
+
+The nonpositive counts include all path groups, with a separate search
+limit of 100,000 per group. Both raw runs return gate code 2. SS recovery
+fails on the unbalanced reset. The PPA archive entry `mxm_ctrl_asap7_grt`
+includes both runs. Power uses vectorless activity. Global-route
+parasitics and the predictive PDK limit these estimates to this flow.
+The `6616bd0` hold result above used two physical ECOs and M2–M7.
+
+```bash
+flow=synth/dc_fm_openroad
+export OR_THREADS=1 OR_CHIP_MEMORY=21g OR_STABLE_GPL=1
+# Set OR_CPUS to one available CPU. Use a new run directory each time.
+out="$GROQ_RUNS/mxm-physical-new"
+bash "$flow/run_asap7_7nm_signoff.sh" "$out/grt" fullchip
+base="$out/grt/chip_top_v2_lpx_7nm"
+upper="$out/m9"
+bash "$flow/run_asap7_chip_eco.sh" m9route "$base" "$upper"
+cat "$upper/timing.rc" "$upper/metrics.json"
+```
