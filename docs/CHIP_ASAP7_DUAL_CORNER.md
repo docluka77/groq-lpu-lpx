@@ -338,3 +338,91 @@ The archive entry is `mxm_ctrl_asap7_reset`. The last diagnostic
 temporarily tightens max transition to 260 ps to select near-limit nets.
 It runs after production STA, exported constraints and checkpoint writes.
 The official limit stays at 320 ps.
+
+## Retimed chip hold and electrical closure
+
+On rgsver (node02, 2026-12-23) the `mxfix` and `mxtrim` passes
+legalized and globally rerouted the complete retimed preset on M2–M9.
+OpenROAD v2.0-17598-ga008522d8 used one thread on CPU 45, 21 GiB maximum
+per container, no GPU. Both runs used the same dual-corner libraries
+and propagated SDC as the post-CTS checkpoint. There are 40 constant
+endpoints and no unresolved coverage items.
+
+| Checkpoint | TT setup / hold (ps) | SS setup / hold (ps) | Slew / cap | Overflow H / V / total |
+|---|---:|---:|---:|---:|
+| Seven-level reset | −2653.0742 / −448.7161 | −3971.6191 / −672.1664 | 5,603 / 6 | 0 / 0 / 0 |
+| `fix01` | −2596.7957 / +20.2223 | −3937.5779 / −0.1830 | 98 / 0 | 0 / 0 / 0 |
+| `trim01` | −2631.1677 / +24.6088 | −3965.5110 / +39.6060 | 0 / 0 | 0 / 0 / 0 |
+
+The first pass placed 36,264 delay buffers on 1,305 inputs. It used the
+worst and alternate min paths, fallback delay counts on unseen live bus
+bits and a tile occupancy limit. It also added eight reset trunk buffers
+and 7,270 drive buffers. The remaining SS hold failure launched from
+`dot_wt_stream_i[3]`. The second pass inserted three delay stages only
+at `_0780164_/D`. The 98 slew failures were on seven networks. Including
+near-limit internal nets above a 275 ps diagnostic guard, 53 networks
+received 213 drive buffers. No production constraint was relaxed.
+
+Collapsing all 43,758 inserted non-inverting buffers directly against
+the reset-only export reproduced 1,801,530 statements. The independent
+incremental comparison returned the same SHA-256 digest. The production
+320 ps slew check and max-capacitance check each returned zero violations
+in both individual corner reports and the aggregate report. The tighter
+diagnostic measured a peak transition of 310.7541 ps.
+
+### Final timing in ps
+
+| Corner | Core setup / hold | Host setup / hold | Recovery / removal | Nonpositive max / min |
+|---|---:|---:|---:|---:|
+| TT | -2631.1677 / +24.6088 | +1465.7515 / +43.9505 | +559.2172 / +85.2309 | 51,534 / 0 |
+| SS | -3965.5110 / +39.6060 | +1079.5830 / +63.6149 | +341.3741 / +139.3356 | 68,041 / 0 |
+
+The two min paths in SS and 423 in TT at or below 40 ps are small
+margins. The gate reports `min_delay_pass=true`,
+`grt_electrical_pass=true`, **`grt_timing_pass=false`** and exit code 2.
+The data cover two corners with estimated RC. They do not establish
+fast-corner hold, variation-aware STA, detailed routing or signoff.
+
+| Directed setup (ps) | TT | SS |
+|---|---:|---:|
+| MBIST launch | −771.3483 | −1566.9072 |
+| Effective ICU enable | −2111.1367 | −3411.9829 |
+| To registered products | −1905.9412 | −2891.5728 |
+| From products into reduction and accumulation | −387.4214 | −1117.8260 |
+
+The worst setup path in both corners now runs from `pc_sl[66]` to
+`csr_prdata_o[27]` via west operand selection and the combinational
+zero-count readback. In the SS worst-per-endpoint report, 43,666 of
+68,041 rows launch from the eight PC buses, including 21,167 from
+`pc_sl[17]`. There are 8,192 failing product capture endpoints and 790
+rows launched by product registers. These classifications overlap.
+The west column 6 row 15 product bit 14 arrives at 4829.7651 ps versus
+1938.1923 ps required. The largest SS reduction violation launches from
+west column 14 row 13 bit 3. Unrestricted MBIST launch count is zero,
+while its separately constrained search remains negative.
+
+The final route has 985,286 nets and 9,271,879 µm wirelength. Reported
+design area is 132,933 µm², TT vectorless power 302.108 mW, leakage
+96.0672 µW. Against `6616bd0`, TT and SS worst setup improve by
+491.0344 and 618.4197 ps. Combined TNS worsens from −93,471,904 to
+−104,467,424 ps and SS nonpositive max count rises from 62,362 to
+68,041. The new register boundary, CTS, placement and upper metal all
+changed. This comparison measures the complete configurations.
+
+### Reproduction of both hold passes
+
+Continue from the seven-level reset route using new output directories.
+
+```bash
+fixed="$out/mxfix"
+trimmed="$out/mxtrim"
+bash "$flow/run_asap7_chip_eco.sh" mxfix "$tree" "$fixed"
+bash "$flow/run_asap7_chip_eco.sh" mxtrim "$fixed" "$trimmed"
+cat "$trimmed/metrics.json" "$trimmed/mxm_paths.json" "$trimmed/timing.rc"
+python3 -B "$flow/chip_pc_paths.py" "$base/groq_lpu_chip_top_mapped.v" "$trimmed"
+python3 -B "$flow/check_chip_delay.py" "$tree/routed_netlist.v" "$trimmed/routed_netlist.v" 43758
+```
+
+The direct-check count applies to this checkpoint only. The runner
+derives counts for each new route. The measured archive entry is
+`mxm_ctrl_asap7_hold_electrical`.

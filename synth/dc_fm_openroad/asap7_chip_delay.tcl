@@ -36,6 +36,10 @@ foreach id {2 1367 2732 4097} {
     $pin connect $tap
 }
 
+if {[info exists mx_fix]} {
+    source /work/drive.tcl
+    source /work/holds.tcl
+} else {
 set stages {}
 set counts {}
 foreach {corner margin delay} {tt 65 14.8 ss 95 21.0} {
@@ -85,6 +89,7 @@ if {[dict get $stages {port:kv_in_hi_i[9]}] != 17 || [dict get $stages pin:_0744
     error "Unexpected KV branch split"
 }
 dict set stages pin:_0744320_ 6
+}
 # Estimate occupancy on 10 um tiles from the post-CTS locations. Keep
 # chains off crowded tiles and minimize additional Manhattan wirelength.
 set tile [expr {10*$dbu}]
@@ -144,7 +149,7 @@ set record [open /work/changes.tsv w]
 foreach key [lsort [dict keys $stages]] {
     lassign [split $key :] kind name
     set n [dict get $stages $key]
-    if {$n < 1 || $n > 48} {error "Check buffer estimate $n"}
+    if {$n < 1 || $n > ([info exists mx_fix] ? 56 : 48)} {error "Check buffer estimate $n"}
     if {$kind eq "port"} {
         if {[string match s_axis_* $name] || [regexp {^(clk|rst_n|scan_mode_i)$} $name]} {error "Excluded input $name"}
         set port [$block findBTerm $name]
@@ -155,6 +160,8 @@ foreach key [lsort [dict keys $stages]] {
         set bb [$port getBBox]
         set x [$bb xMin]
         set y [$bb yMin]
+        set px $x
+        set py $y
         lassign [choose_tile $x $y $loads $n] x y
     } else {
         set inst [$block findInst $name]
@@ -170,7 +177,15 @@ foreach key [lsort [dict keys $stages]] {
     for {set j 0} {$j < $n} {incr j} {
         set drive 2
         if {$kind eq "port" && $j == $n-1} {set drive 6f}
-        set tap [branch_buf $tap [expr {$x+($j%6)*0.45*$dbu}] [expr {$y+($j/6)*0.35*$dbu}] $drive hold]
+        set bx [expr {$x+($j%6)*0.45*$dbu}]
+        set by [expr {$y+($j/6)*0.35*$dbu}]
+        if {[info exists mx_fix] && $kind eq "port" && $j == 0 &&
+            abs($px-$x)+abs($py-$y) > 65*$dbu} {
+            set bx $px
+            set by $py
+            set drive 8
+        }
+        set tap [branch_buf $tap $bx $by $drive hold]
     }
     foreach it $loads {
         if {[$it getIoType] ne "INPUT"} {error "Unexpected internal driver $key"}

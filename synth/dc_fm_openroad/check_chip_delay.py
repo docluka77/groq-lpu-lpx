@@ -8,10 +8,13 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-NET = rb"lpx_(?:hold|rstspan|trim)_\d+"
+NET = rb"lpx_(?:hold|rstspan|trim|drive)_\d+"
 CELL = re.compile(rb"BUFx\d+f?_ASAP7_75t_R (" + NET + rb")_src \(\.A\(([^()]+)\),\s+\.Y\(\1\)\)")
-WIRE = re.compile(rb"wire (" + NET + rb")")
-TAP = re.compile(rb"\((" + NET + rb")\)")
+# An output port keeps its name on the far side of a pad driver.
+PAD = re.compile(rb"BUFx12_ASAP7_75t_R (lpx_pad_\d+)_src \(\.A\(\1\),\s+\.Y\((\w+_o(?:\[\d+\])?)\)\)")
+ALL = rb"(?:" + NET + rb"|lpx_pad_\d+)"
+WIRE = re.compile(rb"wire (" + ALL + rb")")
+TAP = re.compile(rb"\((" + ALL + rb")\)")
 
 
 def statements(file):
@@ -26,7 +29,7 @@ def collapse(rows, count):
     wires = set()
     kept = []
     for row in rows:
-        cell = CELL.fullmatch(row)
+        cell = CELL.fullmatch(row) or PAD.fullmatch(row)
         wire = WIRE.fullmatch(row)
         if cell:
             if cell[1] in driven:
@@ -59,8 +62,10 @@ def collapse(rows, count):
     return sorted(result)
 
 
-def compare(before, after, count):
-    reference = sorted(statements(before))
+def compare(before, after, count, prior=0):
+    if not 0 <= prior < count:
+        raise ValueError("Expected increasing ECO count")
+    reference = collapse(statements(before), prior) if prior else sorted(statements(before))
     candidate = collapse(statements(after), count)
     if reference != candidate:
         raise ValueError("Chip statements differ outside the new buffers")
@@ -72,5 +77,6 @@ if __name__ == "__main__":
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("count", type=int)
+    parser.add_argument("--prior", type=int, default=0)
     args = parser.parse_args()
-    compare(args.before, args.after, args.count)
+    compare(args.before, args.after, args.count, args.prior)
