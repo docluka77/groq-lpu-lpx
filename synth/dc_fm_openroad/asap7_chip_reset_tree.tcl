@@ -1,9 +1,19 @@
 # Rebuild only the non-inverting portion of the propagated core reset.
 # Pin names and the complete endpoint set are verified on both traversals.
+# Preserve exact checks for the original 6616bd0 experiment. The retimed
+# checkpoint passes its separately measured driver and fanout signature.
+if {![info exists rst_driver]} {
+    set rst_driver _1405931_
+    set rst_master AO21x2_ASAP7_75t_R
+    set rst_leaves 64023
+    set rst_old_buffers 1770
+    set rst_old_depth 46
+}
 proc reset_fanout {} {
+    global rst_driver rst_master rst_leaves
     set block [ord::get_db_block]
-    set root [$block findInst _1405931_]
-    if {[$root getName] ne "_1405931_" || [[$root getMaster] getName] ne "AO21x2_ASAP7_75t_R"} {error "unexpected reset tree root"}
+    set root [$block findInst $rst_driver]
+    if {$root eq "NULL" || [[$root getMaster] getName] ne $rst_master} {error "unexpected reset tree root"}
     set rnet [[$root findITerm Y] getNet]
     puts "RESET_TREE root=[$rnet getName] [$root getLocation]"
     set types {}; set depths {}; set kinds {}
@@ -48,7 +58,7 @@ proc reset_fanout {} {
         incr level
     }
     puts "RESET_TREE buffers=[llength $bufs] types=$types leaves=[llength $sinks] kinds=$kinds outputs=$outputs depth=$depths"
-    if {$outputs || [$rnet getName] ne "core_rst_n" || [llength $sinks] != 64023} {
+    if {$outputs || [$rnet getName] ne "core_rst_n" || [llength $sinks] != $rst_leaves} {
         error "Wrong chip or reset configuration"
     }
     set names {}
@@ -68,7 +78,7 @@ proc reset_halves {loads} {
 }
 
 proc reset_branch {parent loads depth} {
-    global block reset_num root_x root_y
+    global block reset_num root_x root_y rst_leaves
     set id [incr reset_num]
     set drive [lindex {12 24 24 16f 12 8 8} $depth]
     set master [[ord::get_db] findMaster BUFx${drive}_ASAP7_75t_R]
@@ -91,7 +101,7 @@ proc reset_branch {parent loads depth} {
     [$buf findITerm A] connect $parent
     [$buf findITerm Y] connect $out
     if {$depth == 6} {
-        if {$count < 15 || $count > 16} {error "Unexpected leaf size"}
+        if {$count < $rst_leaves/4096 || $count > ($rst_leaves+4095)/4096} {error "Unexpected leaf size"}
         foreach load $loads {
             set it [lindex $load 2]
             $it disconnect
@@ -105,13 +115,13 @@ proc reset_branch {parent loads depth} {
 }
 set block [ord::get_db_block]
 lassign [reset_fanout] rnet old sinks before depths
-if {[llength $old] != 1770 || ![dict exists $depths 46]} {error "Unexpected CTS checkpoint"}
+if {[llength $old] != $rst_old_buffers || [tcl::mathfunc::max {*}[dict keys $depths]] != $rst_old_depth} {error "Unexpected CTS checkpoint"}
 set loads {}
 foreach it $sinks {
     lassign [[$it getInst] getLocation] x y
     lappend loads [list $x $y $it]
 }
-lassign [[$block findInst _1405931_] getLocation] root_x root_y
+lassign [[$block findInst $rst_driver] getLocation] root_x root_y
 set reset_num 0
 reset_branch $rnet $loads 0
 set unused {}
@@ -126,7 +136,7 @@ foreach n $unused {
 }
 global_connect
 lassign [reset_fanout] new_root new_bufs new_sinks after new_depths
-if {$before ne $after || [llength $new_bufs] != 5461 || [dict get $new_depths 7] != 64023} {
+if {$before ne $after || [llength $new_bufs] != 5461 || [dict get $new_depths 7] != $rst_leaves} {
     error "Inconsistent reset fanout"
 }
 puts "RESET_TREE_VERIFIED count=[llength $after] depth=7"

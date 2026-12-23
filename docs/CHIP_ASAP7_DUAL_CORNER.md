@@ -285,3 +285,56 @@ upper="$out/m9"
 bash "$flow/run_asap7_chip_eco.sh" m9route "$base" "$upper"
 cat "$upper/timing.rc" "$upper/metrics.json"
 ```
+
+## Seven-level reset tree for the retimed top
+
+Run `reset01/route` on rgsver rebuilt only the non-inverting reset tree
+from the M2–M9 post-CTS checkpoint above. The launcher finds the AO21
+driver and extracts a fresh signature from the reference gate export.
+The database traversal verified every one of 62,950 sinks before and
+after replacing 1,738 buffers (up to 47 levels) with 5,461 buffers in
+seven levels. Removing both trees gives 1,790,608 matching statements.
+The SDC matches the original post-CTS constraints after its header.
+These checks cover structural preservation of the ECO.
+
+The full M2–M9 reroute has zero overflow, 941,528 nets, 8,924,074 µm
+wirelength, 128,355 µm² design area and 294.423 mW vectorless TT power.
+Recovery and removal pass. The combined TNS is −111,622,992 ps.
+There are 5,603 slew and six capacitance violations. Gate code is 2.
+
+| Corner | Core setup / hold | Host setup / hold | Recovery / removal | Nonpositive max / min |
+|---|---:|---:|---:|---:|
+| TT | -2653.0742 / -448.7161 | +1462.0942 / +43.9505 | +563.7227 / +85.2309 | 54,848 / 2,910 |
+| SS | -3971.6191 / -672.1664 | +1055.0967 / +63.6149 | +369.8239 / +139.0778 | 69,839 / 2,911 |
+
+### Directed setup checks in ps
+
+| Scope | TT | SS | SS start → end |
+|---|---:|---:|---|
+| From MBIST register | −809.6072 | −1678.2020 | `_1414820_` → `_0913992_` |
+| Through effective ICU enable | −2250.9456 | −3636.2229 | `_1417303_` → `_0913992_` |
+| To signed product registers | −1928.9430 | −2871.6455 | `_0902161_` → `_1189155_` |
+| From product registers | −402.3633 | −1110.8401 | `_1208391_` → `_1109794_` |
+
+The mapping check locates all 8,192 product bits by direction, column,
+row and bit index and confirms the timing endpoints after routing.
+The SS product capture ends at west column 6, row 15, bit 14, starting at
+`pc_sl[66]`. The worst reduction starts at west column 9, row 12, bit 3.
+Every product capture endpoint violates setup in both corners. In the
+unrestricted SS summary, 735 worst paths launch from product registers
+and zero from MBIST. The directed MBIST query still fails by 1678.2020 ps.
+The ICU and MBIST searches share an endpoint here. The summary keeps
+only a worst path per endpoint and cannot establish closure of a cone.
+
+Reproduce with the same environment and `upper` directory as above.
+
+```bash
+tree="$out/mxreset"
+bash "$flow/run_asap7_chip_eco.sh" mxreset "$upper" "$tree"
+cat "$tree/structural.log" "$tree/metrics.json" "$tree/mxm_paths.json"
+```
+
+The archive entry is `mxm_ctrl_asap7_reset`. The last diagnostic
+temporarily tightens max transition to 260 ps to select near-limit nets.
+It runs after production STA, exported constraints and checkpoint writes.
+The official limit stays at 320 ps.

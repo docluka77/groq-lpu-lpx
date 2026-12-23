@@ -17,7 +17,7 @@
 
 ## Navigation
 
-> [Retimed LPX top](docs/CHIP_ASAP7_DUAL_CORNER.md#retimed-int8-top-and-upper-metal) reached zero global-route overflow on M2–M9 with a 1200 ps core and 2400 ps host clock. Before reset and delay repair SS setup/hold are −3971.0796/−671.3325 ps. The earlier hold-closed route below predates the INT8 change.
+> [Retimed LPX top](docs/CHIP_ASAP7_DUAL_CORNER.md#retimed-int8-top-and-upper-metal) reached zero global-route overflow on M2–M9 with a 1200 ps core and 2400 ps host clock. Before reset and delay repair SS setup/hold are −3971.0796/−671.3325 ps. [Seven-level reset tree](docs/CHIP_ASAP7_DUAL_CORNER.md#seven-level-reset-tree-for-the-retimed-top) restores recovery and removal across 62,950 loads. The earlier hold-closed route below predates the INT8 change.
 >
 > [MBIST dispatch and two-cycle INT8 MXM](docs/MXM_CTRL_RETIME.md) passed both eight-chip VCS builds, 12,288 edges against the old RTL and a scalar model, and 14,228 hierarchical DC/Formality compare points. The full layer stays at 569 cycles. [Five ASAP7 block checks](docs/MXM_CTRL_RETIME.md#cross-tool-equivalence-on-predictive-asap7) passed with 13,956 compare points across scopes, including the SAT-checked arithmetic normalization for MXM.
 >

@@ -16,7 +16,7 @@ PIN = re.compile(rb"\.(\w+)\((\w+)\)")
 DRIVER = b"AO21x2_ASAP7_75t_R _1405931_ "
 
 
-def canonical(netlist, expected_buffers):
+def canonical(netlist, expected_buffers, driver=DRIVER, expected_leaves=64023):
     statements = [s.strip() for s in netlist.read_bytes().split(b";")]
     if statements[-1] != b"endmodule" or not statements[0].startswith(b"module groq_lpu_chip_top "):
         raise ValueError("Incomplete chip export")
@@ -56,20 +56,20 @@ def canonical(netlist, expected_buffers):
                 continue
         if b"(" in text:
             text = PIN.sub(rename, text)
-            if text.startswith(DRIVER) and b".Y(core_rst_n)" in text:
+            if text.startswith(driver) and b".Y(core_rst_n)" in text:
                 drivers += 1
             else:
                 leaves += text.count(b"(core_rst_n)")
         result.append(text)
-    if drivers != 1 or leaves != 64023 or wires != expected_buffers:
+    if drivers != 1 or leaves != expected_leaves or wires != expected_buffers:
         raise ValueError("Invalid reset drivers, sinks or wires " + str((drivers, leaves, wires)))
     print(netlist.name, "buffers", len(omit), "leaves", leaves, "statements", len(result))
     return sorted(result)
 
 
-def compare(before, after):
-    reference = canonical(before, 1770)
-    candidate = canonical(after, 5461)
+def compare(before, after, driver=DRIVER, leaves=64023, original=1770):
+    reference = canonical(before, original, driver, leaves)
+    candidate = canonical(after, 5461, driver, leaves)
     if reference != candidate:
         raise ValueError("Chip statements differ outside the reset buffer tree")
     print("RESET_STRUCTURAL_MATCH", sha256(b";".join(reference)).hexdigest())

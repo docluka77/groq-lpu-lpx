@@ -4,15 +4,15 @@
 set -euo pipefail
 flow=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 source "$flow/flow_env.sh"
-stage=${1:?Usage: repair|route|reset|delay|m9route input_directory new_output_directory}
+stage=${1:?Usage: repair|route|reset|delay|m9route|mxreset input_directory new_output_directory}
 base=$(realpath "${2:?Missing checkpoint directory}")
 work=$(realpath -m "${3:?Missing fresh output directory}")
 case "$stage" in
     repair) input=post_cts; memory=${OR_CHIP_MEMORY:-14g} ;;
     route) input=hold; memory=${OR_CHIP_MEMORY:-18g} ;;
-    reset|m9route) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
+    reset|m9route|mxreset) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
     delay) input=reset; memory=${OR_CHIP_MEMORY:-18g} ;;
-    *) echo "Expected repair, route, reset, delay or m9route" >&2; exit 1 ;;
+    *) echo "Expected repair, route, reset, delay, m9route or mxreset" >&2; exit 1 ;;
 esac
 test -s "$base/$input.odb" && test -s "$base/$input.sdc" || exit 1
 if [[ $stage == route ]]; then
@@ -29,7 +29,8 @@ else
     grep -Fxq "read_db /base/$input.odb" run.tcl
     # Replay exactly the placed and clocked design. Use the PDK's upper
     # two layers for both domains while preserving the 25% track reserve.
-    if [[ $stage == m9route ]]; then
+    # Subsequent ECOs inherit the layer choice from the completed route.
+    if [[ $stage == m9route ]] || { [[ $stage == mxreset ]] && grep -q '^M9 .*%' "$base/openroad.log"; }; then
         sed -i 's/M2-M7/M2-M9/g; s/M4-M7/M4-M9/g' run.tcl
         grep -qx 'set_routing_layers -signal M2-M9 -clock M4-M9' run.tcl
         grep -qx 'set_global_routing_layer_adjustment M2-M9 0.25' run.tcl
@@ -41,6 +42,15 @@ else
             cp --reflink=auto "$base/$x" .
             cmp "$base/$x" "$x"
         done
+    elif [[ $stage == mxreset ]]; then
+        test -s "$base/routed_netlist.v"
+        grep -qx 'OPENROAD_DONE top=groq_lpu_chip_top tech=asap7' "$base/openroad.log"
+        sha256sum "$base/routed_netlist.v" >> inputs.sha256
+        mapped="$base/groq_lpu_chip_top_mapped.v"
+        sha256sum "$mapped" >> inputs.sha256
+        python3 -B "$flow/chip_mxm_paths.py" --mapped "$mapped" > targets.tcl
+        python3 -B "$flow/chip_reset_signature.py" "$base/routed_netlist.v" > reset_signature.tcl
+        cat reset_signature.tcl "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
     elif [[ $stage == reset ]]; then
         cat "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
     elif [[ $stage == delay ]]; then
@@ -75,6 +85,20 @@ foreach corner {tt ss} {
     report_checks -corner $corner -path_delay min -group_count 100000 -slack_max 40 -format summary -digits 4 > $work/${corner}_min_near.rpt
     report_check_types -corner $corner -max_slew -max_capacitance -violators -digits 4 > $work/limits_$corner.rpt
 }
+TCL
+    if [[ $stage == mxreset ]]; then
+        cat >> run.tcl <<'TCL'
+foreach corner {tt ss} {
+    report_checks -corner $corner -path_delay min -group_count 100000 -endpoint_count 8 -unique_paths_to_endpoint -slack_max 20 -format summary -no_line_splits -digits 4 > $work/${corner}_min_alternates.rpt
+}
+source /work/targets.tcl
+# A separate diagnostic after ALL production exports and STA reports.
+# No checkpoint, gate, or official metric is computed with this tighter limit.
+set_max_transition 260 [current_design]
+report_check_types -max_slew -violators -digits 4 -no_line_splits > $work/transition_watch.rpt
+TCL
+    fi
+    cat >> run.tcl <<'TCL'
 puts "OPENROAD_DONE top=$top tech=$tech"
 exit
 TCL
@@ -104,8 +128,16 @@ if [[ $stage != repair ]]; then
     if [[ $stage == m9route ]]; then
         grep -q '^M9 .*%' openroad.log
         sha256sum post_cts.{odb,sdc} groq_lpu_chip_top_mapped.v >> products.sha256
+    elif [[ $stage == mxreset ]]; then
+        sha256sum reset.{odb,sdc} {tt,ss}_min_alternates.rpt {tt,ss}_{min,max}_nonpositive.rpt limits.rpt transition_watch.rpt >> products.sha256
+        python3 -B "$flow/chip_reset_signature.py" "$base/routed_netlist.v" routed_netlist.v | tee structural.log
     elif [[ $stage == delay ]]; then
         python3 -B "$flow/check_chip_delay.py" "$base/routed_netlist.v" routed_netlist.v 38537 | tee structural.log
+    fi
+    if [[ $stage == mxreset ]]; then
+        grep -q '^MXM_PATHS products=8192 ' openroad.log
+        python3 -B "$flow/chip_mxm_paths.py" --check . > mxm_paths.json
+        sha256sum targets.{tcl,json} mxm_paths.json {tt,ss}_{mbist,icu,product,reduce}.rpt >> products.sha256
     fi
     echo "$rc" > timing.rc
     echo "Global-route timing/electrical gate rc=$rc"

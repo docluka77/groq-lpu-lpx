@@ -2511,5 +2511,228 @@
         "run.tcl": "995511d170023d2e630145e4a1a6ed571b23cacedc366c7d42e4da90e8bff5ac"
       }
     }
+  },
+  "mxm_ctrl_asap7_reset": {
+    "parent": "mxm_ctrl_asap7_grt.M2_M9",
+    "run_root": "mxm_ctrl_6616bd0",
+    "host": "rgsver (node02)",
+    "date": "2026-12-23",
+    "cpu": 45,
+    "threads": 1,
+    "memory_limit_gib": 21,
+    "openroad": "v2.0-17598-ga008522d8",
+    "before": {
+      "buffers": 1738,
+      "max_depth": 47
+    },
+    "after": {
+      "buffers": 5461,
+      "depth": 7
+    },
+    "same_leaves": 62950,
+    "matched_statements": 1790608,
+    "sdc_match_ignoring_header": true,
+    "driver": "_1411692_",
+    "product_flops": 8192,
+    "icu_enable_pin": "_0683461_/Y",
+    "mbist_flop": "_1414820_",
+    "period_ps": {
+      "core": 1200.0,
+      "host_clk": 2400.0
+    },
+    "axis_io_constrained_to_host": true,
+    "grt_overflow": [
+      0,
+      0,
+      0
+    ],
+    "design_area_um2": 128355.0,
+    "die_side_um": 499.5,
+    "wirelength_um": 8924074,
+    "tt_vectorless_power_mw": 294.423,
+    "tns_ps": -111622992.0,
+    "paths": {
+      "tt": {
+        "max": {
+          "core": {
+            "slack_ps": -2653.0742,
+            "status": "VIOLATED",
+            "start": "_0902161_",
+            "end": "csr_prdata_o[27]"
+          },
+          "host_clk": {
+            "slack_ps": 1462.0942,
+            "status": "MET",
+            "start": "_0736553_",
+            "end": "_0736451_"
+          },
+          "asynchronous": {
+            "slack_ps": 563.7227,
+            "status": "MET",
+            "start": "_1411693_",
+            "end": "_0982871_"
+          }
+        },
+        "min": {
+          "core": {
+            "slack_ps": -448.7161,
+            "status": "VIOLATED",
+            "start": "kv_in_bank_i[0]",
+            "end": "_0731228_"
+          },
+          "host_clk": {
+            "slack_ps": 43.9505,
+            "status": "MET",
+            "start": "_0736554_",
+            "end": "_0736553_"
+          },
+          "asynchronous": {
+            "slack_ps": 85.2309,
+            "status": "MET",
+            "start": "_0736553_",
+            "end": "_0735584_"
+          }
+        }
+      },
+      "ss": {
+        "max": {
+          "core": {
+            "slack_ps": -3971.6191,
+            "status": "VIOLATED",
+            "start": "_0902191_",
+            "end": "csr_prdata_o[29]"
+          },
+          "host_clk": {
+            "slack_ps": 1055.0967,
+            "status": "MET",
+            "start": "_0736553_",
+            "end": "_0735909_"
+          },
+          "asynchronous": {
+            "slack_ps": 369.8239,
+            "status": "MET",
+            "start": "_1411693_",
+            "end": "_0982871_"
+          }
+        },
+        "min": {
+          "core": {
+            "slack_ps": -672.1664,
+            "status": "VIOLATED",
+            "start": "kv_in_bank_i[0]",
+            "end": "_0731228_"
+          },
+          "host_clk": {
+            "slack_ps": 63.6149,
+            "status": "MET",
+            "start": "_0736554_",
+            "end": "_0736553_"
+          },
+          "asynchronous": {
+            "slack_ps": 139.0778,
+            "status": "MET",
+            "start": "_1405798_",
+            "end": "_1415272_"
+          }
+        }
+      }
+    },
+    "nonpositive_path_counts": {
+      "tt_max": 54848,
+      "tt_min": 2910,
+      "ss_max": 69839,
+      "ss_min": 2911
+    },
+    "per_group_search_limit": 100000,
+    "grt_timing_pass": false,
+    "coverage": {
+      "reported": 40,
+      "tied": 40,
+      "unresolved": []
+    },
+    "electrical_violations": {
+      "max slew": 5603,
+      "max capacitance": 6
+    },
+    "grt_electrical_pass": false,
+    "min_delay_pass": false,
+    "gate_rc": 2,
+    "run": "reset01/route",
+    "routed_nets": 941528,
+    "sha256": {
+      "global.odb": "55fa8420da1aa6dcdd263df09e073492f69abec86edda9c467521ac89bdb18e3",
+      "openroad.log": "21cf1db7397ff8a775662f1a3011de3c14361a1ab8a7b0c5a8bb7c8946c561f1",
+      "routed_netlist.v": "f3efa00ae0a320aa62c1823cab001b4e63b6c15184d410e186ef28861b1c2fc5",
+      "reset.odb": "d3947efdaebb625ecccfd17a6dcab104c78f1aa59046835a3e236082633f32e5",
+      "run.tcl": "8cbbd1e4df0aeab31a5b285521158e7f4ae2cc2f8ef4ae1842e88d717ce7b216",
+      "targets.tcl": "1bd7d760a7e1f83cc6756b1ac22924e51fdb6790f95f8b74196f903606ab3c6c"
+    },
+    "structural": "RESET_STRUCTURAL_MATCH 3a975e66b15fc551908f63c8bf36056da32e55d21bcd76ad71dc82f6f6f36728",
+    "scoped": {
+      "tt": {
+        "mbist": {
+          "start": "_1414820_",
+          "end": "_0913992_",
+          "slack_ps": -809.6072,
+          "status": "VIOLATED"
+        },
+        "icu": {
+          "start": "_1417303_",
+          "end": "_0913992_",
+          "slack_ps": -2250.9456,
+          "status": "VIOLATED"
+        },
+        "product": {
+          "start": "_0902161_",
+          "end": "_1189155_",
+          "slack_ps": -1928.943,
+          "status": "VIOLATED"
+        },
+        "reduce": {
+          "start": "_1144042_",
+          "end": "_1110789_",
+          "slack_ps": -402.3633,
+          "status": "VIOLATED"
+        },
+        "nonpositive_summary": {
+          "mbist_launch": 0,
+          "product_capture": 8192,
+          "product_launch": 381,
+          "total": 54848
+        }
+      },
+      "ss": {
+        "mbist": {
+          "start": "_1414820_",
+          "end": "_0913992_",
+          "slack_ps": -1678.202,
+          "status": "VIOLATED"
+        },
+        "icu": {
+          "start": "_1417303_",
+          "end": "_0913992_",
+          "slack_ps": -3636.2229,
+          "status": "VIOLATED"
+        },
+        "product": {
+          "start": "_0902161_",
+          "end": "_1189155_",
+          "slack_ps": -2871.6455,
+          "status": "VIOLATED"
+        },
+        "reduce": {
+          "start": "_1208391_",
+          "end": "_1109794_",
+          "slack_ps": -1110.8401,
+          "status": "VIOLATED"
+        },
+        "nonpositive_summary": {
+          "mbist_launch": 0,
+          "product_capture": 8192,
+          "product_launch": 735,
+          "total": 69839
+        }
+      }
+    }
   }
 }
