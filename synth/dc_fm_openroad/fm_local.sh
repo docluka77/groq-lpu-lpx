@@ -1,5 +1,5 @@
 # Source in a fresh, writable $out with FM_* and $flow already set.
-cmd=(taskset -c "$OR_CPUS" fm_shell -work_path "$out/fmwork" -f "$flow/fm_equiv.tcl")
+cmd=(taskset -c "$OR_CPUS" fm_shell -work_path "$out/fmwork" -f "${FM_SCRIPT:-$flow/fm_equiv.tcl}")
 if [[ -n ${GROQ_FM_LOCAL_IPV4:-} ]]; then
   # Opt in only on nodes whose own name resolves to a nonlocal address.
   # Project a corrected hostname in this process tree only.

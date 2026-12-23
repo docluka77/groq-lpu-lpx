@@ -2141,5 +2141,77 @@
       "proof02/icu.log": "593fd7b3a1f07f9c064c9493f37ef8f462ef8148396a38774fe64939935715c0",
       "verify03/step0.log": "7e038c713468305eed7482f05c2c747d9580fbf6cacd0296513b3f8083e926d9"
     }
+  },
+  "mxm_ctrl_asap7_lec": {
+    "rtl_commit": "f86ced8f9ba96b6b222e941bf1a196af4c482863",
+    "host": "rgsver (node02)",
+    "affinity": [
+      46
+    ],
+    "threads": 1,
+    "runs": [
+      "cross01",
+      "flat01",
+      "norm02"
+    ],
+    "versions": {
+      "yosys": "0.53+81",
+      "fm": "X-2025.06"
+    },
+    "target_ps": 1200,
+    "scope": "block-level logical equivalence, predictive ASAP7 RVT TT. No chip-level or timing claim.",
+    "direct_budget_seconds": 1300,
+    "checks": {
+      "groq_csr_ctrl": {
+        "passing": 1218,
+        "unmatched_compare_points": 0,
+        "failing": 0,
+        "netlist_sha256": "9adae02f71bbc6ce7cd9f2922b412c20adc6c5cb470abaf4e0c692d88104e490",
+        "fm_log_sha256": "7636aff866404cedb4f6e03d41c82f18e551bfeba95b20c6145ceb86adefcb2e",
+        "reference": "RTL"
+      },
+      "groq_icu_slice": {
+        "passing": 2562,
+        "unmatched_compare_points": 0,
+        "failing": 0,
+        "netlist_sha256": "f0f6c8179f8d7a91e2901970b32608121c488a055d10ba3373f986962ef9e8e4",
+        "fm_log_sha256": "2a7260515004139cf7964c33f9ed022eeae479fb18e5e0f900e384e2251ea77e",
+        "reference": "RTL"
+      },
+      "groq_mxm_mul8s": {
+        "passing": 16,
+        "unmatched_compare_points": 0,
+        "failing": 0,
+        "netlist_sha256": "7a33447e96404f3366ed23fee35d8b804308a0a6e38776aaeb5e15cf7189fd03",
+        "fm_log_sha256": "fecce93561dcd10ffbc4163d60a281e7e29b20d60168b900f6b47e174209bff5",
+        "reference": "RTL"
+      },
+      "groq_mxm_col_int8": {
+        "passing": 276,
+        "unmatched_compare_points": 0,
+        "failing": 0,
+        "netlist_sha256": "83cf4485e7aafd8ac4352dc955f08f72a83df385622884496ffdecd0ccd6e014",
+        "fm_log_sha256": "88e95fac61efcf129154da1122275680d855dae332aebc2258d8cdc19530c6b7",
+        "reference": "SAT-checked 20-bit CSA",
+        "unaltered_rtl_direct_rc": 124,
+        "normalized_rtl_sha256": "3ed8e2244de964b6d91736612f4c56570c6f92998e3319da46b7b429d1e9d517",
+        "sat_log_sha256": "0dccbd572de02c80e1eccdf4f900f1ce124488291434a2d627c1f15439660d6e",
+        "generic_to_asap7_pass": 276,
+        "generic_log_sha256": "0ebabb24cef783491f43649dc09e080f2850cec51f902fd0c85662ae2d7400a4"
+      },
+      "groq_mxm_slice": {
+        "passing": 9884,
+        "unmatched_compare_points": 0,
+        "failing": 0,
+        "netlist_sha256": "bac7da77a35ea5dd9e584f8bd4001bf33f441fd5a03b09f4adc2f2f8b211ccdd",
+        "fm_log_sha256": "23d476fdcfbed50d9dc18e2a0edbb5aadc83c112fa52587f388507fbfa2ca1da",
+        "reference": "SAT-checked 20-bit CSA",
+        "unaltered_rtl_direct_rc": 124,
+        "normalized_rtl_sha256": "5592a297f0fd75601e14e5c4f3d8aafc1e347fda75a4ceac1b2218802363a72b",
+        "sat_log_sha256": "a66a2a7da06167f2367e0ea1b785c2a59399bd2d56adcfd7c706b27fff5fc52d",
+        "generic_to_asap7_pass": 9884,
+        "generic_log_sha256": "7cbf991fc20ed3566c23ed9f1876d197b04366d212aa3cfd18fd0b6479189255"
+      }
+    }
   }
 }

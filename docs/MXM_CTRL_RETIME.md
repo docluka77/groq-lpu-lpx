@@ -108,3 +108,66 @@ yosys -s formal/prove_icu_slice.ys
 bash "$flow/prove_mxm_ctrl.sh" "$run/proof"
 bash "$flow/run_mxm_ctrl_lec.sh" "$run/lec"
 ```
+
+## Cross-tool equivalence on predictive ASAP7
+
+The standalone builds use Yosys 0.53+81 with slang, the explicit sequential
+pin map, ABC at 1,200 ps, the TT combinational models and the checked
+sequential model. Formality X-2025.06 ran on CPU 46 with one worker on
+node02. The results below cover individual blocks. The 1,200 ps mapping
+target is not a measured frequency.
+
+| Module | Reference checked against mapped gates | Passing points |
+|---|---|---:|
+| CSR | RTL | 1,218 |
+| ICU | RTL | 2,562 |
+| Signed 8×8 multiplier | RTL | 16 |
+| INT8 column | Arithmetic normalization and Formality | 276 |
+| INT8 slice | Arithmetic normalization and Formality | 9,884 |
+
+All five comparisons have zero failing and zero unmatched compare points.
+The sum of 13,956 includes overlapping scopes. The unmodified RTL-to-gate
+column and slice jobs each reached the external 1,300 s budget (exit 124).
+Matching by itself did not establish their equivalence. The following
+steps use the **same two implementation files** as the timed-out jobs.
+
+1. The original reduction adds each of sixteen signed, sign-extended
+   products exactly once in 20 bits. Its exact result ranges from
+   −260,096 to 262,144. The proof generator requires that expression and
+   its intermediate widths. It changes only this reduction in a temporary
+   reference. The multiplier, product registers, accumulator, controls
+   and architectural outputs are unchanged.
+2. A SAT miter on three arbitrary 20-bit words verifies the identity
+   `a + b + c = (a XOR b XOR c) + (majority(a,b,c) << 1)` modulo 2^20.
+   Each of fourteen compressions consumes three live words and produces
+   two. The generator rejects missing or repeated terms and requires
+   exactly the last sum and carry to remain. The final addition therefore
+   preserves the original result. The standalone column and the slice
+   use different group orders matching the observed Yosys compressor
+   schedules. The grouping influences proof cost only.
+3. Formality compared each generated reference to the original flat
+   mapped implementation without black boxes. The complete slice check
+   took 1,048 s. A separate generic `synth -noabc` to mapped check passed
+   276 and 9,884 points respectively, including DFF inversion and ABC.
+   These repeated checks are excluded from the total above.
+
+The first slice normalization reused the standalone grouping and timed
+out. A hierarchical replay also produced different parent gates, and a
+composed reference did not finish within 3,200 s. Neither experiment is
+used as a pass. The adopted flow checks each generated implementation
+directly, records all input hashes and retains the SAT and Formality logs.
+The machine-readable entry is `mxm_ctrl_asap7_lec`. No PDK data is stored
+in this repository.
+
+```bash
+# Use a new directory, an existing ASAP7_PDK and the same environment as above.
+bash "$flow/run_mxm_ctrl_asap7_lec.sh" "$run/asap7"
+for block in groq_mxm_col_int8 groq_mxm_slice; do
+    bash "$flow/run_asap7_flat_equiv.sh" "$block" \
+        "$run/asap7/$block/${block}_mapped.v" "$run/flat_$block"
+done
+```
+
+To replay the original direct attempt set `MXM_DIRECT_LEC=1` and select
+one block after the output directory. A direct attempt may require a
+longer external time budget.
