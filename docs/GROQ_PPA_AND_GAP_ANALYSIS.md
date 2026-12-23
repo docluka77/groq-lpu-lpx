@@ -2,7 +2,7 @@
 
 > [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
 >
-> [Pipelined LPX chip](CHIP_ASAP7_DUAL_CORNER.md) completed dual-clock global routing with zero overflow. The delay experiment meets hold (+6.0097 ps TT, +17.5156 ps SS), recovery and removal with zero overflow. Core setup (−3122.2021 ps TT, −4583.9307 ps SS) and electrical limits remain open. Host timing passes both corners. Earlier chip tables below predate this flow.
+> [PC and activation fanout](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) on predictive ASAP7 M2–M9 has zero global-route overflow, hold, slew and capacitance violations at both corners. Core hold +24.6089/+32.0837 ps TT/SS. **Core setup remains open** at −2306.9355/−3702.1133 ps for 1200 ps. Host timing passes at 2400 ps. Older chip measurements below use different physical configurations.
 
 > **Scope**: All numbers below are measured directly on the commercially hardened RTL (`rgsver/uvm-regression`, December 2026) using real EDA toolchains on `rgsver` (`node02`):
 > - **Synopsys Design Compiler (`dc_shell` X-2025.06-SP4)** (`class.db` reference library)

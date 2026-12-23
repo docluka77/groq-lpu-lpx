@@ -4,8 +4,12 @@
 set -euo pipefail
 flow=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 source "$flow/flow_env.sh"
-stage=${1:?Usage: repair|route|reset|delay|m9route|mxreset|mxfix|mxtrim input_directory new_output_directory}
+stage=${1:?Usage: repair|route|reset|delay|m9route|mxreset|mxfix|mxtrim|fanout|fantrim input_directory new_output_directory [mapped_netlist]}
 prior=0
+directed=0
+case "$stage" in
+    mxreset|mxfix|mxtrim|fanout|fantrim) directed=1 ;;
+esac
 base=$(realpath "${2:?Missing checkpoint directory}")
 work=$(realpath -m "${3:?Missing fresh output directory}")
 case "$stage" in
@@ -13,12 +17,16 @@ case "$stage" in
     route) input=hold; memory=${OR_CHIP_MEMORY:-18g} ;;
     reset|m9route|mxreset) input=post_cts; memory=${OR_CHIP_MEMORY:-18g} ;;
     delay|mxfix) input=reset; memory=${OR_CHIP_MEMORY:-18g} ;;
-    mxtrim) input=delay; memory=${OR_CHIP_MEMORY:-18g} ;;
-    *) echo "Expected repair, route, reset, delay, m9route, mxreset, mxfix or mxtrim" >&2; exit 1 ;;
+    mxtrim|fanout) input=delay; memory=${OR_CHIP_MEMORY:-18g} ;;
+    fantrim) input=fanout; memory=${OR_CHIP_MEMORY:-18g} ;;
+    *) echo "Expected repair, route, reset, delay, m9route, mxreset, mxfix, mxtrim, fanout or fantrim" >&2; exit 1 ;;
 esac
 test -s "$base/$input.odb" && test -s "$base/$input.sdc" || exit 1
 if [[ $stage == route ]]; then
     grep -qx HOLD_DONE "$base/openroad.log"
+fi
+if [[ $stage == fanout || $stage == fantrim ]]; then
+    mapped=$(realpath "${4:?Expected the original mapped top netlist}")
 fi
 mkdir "$work"
 cd "$work"
@@ -32,7 +40,7 @@ else
     # Replay exactly the placed and clocked design. Use the PDK's upper
     # two layers for both domains while preserving the 25% track reserve.
     # Subsequent ECOs inherit the layer choice from the completed route.
-    if [[ $stage == m9route ]] || { [[ $stage == mxreset || $stage == mxfix || $stage == mxtrim ]] && grep -q '^M9 .*%' "$base/openroad.log"; }; then
+    if [[ $stage == m9route ]] || { [[ $directed == 1 ]] && grep -q '^M9 .*%' "$base/openroad.log"; }; then
         sed -i 's/M2-M7/M2-M9/g; s/M4-M7/M4-M9/g' run.tcl
         grep -qx 'set_routing_layers -signal M2-M9 -clock M4-M9' run.tcl
         grep -qx 'set_global_routing_layer_adjustment M2-M9 0.25' run.tcl
@@ -55,6 +63,41 @@ else
         cat reset_signature.tcl "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
     elif [[ $stage == reset ]]; then
         cat "$flow/asap7_chip_reset_tree.tcl" >> run.tcl
+    elif [[ $stage == fanout ]]; then
+        (cd "$base" && sha256sum --quiet -c products.sha256)
+        grep -q '^DELAY_STRUCTURAL_MATCH ' "$base/structural.log"
+        sha256sum "$mapped" "$base/routed_netlist.v" >> inputs.sha256
+        python3 -B "$flow/chip_mxm_paths.py" --mapped "$mapped" > targets.tcl
+        cmp targets.json "$base/targets.json"
+        python3 -B "$flow/chip_fanout.py" "$mapped" "$base/routed_netlist.v" --manifest fanouts.tcl
+        sed '/^# Divide the long first-level reset wires/,$d' "$flow/asap7_chip_delay.tcl" >> run.tcl
+        cat "$flow/asap7_chip_fanout.tcl" >> run.tcl
+    elif [[ $stage == fantrim ]]; then
+        (cd "$base" && sha256sum --quiet -c products.sha256)
+        if grep -q '^SPUR_STRUCTURAL_MATCH ' "$base/structural.log"; then
+            prior=$(awk '/^SPUR_STRUCTURAL_MATCH /{print $2}' "$base/structural.log")
+            [[ $prior =~ ^[1-9][0-9]*$ ]]
+        else
+            grep -q '^FANOUT_STRUCTURAL_MATCH ' "$base/structural.log"
+        fi
+        sha256sum "$mapped" "$base"/{routed_netlist.v,structural.log,limits.rpt,transition_watch.rpt} >> inputs.sha256
+        python3 -B "$flow/chip_mxm_paths.py" --mapped "$mapped" > targets.tcl
+        cmp targets.json "$base/targets.json"
+        cp "$flow/asap7_chip_drive.tcl" drive.tcl
+        sed '/^# Divide the long first-level reset wires/,$d' "$flow/asap7_chip_delay.tcl" >> run.tcl
+        echo "set serial $prior" >> run.tcl
+        cat >> run.tcl <<'TCL'
+set fantrim 1
+# Narrow follow-up passes to preserve the unaffected trees.
+set trim_guard [expr {$serial == 0 ? 270.0 : 310.0}]
+source /work/drive.tcl
+puts "FANTRIM_DONE cumulative=$serial"
+global_connect
+detailed_placement
+check_placement
+write_db /work/fanout.odb
+write_sdc /work/fanout.sdc
+TCL
     elif [[ $stage == mxtrim ]]; then
         (cd "$base" && sha256sum --quiet -c products.sha256)
         prior=$(awk '/^DELAY_STRUCTURAL_MATCH /{print $2}' "$base/structural.log")
@@ -107,7 +150,7 @@ foreach corner {tt ss} {
     report_check_types -corner $corner -max_slew -max_capacitance -violators -digits 4 > $work/limits_$corner.rpt
 }
 TCL
-    if [[ $stage == mxreset || $stage == mxfix || $stage == mxtrim ]]; then
+    if [[ $directed == 1 ]]; then
         cat >> run.tcl <<'TCL'
 foreach corner {tt ss} {
     report_checks -corner $corner -path_delay min -group_count 100000 -endpoint_count 8 -unique_paths_to_endpoint -slack_max 20 -format summary -no_line_splits -digits 4 > $work/${corner}_min_alternates.rpt
@@ -152,6 +195,18 @@ if [[ $stage != repair ]]; then
     elif [[ $stage == mxreset ]]; then
         sha256sum reset.{odb,sdc} {tt,ss}_min_alternates.rpt {tt,ss}_{min,max}_nonpositive.rpt limits.rpt transition_watch.rpt >> products.sha256
         python3 -B "$flow/chip_reset_signature.py" "$base/routed_netlist.v" routed_netlist.v | tee structural.log
+    elif [[ $stage == fanout ]]; then
+        grep -q '^FANOUT_DONE roots=280 ' openroad.log
+        cmp fanout_pre.v routed_netlist.v
+        sha256sum fanout.{odb,sdc} fanouts.tcl {tt,ss}_{min,max}_nonpositive.rpt limits.rpt transition_watch.rpt >> products.sha256
+        python3 -B "$flow/chip_fanout.py" "$mapped" "$base/routed_netlist.v" --after routed_netlist.v | tee structural.log
+        python3 -B "$flow/chip_pc_paths.py" "$mapped" . > pc.json
+    elif [[ $stage == fantrim ]]; then
+        n=$(sed -n 's/^FANTRIM_DONE cumulative=\([0-9]*\)$/\1/p' openroad.log)
+        [[ $n =~ ^[1-9][0-9]*$ ]]
+        sha256sum fanout.{odb,sdc} {tt,ss}_{min,max}_nonpositive.rpt limits.rpt transition_watch.rpt >> products.sha256
+        python3 -B "$flow/check_chip_delay.py" "$base/routed_netlist.v" routed_netlist.v "$n" --prior "$prior" --spur | tee structural.log
+        python3 -B "$flow/chip_pc_paths.py" "$mapped" . > pc.json
     elif [[ $stage == mxfix || $stage == mxtrim ]]; then
         n=$(sed -n 's/^HOLD_ECO .* new_buffers=\([0-9]*\)$/\1/p' openroad.log)
         [[ $n =~ ^[0-9]+$ ]]
@@ -160,7 +215,7 @@ if [[ $stage != repair ]]; then
     elif [[ $stage == delay ]]; then
         python3 -B "$flow/check_chip_delay.py" "$base/routed_netlist.v" routed_netlist.v 38537 | tee structural.log
     fi
-    if [[ $stage == mxreset || $stage == mxfix || $stage == mxtrim ]]; then
+    if [[ $directed == 1 ]]; then
         grep -q '^MXM_PATHS products=8192 ' openroad.log
         python3 -B "$flow/chip_mxm_paths.py" --check . > mxm_paths.json
         sha256sum targets.{tcl,json} mxm_paths.json {tt,ss}_{mbist,icu,product,reduce}.rpt >> products.sha256

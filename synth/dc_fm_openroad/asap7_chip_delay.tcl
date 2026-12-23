@@ -6,6 +6,7 @@ set rect [$block getCoreArea]
 set serial 0
 proc branch_buf {net x y drive prefix} {
     global serial block db rect
+    if {[info exists ::fantrim] && $prefix eq "drive"} {set prefix spur}
     set tag lpx_${prefix}_[incr serial]
     set master [$db findMaster BUFx${drive}_ASAP7_75t_R]
     if {$master eq "NULL"} {error "Unknown drive $drive"}

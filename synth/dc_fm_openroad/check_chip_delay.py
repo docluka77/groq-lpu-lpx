@@ -24,13 +24,22 @@ def statements(file):
     return rows
 
 
-def collapse(rows, count):
+def collapse(rows, count, spur=False):
+    # After reshaping the PC and activation cones, compare only the new
+    # non-inverting drive buffers to the already-checked fanout netlist.
+    if spur:
+        net = rb"lpx_spur_\d+"
+        cell_re = re.compile(rb"BUFx\d+f?_ASAP7_75t_R (" + net + rb")_src \(\.A\(([^()]+)\),\s+\.Y\(\1\)\)")
+        wire_re = re.compile(rb"wire (" + net + rb")")
+        tap_re = re.compile(rb"\((" + net + rb")\)")
+    else:
+        cell_re, wire_re, tap_re = CELL, WIRE, TAP
     driven = {}
     wires = set()
     kept = []
     for row in rows:
-        cell = CELL.fullmatch(row) or PAD.fullmatch(row)
-        wire = WIRE.fullmatch(row)
+        cell = cell_re.fullmatch(row) or (not spur and PAD.fullmatch(row))
+        wire = wire_re.fullmatch(row)
         if cell:
             if cell[1] in driven:
                 raise ValueError("Multiple drivers")
@@ -56,20 +65,20 @@ def collapse(rows, count):
         used.update(chain)
         return b"(" + net + b")"
 
-    result = [TAP.sub(original, row) if b"lpx_" in row else row for row in kept]
+    result = [tap_re.sub(original, row) if b"lpx_" in row else row for row in kept]
     if used != wires:
         raise ValueError("Dangling delay buffers")
     return sorted(result)
 
 
-def compare(before, after, count, prior=0):
+def compare(before, after, count, prior=0, spur=False):
     if not 0 <= prior < count:
         raise ValueError("Expected increasing ECO count")
-    reference = collapse(statements(before), prior) if prior else sorted(statements(before))
-    candidate = collapse(statements(after), count)
+    reference = collapse(statements(before), prior, spur) if prior else sorted(statements(before))
+    candidate = collapse(statements(after), count, spur)
     if reference != candidate:
         raise ValueError("Chip statements differ outside the new buffers")
-    print("DELAY_STRUCTURAL_MATCH", count, len(reference), sha256(b";".join(reference)).hexdigest())
+    print("SPUR_STRUCTURAL_MATCH" if spur else "DELAY_STRUCTURAL_MATCH", count, len(reference), sha256(b";".join(reference)).hexdigest())
 
 
 if __name__ == "__main__":
@@ -78,5 +87,6 @@ if __name__ == "__main__":
     parser.add_argument("after", type=Path)
     parser.add_argument("count", type=int)
     parser.add_argument("--prior", type=int, default=0)
+    parser.add_argument("--spur", action="store_true")
     args = parser.parse_args()
-    compare(args.before, args.after, args.count, args.prior)
+    compare(args.before, args.after, args.count, args.prior, args.spur)

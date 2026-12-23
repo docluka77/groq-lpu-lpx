@@ -17,7 +17,7 @@
 
 ## Navigation
 
-> [Retimed LPX top](docs/CHIP_ASAP7_DUAL_CORNER.md#retimed-chip-hold-and-electrical-closure) reached zero global-route overflow, hold, slew and capacitance violations in TT and SS on predictive ASAP7 M2–M9. Core hold +24.6088/+39.6060 ps. **Core setup remains open** at −2631.1677/−3965.5110 ps for 1200 ps. The host meets 2400 ps in both corners. Earlier chip results below predate the INT8 change.
+> [PC and activation fanout](docs/CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) on predictive ASAP7 M2–M9 has zero global-route overflow, hold, slew and capacitance violations at both corners. Core hold +24.6089/+32.0837 ps TT/SS. **Core setup remains open** at −2306.9355/−3702.1133 ps for 1200 ps. Host timing passes at 2400 ps. Older chip measurements below use different physical configurations.
 >
 > [MBIST dispatch and two-cycle INT8 MXM](docs/MXM_CTRL_RETIME.md) passed both eight-chip VCS builds, 12,288 edges against the old RTL and a scalar model, and 14,228 hierarchical DC/Formality compare points. The full layer stays at 569 cycles. [Five ASAP7 block checks](docs/MXM_CTRL_RETIME.md#cross-tool-equivalence-on-predictive-asap7) passed with 13,956 compare points across scopes, including the SAT-checked arithmetic normalization for MXM.
 >

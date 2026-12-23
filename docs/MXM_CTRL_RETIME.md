@@ -171,3 +171,11 @@ done
 To replay the original direct attempt set `MXM_DIRECT_LEC=1` and select
 one block after the output directory. A direct attempt may require a
 longer external time budget.
+
+## Full-chip follow-up
+
+The [PC and activation fanout results](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout)
+use the two-cycle INT8 implementation above. Global-route hold and
+electrical checks pass at TT and SS. Both product capture and reduction
+still violate setup at 1200 ps. The directed reports separate these
+paths from the independent address-to-CSR telemetry path.

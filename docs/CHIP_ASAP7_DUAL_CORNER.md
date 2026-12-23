@@ -426,3 +426,129 @@ python3 -B "$flow/check_chip_delay.py" "$tree/routed_netlist.v" "$trimmed/routed
 The direct-check count applies to this checkpoint only. The runner
 derives counts for each new route. The measured archive entry is
 `mxm_ctrl_asap7_hold_electrical`.
+
+## PC and activation fanout
+
+The final selected `pcfix04/route` uses the same one-superlane
+`groq_lpu_chip_top` configuration, clocks and predictive ASAP7 libraries
+as the retimed chip above. It improves the worst setup slack and TNS
+while retaining passing hold, slew and capacitance checks. **Core setup
+still fails in both corners.** The archive key is
+`mxm_ctrl_asap7_pc_fanout`.
+
+### Physical changes and checks
+
+* Starting from `trim01/route` at `b0e0a3e`, the new placement groups
+  the loads of 24 low PC bits and 256 MXM activation bits by location.
+  Each PC root drives separate direct and inverted branches. The source
+  registers, clock network, combinational logic outside the unary trees
+  and program latency are unchanged. The rebuilt cones use 11,708 buffer
+  and inverter cells, up from 3,441.
+* `chip_fanout.py` traces each sink back to its source and counts
+  inversions modulo two. Both exports have 61,293 sinks, including
+  8,372 with inverted polarity. Comparing normalized exports matched
+  1,882,188 statements. The pre-route export also matched the routed
+  Verilog byte for byte. After the drive repairs, an independent direct
+  comparison collapsed 361 new buffers and reproduced all 1,905,580
+  statements of the fanout reference. These are structural checks.
+  The [RTL and technology mapping proofs](MXM_CTRL_RETIME.md) cover
+  blocks. There is no top-level RTL-to-gates Formality result here.
+* Each pass ran on rgsver (node02) on 2026-12-23 with OpenROAD
+  v2.0-17598-ga008522d8 and one thread on CPU 45. Container limits were
+  20 GiB through `pcfix03` and 25 GiB for `pcfix04`. The normal drive
+  guard was 270 ps for the first repair and 310 ps for later repairs.
+  All actual violations were included regardless of guard. The production
+  max transition stayed at 320 ps. Each pass repeated detailed placement,
+  global routing and RC estimation. The last run also made an extra
+  electrical probe before collecting metrics. It found zero violations,
+  so no incremental reroute was executed.
+
+| Route | Extra drive buffers, cumulative | SS setup (ps) | SS hold (ps) | Slew / cap |
+|---|---:|---:|---:|---:|
+| `pc01` | 0 | −3686.0559 | +31.9329 | 69 / 0 |
+| `pcfix01` | 304 | −3669.3870 | +39.6060 | 25 / 0 |
+| `pcfix02` | 325 | −3690.6594 | +39.6060 | 3 / 0 |
+| `pcfix03` | 339 | −3641.7830 | +32.0837 | 10 / 0 |
+| `pcfix04` | 361 | −3702.1133 | +32.0837 | 0 / 0 |
+
+The preceding trial had a better SS setup number but failed electrical
+limits. All five routes had 0 / 0 / 0 overflow. The selected route has
+993,914 routed nets, 9,828,351 µm wirelength and 135,284 µm² design
+area. TT vectorless power is 308.158 mW including 99.7463 µW leakage.
+Relative to `trim01` the extra area is 2,351 µm² and power is 6.050 mW.
+
+### Selected dual-corner timing in ps
+
+| Corner | Core setup / hold | Host setup / hold | Recovery / removal | Nonpositive max / min |
+|---|---:|---:|---:|---:|
+| TT | -2306.9355 / +24.6089 | +1465.5361 / +43.9505 | +568.0192 / +85.2309 | 51,534 / 0 |
+| SS | -3702.1133 / +32.0837 | +1076.3021 / +63.6148 | +351.7802 / +139.3356 | 68,451 / 0 |
+
+The SDC matches post-CTS after the four-line timestamp header. The
+coverage report still has 40 tied endpoints and zero unresolved items.
+The independent TT and SS limits reports and aggregate limits report
+have zero max-slew and max-capacitance failures. Peak diagnostic slew
+is 310.6842 ps. There are 419 TT and seven SS min paths at or below 40 ps.
+The combined TNS is −92,875,504 ps. The timing gate returns 2 with
+`min_delay_pass=true`, `grt_electrical_pass=true` and
+`grt_timing_pass=false`. The host and reset checks pass.
+
+| Setup scope (ps) | TT | SS | SS start → end |
+|---|---:|---:|---|
+| MBIST launch | −807.9741 | −1608.8313 | `_1414820_` → `_0913915_` |
+| Through effective ICU enable | −2130.1816 | −3435.5125 | `_1417303_` → `_0913915_` |
+| To products | −1048.4551 | −1911.5984 | `_0902196_` → `_1056940_` |
+| From products | −389.5465 | −1110.8674 | `_1208391_` → `_1109794_` |
+
+Against `trim01`, the SS worst product capture improves by 979.9744 ps.
+The reduction improves by 6.9586 ps. The SS MBIST and ICU scopes worsen
+by 41.9241 and 23.5296 ps. PC launch rows in the SS endpoint summary
+fall from 43,666 to 16,215. All 8,192 product endpoints still fail in
+SS (8,125 in TT). Of the SS rows, 787 launch from product registers.
+No MBIST launch wins in the unrestricted summary, but the targeted
+search shows a real violation. Counts for different scopes overlap.
+
+The worst core path now starts at `pc_sl[101]` in the high-bit address
+range check and passes through east operand selection,
+`mxm_e_act_data[12]` and zero counting to `REG_VXM_TELEM`. It ends at
+`csr_prdata_o[27]` in TT and bit 25 in SS. The SS product path launches
+from the same PC bit to east column 5, row 2, product bit 14. Its data
+arrives at 3854.7251 ps versus 1943.1266 ps required. The SS reduction
+launches from west column 9, row 12, product bit 3. Its endpoint sees
+3035.8186 ps versus 1924.9510 ps required. An extra reduction stage alone
+would leave both address-to-operand and telemetry paths open. Any new
+cycle boundary at issue or commit needs an explicit PC, stall, write
+collision, telemetry and VLIW scheduling contract.
+
+Compared with `6616bd0`, worst TT and SS setup improve by 815.2666
+and 881.8174 ps respectively and TNS improves by 596,400 ps. The
+nonpositive TT/SS max counts grow from 44,895/62,362 to 51,534/68,451.
+Area and TT power increase by 4,026 µm² and 13.441 mW. These changes
+combine retiming, physical optimization and extra routing layers.
+All measurements are global-route estimates. Detailed routing, extracted
+parasitics, FF/variation and foundry signoff remain open.
+
+### Replaying the selected fanout route
+
+Use the `base`, `trimmed`, `out` and `flow` variables defined above
+with the retimed mapped netlist and a fresh output tree.
+
+```bash
+mapped="$base/groq_lpu_chip_top_mapped.v"
+fan="$out/pc01"
+export OR_CHIP_MEMORY=20g
+bash "$flow/run_asap7_chip_eco.sh" fanout "$trimmed" "$fan" "$mapped"
+previous="$fan"
+for pass in 01 02 03 04; do
+    if [ "$pass" = 04 ]; then export OR_CHIP_MEMORY=25g; fi
+    next="$out/pcfix$pass"
+    bash "$flow/run_asap7_chip_eco.sh" fantrim "$previous" "$next" "$mapped"
+    previous="$next"
+    if [ ! -s "$next/limits.rpt" ]; then break; fi
+done
+cat "$previous/metrics.json" "$previous/mxm_paths.json" "$previous/timing.rc"
+python3 -B "$flow/check_chip_delay.py" "$fan/routed_netlist.v" "$previous/routed_netlist.v" 361 --spur
+```
+
+The final count of 361 is specific to the recorded route. Check the
+cumulative count in `structural.log` on a different route.

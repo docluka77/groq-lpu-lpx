@@ -3293,5 +3293,1123 @@
       "ss": 2
     },
     "tt_leakage_uw": 96.0672
+  },
+  "mxm_ctrl_asap7_pc_fanout": {
+    "parent": "mxm_ctrl_asap7_hold_electrical.final",
+    "host": "rgsver (node02)",
+    "run_root": "mxm_ctrl_6616bd0",
+    "date": "2026-12-23",
+    "cpu": 45,
+    "threads": 1,
+    "openroad": "v2.0-17598-ga008522d8",
+    "rtl": "f86ced8",
+    "preset": "fullchip",
+    "route": "ASAP7 predictive M2-M9 global RC",
+    "pc_sources": 24,
+    "mxm_act_sources": 256,
+    "receiving_pins": 61293,
+    "odd_polarity": 8372,
+    "old_unary": 3441,
+    "new_unary": 11708,
+    "matched_polarity_statements": 1882188,
+    "matched_drive_statements": 1905580,
+    "original_post_cts_sdc_preserved": true,
+    "incremental_router_used": false,
+    "incremental_precheck_clean": true,
+    "trials": [
+      {
+        "period_ps": {
+          "core": 1200.0,
+          "host_clk": 2400.0
+        },
+        "axis_io_constrained_to_host": true,
+        "grt_overflow": [
+          0,
+          0,
+          0
+        ],
+        "design_area_um2": 135200.0,
+        "die_side_um": 499.5,
+        "wirelength_um": 9805782,
+        "tt_vectorless_power_mw": 307.954,
+        "tns_ps": -92303568.0,
+        "paths": {
+          "tt": {
+            "max": {
+              "core": {
+                "slack_ps": -2293.7422,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[26]"
+              },
+              "host_clk": {
+                "slack_ps": 1465.5577,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "s_axis_tready"
+              },
+              "asynchronous": {
+                "slack_ps": 566.1092,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 24.6088,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 43.9505,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 85.2309,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          },
+          "ss": {
+            "max": {
+              "core": {
+                "slack_ps": -3686.0559,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[26]"
+              },
+              "host_clk": {
+                "slack_ps": 1082.1177,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0736521_"
+              },
+              "asynchronous": {
+                "slack_ps": 349.1985,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 31.9329,
+                "status": "MET",
+                "start": "dot_wt_stream_i[1]",
+                "end": "_0780220_"
+              },
+              "host_clk": {
+                "slack_ps": 63.6148,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 139.3356,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          }
+        },
+        "nonpositive_path_counts": {
+          "tt_max": 51197,
+          "tt_min": 0,
+          "ss_max": 68355,
+          "ss_min": 0
+        },
+        "per_group_search_limit": 100000,
+        "grt_timing_pass": false,
+        "coverage": {
+          "reported": 40,
+          "tied": 40,
+          "unresolved": []
+        },
+        "electrical_violations": {
+          "max slew": 69,
+          "max capacitance": 0
+        },
+        "grt_electrical_pass": false,
+        "min_delay_pass": true,
+        "gate_rc": 2,
+        "run": "pc01/route",
+        "routed_nets": 993553,
+        "sha256": {
+          "global.odb": "e729da5301e3d27fe009317c4d4df374dc0c6f21f89d75c92c64a58745011f01",
+          "openroad.log": "f0272821b96858ab3915bad9b43c211a2acf04ef0c8371144f7dbc64f5fbf2d2",
+          "routed_netlist.v": "1c970b5c8c2d27ad7e165d042be21c22dc7c75ac46df7382cde1265ce3512b29",
+          "run.tcl": "ad8ad4a094ebc46aa7febb84d7f4d697bf6d0f1c035b5841a14a4db72b1124f5",
+          "targets.tcl": "1bd7d760a7e1f83cc6756b1ac22924e51fdb6790f95f8b74196f903606ab3c6c",
+          "fanout.odb": "42b096b2ec442886898de86dcb87449c2fde711bd1d1b4622b999ec1bb12c108"
+        },
+        "structural": "FANOUT_STRUCTURAL_MATCH 1882188 881e1e07a973655be93df2a9597608770475fbb058da4035111cf2a6eb155a9d",
+        "scoped": {
+          "tt": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0960435_",
+              "slack_ps": -792.5299,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913992_",
+              "slack_ps": -2135.2378,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1076254_",
+              "slack_ps": -1019.2721,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -391.595,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8125,
+              "product_launch": 409,
+              "total": 51197
+            }
+          },
+          "ss": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0960435_",
+              "slack_ps": -1589.5883,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913915_",
+              "slack_ps": -3441.6604,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1063436_",
+              "slack_ps": -1879.9556,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -1113.7753,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8192,
+              "product_launch": 787,
+              "total": 68355
+            }
+          }
+        },
+        "pc_launch": {
+          "tt": 15471,
+          "ss": 16213
+        },
+        "cumulative_drive_buffers_after_rebuild": 0,
+        "memory_limit_gib": 20
+      },
+      {
+        "period_ps": {
+          "core": 1200.0,
+          "host_clk": 2400.0
+        },
+        "axis_io_constrained_to_host": true,
+        "grt_overflow": [
+          0,
+          0,
+          0
+        ],
+        "design_area_um2": 135271.0,
+        "die_side_um": 499.5,
+        "wirelength_um": 9825778,
+        "tt_vectorless_power_mw": 308.133,
+        "tns_ps": -91990776.0,
+        "paths": {
+          "tt": {
+            "max": {
+              "core": {
+                "slack_ps": -2279.0464,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[27]"
+              },
+              "host_clk": {
+                "slack_ps": 1465.5719,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "s_axis_tready"
+              },
+              "asynchronous": {
+                "slack_ps": 574.0204,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 24.6088,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 43.9505,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 85.2309,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          },
+          "ss": {
+            "max": {
+              "core": {
+                "slack_ps": -3669.387,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[25]"
+              },
+              "host_clk": {
+                "slack_ps": 1076.3588,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0736521_"
+              },
+              "asynchronous": {
+                "slack_ps": 360.0606,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 39.606,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 63.6148,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 139.3356,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          }
+        },
+        "nonpositive_path_counts": {
+          "tt_max": 51312,
+          "tt_min": 0,
+          "ss_max": 68192,
+          "ss_min": 0
+        },
+        "per_group_search_limit": 100000,
+        "grt_timing_pass": false,
+        "coverage": {
+          "reported": 40,
+          "tied": 40,
+          "unresolved": []
+        },
+        "electrical_violations": {
+          "max slew": 25,
+          "max capacitance": 0
+        },
+        "grt_electrical_pass": false,
+        "min_delay_pass": true,
+        "gate_rc": 2,
+        "run": "pcfix01/route",
+        "routed_nets": 993857,
+        "sha256": {
+          "global.odb": "9db41a9b2f5be39fb937e19cfd662e510fce359f3190a7004f1be495ce00436b",
+          "openroad.log": "737fe73dc262fd291beae846d9f59765220cdb356fa6f30aa52c7a8eb311ae2f",
+          "routed_netlist.v": "5725f3027c27dd5baa7dfac0f42050c077421822079161fcd9ae48e855fc559a",
+          "run.tcl": "182e4cbd93c95faa5763b1851e7d4d459329cde3951cb69183b8582e0b7fb704",
+          "drive.tcl": "1076ddde4d6c3abb8d399a3af6c05384af5d45163b274cecc29efa1418bd51fc",
+          "targets.tcl": "1bd7d760a7e1f83cc6756b1ac22924e51fdb6790f95f8b74196f903606ab3c6c",
+          "fanout.odb": "c0802e5b3b6dbba0856eb845029eb107469afe69d0ba63629687e7f64c630212"
+        },
+        "structural": "SPUR_STRUCTURAL_MATCH 304 1905580 1b37c941c641f1a008261044c163f3048c1e871fed0d8f20a034457d22b2dce4",
+        "scoped": {
+          "tt": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0960435_",
+              "slack_ps": -765.9953,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913992_",
+              "slack_ps": -2121.4448,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1056940_",
+              "slack_ps": -1044.6349,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -379.3071,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8129,
+              "product_launch": 405,
+              "total": 51312
+            }
+          },
+          "ss": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0913915_",
+              "slack_ps": -1590.629,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913915_",
+              "slack_ps": -3424.4524,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1063436_",
+              "slack_ps": -1912.7362,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1131146_",
+              "end": "_1110725_",
+              "slack_ps": -1107.7887,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8192,
+              "product_launch": 786,
+              "total": 68192
+            }
+          }
+        },
+        "pc_launch": {
+          "tt": 15496,
+          "ss": 16223
+        },
+        "cumulative_drive_buffers_after_rebuild": 304,
+        "memory_limit_gib": 20
+      },
+      {
+        "period_ps": {
+          "core": 1200.0,
+          "host_clk": 2400.0
+        },
+        "axis_io_constrained_to_host": true,
+        "grt_overflow": [
+          0,
+          0,
+          0
+        ],
+        "design_area_um2": 135275.0,
+        "die_side_um": 499.5,
+        "wirelength_um": 9824613,
+        "tt_vectorless_power_mw": 308.134,
+        "tns_ps": -92289800.0,
+        "paths": {
+          "tt": {
+            "max": {
+              "core": {
+                "slack_ps": -2296.2891,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[27]"
+              },
+              "host_clk": {
+                "slack_ps": 1465.5719,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "s_axis_tready"
+              },
+              "asynchronous": {
+                "slack_ps": 563.7413,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 24.6089,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 43.9505,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 85.2309,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          },
+          "ss": {
+            "max": {
+              "core": {
+                "slack_ps": -3690.6594,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[25]"
+              },
+              "host_clk": {
+                "slack_ps": 1076.3588,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0736521_"
+              },
+              "asynchronous": {
+                "slack_ps": 345.8596,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 39.606,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 63.6148,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 139.3356,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          }
+        },
+        "nonpositive_path_counts": {
+          "tt_max": 51126,
+          "tt_min": 0,
+          "ss_max": 67949,
+          "ss_min": 0
+        },
+        "per_group_search_limit": 100000,
+        "grt_timing_pass": false,
+        "coverage": {
+          "reported": 40,
+          "tied": 40,
+          "unresolved": []
+        },
+        "electrical_violations": {
+          "max slew": 3,
+          "max capacitance": 0
+        },
+        "grt_electrical_pass": false,
+        "min_delay_pass": true,
+        "gate_rc": 2,
+        "run": "pcfix02/route",
+        "routed_nets": 993878,
+        "sha256": {
+          "global.odb": "c680748a76c31a74f26112cf7f7640d7798eb244ed6d632242e30389d34b47ac",
+          "openroad.log": "8e89aa1184dec6d8906bd019a65d1fc7e2176776280abe00b84735ddf2d1ea58",
+          "routed_netlist.v": "2ddece93dea12da99eef685ea79362813326afc6b449d665ec4c479a2028a387",
+          "run.tcl": "fc8d46008784c2dabdcb1ffba28fe31a6f1068c893cd32dd56d5228c6f37bc01",
+          "drive.tcl": "1076ddde4d6c3abb8d399a3af6c05384af5d45163b274cecc29efa1418bd51fc",
+          "targets.tcl": "1bd7d760a7e1f83cc6756b1ac22924e51fdb6790f95f8b74196f903606ab3c6c",
+          "fanout.odb": "d6b8b0664a9129c027a31effc5313234f52d536a89547aceb7c18b75cbd40ecf"
+        },
+        "structural": "SPUR_STRUCTURAL_MATCH 325 1905580 1b37c941c641f1a008261044c163f3048c1e871fed0d8f20a034457d22b2dce4",
+        "scoped": {
+          "tt": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0960435_",
+              "slack_ps": -774.4635,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0960293_",
+              "slack_ps": -2139.092,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1063436_",
+              "slack_ps": -1028.28,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -388.274,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8129,
+              "product_launch": 408,
+              "total": 51126
+            }
+          },
+          "ss": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0913915_",
+              "slack_ps": -1577.7682,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913915_",
+              "slack_ps": -3413.6301,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1063436_",
+              "slack_ps": -1901.828,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1131146_",
+              "end": "_1110725_",
+              "slack_ps": -1123.1611,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8192,
+              "product_launch": 789,
+              "total": 67949
+            }
+          }
+        },
+        "pc_launch": {
+          "tt": 15489,
+          "ss": 16189
+        },
+        "cumulative_drive_buffers_after_rebuild": 325,
+        "memory_limit_gib": 20
+      },
+      {
+        "period_ps": {
+          "core": 1200.0,
+          "host_clk": 2400.0
+        },
+        "axis_io_constrained_to_host": true,
+        "grt_overflow": [
+          0,
+          0,
+          0
+        ],
+        "design_area_um2": 135279.0,
+        "die_side_um": 499.5,
+        "wirelength_um": 9826251,
+        "tt_vectorless_power_mw": 308.137,
+        "tns_ps": -91645216.0,
+        "paths": {
+          "tt": {
+            "max": {
+              "core": {
+                "slack_ps": -2252.3704,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[27]"
+              },
+              "host_clk": {
+                "slack_ps": 1465.5719,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "s_axis_tready"
+              },
+              "asynchronous": {
+                "slack_ps": 578.8306,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 24.6088,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 43.9505,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 85.2309,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          },
+          "ss": {
+            "max": {
+              "core": {
+                "slack_ps": -3641.783,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[25]"
+              },
+              "host_clk": {
+                "slack_ps": 1076.3588,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0736521_"
+              },
+              "asynchronous": {
+                "slack_ps": 366.7292,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 39.606,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 63.6148,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 139.3356,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          }
+        },
+        "nonpositive_path_counts": {
+          "tt_max": 51324,
+          "tt_min": 0,
+          "ss_max": 68214,
+          "ss_min": 0
+        },
+        "per_group_search_limit": 100000,
+        "grt_timing_pass": false,
+        "coverage": {
+          "reported": 40,
+          "tied": 40,
+          "unresolved": []
+        },
+        "electrical_violations": {
+          "max slew": 10,
+          "max capacitance": 0
+        },
+        "grt_electrical_pass": false,
+        "min_delay_pass": true,
+        "gate_rc": 2,
+        "run": "pcfix03/route",
+        "routed_nets": 993892,
+        "sha256": {
+          "global.odb": "e7ac99a09e3b7d5caaa3918f0b836976a2b2629f48dfde6191ea7efe5838f2a4",
+          "openroad.log": "45306ed895093c13e1c556a703303b26e6ef97d6e9e812dcd478951b89afb92a",
+          "routed_netlist.v": "e3826e3508659cc9d28424c089a855a6450b6a7d71134461154536f48bfdbdfc",
+          "run.tcl": "41bff0ba4edad1efbf5b5e1013469930124eaa56dfa8aa065dc1616da255396b",
+          "drive.tcl": "1076ddde4d6c3abb8d399a3af6c05384af5d45163b274cecc29efa1418bd51fc",
+          "targets.tcl": "1bd7d760a7e1f83cc6756b1ac22924e51fdb6790f95f8b74196f903606ab3c6c",
+          "fanout.odb": "e4a9934a8f8dba1fca67952de658ec096bb44ceb5541e50ea0e4e6dbe370008d"
+        },
+        "structural": "SPUR_STRUCTURAL_MATCH 339 1905580 1b37c941c641f1a008261044c163f3048c1e871fed0d8f20a034457d22b2dce4",
+        "scoped": {
+          "tt": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0960435_",
+              "slack_ps": -764.7379,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913992_",
+              "slack_ps": -2119.6707,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1050572_",
+              "slack_ps": -1041.9855,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -378.243,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8125,
+              "product_launch": 404,
+              "total": 51324
+            }
+          },
+          "ss": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0913915_",
+              "slack_ps": -1601.5105,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913915_",
+              "slack_ps": -3427.9631,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1056940_",
+              "slack_ps": -1891.905,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -1095.2753,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8192,
+              "product_launch": 787,
+              "total": 68214
+            }
+          }
+        },
+        "pc_launch": {
+          "tt": 15504,
+          "ss": 16215
+        },
+        "cumulative_drive_buffers_after_rebuild": 339,
+        "memory_limit_gib": 20
+      },
+      {
+        "period_ps": {
+          "core": 1200.0,
+          "host_clk": 2400.0
+        },
+        "axis_io_constrained_to_host": true,
+        "grt_overflow": [
+          0,
+          0,
+          0
+        ],
+        "design_area_um2": 135284.0,
+        "die_side_um": 499.5,
+        "wirelength_um": 9828351,
+        "tt_vectorless_power_mw": 308.158,
+        "tns_ps": -92875504.0,
+        "paths": {
+          "tt": {
+            "max": {
+              "core": {
+                "slack_ps": -2306.9355,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[27]"
+              },
+              "host_clk": {
+                "slack_ps": 1465.5361,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "s_axis_tready"
+              },
+              "asynchronous": {
+                "slack_ps": 568.0192,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 24.6089,
+                "status": "MET",
+                "start": "_0802663_",
+                "end": "_0802919_"
+              },
+              "host_clk": {
+                "slack_ps": 43.9505,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 85.2309,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          },
+          "ss": {
+            "max": {
+              "core": {
+                "slack_ps": -3702.1133,
+                "status": "VIOLATED",
+                "start": "_0902196_",
+                "end": "csr_prdata_o[25]"
+              },
+              "host_clk": {
+                "slack_ps": 1076.3021,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0736521_"
+              },
+              "asynchronous": {
+                "slack_ps": 351.7802,
+                "status": "MET",
+                "start": "_1411693_",
+                "end": "_0982871_"
+              }
+            },
+            "min": {
+              "core": {
+                "slack_ps": 32.0837,
+                "status": "MET",
+                "start": "dot_wt_stream_i[1]",
+                "end": "_0780220_"
+              },
+              "host_clk": {
+                "slack_ps": 63.6148,
+                "status": "MET",
+                "start": "_0736554_",
+                "end": "_0736553_"
+              },
+              "asynchronous": {
+                "slack_ps": 139.3356,
+                "status": "MET",
+                "start": "_0736553_",
+                "end": "_0735584_"
+              }
+            }
+          }
+        },
+        "nonpositive_path_counts": {
+          "tt_max": 51534,
+          "tt_min": 0,
+          "ss_max": 68451,
+          "ss_min": 0
+        },
+        "per_group_search_limit": 100000,
+        "grt_timing_pass": false,
+        "coverage": {
+          "reported": 40,
+          "tied": 40,
+          "unresolved": []
+        },
+        "electrical_violations": {
+          "max slew": 0,
+          "max capacitance": 0
+        },
+        "grt_electrical_pass": true,
+        "min_delay_pass": true,
+        "gate_rc": 2,
+        "run": "pcfix04/route",
+        "routed_nets": 993914,
+        "sha256": {
+          "global.odb": "409db184f74ce4d871f234d8d3c0ba50dc2edc2d4a8acad363a5a2fde8599ebf",
+          "openroad.log": "e31c8419a7f4dd6d803465f7d25c63b0a06c597ac9cbfac7766f28efd969bedc",
+          "routed_netlist.v": "359ca4659c7b305c35671c54bbd651da3bd442decc95767f0acf5b9d64db2c90",
+          "run.tcl": "8596f22d96d6d6e99c34d7d3e5ff1c30f8fea54d9eb5049d1f715c7dd23b3891",
+          "drive.tcl": "dc2b11706134b1267b8207b5d1ca413870489fd788d79679aad1a6b4c59247c1",
+          "targets.tcl": "1bd7d760a7e1f83cc6756b1ac22924e51fdb6790f95f8b74196f903606ab3c6c",
+          "fanout.odb": "e776a779d37e8cdd891fc41c6502ccd0391322cd20d2016dd1a2d28658417ada"
+        },
+        "structural": "SPUR_STRUCTURAL_MATCH 361 1905580 1b37c941c641f1a008261044c163f3048c1e871fed0d8f20a034457d22b2dce4",
+        "scoped": {
+          "tt": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0960435_",
+              "slack_ps": -807.9741,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913992_",
+              "slack_ps": -2130.1816,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1056940_",
+              "slack_ps": -1048.4551,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -389.5465,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8125,
+              "product_launch": 408,
+              "total": 51534
+            }
+          },
+          "ss": {
+            "mbist": {
+              "start": "_1414820_",
+              "end": "_0913915_",
+              "slack_ps": -1608.8313,
+              "status": "VIOLATED"
+            },
+            "icu": {
+              "start": "_1417303_",
+              "end": "_0913915_",
+              "slack_ps": -3435.5125,
+              "status": "VIOLATED"
+            },
+            "product": {
+              "start": "_0902196_",
+              "end": "_1056940_",
+              "slack_ps": -1911.5984,
+              "status": "VIOLATED"
+            },
+            "reduce": {
+              "start": "_1208391_",
+              "end": "_1109794_",
+              "slack_ps": -1110.8674,
+              "status": "VIOLATED"
+            },
+            "nonpositive_summary": {
+              "mbist_launch": 0,
+              "product_capture": 8192,
+              "product_launch": 787,
+              "total": 68451
+            }
+          }
+        },
+        "pc_launch": {
+          "tt": 15494,
+          "ss": 16215
+        },
+        "cumulative_drive_buffers_after_rebuild": 361,
+        "memory_limit_gib": 25
+      }
+    ],
+    "selected": "pcfix04/route",
+    "pc_summary": {
+      "tt": {
+        "pc_launch": 15494,
+        "breakdown": [
+          {
+            "instance": "_0902164_",
+            "bit": 69,
+            "endpoints": 7689
+          },
+          {
+            "instance": "_0902196_",
+            "bit": 101,
+            "endpoints": 7649
+          },
+          {
+            "instance": "_0902171_",
+            "bit": 76,
+            "endpoints": 156
+          }
+        ]
+      },
+      "ss": {
+        "pc_launch": 16215,
+        "breakdown": [
+          {
+            "instance": "_0902164_",
+            "bit": 69,
+            "endpoints": 8111
+          },
+          {
+            "instance": "_0902196_",
+            "bit": 101,
+            "endpoints": 8048
+          },
+          {
+            "instance": "_0902183_",
+            "bit": 88,
+            "endpoints": 32
+          },
+          {
+            "instance": "_0902105_",
+            "bit": 10,
+            "endpoints": 18
+          },
+          {
+            "instance": "_0902171_",
+            "bit": 76,
+            "endpoints": 6
+          }
+        ]
+      }
+    },
+    "tt_vectorless_leakage_uw": 99.7463,
+    "diagnostic_peak_transition_ps": 310.6842,
+    "min_paths_at_most_40_ps": {
+      "tt": 419,
+      "ss": 7
+    }
   }
 }
