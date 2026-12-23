@@ -32,6 +32,7 @@ module groq_dragonfly_8chip_cluster #(
 `endif
   ,parameter bit P_SNAPSHOT = 0
   ,parameter bit P_WEST_EJECT = 0
+  ,parameter bit P_MXM_INT8_ONLY = 0
 ) (
  input logic clk,
  input logic rst_n,
@@ -360,6 +361,8 @@ module groq_dragonfly_8chip_cluster #(
 
     groq_lpu_top #(
       .P_SNAPSHOT         (P_SNAPSHOT),
+      .P_MXM_ENABLE_FP8   (!P_MXM_INT8_ONLY),
+      .P_MXM_ENABLE_FP16  (!P_MXM_INT8_ONLY),
       .P_NUM_SLICES       (P_NUM_SLICES),
       .P_NUM_EAST_STREAMS (P_NUM_EAST_STREAMS),
       .P_NUM_WEST_STREAMS (P_NUM_WEST_STREAMS),

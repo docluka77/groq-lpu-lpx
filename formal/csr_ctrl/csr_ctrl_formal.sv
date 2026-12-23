@@ -40,7 +40,7 @@ module csr_ctrl_formal (
 );
   logic [31:0] prdata_o;
   logic        pready_o, pslverr_o, irq_o;
-  logic        soft_rst_o, icu_enable_o, wdt_fault_o;
+  logic        soft_rst_o, icu_enable_o, wdt_fault_o, icu_dispatch_o, mbist_en_o;
 
   groq_csr_ctrl dut (
     .clk                      (clk),
@@ -56,11 +56,12 @@ module csr_ctrl_formal (
     .irq_o                    (irq_o),
     .soft_rst_o               (soft_rst_o),
     .icu_enable_o             (icu_enable_o),
+    .icu_dispatch_o           (icu_dispatch_o),
     .local_chip_id_o          (),
     .c2c_link_enable_o        (),
     .c2c_scramble_en_o        (),
     .droop_enable_o           (),
-    .mbist_en_o               (),
+    .mbist_en_o               (mbist_en_o),
     .mem_err_inject_en_o      (),
     .mem_sleep_n_o            (),
     .expected_flight_cycles_o (),
@@ -191,6 +192,7 @@ module csr_ctrl_formal (
       end
       // Theorem 3: soft_rst_o and icu_enable_o are mutually exclusive
       assert (!(soft_rst_o && icu_enable_o));
+      assert (icu_dispatch_o == (icu_enable_o && !mbist_en_o));
       // Theorem 4: IRQ strictly matches masked pending interrupts
       assert (irq_o == (|(dut.irq_status_q & dut.irq_enable_q)));
       // Theorem 5: Sticky fault preservation & live fault capture priority over W1C

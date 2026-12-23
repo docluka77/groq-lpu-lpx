@@ -10,7 +10,7 @@
 //              - Multi-Precision Tensor Modes: groq_pkg::PREC_INT8, groq_pkg::PREC_FP8_E4M3,
 //                groq_pkg::PREC_FP16 / groq_pkg::PREC_BF16 planar contraction into 32-bit accum.
 //              - Zero-Skip / Operand Isolation Gating (act_zero_gate_en_i):
-//                gates multiplier column inputs when activation lane is zero.
+//                Multi-precision isolation and exact INT8 zero telemetry.
 //              - Fixed 2-cycle deterministic pipeline latency.
 // =============================================================================
 `ifndef GROQ_MXM_SLICE_SV
@@ -135,6 +135,7 @@ module groq_mxm_slice #(
   // ---------------------------------------------------------------------------
   // 2. Zero-Skip / Operand Isolation Gating & Active Weight Bank Selection
   // ---------------------------------------------------------------------------
+  localparam bit INT8_PRODUCT_REG = (P_LANES == 16) && !P_ENABLE_FP8 && !P_ENABLE_FP16;
   logic [P_LANES-1:0][P_ELEM_BITS-1:0] act_lane_raw;
   logic [P_LANES-1:0]                  lane_is_zero;
   logic [P_LANES-1:0][P_ELEM_BITS-1:0] iso_act_lane;
@@ -159,6 +160,11 @@ module groq_mxm_slice #(
       zero_skip_gate_mask_o[r] = act_zero_gate_en_i & lane_is_zero[r];
       if (zero_skip_gate_mask_o[r]) begin
         zero_skip_count_o = zero_skip_count_o + 5'd1;
+      end
+      // In INT8-only columns, the zero byte is already exactly zero.
+      // Keep the zero counter but do not drive 128 weight bits per row
+      // from the zero detector. Preserve FP signed-zero isolation.
+      if (!INT8_PRODUCT_REG && zero_skip_gate_mask_o[r]) begin
         iso_act_lane[r]   = 8'h00;
         for (int c = 0; c < P_LANES; c++) begin
           iso_wt_mat[r][c] = 8'h00;
@@ -230,7 +236,7 @@ module groq_mxm_slice #(
   assign mode_is_fp8  = P_ENABLE_FP8  && ((prec_mode_i == groq_pkg::PREC_FP8_E4M3) || (prec_mode_i == groq_pkg::PREC_FP8_E5M2));
   assign mode_is_fp16 = P_ENABLE_FP16 && ((prec_mode_i == groq_pkg::PREC_FP16)     || (prec_mode_i == groq_pkg::PREC_BF16));
 
-  if ((P_LANES == 16) && !P_ENABLE_FP8 && !P_ENABLE_FP16) begin : gen_int8_cols
+  if (INT8_PRODUCT_REG) begin : gen_int8_cols
     logic [127:0] act_col_vec;
     always_comb begin
       for (int r = 0; r < 16; r++) act_col_vec[r*8 +: 8] = iso_act_lane[r];
@@ -241,6 +247,7 @@ module groq_mxm_slice #(
         for (int r = 0; r < 16; r++) wt_col_vec[r*8 +: 8] = iso_wt_mat[r][gc];
       end
       groq_mxm_col_int8 u_col (
+        .clk     (clk),
         .act_i   (act_col_vec),
         .wt_i    (wt_col_vec),
         .delta_o (mac_delta_narrow[gc])
@@ -353,6 +360,23 @@ module groq_mxm_slice #(
   assign clear_cmd   = accum_clear_i || (mxm_op_i == groq_pkg::MXM_ACCUM_CLEAR);
   assign preload_cmd = accum_preload_en_i || (mxm_op_i == groq_pkg::MXM_ACCUM_PRELOAD);
 
+  // Preserve the two existing architectural edges. INT8 captures all
+  // signed products at issue. The other formats capture the reduced delta.
+  if (INT8_PRODUCT_REG) begin : gen_product_stage
+    for (genvar c = 0; c < P_LANES; c++) begin : gen_delta
+      assign mac_delta_s1[c] = mac_delta_narrow[c];
+    end
+  end else begin : gen_delta_stage
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        for (int c = 0; c < P_LANES; c++) mac_delta_s1[c] <= '0;
+      end else begin
+        for (int c = 0; c < P_LANES; c++)
+          mac_delta_s1[c] <= exec_en ? mac_delta_narrow[c] : '0;
+      end
+    end
+  end
+
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       exec_en_s1  <= 1'b0;
@@ -360,7 +384,6 @@ module groq_mxm_slice #(
       preload_s1  <= 1'b0;
       out_valid_q <= 1'b0;
       for (int c = 0; c < P_LANES; c++) begin
-        mac_delta_s1[c]   <= '0;
         preload_vec_s1[c] <= 32'sd0;
         accum_q[c]        <= 32'sd0;
       end
@@ -370,7 +393,6 @@ module groq_mxm_slice #(
       clear_s1   <= clear_cmd;
       preload_s1 <= preload_cmd;
       for (int c = 0; c < P_LANES; c++) begin
-        mac_delta_s1[c]   <= exec_en ? mac_delta_narrow[c] : '0;
         preload_vec_s1[c] <= $signed(accum_preload_data_i[c*P_ACCUM_BITS +: P_ACCUM_BITS]);
       end
 
@@ -402,6 +424,8 @@ module groq_mxm_slice #(
   // ---------------------------------------------------------------------------
 `ifdef FORMAL
   /* verilator lint_off SYNCASYNCNET */
+  logic [P_STREAM_WIDTH-1:0]           f_act_d1;
+  logic [3:0]                          f_prec_d1;
   logic [1:0]                          f_past_valid;
   logic                                f_exec_d1, f_exec_d2;
   logic                                f_active_bank_d1;
@@ -411,6 +435,8 @@ module groq_mxm_slice #(
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
+      f_act_d1         <= '0;
+      f_prec_d1        <= '0;
       f_past_valid     <= 2'b00;
       f_exec_d1        <= 1'b0;
       f_exec_d2        <= 1'b0;
@@ -420,6 +446,8 @@ module groq_mxm_slice #(
       f_wt_b1_r0_d1    <= '0;
     end else begin
       f_past_valid     <= {f_past_valid[0], 1'b1};
+      f_act_d1         <= stream_act_data_i;
+      f_prec_d1        <= prec_mode_i;
       f_exec_d1        <= exec_en;
       f_exec_d2        <= f_exec_d1;
       f_active_bank_d1 <= active_bank_q;
@@ -431,22 +459,21 @@ module groq_mxm_slice #(
 
   always_ff @(posedge clk) begin
     if (rst_n) begin
-      // Property 1: Zero-input produces exact zero MAC delta across all lanes
-      if (stream_act_data_i == '0) begin
-        for (int c = 0; c < P_LANES; c++) begin
-          assert (mac_delta_comb[c] == 32'sd0);
+      // Properties 1 and 2 sample the same operands as the delta under test.
+      if (!INT8_PRODUCT_REG || f_past_valid[0]) begin
+        if ((INT8_PRODUCT_REG ? f_act_d1 : stream_act_data_i) == '0) begin
+          for (int c = 0; c < P_LANES; c++) assert (mac_delta_comb[c] == 32'sd0);
         end
-      end
-
-      // Property 2: Unit-vector activation e_0 = [1, 0, ..., 0] in PREC_INT8
-      // produces exact signed weight of row 0 in every column c
-      if ((prec_mode_i == groq_pkg::PREC_INT8) &&
-          (stream_act_data_i == {{(P_STREAM_WIDTH-8){1'b0}}, 8'h01})) begin
-        for (int c = 0; c < P_LANES; c++) begin
-          if (active_bank_q == 1'b0) begin
-            assert (mac_delta_comb[c] == {{24{weight_buf_bank0[0][c][7]}}, weight_buf_bank0[0][c]});
-          end else begin
-            assert (mac_delta_comb[c] == {{24{weight_buf_bank1[0][c][7]}}, weight_buf_bank1[0][c]});
+        if (((INT8_PRODUCT_REG ? f_prec_d1 : prec_mode_i) == groq_pkg::PREC_INT8) &&
+            ((INT8_PRODUCT_REG ? f_act_d1 : stream_act_data_i) == {{(P_STREAM_WIDTH-8){1'b0}}, 8'h01})) begin
+          for (int c = 0; c < P_LANES; c++) begin
+            if (INT8_PRODUCT_REG) begin
+              if (f_active_bank_d1) begin assert (mac_delta_comb[c] == $signed(f_wt_b1_r0_d1[c])); end
+              else assert (mac_delta_comb[c] == $signed(f_wt_b0_r0_d1[c]));
+            end else begin
+              if (active_bank_q) begin assert (mac_delta_comb[c] == $signed(weight_buf_bank1[0][c])); end
+              else assert (mac_delta_comb[c] == $signed(weight_buf_bank0[0][c]));
+            end
           end
         end
       end
@@ -494,11 +521,13 @@ module groq_mxm_mul8s (
 endmodule : groq_mxm_mul8s
 
 module groq_mxm_col_int8 (
+  input  logic               clk,
   input  logic [127:0]       act_i,
   input  logic [127:0]       wt_i,
   output logic signed [19:0] delta_o
 );
   logic signed [15:0] prod16 [0:15];
+  logic signed [15:0] product_q [0:15];
   logic signed [19:0] term   [0:15];
   logic signed [19:0] l1     [0:7];
   logic signed [19:0] l2     [0:3];
@@ -510,7 +539,10 @@ module groq_mxm_col_int8 (
       .b ($signed(wt_i[gr*8 +: 8])),
       .p (prod16[gr])
     );
-    assign term[gr] = {{4{prod16[gr][15]}}, prod16[gr]};
+    // Unconditional product capture breaks the wide issue-enable path.
+    // Only exec_en_s1 can commit the result. Reset flushes that valid bit.
+    always_ff @(posedge clk) product_q[gr] <= prod16[gr];
+    assign term[gr] = {{4{product_q[gr][15]}}, product_q[gr]};
   end
 
   always_comb begin

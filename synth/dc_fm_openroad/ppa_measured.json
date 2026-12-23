@@ -1989,5 +1989,157 @@
         "max capacitance": 6
       }
     }
+  },
+  "mxm_ctrl_functional": {
+    "base": "6616bd0db204ac87ff0b7ae79d4e890190f7bd1f",
+    "host": "rgsver (node02)",
+    "run": "mxm_ctrl_6616bd0",
+    "affinity": {
+      "functional_and_lec": [
+        46
+      ],
+      "physical": [
+        45
+      ],
+      "threads_per_flow": 1
+    },
+    "versions": {
+      "vcs": "X-2025.06-SP1",
+      "uvm": "1.2",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "yosys": "0.53+81",
+      "verilator": "5.018"
+    },
+    "rtl_sha256": {
+      "rtl/groq_lpu_chip_top.sv": "2d50d557a27796346d6328cd43a2d1dca9e7a59415929dd4113c2f54d8cc7fba",
+      "rtl/groq_lpu_top.sv": "c8864a44b99ff74dd8a6406039a5864d159b271682086e9fd87627610a14fea3",
+      "rtl/groq_mxm_slice.sv": "fc968812c5deda57965d6bed64f34e3fff9e2676c3a1b26aca1b7c66c97d4e7d",
+      "rtl/groq_icu_slice.sv": "1a43485c8cf6ff1a8e18c89df125c18dbda0364c561f888af02485e5b6142807",
+      "rtl/groq_csr_ctrl.sv": "0bcbfc2730c01adfd28c75eb858b96d0db48fa6040f5539447235e20608c39f8"
+    },
+    "lint_axis_cdc": [
+      0,
+      1
+    ],
+    "chip_commercial_seeds_pass": [
+      9501,
+      9502,
+      9503,
+      9504,
+      9505,
+      9506
+    ],
+    "server_self_test": "PASS",
+    "prog_cluster": {
+      "builds": [
+        "default",
+        "int8_only"
+      ],
+      "passed_seeds_per_build": [
+        9101,
+        9102,
+        9103,
+        9104,
+        9105,
+        9106
+      ],
+      "identical_files": 21,
+      "mxm_latency": 2,
+      "ii": 1,
+      "gbin_sha256": "8fd2177d95352e0a59c2dd3f8f1b561282937e29fe455d862b3f78a2cd5f695c",
+      "columns": [
+        "program",
+        "cycles",
+        "readbacks",
+        "crc_recovered"
+      ],
+      "results_per_build": [
+        [
+          "dual_ii2",
+          366,
+          960,
+          0
+        ],
+        [
+          "dual_ii2",
+          366,
+          960,
+          64
+        ],
+        [
+          "dual_ii1",
+          273,
+          960,
+          0
+        ],
+        [
+          "single_ii2",
+          306,
+          960,
+          0
+        ],
+        [
+          "ffn_swiglu_hwloop",
+          220,
+          4,
+          0
+        ],
+        [
+          "full_transformer_layer",
+          569,
+          3,
+          0
+        ]
+      ]
+    },
+    "scalar_and_previous_rtl": {
+      "6616": {
+        "edges": 4096,
+        "issued": 1417,
+        "consecutive": 491,
+        "collisions": 155,
+        "resets": 6
+      },
+      "9506": {
+        "edges": 4096,
+        "issued": 1403,
+        "consecutive": 473,
+        "collisions": 173,
+        "resets": 6
+      },
+      "20261223": {
+        "edges": 4096,
+        "issued": 1366,
+        "consecutive": 481,
+        "collisions": 193,
+        "resets": 6
+      }
+    },
+    "csr_bmc_steps": 20,
+    "icu_sat_steps": 8,
+    "icu_equiv_points": 2482,
+    "mxm_column_one_edge_sat": "PASS",
+    "dc_class_db_formality": {
+      "passing": {
+        "groq_csr_ctrl": 1218,
+        "groq_icu_slice": 2562,
+        "groq_mxm_mul8s": 16,
+        "groq_mxm_col_int8": 532,
+        "groq_mxm_slice": 9900
+      },
+      "failed": 0,
+      "unmatched_compare_points": 0
+    },
+    "evidence_sha256": {
+      "verify01/csr.log": "7010f2a5bc6d6530fa46acf17fc1222b910e5e60d04d987bb3ee96102021a426",
+      "verify01/compare.json": "4a36869130daa020a2402f985768c5f6ecf97620ec94bbb3df02be36eb302731",
+      "verify02/icu.log": "ec9de7abf78785c1cf6bc4842e32f8f867eb49cc0a7d19fbf15a4068d1db85f1",
+      "verify02/mxm.log": "d9c189d1eff797f189b11980c1a1de32a1c305d3020bad45408b34f321ee599a",
+      "verify02/lec.log": "8986fe1151654bee7e9dc5bfc52be035523bf240959980d637f8ae3c4dcf4b0b",
+      "proof02/column.log": "b2518bfa931aafdd25fe554622586c62da67e6b8b4155ac34a48ac52aeb726b2",
+      "proof02/icu.log": "593fd7b3a1f07f9c064c9493f37ef8f462ef8148396a38774fe64939935715c0",
+      "verify03/step0.log": "7e038c713468305eed7482f05c2c747d9580fbf6cacd0296513b3f8083e926d9"
+    }
   }
 }

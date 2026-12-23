@@ -97,9 +97,10 @@ module groq_icu_slice #(
       s_nop_cnt[s]   = imem_vliw_bundle_i[s][87:72];
       s_imm16[s]     = imem_vliw_bundle_i[s][31:16];
 
-      slice_entering_sync[s] = icu_enable_i & ~slice_halted_q[s] &
-                               ~nop_active_q[s] & ~barrier_waiting_q[s] &
-                               (s_icu_op[s] == groq_pkg::ICU_SYNC_BARRIER);
+      // Local issue qualifier is shared by fetch, barrier entry and data issue.
+      imem_fetch_en_o[s]     = icu_enable_i & ~slice_halted_q[s] &
+                               ~nop_active_q[s] & ~barrier_waiting_q[s];
+      slice_entering_sync[s] = imem_fetch_en_o[s] & (s_icu_op[s] == groq_pkg::ICU_SYNC_BARRIER);
       slice_sync_active[s]   = barrier_waiting_q[s] | slice_entering_sync[s];
 
       if (slice_sync_active[s]) begin
@@ -113,12 +114,7 @@ module groq_icu_slice #(
       slice_halted_o[s]    = slice_halted_q[s];
       barrier_waiting_o[s] = barrier_waiting_q[s];
 
-      // Suppress instruction SRAM fetch during NOP_DELAY stall, barrier wait, or halt
-      imem_fetch_en_o[s] = icu_enable_i & ~slice_halted_q[s] &
-                           ~nop_active_q[s] & ~barrier_waiting_q[s];
-
-      slice_vliw_valid_o[s]  = icu_enable_i & ~slice_halted_q[s] &
-                               ~nop_active_q[s] & ~slice_sync_active[s];
+      slice_vliw_valid_o[s]  = imem_fetch_en_o[s] & (s_icu_op[s] != groq_pkg::ICU_SYNC_BARRIER);
       slice_vliw_bundle_o[s] = slice_vliw_valid_o[s] ? imem_vliw_bundle_i[s] : '0;
     end
 

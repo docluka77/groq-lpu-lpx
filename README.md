@@ -17,6 +17,8 @@
 
 ## Navigation
 
+> [MBIST dispatch and two-cycle INT8 MXM](docs/MXM_CTRL_RETIME.md) passed both eight-chip VCS builds, 12,288 edges against the old RTL and a scalar model, and 14,228 hierarchical DC/Formality compare points. The full layer stays at 569 cycles.
+>
 > [Standalone sampler](docs/SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
 >
 > [Pipelined LPX chip](docs/CHIP_ASAP7_DUAL_CORNER.md) completed dual-clock global routing with zero overflow. The delay experiment meets hold (+6.0097 ps TT, +17.5156 ps SS), recovery and removal with zero overflow. Core setup (−3122.2021 ps TT, −4583.9307 ps SS) and electrical limits remain open. Host timing passes both corners. Earlier chip tables below predate this flow.

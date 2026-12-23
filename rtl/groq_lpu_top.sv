@@ -161,7 +161,8 @@ module groq_lpu_top #(
   logic                          icu_drift_fault;
   logic                          nim_deskew_err;
 
-  // Helper functions to read any stream (0..15 = East, 16..31 = West) at hop s
+  // Stream IDs are mutually exclusive. OR the matching inputs so synthesis
+  // need not preserve a 32-way priority chain (0..15 east, 16..31 west).
   function automatic logic select_stream_valid(
     input logic [P_NUM_EAST_STREAMS-1:0] eval_hop,
     input logic [P_NUM_WEST_STREAMS-1:0] wval_hop,
@@ -170,10 +171,10 @@ module groq_lpu_top #(
     begin
       select_stream_valid = 1'b0;
       for (int k = 0; k < P_NUM_EAST_STREAMS; k++) begin
-        if (!sid[4] && (sid[3:0] == 4'(k))) select_stream_valid = eval_hop[k];
+        if (!sid[4] && (sid[3:0] == 4'(k))) select_stream_valid |= eval_hop[k];
       end
       for (int k = 0; k < P_NUM_WEST_STREAMS; k++) begin
-        if (sid[4] && (sid[3:0] == 4'(k)))  select_stream_valid = wval_hop[k];
+        if (sid[4] && (sid[3:0] == 4'(k)))  select_stream_valid |= wval_hop[k];
       end
     end
   endfunction
@@ -186,10 +187,10 @@ module groq_lpu_top #(
     begin
       select_stream_data = '0;
       for (int k = 0; k < P_NUM_EAST_STREAMS; k++) begin
-        if (!sid[4] && (sid[3:0] == 4'(k))) select_stream_data = edat_hop[k];
+        if (!sid[4] && (sid[3:0] == 4'(k))) select_stream_data |= edat_hop[k];
       end
       for (int k = 0; k < P_NUM_WEST_STREAMS; k++) begin
-        if (sid[4] && (sid[3:0] == 4'(k)))  select_stream_data = wdat_hop[k];
+        if (sid[4] && (sid[3:0] == 4'(k)))  select_stream_data |= wdat_hop[k];
       end
     end
   endfunction
@@ -590,6 +591,18 @@ module groq_lpu_top #(
   // ---------------------------------------------------------------------------
   // Hop 4 (SLICE_MXM_W) & Hop 6 (SLICE_MXM_E): Systolic Matrix Units
   // ---------------------------------------------------------------------------
+  // Preselect the streams directly from IMEM. Only valid commands can
+  // write weights, swap banks, execute or change the accumulator. Idle
+  // telemetry must still observe the masked bundle's stream zero.
+  function automatic logic [4:0] idle_mxm_zeros(input logic [P_STREAM_WIDTH-1:0] data);
+    logic [4:0] zeros;
+    zeros = '0;
+    for (int r = 0; r < groq_pkg::SUPERLANE_LANES; r++)
+      if (data[8*r +: 8] == 8'h00) zeros = zeros + 5'd1;
+    return zeros;
+  endfunction
+
+  logic [4:0]                mxm_w_zeros, mxm_e_zeros;
   logic                      mxm_w_act_valid, mxm_w_wt_valid;
   logic                      mxm_e_act_valid, mxm_e_wt_valid;
   logic [P_STREAM_WIDTH-1:0] mxm_w_act_data, mxm_w_wt_data, mxm_w_out_data;
@@ -597,15 +610,17 @@ module groq_lpu_top #(
   logic [15:0]               mxm_w_zero_mask_unused;
   logic [3:0]                wt_auto_row_w_q, wt_auto_row_e_q;
 
+  assign zero_skip_count_w_o = slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] ?
+      mxm_w_zeros : idle_mxm_zeros(stream_data_east_o[groq_pkg::SLICE_MXM_W][0]);
   assign mxm_w_act_valid = slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] &
-                           (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_SYSTOLIC_EXEC) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_W], stream_valid_west_o[groq_pkg::SLICE_MXM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][111:107]);
-  assign mxm_w_act_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_W], stream_data_west_o[groq_pkg::SLICE_MXM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][111:107]);
+                           (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_SYSTOLIC_EXEC) &
+                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_W], stream_valid_west_o[groq_pkg::SLICE_MXM_W], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][111:107]);
+  assign mxm_w_act_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_W], stream_data_west_o[groq_pkg::SLICE_MXM_W], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][111:107]);
   assign mxm_w_wt_valid  = slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] &
-                           ((slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B0) ||
-                            (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B1)) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_W], stream_valid_west_o[groq_pkg::SLICE_MXM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][106:102]);
-  assign mxm_w_wt_data   = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_W], stream_data_west_o[groq_pkg::SLICE_MXM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][106:102]);
+                           ((imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B0) ||
+                            (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B1)) &
+                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_W], stream_valid_west_o[groq_pkg::SLICE_MXM_W], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][106:102]);
+  assign mxm_w_wt_data   = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_W], stream_data_west_o[groq_pkg::SLICE_MXM_W], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][106:102]);
 
   // Auto-incrementing 4-bit weight row pointers for hardware-loop compressed MXM loads (imm16[4]=auto_row)
   always_ff @(posedge clk or negedge rst_n) begin
@@ -614,9 +629,9 @@ module groq_lpu_top #(
       wt_auto_row_e_q <= 4'd0;
     end else begin
       if (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] &&
-          (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_SWAP_WEIGHT)) begin
+          (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_SWAP_WEIGHT)) begin
         wt_auto_row_w_q <= 4'd0;
-      end else if (mxm_w_wt_valid && slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][20]) begin
+      end else if (mxm_w_wt_valid && imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][20]) begin
         wt_auto_row_w_q <= wt_auto_row_w_q + 4'd1;
       end
       if (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] &&
@@ -639,12 +654,12 @@ module groq_lpu_top #(
   ) u_mxm_w (
     .clk                   (clk),
     .rst_n                 (rst_n),
-    .mxm_op_i              (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] ? slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] : groq_pkg::MXM_NOP),
+    .mxm_op_i              (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] ? imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] : groq_pkg::MXM_NOP),
     .prec_mode_i           (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][115:112]),
-    .weight_row_idx_i      (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][20] ? wt_auto_row_w_q : slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][19:16]),
+    .weight_row_idx_i      (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][20] ? wt_auto_row_w_q : imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][19:16]),
     .act_zero_gate_en_i    (1'b1),
-    .accum_clear_i         (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] & (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_ACCUM_CLEAR)),
-    .accum_preload_en_i    (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] & (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_ACCUM_PRELOAD)),
+    .accum_clear_i         (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] & (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_ACCUM_CLEAR)),
+    .accum_preload_en_i    (slice_vliw_valid_o[groq_pkg::SLICE_MXM_W] & (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_W][123:120] == groq_pkg::MXM_ACCUM_PRELOAD)),
     .bg_wt_load_en_i       (1'b0),
     .bg_wt_row_idx_i       (4'd0),
     .bg_wt_data_i          ('0),
@@ -655,7 +670,7 @@ module groq_lpu_top #(
     .accum_preload_data_i  (vxm_accum_out),
     .active_bank_o         (mxm_w_active_bank_unused),
     .zero_skip_gate_mask_o (mxm_w_zero_mask_unused),
-    .zero_skip_count_o     (zero_skip_count_w_o),
+    .zero_skip_count_o     (mxm_w_zeros),
     .out_valid_o           (mxm_w_out_valid),
     .stream_out_data_o     (mxm_w_out_data),
     .accum_vec_o           (mxm_w_accum_vec)
@@ -665,15 +680,17 @@ module groq_lpu_top #(
   logic                      mxm_e_active_bank_unused;
   logic [15:0]               mxm_e_zero_mask_unused;
 
+  assign zero_skip_count_e_o = slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] ?
+      mxm_e_zeros : idle_mxm_zeros(stream_data_east_o[groq_pkg::SLICE_MXM_E][0]);
   assign mxm_e_act_valid = slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] &
-                           (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_SYSTOLIC_EXEC) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_E], stream_valid_west_o[groq_pkg::SLICE_MXM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][111:107]);
-  assign mxm_e_act_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_E], stream_data_west_o[groq_pkg::SLICE_MXM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][111:107]);
+                           (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_SYSTOLIC_EXEC) &
+                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_E], stream_valid_west_o[groq_pkg::SLICE_MXM_E], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][111:107]);
+  assign mxm_e_act_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_E], stream_data_west_o[groq_pkg::SLICE_MXM_E], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][111:107]);
   assign mxm_e_wt_valid  = slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] &
-                           ((slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B0) ||
-                            (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B1)) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_E], stream_valid_west_o[groq_pkg::SLICE_MXM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][106:102]);
-  assign mxm_e_wt_data   = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_E], stream_data_west_o[groq_pkg::SLICE_MXM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][106:102]);
+                           ((imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B0) ||
+                            (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_LOAD_WEIGHT_B1)) &
+                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MXM_E], stream_valid_west_o[groq_pkg::SLICE_MXM_E], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][106:102]);
+  assign mxm_e_wt_data   = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MXM_E], stream_data_west_o[groq_pkg::SLICE_MXM_E], imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][106:102]);
 
   groq_mxm_slice #(
     .P_LANES        (groq_pkg::SUPERLANE_LANES),
@@ -686,12 +703,12 @@ module groq_lpu_top #(
   ) u_mxm_e (
     .clk                   (clk),
     .rst_n                 (rst_n),
-    .mxm_op_i              (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] ? slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][123:120] : groq_pkg::MXM_NOP),
+    .mxm_op_i              (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] ? imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][123:120] : groq_pkg::MXM_NOP),
     .prec_mode_i           (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][115:112]),
-    .weight_row_idx_i      (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][20] ? wt_auto_row_e_q : slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][19:16]),
+    .weight_row_idx_i      (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][20] ? wt_auto_row_e_q : imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][19:16]),
     .act_zero_gate_en_i    (1'b1),
-    .accum_clear_i         (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] & (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_ACCUM_CLEAR)),
-    .accum_preload_en_i    (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] & (slice_vliw_bundle_o[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_ACCUM_PRELOAD)),
+    .accum_clear_i         (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] & (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_ACCUM_CLEAR)),
+    .accum_preload_en_i    (slice_vliw_valid_o[groq_pkg::SLICE_MXM_E] & (imem_vliw_bundle_i[groq_pkg::SLICE_MXM_E][123:120] == groq_pkg::MXM_ACCUM_PRELOAD)),
     .bg_wt_load_en_i       (1'b0),
     .bg_wt_row_idx_i       (4'd0),
     .bg_wt_data_i          ('0),
@@ -702,7 +719,7 @@ module groq_lpu_top #(
     .accum_preload_data_i  (vxm_accum_out),
     .active_bank_o         (mxm_e_active_bank_unused),
     .zero_skip_gate_mask_o (mxm_e_zero_mask_unused),
-    .zero_skip_count_o     (zero_skip_count_e_o),
+    .zero_skip_count_o     (mxm_e_zeros),
     .out_valid_o           (mxm_e_out_valid),
     .stream_out_data_o     (mxm_e_out_data),
     .accum_vec_o           (mxm_e_accum_vec)

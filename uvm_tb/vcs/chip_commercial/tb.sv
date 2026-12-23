@@ -8,6 +8,8 @@ interface chip_comm_if (input logic clk, input logic host_clk);
   logic        host_rst_n;
   logic        scan_mode;
 
+  logic mbist_blocks_issue;
+
   // APB3 CSR
   logic        psel, penable, pwrite;
   logic [11:0] paddr;
@@ -369,9 +371,16 @@ class chip_commercial_test extends uvm_test;
     // 2. Enable IRQs + Power-On Self-Test (March C- MBIST across all SRAM banks)
     apb_write(v, REG_IRQ_ENABLE, 32'h0000_7FFF, serr);
     apb_write(v, REG_CTRL, 32'h0000_003C, serr);
+    // Keep March C- active and request instruction execution on the same
+    // APB transfer. A stale enable would leak a fetch or advance a PC.
+    apb_write(v, REG_CTRL, 32'h0000_003D, serr);
+    if (serr || v.mbist_blocks_issue !== 1'b1)
+      `uvm_fatal("MBIST_ISSUE", "Dispatch was not blocked at CTRL completion")
     waited = 0;
     forever begin
       apb_read(v, REG_STATUS, rdat, serr);
+      if (v.mbist_blocks_issue !== 1'b1)
+        `uvm_fatal("MBIST_ISSUE", "Unexpected issue or PC change during MBIST")
       if (rdat[12]) break;
       waited++;
       if (waited > 600) `uvm_fatal("MBIST_TO", "MBIST timed out")
@@ -1144,6 +1153,23 @@ module chip_commercial_tb;
     .droop_bleed_mask_o      (IF.droop_bleed), \
     .emerg_throttle_o        (IF.emerg_throttle) \
   );
+
+  // Check dispatch on every falling edge, after the APB and ICU NBA updates.
+  `define CHECK_ISSUE(INST, IF) \
+    assign IF.mbist_blocks_issue = INST.csr_icu_enable && INST.csr_mbist_en && \
+      !INST.effective_icu_en && !(|INST.sl_vliw_valid) && !(|INST.sl0_pc_slice); \
+    always @(negedge clk) begin \
+      if (IF.rst_n && INST.csr_icu_enable && INST.csr_mbist_en && \
+          IF.mbist_blocks_issue !== 1'b1) $fatal(1, "%m MBIST leaked an instruction"); \
+      if (IF.rst_n && INST.core_rst_n && INST.effective_icu_en !== \
+          (INST.csr_icu_enable && !INST.csr_mbist_en && \
+           (INST.csr_dma_overlap_en || !INST.dma_busy))) $fatal(1, "%m dispatch mismatch"); \
+    end
+  `CHECK_ISSUE(u_dut_sl1, if1)
+  `CHECK_ISSUE(u_dut_sl2, if2)
+  `CHECK_ISSUE(u_dut_sl4, if4)
+  `CHECK_ISSUE(u_dut_axis_cdc, if_cdc)
+  `undef CHECK_ISSUE
 
   `BIND_CHIP_TOP(u_dut_sl1,      1, 1'b0, if1)
   `BIND_CHIP_TOP(u_dut_sl2,      2, 1'b0, if2)

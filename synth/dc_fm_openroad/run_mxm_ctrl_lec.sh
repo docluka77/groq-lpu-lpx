@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# class.db structural equivalence only. Physical timing uses the ASAP7 flow.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
+flow="$REPO/synth/dc_fm_openroad"
+root=$(realpath -m "${1:?pass a fresh output directory}")
+shift
+mkdir "$root"
+export OR_CPUS OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_slice; fi
+for top in "$@"; do (
+  params= leaves=
+  case "$top" in
+    groq_csr_ctrl|groq_icu_slice) ;;
+    groq_mxm_slice)
+      params=P_ENABLE_FP8=0,P_ENABLE_FP16=0
+      leaves='groq_mxm_mul8s groq_mxm_col_int8' ;;
+    *) echo "Unsupported top $top" >&2; exit 2 ;;
+  esac
+  out="$root/$top"
+  mkdir "$out"
+  cd "$out"
+  ln -s "$REPO/rtl" rtl
+  export DC_FILES="rtl/groq_pkg.sv rtl/$top.sv" DC_OUT="$out/dc" DC_TOP="$top"
+  export DC_KEEP_HIER="$leaves" DC_PARAMS="$params" DC_PERIOD_NS=100.0 DC_FAST_MAP=1 DC_SVF=0
+  sha256sum rtl/groq_pkg.sv "rtl/$top.sv" "$flow"/{dc_synth,fm_equiv}.tcl > inputs.sha256
+  echo "Synthesizing $top $params"
+  taskset -c "$OR_CPUS" dc_shell -no_gui -f "$flow/dc_synth.tcl" > dc.log 2>&1
+  if grep '^Error:' dc.log; then exit 1; fi
+  grep "^DC_SYNTH_DONE top=$top" dc.log
+  export FM_TOP="$top" FM_RTL_FILES="$DC_FILES" FM_GATE_NETLIST="$DC_OUT/${top}_dc.v"
+  export FM_OUT="$out/fm" FM_LIB_MODE=dc_db FM_PARAMS="$params" FM_HIER_LEAF="$leaves" FM_SVF=""
+  sha256sum "$FM_GATE_NETLIST" >> inputs.sha256
+  source "$flow/fm_local.sh"
+  if grep '^Error:' fm.log; then exit 1; fi
+  for leaf in $leaves; do grep "^FM_EQUIV_LEAF_PASS leaf=$leaf" fm.log; done
+  grep "^FM_EQUIV_PASS top=$top" fm.log
+  grep '^Verification SUCCEEDED' fm.log
+  grep 'Passing compare points' fm.log
+  grep '^No unmatched points' fm/unmatched.rpt
+  grep -F '0(0) Unmatched reference(implementation) compare points' fm.log
+  sha256sum -c inputs.sha256
+); done

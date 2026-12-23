@@ -95,7 +95,11 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new directory for this run")
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=1)
     parser.add_argument("--coverage", action="store_true")
+    parser.add_argument("--mxm-int8-only", action="store_true",
+                        help="exercise registered integer products on the prog_cluster workload")
     args = parser.parse_args()
+    if args.mxm_int8_only and args.suites != ["prog_cluster"]:
+        parser.error("--mxm-int8-only requires the single prog_cluster suite")
     dest = args.out.resolve()
     dest.mkdir(parents=True, exist_ok=False)
     (dest / "tmp").mkdir()
@@ -112,6 +116,8 @@ def main():
             command = ["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-ntb_opts", "uvm-1.2",
                        "-cc", os.environ.get("VCS_CC", "gcc"), "-cpp", os.environ.get("VCS_CXX", "g++"),
                        "-top", top, "-o", str(build / "simv")]
+            if args.mxm_int8_only:
+                command.append("+define+GROQ_TEST_INT8_PRODUCT_REG")
             if (suite / "compile.args").exists():
                 command.extend(shlex.split((suite / "compile.args").read_text()))
             if args.coverage:

@@ -50,6 +50,9 @@ module prog_cluster_top;
     .P_NUM_CHIPS  (8),
     .P_IMEM_DEPTH (1024),
     .P_SNAPSHOT   (1),
+`ifdef GROQ_TEST_INT8_PRODUCT_REG
+    .P_MXM_INT8_ONLY (1),
+`endif
     .P_LOCAL_FILL (0)
   ) dut (
     .clk                      (clk),

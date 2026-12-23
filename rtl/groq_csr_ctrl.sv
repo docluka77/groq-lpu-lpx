@@ -41,6 +41,7 @@ module groq_csr_ctrl #(
   // Driven Control Outputs to Chip Core / Peripherals
   output logic                          soft_rst_o,
   output logic                          icu_enable_o,
+  output logic                          icu_dispatch_o,
   output logic [3:0]                    local_chip_id_o,
   output logic                          c2c_link_enable_o,
   output logic                          c2c_scramble_en_o,
@@ -187,6 +188,9 @@ module groq_csr_ctrl #(
   // Internal State Registers
   // ---------------------------------------------------------------------------
   logic [31:0] ctrl_q;
+  // Compute the static issue permit on the *same* APB transfer as CTRL.
+  // MBIST fans out to the SRAMs. Keep its load off the fetch/decode cone.
+  logic dispatch_q;
   logic [12:0] fault_sticky_q;
   logic [15:0] irq_enable_q;
   logic [15:0] irq_status_q;
@@ -269,6 +273,7 @@ module groq_csr_ctrl #(
   // Drive outputs
   assign pready_o                 = 1'b1;
   assign icu_enable_o             = ctrl_q[0] && !ctrl_q[1] && !wdt_expired_q;
+  assign icu_dispatch_o           = dispatch_q && !wdt_expired_q;
   assign soft_rst_o               = ctrl_q[1];
   assign c2c_link_enable_o        = ctrl_q[2];
   assign c2c_scramble_en_o        = ctrl_q[3];
@@ -319,6 +324,7 @@ module groq_csr_ctrl #(
   // ---------------------------------------------------------------------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
+      dispatch_q           <= 1'b0;
       ctrl_q               <= 32'h0000_001C; // droop_en=1, c2c_scramble_en=1, c2c_link_en=1
       fault_sticky_q       <= 13'd0;
       irq_enable_q         <= 16'd0;
@@ -437,7 +443,10 @@ module groq_csr_ctrl #(
       // APB3 Register Write Decode
       if (apb_write) begin
         case (paddr_i)
-          REG_CTRL:           ctrl_q <= pwdata_i;
+          REG_CTRL: begin
+            ctrl_q     <= pwdata_i;
+            dispatch_q <= pwdata_i[0] && !pwdata_i[1] && !pwdata_i[5];
+          end
           REG_FAULT_STATUS:   fault_sticky_q <= (fault_sticky_q & ~pwdata_i[12:0]) | {wdt_hit_c, fault_live_c};
           REG_IRQ_ENABLE:     irq_enable_q   <= pwdata_i[15:0];
           REG_IRQ_STATUS:     irq_status_q   <= (irq_status_q & ~pwdata_i[15:0]) | irq_events_c;

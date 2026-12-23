@@ -16,7 +16,8 @@ module groq_programmable_cluster #(
   parameter int P_IMEM_DEPTH = 512,
   parameter int P_IMEM_AW    = (P_IMEM_DEPTH > 1) ? $clog2(P_IMEM_DEPTH) : 1,
   parameter bit P_SNAPSHOT   = 1,
-  parameter bit P_LOCAL_FILL = 1
+  parameter bit P_LOCAL_FILL = 1,
+  parameter bit P_MXM_INT8_ONLY = 0
 ) (
   input  logic                                       clk,
   input  logic                                       rst_n,
@@ -127,7 +128,8 @@ module groq_programmable_cluster #(
   groq_dragonfly_8chip_cluster #(
     .P_NUM_CHIPS  (P_NUM_CHIPS),
     .P_LOCAL_FILL (P_LOCAL_FILL),
-    .P_SNAPSHOT   (P_SNAPSHOT)
+    .P_SNAPSHOT   (P_SNAPSHOT),
+    .P_MXM_INT8_ONLY (P_MXM_INT8_ONLY)
   ) u_cluster (
     .clk                      (clk),
     .rst_n                    (rst_n),

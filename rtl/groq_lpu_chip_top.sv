@@ -171,6 +171,7 @@ module groq_lpu_chip_top #(
   logic                          csr_c2c_scramble_en;
   logic                          csr_droop_en;
   logic                          csr_mbist_en;
+  logic                          csr_icu_dispatch;
   logic                          csr_mem_err_inj_en;
   logic [P_MEM_BANKS-1:0]        csr_mem_sleep_n;
   logic [15:0]                   csr_exp_flight_cyc;
@@ -662,7 +663,7 @@ module groq_lpu_chip_top #(
   logic                                     pcs_rx_crc16_err;
   logic                                     pcs_rx_sync_err;
 
-  wire effective_icu_en = csr_icu_enable && !csr_mbist_en && (csr_dma_overlap_en ? 1'b1 : !dma_busy);
+  wire effective_icu_en = csr_icu_dispatch && (csr_dma_overlap_en || !dma_busy);
 
   for (genvar sl = 0; sl < P_NUM_SUPERLANES; sl++) begin : gen_superlane
     logic [groq_pkg::NUM_SLICES-1:0][15:0] pc_sl;
@@ -979,6 +980,7 @@ module groq_lpu_chip_top #(
     .irq_o                    (irq_o),
     .soft_rst_o               (csr_soft_rst),
     .icu_enable_o             (csr_icu_enable),
+    .icu_dispatch_o           (csr_icu_dispatch),
     .local_chip_id_o          (csr_local_chip_id),
     .c2c_link_enable_o        (csr_c2c_link_en),
     .c2c_scramble_en_o        (csr_c2c_scramble_en),
