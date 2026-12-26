@@ -90,6 +90,11 @@ The 584,360-point Formality comparison covers inserted buffer trees.
 Timing uses predictive ASAP7 before placement with ideal clocks and
 zero wire RC.
 
+[Delayed FP4 block masking](docs/DOT_MASK_TRIAL.md) improved the worst
+pre-placement setup path by 332.8950 ps TT and 580.8194 ps SS. Both
+corners gained failing endpoints and lost aggregate slack. The two
+replay patches stay outside production RTL.
+
 [Barrier and rolling decode replay](docs/DECODE_REPLAY.md) adds six
 passes and 9,810,624 intermediate checks. The pre-correction snapshot
 now covers 40/44 suites with 120 passes and 18 expected failures.

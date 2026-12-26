@@ -1,0 +1,237 @@
+diff --git a/formal/dot_mask_tb.sv b/formal/dot_mask_tb.sv
+new file mode 100644
+index 0000000..01b7a7a
+--- /dev/null
++++ b/formal/dot_mask_tb.sv
+@@ -0,0 +1,59 @@
++module tb;
++  logic b;
++  logic [127:0] a, w;
++  logic bad;
++  nv_compare dut(b,a,w,bad);
++  integer n=0;
++  logic [13:0] old_sum, new_sum;
++  int old_changes=0, new_changes=0;
++  logic [31:0] state=32'hc120_0001;
++
++  task automatic check;
++    #1;
++    if ({dut.s0,dut.z0,dut.r0} !== {dut.s1,dut.z1,dut.r1}) $fatal(1,"mask b=%b a=%h w=%h",b,a,w);
++    n++;
++  endtask
++
++  initial begin
++    for(int j=0;j<4;j++) begin
++      case(j)
++        0:b=0;
++        1:b=1;
++        2:b=1'bx;
++        default:b=1'bz;
++      endcase
++      a=128'h91; w=128'h11;
++      check();
++      if(j>=2 && !$isunknown(dut.s0)) $fatal(1,"cancellation lost its X");
++      for(int i=0;i<256;i++) begin
++        a={32{4'(i)}};w={32{4'(i>>4)}};
++        check();
++      end
++      for(int bitpos=0;bitpos<256;bitpos++) for(int x=0;x<2;x++) begin
++        a={16{8'h91}};w={16{8'h11}};
++        if(bitpos<128) a[bitpos]=x?1'bx:1'bz;
++        else w[bitpos-128]=x?1'bx:1'bz;
++        check();
++      end
++    end
++    if(n!=3076) $fatal(1,"checks missing");
++    // Count changes at the raw 14-bit sum only, after settling. This
++    // worst-case skip stress does not measure netlist activity or power.
++    b=1; a='0; w='0; old_sum='0; new_sum='0;
++    for(int k=0;k<4096;k++) begin
++      for(int j=0;j<8;j++) begin
++        state ^= state<<13; state ^= state>>17; state ^= state<<5;
++        if (j<4) a[32*j+:32]=state;
++        else w[32*(j-4)+:32]=state;
++      end
++      check();
++      if({dut.s0,dut.s1}!=='0) $fatal(1,"bad skipped result");
++      old_changes+=$countones(old_sum ^ dut.u0.nvfp4_tree_sum_s14);
++      new_changes+=$countones(new_sum ^ dut.u1.raw_sum);
++      old_sum=dut.u0.nvfp4_tree_sum_s14;
++      new_sum=dut.u1.raw_sum;
++    end
++    $display("NV_MASK_PASS vectors=%0d skipped=4096 old_toggles=%0d new_toggles=%0d",n,old_changes,new_changes);
++    $finish;
++  end
++endmodule
+diff --git a/rtl/groq_mxfp8_nvfp4_dot_engine.sv b/rtl/groq_mxfp8_nvfp4_dot_engine.sv
+index b6f316d..a1feb0e 100644
+--- a/rtl/groq_mxfp8_nvfp4_dot_engine.sv
++++ b/rtl/groq_mxfp8_nvfp4_dot_engine.sv
+@@ -99,18 +99,26 @@ module groq_mxfp8_nvfp4_dot_engine #(
+     ((act_scale_e8m0_i == 8'h00) || (wt_scale_e8m0_i == 8'h00));
+
+   // 3A. 32-Sublane Parallel NVFP4 (E2M1) Evaluation Tree
++  logic signed [13:0] raw_sum;
+   always_comb begin
+-    nvfp4_tree_sum_s14 = 14'sd0;
++    raw_sum = 14'sd0;
+     for (int k = 0; k < P_SUBLANES; k++) begin
+       logic [3:0] a_nib, w_nib;
+-      logic       p_sign;
++      logic       p_sign, local_zero, mask_product;
+       a_nib = act_stream_i[k*4 +: 4];
+       w_nib = wt_stream_i[k*4 +: 4];
+       nvfp4_act_mag_2x[k]  = fn_nvfp4_mag_2x(a_nib[2:0]);
+       nvfp4_wt_mag_2x[k]   = fn_nvfp4_mag_2x(w_nib[2:0]);
+-      sublane32_is_zero[k] = block_zero_skip_comb ||
+-                             (a_nib[2:0] == 3'b000) || (w_nib[2:0] == 3'b000);
+-      nvfp4_prod_mag_4x[k] = sublane32_is_zero[k] ? 8'd0 :
++      local_zero = (a_nib[2:0] == 3'b000) || (w_nib[2:0] == 3'b000);
++      sublane32_is_zero[k] = block_zero_skip_comb || local_zero;
++      // With a definite block decision, reduce the local products in
++      // parallel with scale decoding. Preserve the per-lane X/Z merge
++      // for an indeterminate skip, even when two terms would cancel.
++      case (block_zero_skip_comb)
++        1'b0, 1'b1: mask_product = local_zero;
++        default:    mask_product = sublane32_is_zero[k];
++      endcase
++      nvfp4_prod_mag_4x[k] = mask_product ? 8'd0 :
+                              (nvfp4_act_mag_2x[k] * nvfp4_wt_mag_2x[k]);
+       p_sign               = a_nib[3] ^ w_nib[3];
+       if (nvfp4_prod_mag_4x[k] == 8'd0) begin
+@@ -120,8 +128,9 @@ module groq_mxfp8_nvfp4_dot_engine #(
+       end else begin
+         nvfp4_sublane_signed[k] = $signed({24'd0, nvfp4_prod_mag_4x[k]});
+       end
+-      nvfp4_tree_sum_s14 = nvfp4_tree_sum_s14 + nvfp4_sublane_signed[k][13:0];
++      raw_sum = raw_sum + nvfp4_sublane_signed[k][13:0];
+     end
++    nvfp4_tree_sum_s14 = block_zero_skip_comb ? 14'sd0 : raw_sum;
+     nvfp4_tree_sum_comb = {{18{nvfp4_tree_sum_s14[13]}}, nvfp4_tree_sum_s14};
+   end
+
+diff --git a/synth/dc_fm_openroad/dot_mask_probe.py b/synth/dc_fm_openroad/dot_mask_probe.py
+new file mode 100644
+index 0000000..7589732
+--- /dev/null
++++ b/synth/dc_fm_openroad/dot_mask_probe.py
+@@ -0,0 +1,75 @@
++#!/usr/bin/env python3
++"""Extract both 3A cones with an unrestricted block input and both live outputs."""
++from pathlib import Path
++from hashlib import sha256
++import sys
++
++
++def require(ok, why):
++    if not ok:
++        raise ValueError(why)
++
++
++def split(src):
++    pre, body = src.split("  // 3A. 32-Sublane Parallel NVFP4 (E2M1) Evaluation Tree\n")
++    core, post = body.split("  // 3B.")
++    return pre, core, post
++
++
++def extract(src, name):
++    pre, core, post = split(src)
++    decl = pre[pre.index("  localparam int P_SUBLANES"):pre.index("  assign block_zero_skip_comb")]
++    needle = "  logic                         block_zero_skip_comb;"
++    require(decl.count(needle) == 1, "unexpected predicate")
++    decl = decl.replace(needle, "")
++    return f"""module {name}(input logic block_zero_skip_comb,
++    input logic [127:0] act_stream_i, wt_stream_i,
++    output logic [31:0] sum, zeros, output logic [13:0] reduced);
++  localparam int P_LANES = 16;
++{decl}
++{core}
++  assign sum = nvfp4_tree_sum_comb;
++  assign reduced = nvfp4_tree_sum_s14;
++  assign zeros = sublane32_is_zero;
++endmodule
++"""
++
++
++base = Path(sys.argv[1]).read_text()
++dut = Path(sys.argv[2]).read_text()
++require(sha256(base.encode()).hexdigest() == "5f76ed79f1bdddb13dee08bcb4d72d8d093a23a3bdddcd78b3f91c766b8cbd26",
++        "unreviewed reference")
++require(sha256(dut.encode()).hexdigest() == "728c9f4a6f3aaabc4ec48e9dee689080216db8b8f13a1d86129105dfb55706c3",
++        "unreviewed DUT")
++pre, _, post = split(base)
++p, _, s = split(dut)
++require(pre == p and post == s, "unexpected change outside 3A")
++for token in ["nvfp4_prod_mag", "nvfp4_sublane_signed", "raw_sum",
++              "nvfp4_act_mag_2x", "nvfp4_wt_mag_2x"]:
++    require(token not in post.split("`ifdef FORMAL")[0], "unexpected fanout of " + token)
++
++trial = extract(dut, "nv_new")
++mutant = trial.replace("nvfp4_tree_sum_s14 = block_zero_skip_comb ?", "nvfp4_tree_sum_s14 = 1'b0 ?")
++require(trial != mutant, "mutation failed")
++Path("ref.sv").write_text(extract(base, "nv_old"))
++Path("impl.sv").write_text(trial)
++Path("mutant.sv").write_text(mutant)
++Path("miter.sv").write_text("""
++module nv_compare(input logic block_i, input logic [127:0] a, w, output logic bad);
++  logic [31:0] s0,s1,z0,z1;
++  logic [13:0] r0,r1;
++  nv_old u0(block_i,a,w,s0,z0,r0);
++  nv_new u1(block_i,a,w,s1,z1,r1);
++  assign bad = (s0 != s1) || (z0 != z1) || (r0 != r1);
++endmodule
++""")
++with open("proof.ys", "x") as f:
++    for label, cmd in (("impl", "-verify"), ("mutant", "-falsify")):
++        f.write(f"""read_slang --single-unit --top nv_compare ref.sv {label}.sv miter.sv
++prep -top nv_compare -flatten
++memory_map
++opt -full
++check -assert
++sat {cmd} -timeout 45 -prove bad 0 -show-inputs
++design -reset
++""")
+diff --git a/synth/dc_fm_openroad/prove_dot_mask.sh b/synth/dc_fm_openroad/prove_dot_mask.sh
+new file mode 100755
+index 0000000..161d219
+--- /dev/null
++++ b/synth/dc_fm_openroad/prove_dot_mask.sh
+@@ -0,0 +1,25 @@
++#!/usr/bin/env bash
++set -euo pipefail
++source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
++base=$(realpath -e "${1:?signed-left reference SV file}")
++out=$(realpath -m "${2:?fresh proof directory}")
++rtl="$REPO/rtl/groq_mxfp8_nvfp4_dot_engine.sv"
++flow="$REPO/synth/dc_fm_openroad"
++mkdir "$out"; mkdir "$out/tmp"
++export TMPDIR="$out/tmp" TEMP="$out/tmp" TMP="$out/tmp"
++cd "$out"
++{ date -u;hostname;echo "CPUs $OR_CPUS PID $$";yosys -V; } >host.log
++sha256sum "$base" "$rtl" "$flow"/{dot_mask_probe.py,prove_dot_mask.sh} "$REPO/formal/dot_mask_tb.sv" >sources.sha256
++cp "$base" original.sv
++cp "$rtl" candidate.sv
++cp "$REPO/formal/dot_mask_tb.sv" tb.sv
++python3 -B "$flow/dot_mask_probe.py" original.sv candidate.sv
++sha256sum *.sv proof.ys sources.sha256 >inputs.sha256
++taskset -c "$OR_CPUS" yosys -m slang -s proof.ys >proof.log 2>&1
++test "$(grep -c '^SAT proof finished - no model found: SUCCESS!' proof.log)" = 1
++test "$(grep -c '^SAT proof finished - model found: FAIL!' proof.log)" = 1
++taskset -c "$OR_CPUS" vcs -full64 -sverilog -timescale=1ns/1ps ref.sv impl.sv miter.sv tb.sv -top tb -o simv >build.log 2>&1
++taskset -c "$OR_CPUS" ./simv >run.log 2>&1
++sha256sum --quiet -c inputs.sha256 sources.sha256
++sha256sum inputs.sha256 host.log proof.log build.log run.log >results.sha256
++grep '^NV_MASK_PASS vectors=7172 skipped=4096 old_toggles=0 ' run.log
+diff --git a/synth/dc_fm_openroad/run_dot_preselect.sh b/synth/dc_fm_openroad/run_dot_preselect.sh
+index 009646b..920ef24 100755
+--- a/synth/dc_fm_openroad/run_dot_preselect.sh
++++ b/synth/dc_fm_openroad/run_dot_preselect.sh
+@@ -24,7 +24,7 @@ cp "$rtl" "$out/candidate.sv"
+ cp "$tb" "$out/tb.sv"
+ cd "$out"
+ echo "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee  original.sv" | sha256sum -c -
+-echo "5f76ed79f1bdddb13dee08bcb4d72d8d093a23a3bdddcd78b3f91c766b8cbd26  candidate.sv" | sha256sum -c -
++echo "728c9f4a6f3aaabc4ec48e9dee689080216db8b8f13a1d86129105dfb55706c3  candidate.sv" | sha256sum -c -
+ if cmp -s original.sv candidate.sv; then
+   echo "No DOT RTL change. Apply dot_preselect_trial.patch in a separate worktree to reproduce the trial." >&2
+   exit 2
