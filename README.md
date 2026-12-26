@@ -72,6 +72,11 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[The eight-row write decoder trial](docs/SRAM_WRITE_DECODE.md) passed
+state, four-state and block gate checks. It lost 37.0825 ps on SS ICU
+and 35.1974 ps on SS MBIST at chip level. The production SRAM remains
+unchanged. The trial patch and validation scripts are available for replay.
+
 [Regression repairs](docs/REGRESSION_REPAIRS.md) cover 24 of 43 VCS suites
 with 72 passes, 16 expected failures and no unexpected failures. Four
 short Split-KV programs now stop at the loaded boundary. A 32K replay

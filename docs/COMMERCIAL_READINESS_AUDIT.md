@@ -12,6 +12,11 @@
 
 ## MEM concurrency audit
 
+The [per-row decode trial](SRAM_WRITE_DECODE.md) is excluded from the
+production file lists. Its own standalone mapping gained 107.5281 ps
+on SS MBIST. The buffered chip map lost 35.1974 ps on that search.
+The production baseline remains the NIM map below.
+
 [The NIM map](NIM_PRESELECT.md#chip-timing-after-nim-preselection)
 moves the SS ICU path to west SRAM. The address already arrives late
 at 1,398.3960 ps. Product and reduction remain open. The later

@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[8 行 SRAM 写译码试验](docs/SRAM_WRITE_DECODE.md)通过了全状态 SAT、四态读写和模块门级等价检查。全芯片 SS 角 ICU 与 MBIST 裕量分别退化 37.0825 ps 和 35.1974 ps。主线保留原 SRAM 实现，候选补丁和验证脚本单独归档。
+
 [编译器与回归修复](docs/REGRESSION_REPAIRS.md)已覆盖当前 43 套 VCS 清单中的 24 套，72 项通过、16 项预期失败、0 项意外失败。修复了 4 个短上下文 Split-KV 程序的越界读取。32K 用例通过主机转交第一段 RTL 的实际输出，独立的 Qwen2.5 采样器归档重放通过 64 步、384 个字段的核对。
 
 [NIM 预选后的全芯片映射分析](docs/NIM_PRESELECT.md#chip-timing-after-nim-preselection)显示，SS 角 ICU 使能路径改善 93.8465 ps，仍为 −740.9033 ps。乘积输入仍有 6,157/8,192 个端点违反 setup。该结果使用布局前理想时钟。

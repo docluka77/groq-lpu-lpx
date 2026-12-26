@@ -1,0 +1,31 @@
+diff --git a/sram_ip/groq_sram_macro_sp.sv b/sram_ip/groq_sram_macro_sp.sv
+index d06bd8b..5425054 100644
+--- a/sram_ip/groq_sram_macro_sp.sv
++++ b/sram_ip/groq_sram_macro_sp.sv
+@@ -478,0 +479,15 @@ module groq_sram_macro_sp #(
++    // Decode maintenance writes in parallel with normal writes. Each
++    // row only depends on its own repair bit. Treat X/Z like the procedural
++    // repair branch below. Indeterminate addresses cannot select a row.
++    function automatic logic write_row(
++        input logic [ADDR_W-1:0] row, normal_row, march_row, repaired_row,
++        input logic test_mode, repair_mode
++    );
++        if (repair_mode && (repaired_row == row))
++            write_row = 1'b0;
++        else if (test_mode)
++            write_row = (march_row == row);
++        else
++            write_row = (normal_row == row);
++    endfunction
++
+@@ -498 +513,9 @@ module groq_sram_macro_sp #(
+-                        if (hit_spare) begin
++                        if (PREDECODE_MARCH) begin
++                            if (hit_spare)
++                                spare_word[b*8 +: 8] <= eff_wdata[b*8 +: 8];
++                            for (int row = 0; row < DEPTH; row++) begin
++                                if (write_row(ADDR_W'(row), addr, bist_addr_mux,
++                                              repair_addr, mbist_en, repair_en))
++                                    mem[row][b*8 +: 8] <= eff_wdata[b*8 +: 8];
++                            end
++                        end else if (hit_spare) begin

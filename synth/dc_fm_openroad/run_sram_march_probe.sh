@@ -6,7 +6,9 @@ root=$(realpath -m "${1:?fresh SRAM probe directory}")
 mkdir "$root"
 cd "$root"
 mkdir original candidate
-ref=164467dd8c56d53d5c665841adfaaf8c1544f906
+ref=${SRAM_PROBE_REF:-164467dd8c56d53d5c665841adfaaf8c1544f906}
+ref=$(git -C "$REPO" rev-parse --verify --end-of-options "$ref^{commit}")
+printf "%s\n" "$ref" >reference.commit
 rtl=sram_ip/groq_sram_macro_sp.sv
 git -C "$REPO" show "$ref:$rtl" >original/groq_sram_macro_sp.sv
 cp "$REPO/$rtl" candidate/groq_sram_macro_sp.sv

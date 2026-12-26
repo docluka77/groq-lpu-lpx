@@ -1,4 +1,204 @@
 {
+  "sram_row_write_trial": {
+    "host": "HC-202609011030",
+    "platform": "WSL2 Ubuntu 24.04",
+    "cpu": 17,
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/rowwr01",
+    "decision": "reject, production macro unchanged",
+    "chip_reference": "426ed1b",
+    "patch_sha256": "27325936b18cb130240d5a9315f761ac2603b74907e64619ee4ea563f357ca58",
+    "document": "docs/SRAM_WRITE_DECODE.md",
+    "pdk": "predictive ASAP7",
+    "period_ps": 1200,
+    "block": {
+      "original": {
+        "slack_ps": {
+          "tt": {
+            "all": 64.4651,
+            "addr": 633.3963,
+            "mbist_en": 64.4651,
+            "repair_addr": 653.3423,
+            "we_n": 391.4773,
+            "ce_n": 400.1834,
+            "wdata": 972.9763
+          },
+          "ss": {
+            "all": -477.0189,
+            "addr": 392.1262,
+            "mbist_en": -477.0189,
+            "repair_addr": 422.4074,
+            "we_n": 23.8798,
+            "ce_n": 42.5999,
+            "wdata": 913.1169
+          }
+        },
+        "area_um2": 453.56922,
+        "sha256": {
+          "before.il": "70185f5389544628f115ccb7900353bd8ff6b7b58241561b4506c9a73074fa4c",
+          "mapped.v": "a45deebfcc47456f813d04c2ed8389c80b0ab00c0459356f51515a716e537303",
+          "groq_sram_macro_sp.sv": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d"
+        }
+      },
+      "candidate": {
+        "slack_ps": {
+          "tt": {
+            "all": 139.4911,
+            "addr": 486.5984,
+            "mbist_en": 139.4911,
+            "repair_addr": 568.6398,
+            "we_n": 599.6513,
+            "ce_n": 618.3774,
+            "wdata": 982.8224
+          },
+          "ss": {
+            "all": -369.4908,
+            "addr": 149.553,
+            "mbist_en": -369.4908,
+            "repair_addr": 293.1585,
+            "we_n": 328.9556,
+            "ce_n": 357.293,
+            "wdata": 930.7664
+          }
+        },
+        "area_um2": 456.68934,
+        "sha256": {
+          "before.il": "fc190138c83bdf8f2b8ac9ef8d3445880da6dc06738b6d81a1a1070ed28c99f4",
+          "mapped.v": "fd1a7c5304fd522e0766a7d83e47df6f0758c10de24fd356a76e7e429792aa05",
+          "groq_sram_macro_sp.sv": "9caee193c60df4859c45c9bb5e7759652fa622d763104c3efca10e8cfff80a1b"
+        }
+      }
+    },
+    "verification": {
+      "inferred_depth": 8,
+      "word_bits": 72,
+      "state_bits": 732,
+      "output_bits": 78,
+      "sat": 3,
+      "negative_witnesses": 4,
+      "four_state_cycles_per_revision": 699,
+      "full_row_audits": 66,
+      "depth_configurations": 18,
+      "pause_sweeps": 162,
+      "formality_points": 814
+    },
+    "chip": {
+      "scope": "unplaced, ideal clocks, explicit buffer ECO, no wire RC or automatic repair",
+      "storage": "reduced FF, one Superlane",
+      "area_um2_before_ties": 103896.51138,
+      "cells_before_buffers": 785568,
+      "core_outputs": 753,
+      "tree_cut": {
+        "inputs": 1487,
+        "outputs": 247708,
+        "buffers": 19081,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+      "buffered_netlist_sha256": "67bfee6f389948af647b6b098d8979b3db5b3a33ea3b64847255c36bcb4f9c5f",
+      "baseline_sha256": "191881354953178ddabae8542965fff2be4f81b0348da8006ecc432bd3c1a6b9",
+      "directed_slack_ps": {
+        "tt": {
+          "mbist": 206.7894,
+          "icu": -118.5252,
+          "product": 50.2978,
+          "reduce": -97.676,
+          "kv_in_ready_o_max": 805.0187,
+          "kv_in_ready_o_min": 225.1902,
+          "kv_pending_o_max": 958.6077,
+          "kv_pending_o_min": 224.4145,
+          "telemetry": 203.3248
+        },
+        "ss": {
+          "mbist": -298.1918,
+          "icu": -777.9858,
+          "product": -536.6497,
+          "reduce": -772.0,
+          "kv_in_ready_o_max": 662.1896,
+          "kv_in_ready_o_min": 277.2581,
+          "kv_pending_o_max": 896.8937,
+          "kv_pending_o_min": 275.6208,
+          "telemetry": -244.2629
+        }
+      },
+      "delta_ps": {
+        "tt": {
+          "mbist": -20.6292,
+          "icu": -24.7308,
+          "product": 1.1588,
+          "reduce": -6.2851,
+          "kv_in_ready_o_max": 0.0,
+          "kv_in_ready_o_min": 0.0,
+          "kv_pending_o_max": -3.6525,
+          "kv_pending_o_min": 0.0,
+          "telemetry": 0.0
+        },
+        "ss": {
+          "mbist": -35.1974,
+          "icu": -37.0825,
+          "product": 1.4384,
+          "reduce": -5.3647,
+          "kv_in_ready_o_max": 0.0,
+          "kv_in_ready_o_min": 0.0,
+          "kv_pending_o_max": -3.4714,
+          "kv_pending_o_min": 0.0,
+          "telemetry": 0.0
+        }
+      },
+      "products": {
+        "endpoints": 8192,
+        "violating": 6157,
+        "worst_ps": -536.6497,
+        "tns_ps": -1882917.5379
+      },
+      "ss_row_inputs": {
+        "endpoints": 64,
+        "violating": 17,
+        "worst_ps": -94.5498,
+        "tns_ps": -784.1699,
+        "start": "_0915819_",
+        "end": "_0915820_"
+      },
+      "core_reset": {
+        "tt_recovery": {
+          "endpoints": 61162,
+          "violating": 0,
+          "worst_ps": 959.9679,
+          "tns_ps": 0
+        },
+        "tt_removal": {
+          "endpoints": 61162,
+          "violating": 0,
+          "worst_ps": 186.4153,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61162,
+          "violating": 0,
+          "worst_ps": 847.7304,
+          "tns_ps": 0
+        },
+        "ss_removal": {
+          "endpoints": 61162,
+          "violating": 0,
+          "worst_ps": 278.5749,
+          "tns_ps": 0
+        }
+      },
+      "map_seconds": 1018.71,
+      "peak_rss_KiB": 4826052
+    },
+    "provenance_sha256": {
+      "mapG_inputs.sha256": "f8b0cb0ed6886567368ca757775f34fb38b7b9fec3a4d4c0b20ef0d9371eb48a",
+      "pairedGT.json": "f951be0ce2753bc2b30cd776bff8adb0dcc66c8b0ea6cbd5b6c9853b1756a716",
+      "proofGT/verified.json": "8b669caeac126b040082dc1a4d6d126185c9bcc66d4dad3ec2e4a39de854d70b",
+      "dualGT/ss_icu.rpt": "7ed15bbb8783bba123045efad219cdc83ec9e993ffd8b66ac6f0a5f6b1a105f4",
+      "run_sram_march_probe4.log": "743ea02bd1ca2f36a1f2cd557049183f397388e3c5bb29073badfe70a2e94ec6",
+      "check4/inputs.sha256": "3454c81a66a61b53fbe1f8d601825d2c269cd0f16e230cb8081ee7dddec1f9c8",
+      "check4/prove_sram_write/result": "9304c8e30ff3125c9b3746fef1ae8a357473fcb9b67b20ad8ad103d63c4da0fa",
+      "check4/run_sram_march_lec.log": "40d7af333853f18e6556e983bdd54d1261c9bedfa8f38b9bdfbb58b2fb5f4b92"
+    }
+  },
   "split_kv_and_dpi_recovery": {
     "host": "HC-202609011030",
     "platform": "WSL2 Ubuntu 24.04",
