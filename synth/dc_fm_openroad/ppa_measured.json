@@ -1,4 +1,151 @@
 {
+  "sram_march_retention": {
+    "top": "groq_sram_macro_sp",
+    "host": "HC-202609011030",
+    "depth": 8,
+    "address_bits": 3,
+    "word_bits": 72,
+    "storage": "inferred FF array",
+    "baseline_rtl": "164467dd8c56d53d5c665841adfaaf8c1544f906",
+    "rtl_sha256": "9e14cadce0b690b892face4cf089734ef1c0d1baa0fd939ec324369d99920e4b",
+    "pdk": "predictive ASAP7 RVT",
+    "yosys": "0.53+81",
+    "sta": "OpenSTA 2.6.0",
+    "period_ps": 1200,
+    "io_delay_ps": 120,
+    "output_load_ff": 5,
+    "input_driver": "INVx1_ASAP7_75t_R",
+    "scope": "Unplaced block max delay only, no wire RC. Includes both March predecode and paused compare fix.",
+    "run_root": "sram01",
+    "runs": [
+      "release_probe",
+      "depth01",
+      "final_eq",
+      "release_dc",
+      "release_lec",
+      "mutant01",
+      "reg"
+    ],
+    "allocation": "One logical CPU per job on 16 or 17, one numerical thread, no GPU. Other WSL projects active.",
+    "vcs": {
+      "version": "X-2025.06-SP1",
+      "cycles_each": 7007,
+      "reads_each": 3577,
+      "writes_each": 3336,
+      "masks_each": 1024,
+      "cancellations_each": 87,
+      "march_runs": 162,
+      "paused_runs": 160,
+      "with_fault": 81,
+      "interrupt_modes": [
+        "light",
+        "deep"
+      ],
+      "repeated_pauses": {
+        "depths": [
+          1,
+          7,
+          8,
+          256,
+          1024,
+          2048
+        ],
+        "backends": [
+          "inferred",
+          "ASAP7 behavioral pair, full-word writes"
+        ],
+        "per_backend_completed": 12,
+        "per_backend_interrupted_reads_in_completed_runs": 33440,
+        "per_backend_aborts": 12,
+        "model_sha256": "4e6d14e0268f32652182bf459514055a88af46494ab5c81561d9e45000cec793"
+      }
+    },
+    "sat": {
+      "full_word_oracle": 2,
+      "legacy_excluding_pending_read_clamp": 2,
+      "arbitrary_common_memory": true
+    },
+    "lec": {
+      "dc": "X-2025.06-SP4 class.db",
+      "formality": "X-2025.06",
+      "dc_points": 810,
+      "dc_netlist_sha256": "6cb99dfe1340550f2a5ea9a97d4c03458d59d97a6d3d8cea15a4d6fc71731840",
+      "svf_sha256": "ff1205f945895208e9439e1335a9885dbaa84c17eec2112736bfed3ba5b68026",
+      "asap7_points": 814,
+      "unmatched_points_each": 0,
+      "matched_inputs_asap7": 96,
+      "guided_flops": 729,
+      "march_states": 7,
+      "trace_cycles": 763,
+      "guide_sha256": "f8ca1d633f915bca05822305447897579d527d03bd268dc6eb0d999f34bb2f9f",
+      "negative_test": "1 failing bit mem_reg[0][0] with its D forced low on a gate copy and identical guidance",
+      "chip_lec": false
+    },
+    "integration": {
+      "verilator": "5.054",
+      "wall_cdc": [
+        0,
+        1
+      ],
+      "chip_commercial": 6,
+      "prog_cluster": [
+        6,
+        6
+      ],
+      "self_test": "PASS",
+      "unchanged_program_files": 21,
+      "unchanged_execution_tuples": 6
+    },
+    "historical_failures": [
+      "missed injected mismatch at compare 15",
+      "false failure at compare 25",
+      "ASAP7 primary-row partial writes fail 511/512 masks on both revisions. Top uses full writes."
+    ],
+    "original": {
+      "mapped_sha256": "e2d0755167307705a10f9a84036290712818fe168f82971b67319c75a28fcb48",
+      "area_um2": 491.98752,
+      "tt": {
+        "all": -883.7884,
+        "mbist_en": -883.7884,
+        "ce_n": 723.8037,
+        "we_n": 705.4915,
+        "addr": -580.4278,
+        "wdata": 957.4367,
+        "repair_addr": -551.7035
+      },
+      "ss": {
+        "all": -2065.0383,
+        "mbist_en": -2065.0383,
+        "ce_n": 533.4564,
+        "we_n": 518.2239,
+        "addr": -1580.3234,
+        "wdata": 897.3539,
+        "repair_addr": -1534.5458
+      }
+    },
+    "candidate": {
+      "mapped_sha256": "a45deebfcc47456f813d04c2ed8389c80b0ab00c0459356f51515a716e537303",
+      "area_um2": 453.56922,
+      "tt": {
+        "all": 64.4651,
+        "mbist_en": 64.4651,
+        "ce_n": 400.1834,
+        "we_n": 391.4773,
+        "addr": 633.3963,
+        "wdata": 972.9763,
+        "repair_addr": 653.3423
+      },
+      "ss": {
+        "all": -477.0189,
+        "mbist_en": -477.0189,
+        "ce_n": 42.5999,
+        "we_n": 23.8798,
+        "addr": 392.1262,
+        "wdata": 913.1169,
+        "repair_addr": 422.4074
+      }
+    }
+  },
   "chip_imem_8row_mapped_comparison": {
     "baseline_rtl": "85e3894b28442aef0f9022a5306a313621afb894",
     "candidate_rtl": "164467dd8c56d53d5c665841adfaaf8c1544f906",

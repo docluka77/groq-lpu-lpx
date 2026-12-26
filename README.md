@@ -72,6 +72,8 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[March retention fix](docs/SRAM_MARCH_RETENTION.md) prevents missed errors and false failures when sleep interrupts a read and compare. The 8×72 inferred block passed four SAT checks and two independent gate comparisons (810 DC and 814 ASAP7 points). SS setup improved 1,588.0 ps but still misses by 477.0 ps before placement.
+
 [Full-chip IMEM results](docs/IMEM_PREDECODE.md#full-chip-comparison-before-placement) at `164467d` show 11,873 fewer mapped cells. Before placement, worst MXM PC to APB setup slack at SS improved from −10,765.5 to −1,253.2 ps. PC101 lost 237.1 ps and became the limiting bit. All seven directed checks still fail in both corners.
 
 [Eight-row IMEM predecode](docs/IMEM_PREDECODE.md) reduced the mapped block area by 10.50%. The standalone SS fetch probe has +21.85 ps of setup slack. RTL equivalence, DC with native SVF and ASAP7 cross-tool LEC each passed 10,376 points.

@@ -124,7 +124,13 @@ if {[info exists ::env(FM_HIER_LEAF)] && $::env(FM_HIER_LEAF) ne ""} {
         }
     } elseif {$lib_mode eq "asap7_v"} {
         foreach vf [split $::env(FM_ASAP7_STD_V) " "] {
-            if {$vf ne ""} { read_verilog -i $vf }
+            if {$vf eq ""} { continue }
+            if {$top eq "groq_sram_macro_sp"} {
+                # Match the cell instances, including the re-encoded March FSM.
+                read_verilog -i -tech $vf
+            } else {
+                read_verilog -i $vf
+            }
         }
     }
     read_verilog -i $::env(FM_GATE_NETLIST)
@@ -198,6 +204,9 @@ if {$top eq "groq_mxm_zero_select" && $lib_mode eq "asap7_v"} {
     }
 }
 
+if {$top eq "groq_sram_macro_sp" && $lib_mode eq "asap7_v"} {
+    source pairs.tcl
+}
 match
 report_matched_points > "$out_dir/matched.rpt"
 report_unmatched_points > "$out_dir/unmatched.rpt"

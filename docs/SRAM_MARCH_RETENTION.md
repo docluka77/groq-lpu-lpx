@@ -1,0 +1,131 @@
+# March comparison through SRAM retention
+
+The eight-row SRAM now decodes the enabled March command while checking
+power state. The FSM and storage ports still require `sram_ready`. Other
+depths keep the original command decode. This changes no instruction,
+scheduler latency, APB contract or March step count. The reduced block
+still needs 88 active clocks per sweep.
+
+## Two failures reproduced on the old RTL
+
+A read and its comparison occupy separate active clocks. Light or deep
+sleep freezes the March state but clamps the synchronous data output to
+zero. At wake-up the old comparison used that zero. These two VCS runs
+use `164467d`, zero-based active beats and light sleep.
+
+| Data before clamp | Pause after | Compare | Expected sticky fail | Old result | Log |
+|---|---:|---:|---:|---:|---|
+| A bad nonzero row, M1 expects zero | 14 | 15 | 1 | 0 | `failed_base/sim.log` |
+| A good all-ones row, M2 expects ones | 24 | 25 | 0 | 1 | `false_positive/sim.log` |
+
+The [macro](../sram_ip/groq_sram_macro_sp.sv) now saves one verdict
+and a valid bit on the first sleeping edge after a valid pending read.
+The sticky output changes on the original active comparison beat. A
+second clamped edge cannot overwrite the sample. Reset or cancellation
+discards the pending result. This correction applies to all depths.
+Shutdown clears the spare. No data retention through actual power loss
+has been established.
+
+An earlier attempt to remove both qualifications from command decode
+allowed a row-zero write under unknown ownership (`xnegative/vcs`).
+Keeping explicit `mbist_en` fixed that case. The directed X/Z checks
+cover suppressed accesses. They do not define an unknown-input FSM
+protocol.
+
+## Evidence
+
+Run root is `/home/ubuntu/groq_runs/recovery_e5565ee/sram01` on
+HC-202609011030, WSL 2 Ubuntu 24.04. Jobs used one CPU each on 16 or 17,
+one numerical thread and no GPU. Other local projects were active.
+VCS X-2025.06-SP1 reported its kernel compatibility warning and a shell
+file-descriptor diagnostic during the build. The runners check explicit
+test completion markers because the simulator can return zero on a fatal.
+
+| Check | Observed result | Run |
+|---|---|---|
+| [Cycle scoreboard](../uvm_tb/vcs/sram_row_control/tb.sv), inferred array | 7,007 cycles per revision, 3,577 reads, 3,336 writes, 512 masks each on array and spare, 87 abort points, three completed sweeps | `release_probe/{original,candidate}/vcs` |
+| [Pause and resume](../uvm_tb/vcs/sram_row_control/pause.sv) | 162 sweeps including 81 with a fault. 40 read positions × two modes × clean or injected, plus two uninterrupted runs | `release_probe/candidate/pause` |
+| [Repeated retention](../uvm_tb/vcs/sram_row_control/depth.sv) | Depths 1, 7, 8, 256, 1,024, 2,048. Each of inferred storage and ASAP7 behavioral pair passed 12 completed sweeps with 33,440 interruptions, plus 12 cancellation/reset cases | `depth01` |
+| [Yosys SAT](../formal/sram_row_check.sv) | Four checks passed for the 8×72 inferred model | `final_eq/proof.log` |
+| DC X-2025.06-SP4 and Formality X-2025.06 | Native SVF, class.db, 810 passing points and zero unmatched | `release_dc` |
+| Yosys to Formality | Actual timing probe netlist, 814 passing points and zero unmatched. 96 matched primary inputs | `release_lec` |
+| Integration | Verilator 5.054 unfiltered `-Wall` CDC off/on, chip 6/6, default and INT8 clusters 6/6 each, service self-test. All 21 program hashes and six execution tuples unchanged | `reg` |
+
+Each injected error comes from redirecting M0 to the spare while leaving
+a marked physical row. In the repeated case each read is interrupted by
+light and then deep sleep before a single active comparison. Full-word
+writes were used. The two-macro ASAP7 binding at this revision ignores
+primary-row byte masks. Independent valid-read checks failed **511 of
+512** primary masks on both original and revised bindings (`mask01`).
+The spare passed. Both chip instances tie `stream_in_bwe_n` low.
+These results do not validate masked writes through SECDED, SG13G2
+hard macros, or a physical memory compiler.
+
+### Proof boundary
+
+The [SAT launcher](../synth/dc_fm_openroad/prove_sram_march.sh) compares
+arrays from an arbitrary common initial image under a two-state model
+with `async2sync`. A separate reference holds the complete 72-bit word
+through a pause and computes the expected failure. Reset and one-step
+preservation check all shared state and outputs with this replacement for
+the defective sticky output. No clamp is excluded in those two proofs.
+The additional reset/preservation pair checks the original failure bit
+too, excluding only capture of a pending comparison in the legacy step.
+A flat word-level attempt was stopped for cost. Bit-level mapping before
+SAT finished all four checks in 7.37 CPU seconds.
+
+The cross-tool run uses the **same** mapped file as OpenSTA. A preliminary
+generic mapping produced a different netlist and the first matches were
+incomplete. Yosys recoded the 3-bit FSM to seven one-hot flops.
+[Pair generation](../synth/dc_fm_openroad/sram_fm_pairs.py) checks gate and
+RTL outputs over 763 VCS cycles, then pairs 729 registers by signature.
+The output inverter distinguishes the done register from the identically
+behaving terminal state. Formality reads the original RTL and uses the
+cell matches and seven state correspondences. The traces set no input
+assumptions in Formality. Some unused library UDP helper modules produce
+import warnings. The sequential cells use the project's functional models.
+A copy with the D input of `mem_reg[0][0]` tied low failed on exactly
+that compare point using identical guidance (`mutant01`). Neither LEC
+covers the entire SoC.
+
+## Standalone timing
+
+Yosys 0.53+81, OpenSTA 2.6.0 and predictive ASAP7 RVT. The clock is
+1,200 ps, input and output delays 120 ps, input driver INVx1, output
+load 5 fF. The design is unplaced with no wire RC. Slack is in ps.
+
+| Launch | TT old | TT new | SS old | SS new |
+|---|---:|---:|---:|---:|
+| Worst, MBIST enable | −883.7884 | +64.4651 | −2065.0383 | −477.0189 |
+| Chip enable | +723.8037 | +400.1834 | +533.4564 | +42.5999 |
+| Write enable | +705.4915 | +391.4773 | +518.2239 | +23.8798 |
+| Address | −580.4278 | +633.3963 | −1580.3234 | +392.1262 |
+| Repair address | −551.7035 | +653.3423 | −1534.5458 | +422.4074 |
+| Write data | +957.4367 | +972.9763 | +897.3539 | +913.1169 |
+
+Mapped area changed from 491.98752 to 453.56922 µm² (−7.81%). This
+includes both the decode change and the two new state bits. **SS setup
+still fails.** Chip and write enables lost margin. No hold, placement,
+routing or electrical closure follows from this comparison.
+
+## Replay
+
+Use the [WSL setup](WSL_RECOVERY.md#environment-and-replay), choose a
+single available CPU via `OR_CPUS` and supply the predictive PDK tree.
+The probe reads the original RTL using Git. The LEC runner verifies
+input and netlist hashes before and after the proof.
+
+```bash
+set -euo pipefail
+flow=synth/dc_fm_openroad
+run=$(mktemp -d "$GROQ_RUNS/march.XXXXXXXX")
+bash "$flow/run_sram_march_probe.sh" "$run/probe"
+bash "$flow/run_sram_march_depth.sh" "$run/depth"
+bash "$flow/prove_sram_march.sh" "$run/eq"
+bash "$flow/run_mxm_ctrl_lec.sh" "$run/dc" groq_sram_macro_sp
+bash "$flow/run_sram_march_lec.sh" "$run/probe" "$run/lec"
+bash "$flow/run_step0.sh" "$run/chip"
+taskset -c "$OR_CPUS" python3 -B uvm_tb/vcs/run.py --out "$run/orig" --jobs 1 prog_cluster
+taskset -c "$OR_CPUS" python3 -B uvm_tb/vcs/run.py --out "$run/int8" --jobs 1 --mxm-int8-only prog_cluster
+python3 -B "$flow/check_mxm_programs.py" "$run/orig/prog_cluster" "$run/int8/prog_cluster"
+```

@@ -10,7 +10,11 @@ export OR_CPUS OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXP
 if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_slice; fi
 for top in "$@"; do (
   params= leaves= svf=0
+  srcdir=rtl
   case "$top" in
+    groq_sram_macro_sp)
+      srcdir=sram_ip; params=ADDR_W=3,DEPTH=8
+      svf=1 ;;
     groq_lpu_imem) params=P_DEPTH=8; svf=1 ;;
     groq_csr_ctrl|groq_icu_slice) ;;
     groq_mxm_zero_select) svf=1 ;;
@@ -23,9 +27,10 @@ for top in "$@"; do (
   mkdir "$out"
   cd "$out"
   ln -s "$REPO/rtl" rtl
-  export DC_FILES="rtl/groq_pkg.sv rtl/$top.sv" DC_OUT="$out/dc" DC_TOP="$top"
+  if [[ $srcdir == sram_ip ]]; then ln -s "$REPO/sram_ip" sram_ip; fi
+  export DC_FILES="rtl/groq_pkg.sv $srcdir/$top.sv" DC_OUT="$out/dc" DC_TOP="$top"
   export DC_KEEP_HIER="$leaves" DC_PARAMS="$params" DC_PERIOD_NS=100.0 DC_FAST_MAP=1 DC_SVF="$svf"
-  sha256sum rtl/groq_pkg.sv "rtl/$top.sv" "$flow"/{dc_synth,fm_equiv}.tcl > inputs.sha256
+  sha256sum rtl/groq_pkg.sv "$srcdir/$top.sv" "$flow"/{dc_synth,fm_equiv}.tcl > inputs.sha256
   echo "Synthesizing $top $params"
   taskset -c "$OR_CPUS" dc_shell -no_gui -f "$flow/dc_synth.tcl" > dc.log 2>&1
   if grep '^Error:' dc.log; then exit 1; fi

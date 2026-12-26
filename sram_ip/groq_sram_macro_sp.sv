@@ -99,6 +99,11 @@ module groq_sram_macro_sp #(
 
     localparam logic [ADDR_W-1:0] LAST_ADDR = ADDR_W'(DEPTH - 1);
 
+    // In the eight-row implementation decode the enabled March command in
+    // parallel with the power check. Keep explicit ownership for X/Z safety.
+    // Power qualification remains at the FSM and at the storage boundary.
+    localparam bit PREDECODE_MARCH = (DEPTH == 8) && (ADDR_W == 3);
+
     logic               bist_ce_n;
     logic               bist_we_n;
     logic [ADDR_W-1:0]  bist_addr_mux;
@@ -110,7 +115,7 @@ module groq_sram_macro_sp #(
         bist_addr_mux  = mbist_addr;
         bist_wdata_mux = '0;
 
-        if (mbist_en && sram_ready) begin
+        if (mbist_en && (PREDECODE_MARCH || sram_ready)) begin
             case (mbist_state)
                 MBIST_M0_UP_W0: begin
                     bist_ce_n      = 1'b0;
@@ -136,6 +141,27 @@ module groq_sram_macro_sp #(
                     bist_we_n      = 1'b1;
                 end
             endcase
+        end
+    end
+
+    // The read register is clamped at the first sleeping edge. Save its
+    // verdict before that edge if a comparison is pending. The FSM and
+    // sticky failure indication must still wait for the next active beat.
+    wire expect_ones = (mbist_state == MBIST_M2_UP_R1W0) ||
+                       (mbist_state == MBIST_M4_DN_R1W0);
+    wire read_bad = (rdata != {WORD_W{expect_ones}});
+    logic saved_valid_q, saved_bad_q;
+    wire compare_bad = saved_valid_q ? saved_bad_q : read_bad;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            saved_valid_q <= 1'b0;
+            saved_bad_q   <= 1'b0;
+        end else if (!mbist_en || sram_ready) begin
+            saved_valid_q <= 1'b0;
+            saved_bad_q   <= 1'b0;
+        end else if (mbist_sub && rvalid) begin
+            saved_valid_q <= 1'b1;
+            saved_bad_q   <= read_bad;
         end
     end
 
@@ -167,7 +193,7 @@ module groq_sram_macro_sp #(
                     if (!mbist_sub) begin
                         mbist_sub <= 1'b1;
                     end else begin
-                        if (rdata != '0) mbist_fail <= 1'b1;
+                        if (compare_bad) mbist_fail <= 1'b1;
                         mbist_sub <= 1'b0;
                         if (mbist_addr == LAST_ADDR) begin
                             mbist_addr  <= '0;
@@ -181,7 +207,7 @@ module groq_sram_macro_sp #(
                     if (!mbist_sub) begin
                         mbist_sub <= 1'b1;
                     end else begin
-                        if (rdata != {WORD_W{1'b1}}) mbist_fail <= 1'b1;
+                        if (compare_bad) mbist_fail <= 1'b1;
                         mbist_sub <= 1'b0;
                         if (mbist_addr == LAST_ADDR) begin
                             mbist_addr  <= LAST_ADDR;
@@ -195,7 +221,7 @@ module groq_sram_macro_sp #(
                     if (!mbist_sub) begin
                         mbist_sub <= 1'b1;
                     end else begin
-                        if (rdata != '0) mbist_fail <= 1'b1;
+                        if (compare_bad) mbist_fail <= 1'b1;
                         mbist_sub <= 1'b0;
                         if (mbist_addr == '0) begin
                             mbist_addr  <= LAST_ADDR;
@@ -209,7 +235,7 @@ module groq_sram_macro_sp #(
                     if (!mbist_sub) begin
                         mbist_sub <= 1'b1;
                     end else begin
-                        if (rdata != {WORD_W{1'b1}}) mbist_fail <= 1'b1;
+                        if (compare_bad) mbist_fail <= 1'b1;
                         mbist_sub <= 1'b0;
                         if (mbist_addr == '0) begin
                             mbist_addr  <= '0;
@@ -223,7 +249,7 @@ module groq_sram_macro_sp #(
                     if (!mbist_sub) begin
                         mbist_sub <= 1'b1;
                     end else begin
-                        if (rdata != '0) mbist_fail <= 1'b1;
+                        if (compare_bad) mbist_fail <= 1'b1;
                         mbist_sub <= 1'b0;
                         if (mbist_addr == LAST_ADDR) begin
                             mbist_done  <= 1'b1;
