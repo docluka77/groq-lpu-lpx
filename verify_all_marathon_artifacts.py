@@ -20,7 +20,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path("/nfs/share/home/chenpei/hyr/groq_lpu_tsp_20261106")
+ROOT = Path(os.environ.get("GROQ_ARCHIVE_ROOT", Path(__file__).resolve().parent)).resolve()
 
 RTL_MODULES = [
     ("sram_ip/groq_sram_ecc_secded.sv", "groq_sram_ecc_secded", "72,64 SECDED Hsiao ECC Encoder/Decoder"),
@@ -46,6 +46,14 @@ RTL_MODULES = [
     ("rtl/groq_dragonfly_8chip_cluster.sv", "groq_dragonfly_8chip_cluster", "8-Chip Dragonfly Group Scale-Out Cluster (8x LPU + 8x PCS + DMA + 8x8 Switch Matrix)"),
 ]
 
+DOT_GATE_TARGET = "gate_equiv_mxfp8_nvfp4"
+DOT_GATE_SCOPE = (
+    "Historical DOT checks. Both 16-lane designs use one pre-ABC database for a structural "
+    "self-check. The predictive ASAP7 RTL-to-gate SAT comparison uses one lane, mode 3 and two scales "
+    "of 127. It resets in frame 1 and checks frames 2 and 3. The first valid post-reset "
+    "result could appear only in frame 4. The archive gives no full-width gate proof."
+)
+
 FORMAL_LOGS = [
     ("formal/formal_ecc_secded.log",         "groq_sram_ecc_secded",   "SECDED Single-Bit Correction & Double-Bit Detection Exactness"),
     ("formal/formal_sram_macro_sp.log",      "groq_sram_macro_sp",     "SRAM Sleep Clamping, Row-Redundancy CAM & Read-Valid Protocol"),
@@ -67,7 +75,7 @@ FORMAL_LOGS = [
     ("formal/formal_power_droop_controller.log", "groq_power_droop_controller", "12-Step Sequential SAT Proof of 4th-Order RLC PDN dI/dt Bleed & VDD Droop Mitigation"),
     ("formal/formal_c2c_kv_quant_rx.log",    "groq_c2c_kv_quant_rx_engine", "Combinational SAT Proof of BF16/FP16-to-MXFP8/NVFP4 KV-Cache Ingress Quantization"),
     ("formal/gate_equiv_proof.log",          "gate_equiv_ecc_agu_icu", "Gate-Level ASAP7 7nm Netlist vs. RTL Equivalence Proof (ECC, AGU, ICU)"),
-    ("formal/formal_mxfp8_nvfp4_gate_equiv.log", "gate_equiv_mxfp8_nvfp4", "Inductive (1,532 DFFs) & Miter SAT Gate Equivalence of MXFP8/NVFP4 Engine"),
+    ("formal/formal_mxfp8_nvfp4_gate_equiv.log", DOT_GATE_TARGET, DOT_GATE_SCOPE),
     ("formal/formal_stage12_gate_equiv.log", "gate_equiv_pcs_dma",    "Gate-Level ASAP7 7nm Netlist vs. RTL Miter SAT Equivalence for PCS & DMA"),
     ("formal/formal_spec_decode_gate_equiv.log", "gate_equiv_spec_decode", "Inductive & Miter SAT Gate Equivalence for Speculative Decode Tree Sampler"),
     ("formal/formal_stage19_20_gate_equiv.log", "gate_equiv_droop_scrubber", "Gate-Level ASAP7 7nm Netlist vs. RTL Miter SAT Equivalence for Power Droop & Scrubber"),
@@ -188,6 +196,38 @@ def audit_rtl_sources():
     }
 
 
+def _dot_archive_complete(text):
+    """Check the two historical Yosys 0.60 sections and their SAT scope."""
+    structural, _, mapped = text.partition("Equivalence successfully proven!")
+    miter, _, footer = mapped.partition("SAT proof finished - no model found: SUCCESS!")
+    if (text.count("Setting up time step ") != 3 or
+            text.count("Import set-constraint for this timestep:") != 10 or
+            text.count("Import proof for assert:") != 2 or
+            text.count("End of script.") != 1 or
+            text.count("SAT proof finished - no model found: SUCCESS!") != 1 or
+            text.count("Equivalence successfully proven!") != 1 or "ERROR:" in text or
+            "Found 1723 $equiv cells in equiv_dot_full:" not in structural or
+            "Of those cells 1723 are proven and 0 are unproven." not in structural or
+            "miter_dot_asap7" not in miter or "End of script." not in footer or
+            "SAT proof finished - model found:" in text):
+        return False
+    widths = re.findall(r"^Parameter \\P_LANES = (\d+)$", miter, re.M)
+    frames = miter.split("Setting up time step ")[1:]
+    if len(widths) < 2 or set(widths) != {"1"} or len(frames) != 3:
+        return False
+    for n, frame in enumerate(frames, 1):
+        expected = {r"\in_mode_i = 3'011", r"\in_act_scale_e8m0_i = 8'01111111",
+                    r"\in_wt_scale_e8m0_i = 8'01111111"}
+        if n == 1:
+            expected.add(r"\in_rst_n = 1'0")
+        actual = re.findall(r"^Import set-constraint for this timestep: (.+)$", frame, re.M)
+        if (not frame.startswith(f"{n}:") or len(actual) != len(expected) or set(actual) != expected or
+                frame.count("Import proof for assert:") != int(n > 1) or
+                frame.count("Import proof for assert: $auto$miter.cc:") != int(n > 1)):
+            return False
+    return True
+
+
 def audit_formal_proofs():
     results = []
     total_sat_success = 0
@@ -203,6 +243,8 @@ def audit_formal_proofs():
         max_vars = max((int(v) for v, _ in clauses_matches), default=0)
         max_clauses = max((int(c) for _, c in clauses_matches), default=0)
         passed = (sat_cnt > 0 or equiv_cnt > 0) and ("ERROR:" not in text)
+        if mod_name == DOT_GATE_TARGET:
+            passed = passed and sat_cnt == equiv_cnt == 1 and _dot_archive_complete(text)
         if not passed:
             raise RuntimeError(f"Formal proof log failed or incomplete: {rel_path}")
         total_sat_success += sat_cnt
@@ -580,7 +622,7 @@ def generate_executive_report(receipt):
         "# Master Executive Signoff Report — Groq LPU (14nm TSP) & NVIDIA Groq 3 LPX (4nm) Across All 50 Stages",
         "",
         f"- **Signoff Timestamp**: `{receipt['timestamp_utc']}`",
-        f"- **Workspace**: `/nfs/share/home/chenpei/hyr/groq_lpu_tsp_20261106` (`ict-eda-9`)",
+        f"- Archive read from `{ROOT}`.",
         f"- **Overall Signoff Status**: **`{receipt['overall_signoff_status']}`** (`50 / 50` Stages Verified, `115 / 115` Literature Sources Cross-Verified, `56 / 56` Quantitative Metrics Audited, `18 / 18` Published Benchmarks Calibrated within `<= 0.96%` Error, `22 / 22` Bugs Closed, `0` formal counterexamples, `50 / 50` formal mutants killed (`100.0%` kill rate), `0` UVM clean mismatches across 10 Accellera IEEE 1800.2-2020 suites (`83,468` transactions / `337,068+` module checks), `800,000` cumulative endurance stress cycles with `0` errors, `0` LLM decode bit errors)",
         "",
         "---",
@@ -599,12 +641,15 @@ def generate_executive_report(receipt):
         "",
         "---",
         "",
-        "## 2. Exhaustive Yosys 0.60 Formal SAT Proofs, Gate Equivalence & 50-Mutant Qualification (25 Logs)",
+        "## 2. Archived Yosys 0.60 SAT and Equivalence Checks (25 Logs) and 50-Mutant Qualification",
         "",
-        f"- **Formal Verification Logs Passed**: `{formal['formal_log_count']} / 25` (`19` functional formal proof logs + `6` gate-equivalence formal logs; `{formal['total_sat_proofs_succeeded']}` bounded SAT proofs + `{formal['total_equiv_proofs_succeeded']}` structural induction equivalence proofs = `{formal['total_sat_proofs_succeeded'] + formal['total_equiv_proofs_succeeded']}` total Q.E.D. proofs)",
+        f"- The archive contains `{formal['formal_log_count']} / 25` checked logs "
+        f"with `{formal['total_sat_proofs_succeeded']}` SAT success markers and "
+        f"`{formal['total_equiv_proofs_succeeded']}` equivalence success markers.",
+        f"- {DOT_GATE_SCOPE} (archive key `{DOT_GATE_TARGET}`)",
         f"- **Stage 25B / 49 Formal Mutation Qualification**: `{mut['mutants_killed']} / {mut['total_mutants']}` seeded hardware bugs killed across `{mut['total_modules_qualified']}` leaf RTL/SRAM IP modules (`{mut['mutation_kill_rate_pct']:.1f}%` kill rate, `{mut['mutants_survived']}` survived, `{mut['vacuous_assertions_detected']}` vacuous assertions)",
         "",
-        "| Formal Log | Target | SAT Proofs | Equiv Proofs | Peak SAT Vars | Peak SAT Clauses | Status |",
+        "| Formal Log | Target | SAT successes | Equiv successes | Peak SAT Vars | Peak SAT Clauses | Log audit |",
         "| :--- | :--- | ---: | ---: | ---: | ---: | :---: |",
     ])
     for f in formal["logs"]:
@@ -809,4 +854,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--dot-archive"]:
+        # Read just the archived record. No regeneration or report writes.
+        path = next(ROOT / name for name, key, _ in FORMAL_LOGS if key == DOT_GATE_TARGET)
+        if not _dot_archive_complete(path.read_text(encoding="utf-8")):
+            raise SystemExit("DOT gate archive missing evidence or scope mismatch")
+        print("DOT_ARCHIVE_CHECK_PASS", DOT_GATE_SCOPE)
+    elif len(sys.argv) == 1:
+        main()
+    else:
+        raise SystemExit("usage: verify_all_marathon_artifacts.py [--dot-archive]")

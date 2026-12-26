@@ -90,7 +90,7 @@
 - **Severity**: High (Arithmetic Overflow on `INT8` Symmetric Dot Products When $|a_i| \cdot |w_i| \ge 256$)
 - **Root Cause**: In `groq_mxfp8_nvfp4_dot_engine.sv`, `decode_and_mul_lane` initially assigned the product of two 8-bit unsigned magnitudes (`a_mag * w_mag`, ranging up to $128 \times 128 = 16,384$) into an 8-bit temporary `sig_prod8` before aligning into the 24-bit mantissa accumulator. Caught immediately by the Stage 11 self-checking testbench (`formal/tb_stage11_mxfp8_nvfp4.sv`) and Yosys SAT proof (`formal/prove_mxfp8_nvfp4_dot.ys`).
 - **Fix Applied**: Added a dedicated 16-bit magnitude product `logic [15:0] int8_mag16 = 16'(a_mag) * 16'(w_mag)` for `MODE_INT8_SYM` and shifted by `{8'd0, int8_mag16} << shift_amt`.
-- **Verification**: Verified via Yosys 0.60 6-step sequential SAT proof (`formal/formal_mxfp8_nvfp4_dot.log`: `1,227,296` vars -> `SUCCESS! Q.E.D.`), ASAP7 gate-equivalence proof (`formal/formal_mxfp8_nvfp4_gate_equiv.log`: `SUCCESS!`), and 3,600-cycle Accellera UVM Suite 6 (`0 mismatches`).
+- The historical RTL assertion run is in `formal/formal_mxfp8_nvfp4_dot.log`. The archived Accellera UVM suite covered 3,600 cycles. The [separate gate archive](../docs/DOT_GATE.md) compared mode 3 in a three-frame reset window. It cannot establish INT8 gate equivalence.
 
 ### BUG-PCS-001: Width Mismatch Between 4-Bit `rx_expected_seq_q` and 2-Bit Go-Back-N Replay Pointer `nack_seq_o[1:0]`
 - **Module**: `rtl/groq_c2c_serdes_pcs.sv`
@@ -128,7 +128,7 @@
 - **Severity**: Medium/High (Incomplete Hardware Support for Native NVIDIA `NVFP4` Fractional `E4M3` Micro-Block Scaling vs. OCP `MXFP4` `E8M0` Power-of-Two Scaling)
 - **Root Cause**: While `MODE_NVFP4_E2M1` (`3'd3`) implements OCP Microscaling `MXFP4` with shared `E8M0` power-of-two exponent scales, native NVIDIA Blackwell / Vera Rubin / Groq 3 LPX `NVFP4` uses `FP8 E4M3` (`[6:3]=exp4`, `[2:0]=mant3`) fractional block scales per 16-element micro-block to preserve sub-bit quantization fidelity.
 - **Fix Applied**: Added `localparam logic [2:0] MODE_NVFP4_E4M3_SCALE = 3'd5;` in `rtl/groq_mxfp8_nvfp4_dot_engine.sv` (preserving modes `3'd0..3'd4` 100% bit-exact). In `MODE_NVFP4_E4M3_SCALE`, `act_scale_e8m0_i[6:0]` and `wt_scale_e8m0_i[6:0]` are decoded as `FP8 E4M3` scales: `7'h7F` triggers `nan_inf_comb = 1'b1`, `7'h00` with `zero_skip_en_i` triggers `block_zero_skip_comb = 1'b1`, the 32-sublane `E2M1` tree sum is scaled by the product of the 4-bit normal/subnormal mantissas `(nvfp4_tree_sum_comb * $signed({1'b0, act_m4 * wt_m4})) >>> 6`, and the effective `E8M0`-biased exponents `8'd120 + {4'd0, scale[6:3]}` are passed to Stage 2.
-- **Verification**: Verified via Yosys 0.60 6-step sequential SAT proof (`formal/formal_mxfp8_nvfp4_dot.log`: `1,242,249` vars, `3,502,615` clauses -> `SUCCESS! Q.E.D.`) and ASAP7 gate-equivalence proof (`formal/formal_mxfp8_nvfp4_gate_equiv.log`: `SUCCESS! Q.E.D.`).
+- The historical RTL assertion run is in `formal/formal_mxfp8_nvfp4_dot.log`. The [separate gate archive](../docs/DOT_GATE.md) compared mode 3 in a three-frame reset window. It cannot establish mode 5 gate equivalence.
 
 ### BUG-LIT-003: Missing Autonomous ISCA 2022 Hardware-Aligned Counter (`HAC`) Local Consensus Oscillator State in `groq_nim_realsync.sv`
 - **Module**: `rtl/groq_nim_realsync.sv`

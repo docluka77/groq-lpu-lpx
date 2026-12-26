@@ -1,9 +1,12 @@
-# ==============================================================================
-# Stage 11: Gate-Level Netlist (ASAP7 7nm) vs. SystemVerilog RTL Equivalence Proof
-# Proves 100% Cycle-Accurate Functional Equivalence for groq_mxfp8_nvfp4_dot_engine
-# ==============================================================================
-
-# --- 1. Full 16-Lane / 32-Sublane Structural & Inductive Gate Equivalence ---
+# Stage 11 historical DOT checks, retained for replay only.
+# Run yosys -s /path/to/formal/prove_mxfp8_nvfp4_gate_equiv.ys from a fresh
+# isolated directory containing rtl/groq_mxfp8_nvfp4_dot_engine.sv and the
+# combined ASAP7 RVT FF library asap7_rvt_ff.lib. The generated single-lane
+# netlist is written in that directory. Keep replay logs separate from archives.
+#
+# 1. Structural self-check at the default 16 lanes / 32 sublanes.
+# Both sides use the same pre-ABC database. The archived equiv_simple pass
+# discharged all 1,723 points before equiv_induct. No mapped cells are compared.
 read_verilog -sv -Irtl rtl/groq_mxfp8_nvfp4_dot_engine.sv
 chformal -remove
 synth -top groq_mxfp8_nvfp4_dot_engine -noshare -noabc
@@ -26,7 +29,11 @@ equiv_simple -short
 equiv_induct
 equiv_status -assert
 
-# --- 2. Multi-Cycle Miter SAT Proof (RTL vs. ASAP7 7nm Gate-Level Netlist) ---
+# 2. Bounded reset-window check of RTL against a mapped ASAP7 netlist.
+# One lane / two sublanes, mode 3, both scales 127 in all three SAT frames.
+# Frame 1 asserts reset. Frames 2 and 3 compare outputs. A transaction sampled
+# in frame 2 first reaches the two-stage output in frame 4, outside this bound.
+# This window does not exercise valid post-reset DOT results or modes 0 and 5.
 design -reset
 read_verilog -sv -Irtl rtl/groq_mxfp8_nvfp4_dot_engine.sv
 chparam -set P_LANES 1 groq_mxfp8_nvfp4_dot_engine
@@ -42,13 +49,13 @@ read_verilog -sv -Irtl rtl/groq_mxfp8_nvfp4_dot_engine.sv
 chparam -set P_LANES 1 groq_mxfp8_nvfp4_dot_engine
 chformal -remove
 synth -top groq_mxfp8_nvfp4_dot_engine -noshare -noabc
-dfflibmap -liberty /nfs/share/home/chenpei/hyr/latentcore_mla_dsa_20261103/synth/asap7_rvt_ff.lib
-abc -fast -liberty /nfs/share/home/chenpei/hyr/latentcore_mla_dsa_20261103/synth/asap7_rvt_ff.lib
-write_verilog -noattr /tmp/groq_mxfp8_nvfp4_p1_asap7.v
+dfflibmap -liberty asap7_rvt_ff.lib
+abc -fast -liberty asap7_rvt_ff.lib
+write_verilog -noattr groq_mxfp8_nvfp4_p1_asap7.v
 
 design -reset
-read_liberty -ignore_miss_func /nfs/share/home/chenpei/hyr/latentcore_mla_dsa_20261103/synth/asap7_rvt_ff.lib
-read_verilog /tmp/groq_mxfp8_nvfp4_p1_asap7.v
+read_liberty -ignore_miss_func asap7_rvt_ff.lib
+read_verilog groq_mxfp8_nvfp4_p1_asap7.v
 prep -top groq_mxfp8_nvfp4_dot_engine -flatten
 async2sync
 dffunmap

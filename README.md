@@ -90,6 +90,11 @@ The 584,360-point Formality comparison covers inserted buffer trees.
 Timing uses predictive ASAP7 before placement with ideal clocks and
 zero wire RC.
 
+[Standalone 16-lane DOT gate replay](docs/DOT_GATE.md) matched all
+105 bits for 8,192 sampled edges and passed the 262,144-vector
+mode 5 oracle. The direct Formality comparison timed out during
+verification after matching all 269 points. Equivalence remains open.
+
 [Delayed FP4 block masking](docs/DOT_MASK_TRIAL.md) improved the worst
 pre-placement setup path by 332.8950 ps TT and 580.8194 ps SS. Both
 corners gained failing endpoints and lost aggregate slack. The two

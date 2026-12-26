@@ -1,4 +1,104 @@
 {
+  "dot_gate_standalone": {
+    "host": "HC-202609011030",
+    "cpu": 17,
+    "simulation_checkout": "10cb3192312115c2cf78636f33bea3ce526b90c9",
+    "rtl_commit": "a01898d408b7faa6fc0200f74cee675d8fc3b2da",
+    "dot_sha256": "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee",
+    "synthesis": "Yosys 0.53+81 with slang and ABC",
+    "functional_map": {
+      "lanes": 16,
+      "sha256": "d6d65f66619f76868f29feb474d6fd55201540123e6c06762f7834f2b063a5d3",
+      "cells": 25419,
+      "inputs": 281,
+      "outputs": 105,
+      "registers": 164,
+      "area_um2": 2771.70174,
+      "scope": "Standalone unbuffered DOT, predictive ASAP7"
+    },
+    "buffered_sta": {
+      "tool": "OpenSTA 2.6.0",
+      "cells": 26034,
+      "sha256": "ceac4324250fb47239c04e3d10ee37035f527042f9501e1f84078c89c94f7850",
+      "sdc_sha256": "c1f978161cd71dd07012957832e4bb5c110130b311c8179f686231f88f5212f8",
+      "metrics": {
+        "scope": "ASAP7 DOT only, pre-placement, ideal clock, inactive reset, no wire RC",
+        "period_ps": 1200,
+        "data_delay_ps": 120,
+        "mapped_area_um2": 2771.70174,
+        "buffered_area_um2": 2895.04854,
+        "inserted_buffers": 615,
+        "coverage": [],
+        "tt": {
+          "setup": {
+            "start": "zero_skip_en_i",
+            "end": "_50440_",
+            "worst_ps": -1032.8512,
+            "endpoints": 269,
+            "violating": 72,
+            "negative_sum_ps": -47634.3478
+          },
+          "hold": {
+            "start": "_50393_",
+            "end": "_50452_",
+            "worst_ps": 46.6328,
+            "endpoints": 269,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0
+        },
+        "ss": {
+          "setup": {
+            "start": "zero_skip_en_i",
+            "end": "_50440_",
+            "worst_ps": -2086.1833,
+            "endpoints": 269,
+            "violating": 133,
+            "negative_sum_ps": -132591.8015
+          },
+          "hold": {
+            "start": "_50393_",
+            "end": "_50452_",
+            "worst_ps": 67.2266,
+            "endpoints": 269,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0
+        }
+      }
+    },
+    "functional_simulation": {
+      "tool": "VCS X-2025.06-SP1",
+      "models": "ASAP7 TT RVT combinational and sequential Verilog UDPs",
+      "sdf": false,
+      "compared_edges": 8192,
+      "returned": 5300,
+      "nonzero_unaccumulated": 4101,
+      "resets": 17,
+      "mode_encodings": 8,
+      "mismatches": 0,
+      "expected_forced_failures": 1,
+      "scale_vectors": 262144,
+      "scale_errors": 0,
+      "trace_sha256": "9518271b71a5bbb32205a6f1670ec466fa2241de64853681699c43147654c1be"
+    },
+    "direct_fm": {
+      "tool": "X-2025.06",
+      "model": "asap7_seq_true.v plus TT RVT combinational Verilog",
+      "matched_points": 269,
+      "unmatched_points": 0,
+      "status": "inconclusive",
+      "reason": "External 950 second wall-time limit expired in verify",
+      "exit_status": 124,
+      "cut": false,
+      "log_sha256": "0acd6c3311ecafddc6deb5a1f22d8221e4ab625f25ef1b4cd61fb7a341ce538f",
+      "matched_report_sha256": "d32fb7b0f5ff6e7490801ca107583e78e875992717c330337c1295e3a8c76f0d"
+    }
+  },
   "dot_mask_trial": {
     "base_rtl_commit": "a01898d408b7faa6fc0200f74cee675d8fc3b2da",
     "dot_sha256": "728c9f4a6f3aaabc4ec48e9dee689080216db8b8f13a1d86129105dfb55706c3",
