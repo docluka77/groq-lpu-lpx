@@ -1,0 +1,146 @@
+{
+  "title": "A scheduled read, matrix operation and vector consumer",
+  "description": "The project encodes a 144-bit instruction for each slice. An illustrative read issues at cycle 0, enters the eastbound fabric at 1, reaches MXM W at 4, and returns west to VXM at 7.",
+  "canvas": {
+    "width": 1000,
+    "height": 600
+  },
+  "nodes": [
+    {
+      "id": "t0",
+      "label": "Read",
+      "x": 226,
+      "y": 301,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#006F68",
+      "fill": "#DDF4EE",
+      "text_color": "#006F68",
+      "font_size": 16
+    },
+    {
+      "id": "t1",
+      "label": "Send",
+      "x": 326,
+      "y": 301,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 16
+    },
+    {
+      "id": "t2",
+      "label": "Hop",
+      "x": 426,
+      "y": 365,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 16
+    },
+    {
+      "id": "t3",
+      "label": "Hop",
+      "x": 526,
+      "y": 429,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 16
+    },
+    {
+      "id": "t4",
+      "label": "MAC",
+      "x": 626,
+      "y": 493,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 16
+    },
+    {
+      "id": "t5",
+      "label": "Reduce",
+      "x": 726,
+      "y": 493,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 16
+    },
+    {
+      "id": "t6",
+      "label": "Send",
+      "x": 826,
+      "y": 493,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#006F68",
+      "fill": "#DDF4EE",
+      "text_color": "#006F68",
+      "font_size": 16
+    },
+    {
+      "id": "t7",
+      "label": "Use",
+      "x": 926,
+      "y": 429,
+      "width": 76,
+      "height": 36,
+      "shape": "rect",
+      "stroke": "#006F68",
+      "fill": "#DDF4EE",
+      "text_color": "#006F68",
+      "font_size": 16
+    }
+  ],
+  "fields": [
+    [
+      "Op + mode",
+      143,
+      112,
+      "Target · operations · type"
+    ],
+    [
+      "Streams",
+      111,
+      96,
+      "IDs · dir."
+    ],
+    [
+      "Timing",
+      95,
+      72,
+      "Mask · delay"
+    ],
+    [
+      "Address + vector",
+      71,
+      32,
+      "Base · stride · length · shift"
+    ],
+    [
+      "Immediate + tag",
+      31,
+      0,
+      "Immediate · trace"
+    ]
+  ]
+}

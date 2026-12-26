@@ -1,0 +1,141 @@
+{
+  "title": "Retimed INT8 matrix slice",
+  "description": "Each of 16 columns captures 16 signed products unconditionally, sign extends and reduces them in four levels, then updates a wrapping 32-bit accumulator. Three successive issues illustrate a two-cycle latency and a one-cycle initiation interval.",
+  "canvas": {
+    "width": 1000,
+    "height": 612
+  },
+  "nodes": [
+    {
+      "id": "acc",
+      "label": "ACC",
+      "sublabel": "32 bits",
+      "x": 907,
+      "y": 216,
+      "width": 104,
+      "height": 64,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 19
+    },
+    {
+      "id": "A0",
+      "label": "Issue",
+      "x": 264,
+      "y": 451,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 16
+    },
+    {
+      "id": "A1",
+      "label": "Products",
+      "x": 420,
+      "y": 451,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 16
+    },
+    {
+      "id": "A2",
+      "label": "Inject",
+      "x": 576,
+      "y": 451,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#006F68",
+      "fill": "#DDF4EE",
+      "text_color": "#006F68",
+      "font_size": 16
+    },
+    {
+      "id": "B0",
+      "label": "Issue",
+      "x": 420,
+      "y": 500,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 16
+    },
+    {
+      "id": "B1",
+      "label": "Products",
+      "x": 576,
+      "y": 500,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 16
+    },
+    {
+      "id": "B2",
+      "label": "Inject",
+      "x": 732,
+      "y": 500,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#006F68",
+      "fill": "#DDF4EE",
+      "text_color": "#006F68",
+      "font_size": 16
+    },
+    {
+      "id": "C0",
+      "label": "Issue",
+      "x": 576,
+      "y": 549,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 16
+    },
+    {
+      "id": "C1",
+      "label": "Products",
+      "x": 732,
+      "y": 549,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 16
+    },
+    {
+      "id": "C2",
+      "label": "Inject",
+      "x": 888,
+      "y": 549,
+      "width": 130,
+      "height": 34,
+      "shape": "rect",
+      "stroke": "#006F68",
+      "fill": "#DDF4EE",
+      "text_color": "#006F68",
+      "font_size": 16
+    }
+  ]
+}
