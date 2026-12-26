@@ -14,7 +14,7 @@ if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_mul8s groq_mxm
 for top in "$@"; do (
   params= slang=
   case "$top" in
-    groq_csr_ctrl|groq_icu_slice) file=$top ;;
+    groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select) file=$top ;;
     groq_mxm_mul8s|groq_mxm_col_int8) file=groq_mxm_slice ;;
     groq_mxm_slice)
       file=groq_mxm_slice

@@ -133,11 +133,13 @@ class chip_commercial_test extends uvm_test;
   localparam logic [11:0] REG_ECC_DED_CNT       = 12'h054;
   localparam logic [11:0] REG_DROOP_DMA_CNT     = 12'h058;
   localparam logic [11:0] REG_OBS_CTRL          = 12'h05C;
+  localparam logic [11:0] REG_VXM_TELEM         = 12'h060;
   localparam logic [11:0] REG_WDT_CFG           = 12'h064;
   localparam logic [11:0] REG_WDT_LOAD          = 12'h068;
   localparam logic [11:0] REG_WDT_KICK          = 12'h06C;
   localparam logic [11:0] REG_LPX_CFG           = 12'h070;
   localparam logic [11:0] REG_PMU_STALL_CYC     = 12'h078;
+  localparam logic [11:0] REG_PMU_ZERO_SKIP_TOT = 12'h07C;
   localparam logic [11:0] REG_PMU_KV_BLOCKS     = 12'h080;
   localparam logic [11:0] REG_PMU_KV_AUTOPROM   = 12'h084;
   localparam logic [11:0] REG_PMU_SPEC_TOKENS   = 12'h08C;
@@ -493,6 +495,37 @@ class chip_commercial_test extends uvm_test;
     `uvm_info("CHIP_COMMERCIAL", $sformatf(
       "SL=%0d PASS: ID=GRQ3 MBIST=PASS eFuse=PASS DMA_PAR=PASS SECDED_HEAL=PASS DED=PASS DROOP_VDD=%0dmV TEMP=%0dC SOFT_RST=PASS",
       expected_superlanes, rdat[11:0], rdat[27:20]), UVM_LOW)
+
+    // 5. Self-loop at PC 0. East stream 3 has five zero bytes and west
+    // stream 9 has two. Stopping issue selects east 0 on both MXMs.
+    init_chip_vif(v);
+    dma_send_single(v, 2'b01, 0, 0, {16'd0, 40'd0, {11{8'h80}}});
+    dma_send_single(v, 2'b10, 0, 0, {16'd0, 16'd0, {14{8'h13}}});
+    for (int s = 0; s < NUM_SLICES; s++) begin
+      groq_vliw_instr_t ins;
+      ins = '0;
+      ins.target_slice = 4'(s);
+      ins.icu_op = ICU_JUMP_IMM;
+      case (s)
+        SLICE_MEM_W: begin ins.mem_op = MEM_READ_EAST; ins.dst_stream = 3; end
+        SLICE_MEM_E: begin ins.mem_op = MEM_READ_WEST; ins.dst_stream = 9; ins.dst_dir_west = 1; end
+        SLICE_MXM_W: ins.src_stream_a = 5'd3;
+        SLICE_MXM_E: ins.src_stream_a = 5'd25;
+        default: ins.icu_op = ICU_HALT;
+      endcase
+      dma_send_single(v, 2'b00, s[2:0], 0, ins);
+    end
+    apb_write(v, REG_CTRL, 32'h1D, serr);
+    repeat (12) @(posedge v.clk);
+    apb_read(v, REG_VXM_TELEM, rdat, serr);
+    if (serr || rdat[31:24] !== 8'd7) `uvm_fatal("ZERO_ACTIVE", $sformatf("VXM_TELEM=%08h", rdat))
+    apb_read(v, REG_PMU_ZERO_SKIP_TOT, rdat, serr);
+    if (serr || !rdat) `uvm_fatal("ZERO_PMU", "No active zero-skip events")
+    apb_write(v, REG_CTRL, 32'h1C, serr);
+    apb_read(v, REG_VXM_TELEM, rdat, serr);
+    if (serr || rdat[31:24] !== 8'd32) `uvm_fatal("ZERO_IDLE", $sformatf("VXM_TELEM=%08h", rdat))
+    apb_read(v, REG_PMU_ZERO_SKIP_TOT, rdat, serr);
+    `uvm_info("ZERO_SKIP", $sformatf("SL=%0d active=7 idle=32 stopped_total=%0d", expected_superlanes, rdat), UVM_LOW)
   endtask
 
   // ===========================================================================
@@ -1153,6 +1186,54 @@ module chip_commercial_tb;
     .droop_bleed_mask_o      (IF.droop_bleed), \
     .emerg_throttle_o        (IF.emerg_throttle) \
   );
+
+  // Use the issued (already masked) SID and fabric payload, including held
+  // data on invalid streams. This reference does not use the MXM zero mask.
+  function automatic logic [4:0] count_zero_bytes(
+    input logic [4:0] sid, input logic [15:0][127:0] east, west
+  );
+    logic [127:0] data;
+    data = sid[4] ? west[sid[3:0]] : east[sid[3:0]];
+    count_zero_bytes = '0;
+    for (int i = 0; i < 16; i++)
+      count_zero_bytes += (data[8*i +: 8] == 8'd0);
+  endfunction
+
+  // Sample APB at the transfer edge before NBA updates. The PMU counts
+  // RUN cycles even when dispatch is blocked and holds on 32-bit overflow.
+  `define ZERO_REF(INST,S) count_zero_bytes(INST.gen_superlane[0].vliw_bndl_sl[S][111:107], \
+    INST.gen_superlane[0].ed_sl[S], INST.gen_superlane[0].wd_sl[S])
+  `define CHECK_ZERO(INST,IF) \
+    always @(posedge clk) begin : check_zero_``INST \
+      logic [31:0] total; \
+      logic [32:0] next_total; \
+      logic [4:0] zw, ze; \
+      logic [7:0] skips; \
+      if (IF.rst_n !== 1'b1 || INST.aon_rst_n !== 1'b1) total <= '0; \
+      else begin \
+        zw = `ZERO_REF(INST,SLICE_MXM_W); \
+        ze = `ZERO_REF(INST,SLICE_MXM_E); \
+        skips = {3'd0,zw} + {3'd0,ze}; \
+        if ($isunknown(skips) || {INST.sl_zero_skip_w[0],INST.sl_zero_skip_e[0]} !== {zw,ze}) \
+          $fatal(1,"%m zero counts W/E expected %0d/%0d got %0d/%0d",zw,ze,INST.sl_zero_skip_w[0],INST.sl_zero_skip_e[0]); \
+        if (INST.u_csr.pmu_zero_skip_tot_q !== total) \
+          $fatal(1,"%m PMU expected %0d got %0d",total,INST.u_csr.pmu_zero_skip_tot_q); \
+        if (IF.psel && IF.penable && !IF.pwrite && IF.paddr inside {12'h060,12'h07C}) begin \
+          if ({IF.pready, IF.pslverr} !== 2'b10 || IF.prdata !== \
+              (IF.paddr == 12'h060 ? {skips,INST.sl0_vxm_reduce_max,INST.sl0_vxm_reduce_sum} : total)) \
+            $fatal(1,"%m APB %03h got %08h expected skips=%0d total=%0d",IF.paddr,IF.prdata,skips,total); \
+        end \
+        next_total = {1'b0,total} + {25'd0,skips}; \
+        if (INST.csr_soft_rst) total <= '0; \
+        else if (INST.csr_icu_enable && !(&IF.slice_halted) && !next_total[32]) total <= next_total[31:0]; \
+      end \
+    end
+  `CHECK_ZERO(u_dut_sl1, if1)
+  `CHECK_ZERO(u_dut_sl2, if2)
+  `CHECK_ZERO(u_dut_sl4, if4)
+  `CHECK_ZERO(u_dut_axis_cdc, if_cdc)
+  `undef CHECK_ZERO
+  `undef ZERO_REF
 
   // Check dispatch on every falling edge, after the APB and ICU NBA updates.
   `define CHECK_ISSUE(INST, IF) \

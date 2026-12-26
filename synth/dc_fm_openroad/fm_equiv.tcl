@@ -124,7 +124,18 @@ if {[info exists ::env(FM_PARAMS)] && $::env(FM_PARAMS) ne ""} {
 }
 set ref_path "r:/WORK/${ref_name}"
 set impl_path "i:/WORK/${top}"
-if {$top eq "groq_icu_slice"} {
+if {$top eq "groq_mxm_zero_select" && $lib_mode eq "asap7_v"} {
+    # Yosys flattens each [15:0][127:0] stream array. DC carries
+    # this correspondence in the native SVF for the class.db check.
+    foreach bus {east_i west_i} {
+        for {set s 0} {$s < 16} {incr s} {
+            for {set b 0} {$b < 128} {incr b} {
+                set idx [expr {$s * 128 + $b}]
+                set_user_match -type port "${ref_path}/${bus}\[$s\]\[$b\]" "${impl_path}/${bus}\[$idx\]"
+            }
+        }
+    }
+} elseif {$top eq "groq_icu_slice"} {
     for {set s 0} {$s < 8} {incr s} {
         for {set b 0} {$b < 144} {incr b} {
             set idx [expr {$s * 144 + $b}]

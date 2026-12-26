@@ -72,6 +72,8 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[INT8 telemetry](docs/MXM_ZERO_TELEMETRY.md) now counts each candidate stream before selecting the five-bit result. The original and revised RTL both returned 7 active and 32 idle on the directed APB test. Direct DC and ASAP7 equivalence passed for the new selector. The routed figures below still refer to the earlier design.
+
 [WSL replay of the e5565ee baseline](docs/WSL_RECOVERY.md) passed strict lint, all 18 targeted VCS cases, the service self-test, CSR and ICU properties, MXM reference checks and five hierarchical DC comparisons. See the [source-by-source architecture comparison](docs/GROQ_PPA_AND_GAP_ANALYSIS.md#4-architecture-gaps-by-generation).
 
 Recorded evidence through [`e5565ee`](https://github.com/docluka77/groq-lpu-lpx/commit/e5565ee5e1851ae487cbaf5dc396ef1a470c6253). The top-level route, the eight-chip testbench and the equivalence runs cover different hardware scopes.

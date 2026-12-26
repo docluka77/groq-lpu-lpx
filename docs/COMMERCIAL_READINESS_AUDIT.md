@@ -1,5 +1,7 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> The [INT8 telemetry change](MXM_ZERO_TELEMETRY.md) has new block LEC and chip-level simulation evidence. The selected global route below predates this RTL. No hold, electrical, power or setup result should be transferred to the new netlist.
+
 > [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
 >
 > [PC and activation fanout](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) on predictive ASAP7 M2–M9 has zero global-route overflow, hold, slew and capacitance violations at both corners. Core hold +24.6089/+32.0837 ps TT/SS. **Core setup remains open** at −2306.9355/−3702.1133 ps for 1200 ps. Host timing passes at 2400 ps. Older chip measurements below use different physical configurations.

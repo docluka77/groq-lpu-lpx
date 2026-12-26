@@ -1,4 +1,112 @@
 {
+  "int8_zero_select_functional": {
+    "baseline": "e5565ee5e1851ae487cbaf5dc396ef1a470c6253",
+    "environment": "wsl_recovery_e5565ee",
+    "input_sha256": {
+      "rtl/groq_lpu_top.sv": "7fd91c8d55fe9c7dc744c23147baf2d63d945ca93bb4bfc6559478f3261cfd9c",
+      "rtl/groq_mxm_zero_select.sv": "75e8c957956b134bea90a0c72580a004ac6f622326c062758de008b56b613771",
+      "uvm_tb/vcs/chip_commercial/tb.sv": "98e77febb72a0ea622a97cc994a27f771ba4f8c2c0b302fcd438fd52c7aa5e43",
+      "formal/compare_mxm_zero.sv": "ea1f8a5d4f04c2a9911331c392536a6e091bcb5bcb2c7f4d7c2af49953a8fd4c"
+    },
+    "lint_wall_cdc_pass": [
+      0,
+      1
+    ],
+    "server_self_test": "PASS",
+    "chip_seeds_each_rtl": 6,
+    "directed": {
+      "superlanes": [
+        1,
+        2,
+        4
+      ],
+      "observed_superlane": 0,
+      "active": 7,
+      "idle": 32,
+      "stopped_pmu": 212
+    },
+    "cluster_seeds_per_build": 6,
+    "cluster_builds": [
+      "default",
+      "mxm-int8-only"
+    ],
+    "cross_revision_program_hashes_matched": 21,
+    "execution_fields": [
+      "program",
+      "cycles",
+      "readbacks",
+      "crc_recoveries"
+    ],
+    "executions_per_build": [
+      [
+        "dual_ii2",
+        366,
+        960,
+        0
+      ],
+      [
+        "dual_ii2",
+        366,
+        960,
+        64
+      ],
+      [
+        "dual_ii1",
+        273,
+        960,
+        0
+      ],
+      [
+        "single_ii2",
+        306,
+        960,
+        0
+      ],
+      [
+        "ffn_swiglu_hwloop",
+        220,
+        4,
+        0
+      ],
+      [
+        "full_transformer_layer",
+        569,
+        3,
+        0
+      ]
+    ],
+    "mxm_vs_6616bd0_and_scalar_edges": 12288,
+    "selector_sat": {
+      "payload_bits": 4096,
+      "issued_sids": 32,
+      "idle_any_sid": true,
+      "east_west_streams": [
+        [
+          16,
+          16
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "two_state": true
+    },
+    "selector_dc": {
+      "points": 5,
+      "matched_primary_inputs": 4102,
+      "unmatched": 0,
+      "library": "class.db",
+      "native_svf": true
+    },
+    "selector_asap7": {
+      "points": 5,
+      "matched_primary_inputs": 4102,
+      "unmatched": 0,
+      "mapped_sha256": "c0ade8cb9d64ae2e258958ad7dd15f968baf2ebcc13de9f972b562c18960fdc0"
+    },
+    "scope": "Combinational selector only for direct LEC. Chip and cluster are RTL simulations. No routed timing result for this change."
+  },
   "wsl_recovery_e5565ee": {
     "rtl": "e5565ee5e1851ae487cbaf5dc396ef1a470c6253",
     "host": "HC-202609011030",

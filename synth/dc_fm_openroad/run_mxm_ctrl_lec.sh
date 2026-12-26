@@ -9,9 +9,10 @@ mkdir "$root"
 export OR_CPUS OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_slice; fi
 for top in "$@"; do (
-  params= leaves=
+  params= leaves= svf=0
   case "$top" in
     groq_csr_ctrl|groq_icu_slice) ;;
+    groq_mxm_zero_select) svf=1 ;;
     groq_mxm_slice)
       params=P_ENABLE_FP8=0,P_ENABLE_FP16=0
       leaves='groq_mxm_mul8s groq_mxm_col_int8' ;;
@@ -22,7 +23,7 @@ for top in "$@"; do (
   cd "$out"
   ln -s "$REPO/rtl" rtl
   export DC_FILES="rtl/groq_pkg.sv rtl/$top.sv" DC_OUT="$out/dc" DC_TOP="$top"
-  export DC_KEEP_HIER="$leaves" DC_PARAMS="$params" DC_PERIOD_NS=100.0 DC_FAST_MAP=1 DC_SVF=0
+  export DC_KEEP_HIER="$leaves" DC_PARAMS="$params" DC_PERIOD_NS=100.0 DC_FAST_MAP=1 DC_SVF="$svf"
   sha256sum rtl/groq_pkg.sv "rtl/$top.sv" "$flow"/{dc_synth,fm_equiv}.tcl > inputs.sha256
   echo "Synthesizing $top $params"
   taskset -c "$OR_CPUS" dc_shell -no_gui -f "$flow/dc_synth.tcl" > dc.log 2>&1
@@ -31,6 +32,11 @@ for top in "$@"; do (
   export FM_TOP="$top" FM_RTL_FILES="$DC_FILES" FM_GATE_NETLIST="$DC_OUT/${top}_dc.v"
   export FM_OUT="$out/fm" FM_LIB_MODE=dc_db FM_PARAMS="$params" FM_HIER_LEAF="$leaves" FM_SVF=""
   sha256sum "$FM_GATE_NETLIST" >> inputs.sha256
+  if [[ $svf == 1 ]]; then
+    export FM_SVF="$DC_OUT/$top.svf"
+    test -s "$FM_SVF"
+    sha256sum "$FM_SVF" >> inputs.sha256
+  fi
   source "$flow/fm_local.sh"
   if grep '^Error:' fm.log; then exit 1; fi
   for leaf in $leaves; do grep "^FM_EQUIV_LEAF_PASS leaf=$leaf" fm.log; done
