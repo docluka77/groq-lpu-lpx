@@ -12,12 +12,19 @@
 
 ## MEM concurrency audit
 
+The [KV ingress regression](KV_INGRESS.md) exercises backpressure, sleep,
+MBIST and broadcast drain on both SRAM models for one, two and four
+superlanes. The [preceding MEM timing experiment](MEM_CHIP_TIMING.md)
+uses the 751-output configuration at `216f1bf`. The two new KV outputs
+require a fresh chip map and SDC. Full-chip direct LEC and physical
+signoff remain open.
+
 [Independent host writes](MEM_HOST_WRITES.md) correct a silent loss of
 scheduled data on distinct banks. The new checks cover both hemispheres,
 competing reads, addresses, write payloads, power-dependent read validity
 and isolated reservation logic. Same-bank requests at the LPU still need
-a legal schedule. KV denial, power transitions and broadcast service
-require chip-level checks. The independent SRAM timing experiment has
+a legal schedule. The new queue tests cover selected conflicts and wakeups.
+Arbitrary power sequences still require system-level verification. The independent SRAM timing experiment has
 only a nominal TT library. The full-chip remap from `5c32d78` is a
 [preplacement control](ICU_ROW_TIMING.md#remap-after-tying-off-disabled-outputs).
 It does not supersede global-route evidence.

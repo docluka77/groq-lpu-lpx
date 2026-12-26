@@ -14,6 +14,11 @@ if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_mul8s groq_mxm
 for top in "$@"; do (
   params= slang=
   case "$top" in
+    groq_kv_commit)
+      width=${KV_WIDTH:-140}
+      [[ $width =~ ^[1-9][0-9]*$ ]] || { echo "Invalid KV_WIDTH: $width" >&2; exit 2; }
+      params="P_WIDTH=$width"
+      file=$top; slang="-G P_WIDTH=$width" ;;
     groq_lpu_imem) file=$top; params=P_DEPTH=8; slang='-G P_DEPTH=8' ;;
     groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select|groq_mem_bank_claim) file=$top ;;
     groq_mxm_mul8s|groq_mxm_col_int8) file=groq_mxm_slice ;;

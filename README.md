@@ -72,6 +72,13 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[KV ingress](docs/KV_INGRESS.md) adds **kv_in_ready_o** and
+**kv_pending_o**. Hold the input until accepted and wait for drain before
+reusing SRAM. Both KV and DMA tests passed on 1, 2 and 4 superlanes with
+inferred and external RAM. The [preceding MEM chip map](docs/MEM_CHIP_TIMING.md)
+has +28.58 ps TT and −569.65 ps SS product setup slack before placement.
+The effective ICU enable still misses by 847.50 ps at SS.
+
 [Concurrent MEM writes](docs/MEM_HOST_WRITES.md) now preserve host and
 VLIW full words in distinct banks. The same test that caught 10 wrong
 reads and 2 missed collisions passes with inferred and external RAM.

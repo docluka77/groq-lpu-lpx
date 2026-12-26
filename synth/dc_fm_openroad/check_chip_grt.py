@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from chip_io import KV, check_io_log, check_output_sdc, kv_ports
+
 TOP = "groq_lpu_chip_top"
 CORNERS = ("tt", "ss")
 DELAYS = ("max", "min")
@@ -53,7 +55,8 @@ def check_coverage(coverage, netlist):
                     candidates[pin] = m[1]
             if ");" in line:
                 pin = None
-    tied = {pin for pin, n in candidates.items() if n in drivers}
+    # Neither handshake output may be waived as a tied endpoint.
+    tied = {pin for pin, n in candidates.items() if n in drivers and pin not in KV}
     return {"reported": count, "tied": len(tied),
             "unresolved": sorted(endpoints - tied)}
 
@@ -131,8 +134,18 @@ if __name__ == "__main__":
     parser.add_argument("log", type=Path)
     parser.add_argument("sdc", type=Path)
     args = parser.parse_args()
-    result = read_metrics(args.log.read_text(), args.sdc.read_text())
     directory = args.log.parent
+    log, sdc = args.log.read_text(), args.sdc.read_text()
+    # Replayed ECO checkpoints do not print ASAP7_IO. Use the exported
+    # top port list, independent of the SDC, in both fresh and replayed runs.
+    with (directory / "routed_netlist.v").open("rb") as netlist:
+        kv = kv_ports(netlist.read(262144))
+    if "ASAP7_IO" in log:
+        check_io_log(log, kv)
+    check_output_sdc(sdc, kv)
+    result = read_metrics(log, sdc)
+    if kv:
+        result["kv_outputs_constrained_to_core"] = list(KV)
     coverage = directory / "setup_coverage.rpt"
     if coverage.exists():
         result["coverage"] = check_coverage(coverage, directory / "routed_netlist.v")

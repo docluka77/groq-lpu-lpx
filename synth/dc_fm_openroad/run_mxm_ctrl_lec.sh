@@ -12,6 +12,11 @@ for top in "$@"; do (
   params= leaves= svf=0
   srcdir=rtl
   case "$top" in
+    groq_kv_commit)
+      width=${KV_WIDTH:-140}
+      [[ $width =~ ^[1-9][0-9]*$ ]] || { echo "Invalid KV_WIDTH: $width" >&2; exit 2; }
+      params="P_WIDTH=$width"
+      svf=1 ;;
     groq_sram_macro_sp)
       srcdir=sram_ip; params=ADDR_W=3,DEPTH=8
       svf=1 ;;

@@ -27,11 +27,18 @@ cd "$OR_OUT"
     "$ASAP7_PDK"/lib_unpacked/*_RVT_{TT,SS}_nldm*.lib
 } > inputs.log
 taskset -c "$OR_CPUS" python3 -B "$flow/chip_mxm_paths.py" --mapped "$OR_NETLIST" >targets.tcl
+if [[ -n ${OR_REPLAY_SDC:-} ]]; then
+  cp "$OR_REPLAY_SDC" map.sdc
+fi
 # Find the actual PC drivers rather than reusing instance IDs across maps.
-taskset -c "$OR_CPUS" python3 -B - "$OR_NETLIST" >>targets.tcl <<'PY'
+taskset -c "$OR_CPUS" python3 -B - "$OR_NETLIST" "$flow" >>targets.tcl <<'PY'
 from pathlib import Path
 import re, sys
+sys.path.insert(0, sys.argv[2])
+from chip_io import emit_kv_targets
 text = Path(sys.argv[1]).read_bytes()
+sdc = Path("map.sdc")
+emit_kv_targets(text, sdc if sdc.exists() else None)
 drivers = re.findall(rb'\bINV\w+_ASAP7_75t_R (_\d+_) \(\s*\.A\([^)]+\),\s*'
                      rb'\.Y\(\\gen_superlane\[0\]\.pc_sl \[(\d+)\]\)', text)
 pc = {int(idx): name.decode() + '/Y' for name, idx in drivers}
@@ -92,9 +99,8 @@ foreach c {tt ss} {
 }
 TCL
 fi
-sha256sum "$flow"/{run_chip_map_sta.sh,compare_chip_map_sta.py,compare_chip_trees.py,chip_pc_paths.py,chip_fetch_paths.py,chip_bank_select.py,chip_control_cones.py,check_chip_grt.py} targets.tcl targets.json >checks.sha256
+sha256sum "$flow"/{run_chip_map_sta.sh,compare_chip_map_sta.py,compare_chip_trees.py,chip_pc_paths.py,chip_fetch_paths.py,chip_bank_select.py,chip_control_cones.py,chip_io.py,check_chip_grt.py} targets.tcl targets.json >checks.sha256
 if [[ -n ${OR_REPLAY_SDC:-} ]]; then
-  cp "$OR_REPLAY_SDC" map.sdc
   sha256sum "$flow/chip_standalone_sta.tcl" map.sdc >>checks.sha256
   taskset -c "$OR_CPUS" sta -no_init -threads 1 -exit "$flow/chip_standalone_sta.tcl" >sta.log 2>&1
   grep -x 'ASAP7_STANDALONE_STA_DONE' sta.log
@@ -123,6 +129,10 @@ sys.path.insert(0, sys.argv[1])
 from compare_chip_trees import products, resets, rows
 from compare_chip_map_sta import read_run
 _, run = read_run(Path("."))
+for corner, scopes in run["paths"].items():
+    for label, point in scopes.items():
+        if label.startswith("kv_"):
+            print(corner, label, point["slack_ps"], point["status"])
 if os.getenv("OR_FETCH_ROWS") == "1":
     import json
     data = run["fetch"]

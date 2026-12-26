@@ -42,6 +42,11 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[KV 输入](docs/KV_INGRESS.md)新增 **kv_in_ready_o** 和 **kv_pending_o**。
+发送端应保持输入直到握手，复用 SRAM 前需等待写入完成。1、2、4 个 Superlane 在推断存储
+与外部 SRAM 模型上的 KV 和 DMA 测试均通过。[上一版 MEM 的布局前测量](docs/MEM_CHIP_TIMING.md)
+显示乘积输入 setup 裕量为 TT +28.58 ps、SS −569.65 ps，SS 的 ICU 使能路径仍差 847.50 ps。
+
 [MEM 并发写修复](docs/MEM_HOST_WRITES.md)保留了主机与 VLIW 同拍写入不同 bank 的两个全字。
 旧版出现 10 次读回错误和 2 次冲突漏报。修复后，推断存储与外部 ASAP7 模型的独立
 读回检查均通过，两种配置的芯片与集群 VCS/UVM 回归各通过 18 项。

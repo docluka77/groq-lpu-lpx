@@ -37,7 +37,9 @@ check_design > "$out_dir/check_design.rpt"
 
 # Clock & IO constraints (supports single-clock clk or multi-clock CDC ports)
 set clk_list {}
-foreach cname {clk core_clk wr_clk rd_clk s_axis_aclk} {
+set clock_names {clk core_clk wr_clk rd_clk s_axis_aclk}
+if {$top eq "groq_kv_commit"} {set clock_names {clk_i}}
+foreach cname $clock_names {
     set cp [get_ports -quiet $cname]
     if {[sizeof_collection $cp] > 0} {
         create_clock -name $cname -period $period $cp

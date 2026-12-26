@@ -32,6 +32,7 @@ interface chip_comm_if (input logic clk, input logic host_clk);
   logic [1:0]  s_axis_tuser;
 
   // Integrated LPX Disaggregated KV Ingress (FWHT-16 -> KV-Quant -> SRAM)
+  logic        kv_in_ready, kv_pending;
   logic        kv_in_valid;
   logic [127:0] kv_in_lo, kv_in_hi;
   logic [1:0]  kv_in_bank;
@@ -672,6 +673,7 @@ class chip_commercial_test extends uvm_test;
     v.kv_in_bank  = 2'd2;
     v.kv_in_addr  = 3'd0;
     @(posedge v.clk);
+    if (v.kv_in_ready !== 1'b1) `uvm_fatal("KV_READY", "Uncontended KV beat 0 stalled")
     // Cycle 1: Normal KV block (all 16 lanes = BF16 +2.0 = 16'h4000 -> post-FWHT +8 < 16 -> 4x NVFP4!)
     @(negedge v.clk);
     v.kv_in_valid = 1'b1;
@@ -680,6 +682,7 @@ class chip_commercial_test extends uvm_test;
     v.kv_in_bank  = 2'd2;
     v.kv_in_addr  = 3'd1;
     @(posedge v.clk);
+    if (v.kv_in_ready !== 1'b1) `uvm_fatal("KV_READY", "Uncontended KV beat 1 stalled")
     @(negedge v.clk);
     v.kv_in_valid = 1'b0;
 
@@ -697,6 +700,7 @@ class chip_commercial_test extends uvm_test;
         kv_seen++;
       end
     end
+    if (v.kv_pending !== 1'b0) `uvm_fatal("KV_DRAIN", "KV writes did not drain")
     if (kv_seen != 2) `uvm_fatal("KV_CNT", $sformatf("Expected 2 KV outputs, saw %0d", kv_seen))
 
     apb_read(v, REG_PMU_KV_BLOCKS, rdat, serr);
@@ -1127,6 +1131,8 @@ module chip_commercial_tb;
     .s_axis_tkeep            (IF.s_axis_tkeep), \
     .s_axis_tlast            (IF.s_axis_tlast), \
     .s_axis_tuser            (IF.s_axis_tuser), \
+    .kv_in_ready_o           (IF.kv_in_ready), \
+    .kv_pending_o            (IF.kv_pending), \
     .kv_in_valid_i           (IF.kv_in_valid), \
     .kv_in_lo_i              (IF.kv_in_lo), \
     .kv_in_hi_i              (IF.kv_in_hi), \

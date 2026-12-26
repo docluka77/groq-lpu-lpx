@@ -115,10 +115,9 @@ samples do not measure full inference, perplexity or throughput.
 
 ## Remaining cases
 
-The chip currently masks conflicting KV pulses without a retry FIFO.
-Sleep and MBIST ownership also require explicit admission control. The
-bank reservation comes from superlane zero. Independent issue divergence
-needs protection before promising broadcast completion. The stream
+At `216f1bf` the chip masks conflicting KV pulses without a retry FIFO.
+The later [KV ingress](KV_INGRESS.md) adds reservations, stall handling
+and power checks across all superlanes. The stream
 read AGU still advances on a request even if a collision suppresses its
 read. Arbitrary byte updates with ECC need read-modify-write or an
 explicit full-word contract. Scheduling and software must avoid these

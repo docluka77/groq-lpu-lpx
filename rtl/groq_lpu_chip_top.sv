@@ -31,6 +31,7 @@
 
 `include "groq_pkg.sv"
 `include "groq_mem_bank_claim.sv"
+`include "groq_kv_commit.sv"
 
 module groq_lpu_chip_top #(
   parameter int unsigned P_NUM_SUPERLANES     = 1,
@@ -159,7 +160,10 @@ module groq_lpu_chip_top #(
   output logic [groq_pkg::NUM_SLICES-1:0]          slice_halted_o,
   output logic [12:0]                              fault_flags_o,
   output logic [7:0]                               droop_bleed_mask_o,
-  output logic                                     emerg_throttle_o
+  output logic                                     emerg_throttle_o,
+  // Hold valid and payload until ready. Pending includes in-flight blocks.
+  output logic                                     kv_in_ready_o,
+  output logic                                     kv_pending_o
 );
 
   // ---------------------------------------------------------------------------
@@ -295,6 +299,10 @@ module groq_lpu_chip_top #(
   // ---------------------------------------------------------------------------
   // 3. Integrated Groq 3 LPX Production Engines (FWHT-16 -> KV-Quant, Dot, Spec)
   // ---------------------------------------------------------------------------
+  logic kv_space;
+  wire kv_bank_ok = {1'b0, kv_in_bank_i} < (P_MEM_BANK_ID_W+1)'(P_MEM_BANKS);
+  assign kv_in_ready_o = P_ENABLE_LPX_ENGINES && core_rst_n && kv_space && kv_bank_ok;
+  wire kv_accept = kv_in_valid_i && kv_in_ready_o;
   logic                           kv_fwht_nan_bypass;
   logic                           kv_q_sram_wr_en;
   logic [P_MEM_BANK_ID_W-1:0]     kv_q_sram_bank;
@@ -341,7 +349,7 @@ module groq_lpu_chip_top #(
       groq_fwht16_bf16_rotator u_kv_fwht16 (
         .clk              (clk),
         .rst_n            (core_rst_n),
-        .valid_i          (kv_in_valid_i),
+        .valid_i          (kv_accept),
         .bypass_i         (!csr_kv_fwht_en),
         .bf16_in_lo_i     (kv_in_lo_i),
         .bf16_in_hi_i     (kv_in_hi_i),
@@ -517,10 +525,47 @@ module groq_lpu_chip_top #(
   end
 
   // Resolve both MEM opcodes from IMEM while the ICU decides whether to
-  // issue. Superlane zero supplies the shared schedule.
+  // issue. The shared instruction is indexed by superlane zero.
   logic [P_NUM_SUPERLANES-1:0][groq_pkg::NUM_SLICES-1:0] sl_vliw_valid;
   logic dma_w_hit, dma_e_hit, kv_w_hit, kv_e_hit;
   logic [groq_pkg::NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] imem_bundle;
+
+  // All superlanes see the same fetched bundle. A KV broadcast waits
+  // for every destination to release its local single-port bank.
+  logic issue_w, issue_e;
+  always_comb begin
+    issue_w = 1'b0;
+    issue_e = 1'b0;
+    for (int i = 0; i < P_NUM_SUPERLANES; i++) begin
+      issue_w |= sl_vliw_valid[i][groq_pkg::SLICE_MEM_W];
+      issue_e |= sl_vliw_valid[i][groq_pkg::SLICE_MEM_E];
+    end
+  end
+  wire [P_MEM_BANKS-1:0] awake_w = csr_mem_sleep_n &
+    ((issue_w && imem_bundle[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_BANK_SLEEP)
+      ? ~imem_bundle[groq_pkg::SLICE_MEM_W][16 +: P_MEM_BANKS] : '1);
+  wire [P_MEM_BANKS-1:0] awake_e = csr_mem_sleep_n &
+    ((issue_e && imem_bundle[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_BANK_SLEEP)
+      ? ~imem_bundle[groq_pkg::SLICE_MEM_E][16 +: P_MEM_BANKS] : '1);
+
+  // Preserve the existing N+4 sampling of HEMI. Once presented, even a
+  // blocked request retains its original destination through CSR changes.
+  logic kv_head_valid, kv_head_east, kv_grant;
+  logic [P_MEM_BANK_ID_W-1:0] kv_head_bank;
+  logic [P_MEM_ADDR_W-1:0] kv_head_addr;
+  logic [127:0] kv_head_vec;
+  groq_kv_commit #(.P_WIDTH(1 + P_MEM_BANK_ID_W + P_MEM_ADDR_W + 128)) u_kv_commit (
+    .clk_i          (clk),
+    .rst_ni         (core_rst_n),
+    .accept_i       (kv_accept),
+    .return_valid_i (kv_q_sram_wr_en),
+    .return_data_i  ({csr_kv_sram_hemi, kv_q_sram_bank, kv_q_sram_addr, kv_q_vec}),
+    .grant_i        (kv_grant),
+    .space_o        (kv_space),
+    .pending_o      (kv_pending_o),
+    .valid_o        (kv_head_valid),
+    .data_o         ({kv_head_east, kv_head_bank, kv_head_addr, kv_head_vec})
+  );
 
   groq_mem_bank_claim #(
     .P_BANKS     (P_MEM_BANKS),
@@ -530,8 +575,8 @@ module groq_lpu_chip_top #(
     .primary_i   (imem_bundle[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W]),
     .dual_read_i (imem_bundle[groq_pkg::SLICE_MEM_W][48 +: P_MEM_BANK_ID_W]),
     .dma_bank_i  (dma_mem_w_bank),
-    .kv_bank_i   (kv_q_sram_bank),
-    .issue_i     (sl_vliw_valid[0][groq_pkg::SLICE_MEM_W]),
+    .kv_bank_i   (kv_head_bank),
+    .issue_i     (issue_w),
     .dma_hit_o   (dma_w_hit),
     .kv_hit_o    (kv_w_hit)
   );
@@ -544,18 +589,22 @@ module groq_lpu_chip_top #(
     .primary_i   (imem_bundle[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W]),
     .dual_read_i (imem_bundle[groq_pkg::SLICE_MEM_E][48 +: P_MEM_BANK_ID_W]),
     .dma_bank_i  (dma_mem_e_bank),
-    .kv_bank_i   (kv_q_sram_bank),
-    .issue_i     (sl_vliw_valid[0][groq_pkg::SLICE_MEM_E]),
+    .kv_bank_i   (kv_head_bank),
+    .issue_i     (issue_e),
     .dma_hit_o   (dma_e_hit),
     .kv_hit_o    (kv_e_hit)
   );
 
-  // Eligible KV writes have priority over DMA on their selected side.
-  wire kv_w_wr_fire   = kv_q_sram_wr_en && !csr_kv_sram_hemi && !kv_w_hit;
-  wire kv_e_wr_fire   = kv_q_sram_wr_en &&  csr_kv_sram_hemi && !kv_e_hit;
+  // The SRAM belongs to March until enable is deasserted, even after DONE.
+  // DMA is blocked by a KV transfer only on the side that actually writes.
+  assign kv_grant = core_rst_n && !csr_mbist_en &&
+                    (kv_head_east ? (awake_e[kv_head_bank] && !kv_e_hit) :
+                                    (awake_w[kv_head_bank] && !kv_w_hit));
+  wire kv_w_wr_fire   = kv_head_valid && !kv_head_east && kv_grant;
+  wire kv_e_wr_fire   = kv_head_valid &&  kv_head_east && kv_grant;
   wire dma_vliw_win   = csr_dma_overlap_en ? 1'b0 : (csr_icu_enable && !(&slice_halted_o));
-  wire dma_w_bank_blk = (csr_dma_overlap_en && dma_w_hit) || kv_w_wr_fire;
-  wire dma_e_bank_blk = (csr_dma_overlap_en && dma_e_hit) || kv_e_wr_fire;
+  wire dma_w_bank_blk = !awake_w[dma_mem_w_bank] || (csr_dma_overlap_en && dma_w_hit) || kv_w_wr_fire;
+  wire dma_e_bank_blk = !awake_e[dma_mem_e_bank] || (csr_dma_overlap_en && dma_e_hit) || kv_e_wr_fire;
 
   groq_pcie_c2c_dma #(
     .P_STREAM_WIDTH (groq_pkg::STREAM_WIDTH),
@@ -690,14 +739,14 @@ module groq_lpu_chip_top #(
     wire sl_dma_sel = (P_NUM_SUPERLANES == 1) ? 1'b1 : dma_superlane_mask_i[sl % 8];
 
     wire                               sram_w_wr_en   = kv_w_wr_fire || (dma_mem_w_wr_en && sl_dma_sel);
-    wire [P_MEM_BANK_ID_W-1:0]         sram_w_wr_bank = kv_w_wr_fire ? kv_q_sram_bank : dma_mem_w_bank;
-    wire [P_MEM_ADDR_W-1:0]            sram_w_wr_addr = kv_w_wr_fire ? kv_q_sram_addr : dma_mem_w_addr;
-    wire [groq_pkg::STREAM_WIDTH-1:0]  sram_w_wr_data = kv_w_wr_fire ? kv_q_vec       : dma_mem_w_data;
+    wire [P_MEM_BANK_ID_W-1:0]         sram_w_wr_bank = kv_w_wr_fire ? kv_head_bank : dma_mem_w_bank;
+    wire [P_MEM_ADDR_W-1:0]            sram_w_wr_addr = kv_w_wr_fire ? kv_head_addr : dma_mem_w_addr;
+    wire [groq_pkg::STREAM_WIDTH-1:0]  sram_w_wr_data = kv_w_wr_fire ? kv_head_vec       : dma_mem_w_data;
 
     wire                               sram_e_wr_en   = kv_e_wr_fire || (dma_mem_e_wr_en && sl_dma_sel);
-    wire [P_MEM_BANK_ID_W-1:0]         sram_e_wr_bank = kv_e_wr_fire ? kv_q_sram_bank : dma_mem_e_bank;
-    wire [P_MEM_ADDR_W-1:0]            sram_e_wr_addr = kv_e_wr_fire ? kv_q_sram_addr : dma_mem_e_addr;
-    wire [groq_pkg::STREAM_WIDTH-1:0]  sram_e_wr_data = kv_e_wr_fire ? kv_q_vec       : dma_mem_e_data;
+    wire [P_MEM_BANK_ID_W-1:0]         sram_e_wr_bank = kv_e_wr_fire ? kv_head_bank : dma_mem_e_bank;
+    wire [P_MEM_ADDR_W-1:0]            sram_e_wr_addr = kv_e_wr_fire ? kv_head_addr : dma_mem_e_addr;
+    wire [groq_pkg::STREAM_WIDTH-1:0]  sram_e_wr_data = kv_e_wr_fire ? kv_head_vec       : dma_mem_e_data;
 
     groq_lpu_top #(
       .P_MEM_BANKS       (P_MEM_BANKS),

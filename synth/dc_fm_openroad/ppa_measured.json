@@ -1,4 +1,370 @@
 {
+  "kv_ordered_ingress": {
+    "evidence": "docs/KV_INGRESS.md",
+    "parent": "216f1bf55f9516dd51a8e2a442df8898beefd971",
+    "host": "WSL Ubuntu 24.04 HC-202609011030",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/kv01",
+    "resources": "CPU16 or CPU17, one thread per heavy job, no GPU",
+    "tools": "VCS X-2025.06-SP1, Verilator 5.054, Yosys 0.53+81, DC X-2025.06-SP4, Formality X-2025.06",
+    "rtl_sha256": {
+      "rtl/groq_lpu_chip_top.sv": "df0ecda701e692010de81be35e81af0de07d3970e56401846b487d2a62f3fa8f",
+      "rtl/groq_kv_commit.sv": "21c544882b6dd019ff32b6bffac35f2833337665d091374ac5471f11e77c3da5"
+    },
+    "phase": "Functional chip tests with two new output ports. Queue safety and block-only LEC. No PPA inheritance.",
+    "protocol": {
+      "max_outstanding": 5,
+      "result_after_edge": 3,
+      "earliest_write_edge": 4,
+      "uncontended_ii": 1
+    },
+    "vliw_regression": {
+      "dual_wall": true,
+      "stories260k": "PASS",
+      "chip_default_int8_passes_per_binding": [
+        6,
+        6,
+        6
+      ],
+      "same_program_files_per_cluster_run": 21,
+      "layer_cycles": 569
+    },
+    "chip_tests": {
+      "bindings": [
+        "inferred",
+        "compact ASAP7 external"
+      ],
+      "superlanes": [
+        1,
+        2,
+        4
+      ],
+      "total_passed": 12,
+      "kv_per_configuration": {
+        "accepted": 35,
+        "quantized": 33,
+        "committed": 30,
+        "reset_cancelled": 5,
+        "readback_words_per_lane": 24,
+        "blocked_input_cycles": 14,
+        "blocked_write_cycles": 49,
+        "overlap_cycles": 13
+      },
+      "dma_per_configuration": {
+        "accepted": 7,
+        "held": 107,
+        "readbacks": 14,
+        "kv_writes": 2
+      }
+    },
+    "proof": {
+      "widths": [
+        134,
+        140
+      ],
+      "induction_queries_each": 13,
+      "bmc_bits": 3,
+      "bmc_steps": 24,
+      "witnesses": 4,
+      "assumption": "One return per accepted request, exactly four cycles later. Sampled reset. No fairness guarantee."
+    },
+    "lec": {
+      "dc_svf_points_by_width": {
+        "134": 813,
+        "140": 849
+      },
+      "asap7_points_by_width": {
+        "134": 813,
+        "140": 849
+      },
+      "unmatched": 0
+    },
+    "sta_guard_unit_tests_including_tree": 11
+  },
+  "mem_claim_chip_timing": {
+    "evidence": "docs/MEM_CHIP_TIMING.md",
+    "rtl": "216f1bf55f9516dd51a8e2a442df8898beefd971",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/arb01",
+    "phase": "Predictive ASAP7, 1 SL FF-storage chip, 751 core outputs, 1200/2400 ps, TT and SS, explicit buffer ECO, ideal clocks, no wire RC. Directed paths only.",
+    "host": "WSL Ubuntu 24.04 HC-202609011030",
+    "tools": "Yosys 0.53+81, OpenSTA 2.6.0, Formality X-2025.06",
+    "resources": "CPU16 map and ECO, CPU17 raw STA. One worker per job. Mapping peak RSS 4778160 KiB. No GPU.",
+    "cells": 782907,
+    "cell_area_um2": 103402.61388,
+    "mapped_sha256": "aa532200207282c448afa5dfcb1ebfa73e5fe461a8fdbdffa95ce1848d146b9b",
+    "raw": "rawC",
+    "dualCR_cone32": {
+      "netlist_sha256": "c937f01a974c1818bf771655452d25bc1cb0fb5594997b65c3f7f325cd2f987b",
+      "formal_cut": {
+        "inputs": 1192,
+        "outputs": 241685,
+        "buffers": 18571,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "setup_ps": {
+        "tt": {
+          "mbist": 330.1353,
+          "icu": -162.5293,
+          "product": -11.4085,
+          "reduce": -90.9353,
+          "pc101": null,
+          "pc": null,
+          "telemetry": 203.3215
+        },
+        "ss": {
+          "mbist": -105.7577,
+          "icu": -863.7009,
+          "product": -625.1992,
+          "reduce": -741.8906,
+          "pc101": null,
+          "pc": null,
+          "telemetry": -244.2639
+        }
+      },
+      "product_paths": {
+        "tt_max_products": {
+          "endpoints": 8192,
+          "violating": 32,
+          "worst_ps": -11.4085,
+          "tns_ps": -312.126
+        },
+        "tt_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 98.7681,
+          "tns_ps": 0
+        },
+        "ss_max_products": {
+          "endpoints": 8192,
+          "violating": 6572,
+          "worst_ps": -625.1992,
+          "tns_ps": -2284964.308
+        },
+        "ss_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 145.0467,
+          "tns_ps": 0
+        }
+      },
+      "row_paths": {
+        "tt_max": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 235.0566,
+          "tns_ps": 0,
+          "start": "_0912699_",
+          "end": "_0912671_"
+        },
+        "tt_min": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 55.1818,
+          "tns_ps": 0,
+          "start": "_0912535_",
+          "end": "_0912535_"
+        },
+        "ss_max": {
+          "endpoints": 64,
+          "violating": 62,
+          "worst_ps": -239.376,
+          "tns_ps": -6667.7451,
+          "start": "_0912699_",
+          "end": "_0912671_"
+        },
+        "ss_min": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 80.2411,
+          "tns_ps": 0,
+          "start": "_0912535_",
+          "end": "_0912535_"
+        }
+      },
+      "core_reset": {
+        "tt_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 959.5547,
+          "tns_ps": 0
+        },
+        "tt_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 187.1014,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 846.8027,
+          "tns_ps": 0
+        },
+        "ss_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 280.42,
+          "tns_ps": 0
+        }
+      }
+    },
+    "dualCT_cone20": {
+      "netlist_sha256": "134b8db9e547a1920716e67f5f62853f2be206bbdca3cd95f18b3cdd5b6d305c",
+      "formal_cut": {
+        "inputs": 1557,
+        "outputs": 250549,
+        "buffers": 19301,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "setup_ps": {
+        "tt": {
+          "mbist": 330.1353,
+          "icu": -149.0466,
+          "product": 28.58,
+          "reduce": -90.9353,
+          "pc101": null,
+          "pc": null,
+          "telemetry": 203.3231
+        },
+        "ss": {
+          "mbist": -105.7577,
+          "icu": -847.4968,
+          "product": -569.6512,
+          "reduce": -741.8906,
+          "pc101": null,
+          "pc": null,
+          "telemetry": -244.2626
+        }
+      },
+      "product_paths": {
+        "tt_max_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 28.58,
+          "tns_ps": 0
+        },
+        "tt_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 98.7681,
+          "tns_ps": 0
+        },
+        "ss_max_products": {
+          "endpoints": 8192,
+          "violating": 6224,
+          "worst_ps": -569.6512,
+          "tns_ps": -1953316.9299
+        },
+        "ss_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 145.0467,
+          "tns_ps": 0
+        }
+      },
+      "row_paths": {
+        "tt_max": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 362.9326,
+          "tns_ps": 0,
+          "start": "_0912699_",
+          "end": "_0912671_"
+        },
+        "tt_min": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 55.0468,
+          "tns_ps": 0,
+          "start": "_0912534_",
+          "end": "_0912534_"
+        },
+        "ss_max": {
+          "endpoints": 64,
+          "violating": 34,
+          "worst_ps": -63.1111,
+          "tns_ps": -1075.8457,
+          "start": "_0912661_",
+          "end": "_0912666_"
+        },
+        "ss_min": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 79.8386,
+          "tns_ps": 0,
+          "start": "_0912534_",
+          "end": "_0912534_"
+        }
+      },
+      "core_reset": {
+        "tt_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 959.5547,
+          "tns_ps": 0
+        },
+        "tt_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 187.1014,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 846.8027,
+          "tns_ps": 0
+        },
+        "ss_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 280.42,
+          "tns_ps": 0
+        }
+      }
+    },
+    "delta_20_vs_32_ps": {
+      "tt": {
+        "mbist": 0.0,
+        "icu": 13.4827,
+        "product": 39.9885,
+        "reduce": 0.0,
+        "pc101": null,
+        "pc": null,
+        "telemetry": 0.0016
+      },
+      "ss": {
+        "mbist": 0.0,
+        "icu": 16.2041,
+        "product": 55.548,
+        "reduce": 0.0,
+        "pc101": null,
+        "pc": null,
+        "telemetry": 0.0013
+      }
+    },
+    "delta_20_vs_5c32d78_32_ps": {
+      "tt": {
+        "mbist": 225.1265,
+        "icu": 236.5607,
+        "product": 18.0377,
+        "reduce": -0.2917,
+        "pc101": null,
+        "pc": null,
+        "telemetry": -10.1136
+      },
+      "ss": {
+        "mbist": 349.3011,
+        "icu": 350.411,
+        "product": 22.4769,
+        "reduce": 21.5952,
+        "pc101": null,
+        "pc": null,
+        "telemetry": -15.3498
+      }
+    }
+  },
   "mem_host_writes": {
     "evidence": "docs/MEM_HOST_WRITES.md",
     "parent": "0e4bb3b5fe67f8ecb9b0548486cb5593a80fdf63",

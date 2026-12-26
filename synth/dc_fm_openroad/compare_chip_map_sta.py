@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 from check_chip_grt import single
+from chip_io import check_map_io, kv_paths
 from chip_mxm_paths import validate
 
 
@@ -26,8 +27,6 @@ def read_run(root):
     log = (root / ("sta.log" if replay else "openroad.log")).read_text()
     if re.search(r"^Error[: ]", log, re.M):
         raise ValueError("Tool reported an error")
-    if "ASAP7_IO core_in=1607 core_out=751 host_in=148 host_out=1" not in log:
-        raise ValueError("Unexpected I/O timing scope")
     if replay:
         if log.splitlines().count("ASAP7_STANDALONE_STA_DONE") != 1:
             raise ValueError("Incomplete standalone report")
@@ -35,6 +34,7 @@ def read_run(root):
     else:
         area = round(float(single(r"^ASAP7_MAP_STA_DONE area_um2=([\d.]+)$", log)), 4)
     targets = (root / "targets.tcl").read_text()
+    kv = check_map_io(log, sdc, targets, netlist)
     pc101 = single(r"^set pc101 \[get_pins \{([^}]+)\}\]", targets)
     mxm_pc = set(single(r"^set mxm_pc \[get_pins \{([^}]+)\}\]", targets).split())
     if pc101 not in mxm_pc or len(mxm_pc) != 32:
@@ -45,6 +45,8 @@ def read_run(root):
         from chip_fetch_paths import verify
         fetch = verify(root, netlist)
     for corner, scopes in paths.items():
+        if kv:
+            scopes.update(kv_paths(root, corner))
         for label in ("pc101", "pc", "telemetry"):
             text = (root / f"{corner}_{label}.rpt").read_text()
             if registered and label in ("pc101", "pc") and text.strip() == "No paths found.":
