@@ -54,7 +54,19 @@ def replace_state(text, values):
     return "\n".join(lines) + "\n"
 
 
-def replay(build, out):
+def check_poison(rc, text, goal, index, expected):
+    cycle, chip, wanted = goal[index]
+    mismatch = f"[PROG_DATA] mismatch cyc={cycle} chip={chip} got={expected} want={wanted}"
+    prefix = [f"READBACK cyc={t} chip={c} data={word}" for t, c, word in goal[:index]]
+    if (rc not in (0, 1) or expected == wanted or text.count(mismatch) != 1
+            or text.count("[PROG_DATA] mismatch") != 1 or "[NEW_UVM_PASS]" in text
+            or [row for row in text.splitlines() if row.startswith("READBACK")] != prefix
+            or re.search(r"^(?:Error-|Fatal-|Assertion .*?\bfailed\b)", text, re.M | re.I)
+            or re.findall(r"^UVM_(?:ERROR|FATAL)\s*:\s*(\d+)\s*$", text, re.M) != ["0", "1"]):
+        raise ValueError(f"Expected isolated PROG_DATA mismatch at checkpoint {index}")
+
+
+def replay(build, out, check_output=False):
     out.mkdir()
     for k in ("TMPDIR", "TMP", "TEMP"):
         os.environ[k] = str(out)
@@ -78,7 +90,17 @@ def replay(build, out):
     if poison in (actual[0], goal[0][2]):
         raise ValueError("The injected maximum must differ from both checkpoints")
     timeout = int(Path(__file__).with_name("timeout.txt").read_text())
-    for name, carry in (("observed", actual), ("corrupt_max", [poison, actual[1]])):
+    cases = [("observed", actual), ("corrupt_max", [poison, actual[1]])]
+    if check_output:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+        from compiler.longctx_error_audit import poisoned_output
+        meta = p1 / "compile_report.json"
+        hashes[str(meta)] = digest(meta)
+        model = Path(__file__).resolve().parents[3] / "compiler/longctx_error_audit.py"
+        hashes[str(model)] = digest(model)
+        expected = poisoned_output(json.loads(meta.read_text())["stats"].get("wide_product", False))
+        cases.append(("corrupt_output", [actual[0], poison]))
+    for name, carry in cases:
         case = out / name
         case.mkdir()
         for file in (oracle, imem):
@@ -91,22 +113,23 @@ def replay(build, out):
         if name == "observed":
             if rc or observations(log, oracle) != goal:
                 raise ValueError("Observed-state replay differs from the reference run")
+        elif name == "corrupt_max":
+            check_poison(rc, log.read_text(), goal, 0, poison)
         else:
-            text = log.read_text()
-            mismatch = f"[PROG_DATA] mismatch cyc={goal[0][0]} chip=1 got={poison} want={goal[0][2]}"
-            if (rc not in (0, 1) or text.count(mismatch) != 1 or "[NEW_UVM_PASS]" in text
-                    or re.findall(r"^UVM_(?:ERROR|FATAL)\s*:\s*(\d+)\s*$", text, re.M) != ["0", "1"]):
-                raise ValueError("The corrupted maximum did not cause exactly the expected error")
+            check_poison(rc, log.read_text(), goal, 1, expected)
         report["replays"][name] = dict(sram_sha256=digest(staged), sim_log_sha256=digest(log))
     if any(digest(Path(p)) != h for p, h in hashes.items()):
         raise ValueError("Replay input changed")
     (out / "receipt.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("RTL_HANDOFF_PASS observed_words=2 checked_words=2 corrupt_max=PROG_DATA")
+    print("RTL_HANDOFF_PASS observed_words=2 checked_words=2 corrupt_max=PROG_DATA"
+          + (" corrupt_output=PROG_DATA" if check_output else ""))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path, help="completed llm_ultralong_32k suite build")
     parser.add_argument("out", type=Path, help="new replay directory")
+    parser.add_argument("--check-output", action="store_true",
+                        help="also poison the carried output and check the exact independent signature")
     args = parser.parse_args()
-    replay(args.build.resolve(strict=True), args.out.resolve())
+    replay(args.build.resolve(strict=True), args.out.resolve(), args.check_output)

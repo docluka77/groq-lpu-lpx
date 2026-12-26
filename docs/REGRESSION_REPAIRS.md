@@ -1,5 +1,9 @@
 # Regression repairs and actual RTL state replay
 
+Subsequent experiments retain this schedule by default. See the
+[wide rescale option](SPLIT_KV_WIDE.md) for the paired RTL accuracy
+test and [projection replay](LAYER0_READBACK.md) for further coverage.
+
 The expanded VCS run recorded in [NIM preselection](NIM_PRESELECT.md)
 exposed two separate defects. The first affected the reference model
 for an existing six-block test. The second emitted real out-of-bounds

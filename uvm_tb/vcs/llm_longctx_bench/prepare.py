@@ -2,6 +2,8 @@
 """Prepare 9 compiled 8-chip 144-bit VLIW Long-Context Split-KV FlashAttention binaries (L=128..8192)."""
 from __future__ import annotations
 
+import argparse
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -17,7 +19,12 @@ from compiler.groq_model_compiler import emit_cluster_binary
 
 
 def main() -> None:
-    out = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--wide-product", action="store_true")
+    args = parser.parse_args()
+    compile_pass = partial(compile_splitkv_systolic_flash_attention, wide_product=args.wide_product)
+    out = args.out
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261219)
 
@@ -38,7 +45,7 @@ def main() -> None:
         q = rng.integers(-8, 9, size=(16,), dtype=np.int8)
         k = rng.integers(-8, 9, size=(L, 16), dtype=np.int8)
         v = rng.integers(-6, 7, size=(L, 16), dtype=np.int8)
-        b = compile_splitkv_systolic_flash_attention(tag, q, k, v, mode=mode)
+        b = compile_pass(tag, q, k, v, mode=mode)
         emit_cluster_binary(b, out / tag)
         st = b.stats
         summary["cases"][tag] = st

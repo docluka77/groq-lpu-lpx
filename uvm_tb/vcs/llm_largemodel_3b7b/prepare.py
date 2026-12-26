@@ -2,8 +2,8 @@
 """Prepare REAL Commercial 3B & 7B Multi-Overlay Full-K-Dimension Projections for 8-Chip VCS RTL:
   - Qwen2.5-3B Layer-0 q_proj (full K = 2,048 split across 2 overlays: K[0:1024] + K[1024:2048])
   - Qwen2.5-7B Layer-0 q_proj (full K = 3,584 split across 4 overlays: K[0:1024] + [1024:2048] + [2048:3072] + [3072:3584])
-Verifies EVERY overlay bit-exact on 8-chip `groq_programmable_cluster` RTL and checks
-full K-accumulated multi-overlay cosine & SQNR against exact PyTorch FP32 matmul!"""
+The testbench checks the RTL readbacks. This generator estimates accuracy
+with host-side W8A8 products and a float64 reference before simulation."""
 from __future__ import annotations
 
 import json
@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
 from compiler.groq_model_compiler import GroqModelCompiler, LinearOpSpec, emit_cluster_binary
+from uvm_tb.vcs.layer0_inputs import configured_inputs
 
 
 def _load_sharded_tensor(model_dir: Path, hf_key: str) -> np.ndarray:
@@ -74,12 +75,21 @@ def main() -> None:
 
     for mdir_name, short, k_ranges in model_specs:
         mdir = models_dir / mdir_name
-        wq_full = _load_sharded_tensor(mdir, "model.layers.0.self_attn.q_proj.weight")
-        emb_full = _load_sharded_tensor(mdir, "model.embed_tokens.weight")
         out_c = 64
         batch = 4
-        w_full_slice = wq_full[:out_c, :]  # (64, dim)
-        a_full_slice = emb_full[200 : 200 + batch, :]  # (4, dim)
+        packed = configured_inputs(mdir_name)
+        if packed is None:
+            wq_full = _load_sharded_tensor(mdir, "model.layers.0.self_attn.q_proj.weight")
+            emb_full = _load_sharded_tensor(mdir, "model.embed_tokens.weight")
+            full_shape = wq_full.shape
+            w_full_slice = wq_full[:out_c, :]
+            a_full_slice = emb_full[200 : 200 + batch, :]
+        else:
+            w_full_slice, a_full_slice, full_shape = packed
+        width = k_ranges[-1][1]
+        if (w_full_slice.shape != (out_c, width) or
+                a_full_slice.shape != (batch, width) or full_shape[1] != width):
+            raise ValueError(f"Incorrect full-K input shape for {mdir_name}")
         y_fp_full = a_full_slice.astype(np.float64) @ w_full_slice.astype(np.float64).T
         y_hw_accum = np.zeros_like(y_fp_full)
         tot_cyc = 0
@@ -109,7 +119,7 @@ def main() -> None:
             st["model"] = mdir_name
             st["k_range"] = [k0, k1]
             st["weight_shape"] = [out_c, k1 - k0]
-            st["full_layer_shape"] = [int(wq_full.shape[0]), int(wq_full.shape[1])]
+            st["full_layer_shape"] = [int(full_shape[0]), int(full_shape[1])]
             st["batch"] = batch
             st["w8a8_vs_fp32_cosine"] = round(cos_ov, 6)
             st["w8a8_vs_fp32_sqnr_db"] = round(sqnr_ov, 2)
@@ -123,8 +133,8 @@ def main() -> None:
 
         cos_full, sqnr_full = _cos_sqnr(y_fp_full, y_hw_accum)
         summary["models"][mdir_name] = dict(
-            full_k_dim=int(wq_full.shape[1]),
-            full_layer_shape=[int(wq_full.shape[0]), int(wq_full.shape[1])],
+            full_k_dim=int(full_shape[1]),
+            full_layer_shape=[int(full_shape[0]), int(full_shape[1])],
             verified_out_channels=out_c,
             batch=batch,
             num_overlays=len(k_ranges),
@@ -136,7 +146,7 @@ def main() -> None:
             accumulated_full_k_sqnr_db=round(sqnr_full, 2),
         )
         print(
-            f"=== FULL-K ACCUM {mdir_name} ({out_c}x{wq_full.shape[1]}, {len(k_ranges)} overlays): "
+            f"=== FULL-K ACCUM {mdir_name} ({out_c}x{full_shape[1]}, {len(k_ranges)} overlays): "
             f"cyc={tot_cyc} gops@332M={summary['models'][mdir_name]['effective_gops_at_332mhz']} "
             f"FULL-K Cos={cos_full:.6f} SQNR={sqnr_full:.2f}dB ===",
             flush=True,

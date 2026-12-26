@@ -15,6 +15,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
 from compiler.groq_model_compiler import GroqModelCompiler, LinearOpSpec, emit_cluster_binary
+from uvm_tb.vcs.layer0_inputs import configured_inputs
 
 
 def _quant_per_channel_i8(w_fp: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -72,12 +73,17 @@ def main() -> None:
     comp = GroqModelCompiler(ii_planes=1, expected_flight=4, use_dual_mxm=True)
 
     for tag, kind, path, out_c, in_k in specs:
-        if kind == "llama2c":
-            wq_full, act_full = _load_llama2c_l0_wq(path)
+        packed = configured_inputs(path.name)
+        if packed is None:
+            loader = _load_llama2c_l0_wq if kind == "llama2c" else _load_qwen_l0_wq
+            wq_full, act_full = loader(path)
+            full_shape = wq_full.shape
+            w_slice = wq_full[:out_c, :in_k]
+            a_slice = act_full[:4, :in_k]
         else:
-            wq_full, act_full = _load_qwen_l0_wq(path)
-        w_slice = wq_full[:out_c, :in_k]
-        a_slice = act_full[:4, :in_k]
+            w_slice, a_slice, full_shape = packed
+        if w_slice.shape != (out_c, in_k) or a_slice.shape != (4, in_k):
+            raise ValueError(f"Incorrect projection input shape for {tag}")
         wq, sw = _quant_per_channel_i8(w_slice)
         aq, sa = _quant_act_i8(a_slice)
 
@@ -96,7 +102,7 @@ def main() -> None:
         emit_cluster_binary(compiled, out / tag)
         st = dict(compiled.stats)
         st["weight_shape"] = [int(w_slice.shape[0]), int(w_slice.shape[1])]
-        st["full_layer_shape"] = [int(wq_full.shape[0]), int(wq_full.shape[1])]
+        st["full_layer_shape"] = [int(full_shape[0]), int(full_shape[1])]
         st["batch"] = int(a_slice.shape[0])
         st["k_chunks_64"] = int((in_k + 63) // 64)
         st["w8a8_vs_fp32_cosine"] = round(cos_sim, 6)

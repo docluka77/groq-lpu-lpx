@@ -1,4 +1,237 @@
 {
+  "split_kv_wide_and_layer0": {
+    "rtl": "426ed1b unchanged, compiler and verification changes only",
+    "host": "HC-202609011030 WSL Ubuntu-24.04, VCS X-2025.06-SP1",
+    "resources": "single worker, one logical CPU per run, 16 or 17, single-thread libraries, no GPU",
+    "evidence_root": "/home/ubuntu/groq_runs/recovery_e5565ee",
+    "docs": [
+      "docs/SPLIT_KV_WIDE.md",
+      "docs/LAYER0_READBACK.md"
+    ],
+    "release_checks": {
+      "path": "qproj01/step2",
+      "verilator_wall_cdc": [
+        0,
+        1
+      ],
+      "chip_commercial": 6,
+      "prog_cluster_default": 6,
+      "prog_cluster_registered_int8": 6,
+      "software_self_test": "PASS"
+    },
+    "manifest_aggregate": {
+      "scope": "hix01/full22, stories2, decode1 and qproj01/run2/projections across launcher/compiler revisions. Same chip RTL. One count per manifest case.",
+      "unique_suites": 31,
+      "total_suites": 43,
+      "verdicts": {
+        "PASS": 94,
+        "EXPECTED_FAIL": 17
+      },
+      "unexpected": 0,
+      "outstanding": [
+        "base_pool",
+        "decode_batch",
+        "decode_pool",
+        "decode_residency",
+        "decode_rolling",
+        "decode_steady",
+        "onnx_vxm",
+        "scheduled_pool",
+        "stories_decode_stream",
+        "tail_long",
+        "tail_pool",
+        "turbo_pool64"
+      ],
+      "decode1": {
+        "stories_decode": {
+          "PASS": 1,
+          "EXPECTED_FAIL": 1
+        },
+        "stories_decode_network": {
+          "PASS": 1
+        },
+        "turbo_replay": {
+          "PASS": 2
+        },
+        "turbo_pool": {
+          "PASS": 4
+        },
+        "lowlat_pool": {
+          "PASS": 4
+        }
+      }
+    },
+    "stories260k": {
+      "pool_seed": 9203,
+      "requests": 512,
+      "retired": 512,
+      "cycles": 396168,
+      "grant_to_retire_p99_cycles": 11546
+    },
+    "split_kv": {
+      "seed": 20261220,
+      "tensor_sha256": "267af6739660f1af33355447daa66188ff35a9b4709df6ba697b160e4be16dcd",
+      "tokens": 32768,
+      "chips": 8,
+      "legacy": {
+        "cycles": [
+          17394,
+          17504
+        ],
+        "execution_sum": 34898,
+        "max_imem": [
+          786,
+          844
+        ],
+        "cosine_to_fp64": [
+          0.6190876280777232,
+          0.584196847441382
+        ]
+      },
+      "wide_product": {
+        "cycles": [
+          16995,
+          17099
+        ],
+        "execution_sum": 34094,
+        "max_imem": [
+          738,
+          790
+        ],
+        "cosine_to_fp64": [
+          0.884865010610717,
+          0.7925977589227068
+        ]
+      },
+      "execution_cycles_saved": 804,
+      "unchanged_legacy_files": 52,
+      "wide_schedules": 13,
+      "packed_rescales_checked": 4832,
+      "readbacks_per_build": 26,
+      "observed_handoff_words": 2,
+      "negative_controls": {
+        "max": "PROG_DATA",
+        "numerator": "PROG_DATA"
+      },
+      "scope": "Synthetic numerator vs FP64 attention. Two simulations with host handoff. No normalized softmax, host or image-load timing. int8/wide lacked the define and was rejected. Accepted run2/wide and int8wide/wide.",
+      "pair_sha256": "1ad13a56e727906bf550a78352b191de63d276eef64de19c88c339743f1bcb35"
+    },
+    "layer0": {
+      "input_sha256": "96d9c4dd565b62d229f82582eb5abb9a0eac8869793e0557ecfc5cf4b771c036",
+      "matching_archived_files": 42,
+      "per_build": {
+        "overlays": 10,
+        "readbacks": 26880,
+        "partial_dots": 143360,
+        "int64_outputs": 2816,
+        "outputs": 1792
+      },
+      "models": {
+        "stories15M.bin": {
+          "weight_shape": [
+            128,
+            288
+          ],
+          "full_layer_shape": [
+            288,
+            288
+          ],
+          "full_k": true,
+          "cosine": 0.999866141111892,
+          "sqnr_db": 35.60655100230435,
+          "overlay_cycles": [
+            523
+          ]
+        },
+        "stories110M.bin": {
+          "weight_shape": [
+            64,
+            768
+          ],
+          "full_layer_shape": [
+            768,
+            768
+          ],
+          "full_k": true,
+          "cosine": 0.9998405697713676,
+          "sqnr_db": 34.80654154412838,
+          "overlay_cycles": [
+            623
+          ]
+        },
+        "qwen2.5-0.5b": {
+          "weight_shape": [
+            64,
+            896
+          ],
+          "full_layer_shape": [
+            896,
+            896
+          ],
+          "full_k": true,
+          "cosine": 0.9999759332777212,
+          "sqnr_db": 43.05975417237781,
+          "overlay_cycles": [
+            723
+          ]
+        },
+        "qwen2.5-1.5b": {
+          "weight_shape": [
+            64,
+            1024
+          ],
+          "full_layer_shape": [
+            1536,
+            1536
+          ],
+          "full_k": false,
+          "cosine": 0.9999528893083883,
+          "sqnr_db": 40.196247715824526,
+          "overlay_cycles": [
+            823
+          ]
+        },
+        "qwen2.5-3b": {
+          "weight_shape": [
+            64,
+            2048
+          ],
+          "full_layer_shape": [
+            2048,
+            2048
+          ],
+          "full_k": true,
+          "cosine": 0.9999240615903288,
+          "sqnr_db": 38.145023314765496,
+          "overlay_cycles": [
+            823,
+            823
+          ]
+        },
+        "qwen2.5-7b": {
+          "weight_shape": [
+            64,
+            3584
+          ],
+          "full_layer_shape": [
+            3584,
+            3584
+          ],
+          "full_k": true,
+          "cosine": 0.9999905264827217,
+          "sqnr_db": 47.105445992888875,
+          "overlay_cycles": [
+            823,
+            823,
+            823,
+            423
+          ]
+        }
+      },
+      "scope": "Partial Wq rows on raw embeddings. Three byte planes per signed 16-term dot, host K reduction and dequantization. No RMSNorm, bias or Qwen generation. run2/projections and int8/projections.",
+      "pair_sha256": "d84f9d1af78216529dd981e042063000e3ed7d3fb73e7313b4807e6019774e66"
+    }
+  },
   "sram_row_write_trial": {
     "host": "HC-202609011030",
     "platform": "WSL2 Ubuntu 24.04",

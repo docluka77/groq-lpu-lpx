@@ -7,6 +7,8 @@
 """
 from __future__ import annotations
 
+import argparse
+from functools import partial
 import json
 from pathlib import Path
 import sys
@@ -35,7 +37,12 @@ def _fp64_attn_cos(q: np.ndarray, k: np.ndarray, v: np.ndarray, hw_o: np.ndarray
 
 
 def main() -> None:
-    out = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--wide-product", action="store_true")
+    args = parser.parse_args()
+    compile_pass = partial(compile_splitkv_systolic_flash_attention, wide_product=args.wide_product)
+    out = args.out
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261220)
     summary = {"cases": {}}
@@ -44,7 +51,7 @@ def main() -> None:
     q8 = rng.integers(-8, 9, size=(16,), dtype=np.int8)
     k8 = rng.integers(-8, 9, size=(8192, 16), dtype=np.int8)
     v8 = rng.integers(-6, 7, size=(8192, 16), dtype=np.int8)
-    b_sxm8k = compile_splitkv_systolic_flash_attention("flash_sxm_L8192", q8, k8, v8, mode="sxm_dynamic")
+    b_sxm8k = compile_pass("flash_sxm_L8192", q8, k8, v8, mode="sxm_dynamic")
     emit_cluster_binary(b_sxm8k, out / "flash_sxm_L8192")
     summary["cases"]["flash_sxm_L8192"] = b_sxm8k.stats
 
@@ -52,7 +59,7 @@ def main() -> None:
     q16 = rng.integers(-8, 9, size=(16,), dtype=np.int8)
     k16 = rng.integers(-8, 9, size=(16384, 16), dtype=np.int8)
     v16 = rng.integers(-6, 7, size=(16384, 16), dtype=np.int8)
-    b_16k = compile_splitkv_systolic_flash_attention("flash_tiled_L16384", q16, k16, v16, mode="tiled_kt")
+    b_16k = compile_pass("flash_tiled_L16384", q16, k16, v16, mode="tiled_kt")
     emit_cluster_binary(b_16k, out / "flash_tiled_L16384")
     summary["cases"]["flash_tiled_L16384"] = b_16k.stats
 
@@ -66,14 +73,14 @@ def main() -> None:
     k32[28000] = np.clip(q32.astype(np.int32) * 2, -16, 16).astype(np.int8)
     v32[28000] = np.array([24, 18, -22, 16, -20, 26, -14, 19, -25, 17, 21, -18, 23, -15, 20, -24], dtype=np.int8)
 
-    b_32k_p0 = compile_splitkv_systolic_flash_attention(
+    b_32k_p0 = compile_pass(
         "flash_32k_pass0", q32, k32[:16384], v32[:16384], mode="tiled_kt"
     )
     emit_cluster_binary(b_32k_p0, out / "flash_32k_pass0")
     m_p0 = np.array(b_32k_p0.stats["final_global_max"], dtype=np.int8)
     o_p0 = np.array(b_32k_p0.stats["final_global_out"], dtype=np.int8)
 
-    b_32k_p1 = compile_splitkv_systolic_flash_attention(
+    b_32k_p1 = compile_pass(
         "flash_32k_pass1_merge", q32, k32[16384:], v32[16384:], mode="tiled_kt",
         prev_pass_state=(m_p0, o_p0),
     )

@@ -72,6 +72,19 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Wide Split-KV rescaling](docs/SPLIT_KV_WIDE.md) uses existing 144-bit
+instructions. On the fixed 32K fixture the observed cosine against FP64
+rose from 0.584197 to 0.792598 and execution fell from 34,898 to 34,094
+cycles. Both programs still use a host relay. The default schedule
+remains available with unchanged binaries.
+
+[Layer 0 and decode evidence](docs/LAYER0_READBACK.md) adds 10 real-weight
+projection programs and five Stories260K decode suites. Across launcher and
+compiler revisions on unchanged chip RTL, 31 of 43 manifest suites
+recorded 94 passes, 17 expected failures and zero unexpected failures.
+Each manifest case counts once. The host still reduces and rescales
+the Qwen projections.
+
 [The eight-row write decoder trial](docs/SRAM_WRITE_DECODE.md) passed
 state, four-state and block gate checks. It lost 37.0825 ps on SS ICU
 and 35.1974 ps on SS MBIST at chip level. The production SRAM remains

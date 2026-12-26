@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from compiler.groq_assembler import assemble, disassemble_program
+from compiler.groq_deterministic_compiler import RTL_MXM_ACCUM_PRELOAD, RTL_SXM_PASSTHROUGH
 from compiler.groq_llm_ops import (
     RTL_SXM_TRANSPOSE_LOAD,
     RTL_SXM_TRANSPOSE_READ,
@@ -77,15 +78,21 @@ from compiler.groq_model_compiler import (
 )
 
 
+def _rescale(o: np.ndarray, a: np.ndarray, wide_product: bool) -> np.ndarray:
+    product = o.astype(np.int32) * a.astype(np.int32) if wide_product else rtl_vxm_mul_vec(o, a)
+    return rtl_quant_rne_vec(product.astype(np.int32), 2)
+
+
 def _golden_online_merge(
-    m_a: np.ndarray, o_a: np.ndarray, m_b: np.ndarray, o_b: np.ndarray
+    m_a: np.ndarray, o_a: np.ndarray, m_b: np.ndarray, o_b: np.ndarray,
+    wide_product: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Bit-exact RTL Online-Softmax merge of two partial (m, O) states."""
     m_ab = rtl_max_elem_vec(m_a, m_b)
     aa = rtl_quant_rne_vec(rtl_exp_lut_vec(rtl_vxm_sub_vec(m_a, m_ab)).astype(np.int32), 5)
     ab = rtl_quant_rne_vec(rtl_exp_lut_vec(rtl_vxm_sub_vec(m_b, m_ab)).astype(np.int32), 5)
-    oa_sc = rtl_quant_rne_vec(rtl_vxm_mul_vec(o_a, aa).astype(np.int32), 2)
-    ob_sc = rtl_quant_rne_vec(rtl_vxm_mul_vec(o_b, ab).astype(np.int32), 2)
+    oa_sc = _rescale(o_a, aa, wide_product)
+    ob_sc = _rescale(o_b, ab, wide_product)
     return m_ab, rtl_sat_add_vec(oa_sc, ob_sc)
 
 
@@ -223,6 +230,8 @@ def compile_splitkv_systolic_flash_attention(
     quant_shift_qk: int = 4,
     quant_shift_pv: int = 7,
     prev_pass_state: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+    *,
+    wide_product: bool = False,
 ) -> CompiledClusterBinary:
     L = int(k_cache.shape[0])
     if q_vec.shape != (16,) or k_cache.shape != (L, 16) or v_cache.shape != (L, 16):
@@ -242,6 +251,44 @@ def compile_splitkv_systolic_flash_attention(
     expected_commits: List[Dict[str, object]] = []
     emit_unary, emit_binary, emit_checkpoint = _make_helpers(grid, name, expected_commits)
 
+    def emit_rescale(chips: List[int], t0: int, row: int, alpha: int, dest: int) -> int:
+        if not wide_product:
+            t1 = emit_binary(chips, t0, 2, row, 2, alpha, RTL_VXM_VMUL, 2, dest)
+            return emit_unary(chips, t1, 2, dest, RTL_VXM_QUANT_CLIP, 2, dest,
+                              prec=RTL_PREC_INT8_RNE, imm=encode_vxm_quant_imm(2, False, False, False))
+
+        # VMUL has both an INT8 stream and a registered full-width result.
+        # Capture the latter in MXM_W. PRELOAD alone does not publish a
+        # snapshot, so issue one zero dot with the already loaded K weights.
+        # Both original dot products are dead at this point. VXM reads the
+        # untruncated snapshot three cycles after EXEC and applies RNE once.
+        for c in chips:
+            for delay, bank, addr, sid in ((0, 2, alpha, 4), (1, 2, row, 4), (2, 1, 1, 2)):
+                grid.place(c, t0 + delay, SLICE_MEM_W, GroqVliwInstr(
+                    mem_op=RTL_MEM_READ_EAST, mem_base_addr=GroqVliwInstr.pack_mem_addr(bank, addr),
+                    dst_stream=sid, dst_dir_west=0,
+                ))
+            grid.place(c, t0 + 2, SLICE_SXM, GroqVliwInstr(
+                sxm_op=RTL_SXM_PASSTHROUGH, src_stream_a=4, dst_stream=5, dst_dir_west=0,
+            ))
+            grid.place(c, t0 + 4, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_VMUL, src_stream_a=4, src_stream_b=5, dst_stream=6, dst_dir_west=1,
+            ))
+            grid.place(c, t0 + 5, SLICE_MXM_W, GroqVliwInstr(mxm_op=RTL_MXM_ACCUM_PRELOAD))
+            grid.place(c, t0 + 6, SLICE_MXM_W, GroqVliwInstr(
+                mxm_op=RTL_MXM_SYSTOLIC_EXEC, prec_mode=RTL_PREC_INT8, src_stream_a=2,
+                dst_stream=1, dst_dir_west=1,
+            ))
+            grid.place(c, t0 + 9, SLICE_VXM, GroqVliwInstr(
+                vxm_op=RTL_VXM_QUANT_CLIP, prec_mode=RTL_PREC_INT8_RNE, src_stream_a=17,
+                dst_stream=6, dst_dir_west=1, imm16=encode_vxm_quant_imm(2, True, False, False),
+            ))
+            grid.place(c, t0 + 12, SLICE_MEM_W, GroqVliwInstr(
+                mem_op=RTL_MEM_WRITE_WEST, src_stream_a=22,
+                mem_base_addr=GroqVliwInstr.pack_mem_addr(2, dest),
+            ))
+        return t0 + 14
+
     alloc.allocate("q_vec", SLICE_MEM_W, 1, 4, 0, -1)
     alloc.allocate("flash_state", SLICE_MEM_W, 2, 32, 0, -1)
     bank3_rows = min(toks_per_chip, 1024)
@@ -258,6 +305,8 @@ def compile_splitkv_systolic_flash_attention(
 
     for c in range(8):
         mem_w_init[c][(1, 0)] = q_i8.copy()
+        if wide_product:
+            mem_w_init[c][(1, 1)] = np.zeros(16, dtype=np.int8)
         tok0 = c * toks_per_chip
         for blk in range(blocks_per_chip):
             kv_bank = 3 if blk < 64 else 0
@@ -294,7 +343,7 @@ def compile_splitkv_systolic_flash_attention(
                 o_run = o_blk
             else:
                 alpha = rtl_quant_rne_vec(rtl_exp_lut_vec(rtl_vxm_sub_vec(m_run, m_new)).astype(np.int32), 5)
-                o_prev = rtl_quant_rne_vec(rtl_vxm_mul_vec(o_run, alpha).astype(np.int32), 2)
+                o_prev = _rescale(o_run, alpha, wide_product)
                 o_run = rtl_sat_add_vec(o_prev, o_blk)
                 m_run = m_new
         chip_m[c] = m_run
@@ -392,9 +441,7 @@ def compile_splitkv_systolic_flash_attention(
             t = emit_unary(all_chips, t, 2, 7, RTL_VXM_SOFTMAX_EXP, 2, 7)
             t = emit_unary(all_chips, t, 2, 7, RTL_VXM_QUANT_CLIP, 2, 7, prec=RTL_PREC_INT8_RNE,
                            imm=encode_vxm_quant_imm(5, False, False, False))
-            t = emit_binary(all_chips, t, 2, 5, 2, 7, RTL_VXM_VMUL, 2, 8)
-            t = emit_unary(all_chips, t, 2, 8, RTL_VXM_QUANT_CLIP, 2, 8, prec=RTL_PREC_INT8_RNE,
-                           imm=encode_vxm_quant_imm(2, False, False, False))
+            t = emit_rescale(all_chips, t, 5, 7, 8)
             t = emit_binary(all_chips, t, 2, 8, 2, 6, RTL_VXM_VADD, 2, 5)
             t = emit_unary(all_chips, t, 2, 2, RTL_VXM_QUANT_CLIP, 2, 4, prec=RTL_PREC_INT8_RNE, imm=0)
         # Leave 1 clean tail NOP cycle for outer Slot 1 LOOP_DEC
@@ -454,7 +501,7 @@ def compile_splitkv_systolic_flash_attention(
             grid.place(dst, t + 10, SLICE_MEM_W, GroqVliwInstr(
                 mem_op=RTL_MEM_WRITE_EAST, src_stream_a=0, mem_base_addr=GroqVliwInstr.pack_mem_addr(2, 11),
             ))
-            chip_m[dst], chip_o[dst] = _golden_online_merge(chip_m[dst], chip_o[dst], chip_m[src], chip_o[src])
+            chip_m[dst], chip_o[dst] = _golden_online_merge(chip_m[dst], chip_o[dst], chip_m[src], chip_o[src], wide_product)
 
         t = t + 12
         t = emit_binary(dsts, t, 2, 4, 2, 10, RTL_VXM_MAX_ELEM, 2, 12)
@@ -466,12 +513,8 @@ def compile_splitkv_systolic_flash_attention(
         t = emit_unary(dsts, t, 2, 14, RTL_VXM_SOFTMAX_EXP, 2, 14)
         t = emit_unary(dsts, t, 2, 14, RTL_VXM_QUANT_CLIP, 2, 14, prec=RTL_PREC_INT8_RNE,
                        imm=encode_vxm_quant_imm(5, False, False, False))
-        t = emit_binary(dsts, t, 2, 5, 2, 13, RTL_VXM_VMUL, 2, 15)
-        t = emit_unary(dsts, t, 2, 15, RTL_VXM_QUANT_CLIP, 2, 15, prec=RTL_PREC_INT8_RNE,
-                       imm=encode_vxm_quant_imm(2, False, False, False))
-        t = emit_binary(dsts, t, 2, 11, 2, 14, RTL_VXM_VMUL, 2, 16)
-        t = emit_unary(dsts, t, 2, 16, RTL_VXM_QUANT_CLIP, 2, 16, prec=RTL_PREC_INT8_RNE,
-                       imm=encode_vxm_quant_imm(2, False, False, False))
+        t = emit_rescale(dsts, t, 5, 13, 15)
+        t = emit_rescale(dsts, t, 11, 14, 16)
         t = emit_binary(dsts, t, 2, 15, 2, 16, RTL_VXM_VADD, 2, 5)
         t = emit_unary(dsts, t, 2, 12, RTL_VXM_QUANT_CLIP, 2, 4, prec=RTL_PREC_INT8_RNE, imm=0)
 
@@ -479,7 +522,7 @@ def compile_splitkv_systolic_flash_attention(
     cross_pass_merge_cycles = 0
     if prev_pass_state is not None:
         t_cp0 = t
-        chip_m[0], chip_o[0] = _golden_online_merge(chip_m[0], chip_o[0], m_prev_i8, o_prev_i8)
+        chip_m[0], chip_o[0] = _golden_online_merge(chip_m[0], chip_o[0], m_prev_i8, o_prev_i8, wide_product)
         t = emit_binary([0], t, 2, 4, 2, 18, RTL_VXM_MAX_ELEM, 2, 12)
         t = emit_binary([0], t, 2, 4, 2, 12, RTL_VXM_SUB, 2, 13)
         t = emit_unary([0], t, 2, 13, RTL_VXM_SOFTMAX_EXP, 2, 13)
@@ -489,12 +532,8 @@ def compile_splitkv_systolic_flash_attention(
         t = emit_unary([0], t, 2, 14, RTL_VXM_SOFTMAX_EXP, 2, 14)
         t = emit_unary([0], t, 2, 14, RTL_VXM_QUANT_CLIP, 2, 14, prec=RTL_PREC_INT8_RNE,
                        imm=encode_vxm_quant_imm(5, False, False, False))
-        t = emit_binary([0], t, 2, 5, 2, 13, RTL_VXM_VMUL, 2, 15)
-        t = emit_unary([0], t, 2, 15, RTL_VXM_QUANT_CLIP, 2, 15, prec=RTL_PREC_INT8_RNE,
-                       imm=encode_vxm_quant_imm(2, False, False, False))
-        t = emit_binary([0], t, 2, 19, 2, 14, RTL_VXM_VMUL, 2, 16)
-        t = emit_unary([0], t, 2, 16, RTL_VXM_QUANT_CLIP, 2, 16, prec=RTL_PREC_INT8_RNE,
-                       imm=encode_vxm_quant_imm(2, False, False, False))
+        t = emit_rescale([0], t, 5, 13, 15)
+        t = emit_rescale([0], t, 19, 14, 16)
         t = emit_binary([0], t, 2, 15, 2, 16, RTL_VXM_VADD, 2, 5)
         t = emit_unary([0], t, 2, 12, RTL_VXM_QUANT_CLIP, 2, 4, prec=RTL_PREC_INT8_RNE, imm=0)
         cross_pass_merge_cycles = t - t_cp0
@@ -553,6 +592,8 @@ def compile_splitkv_systolic_flash_attention(
         final_global_max=chip_m[0].astype(int).tolist(),
         final_global_out=chip_o[0].astype(int).tolist(),
     )
+    if wide_product:
+        stats["wide_product"] = True
     return CompiledClusterBinary(
         name=name,
         num_chips=8,

@@ -12,6 +12,13 @@
 
 ## MEM concurrency audit
 
+The optional [full-width rescale](SPLIT_KV_WIDE.md) improves the
+32K fixture on unchanged RTL. The host relay and missing normalized
+softmax output remain open. [Real-weight Layer 0](LAYER0_READBACK.md)
+covers ten programs in both MXM configurations. The host reconstructs
+and combines partial dots. Full Transformer layers, continuous Qwen
+generation and serving metrics require further evidence.
+
 The [per-row decode trial](SRAM_WRITE_DECODE.md) is excluded from the
 production file lists. Its own standalone mapping gained 107.5281 ps
 on SS MBIST. The buffered chip map lost 35.1974 ps on that search.

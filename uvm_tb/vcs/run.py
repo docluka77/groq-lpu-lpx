@@ -96,12 +96,16 @@ def main():
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=1)
     parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--mxm-int8-only", action="store_true",
-                        help="exercise registered integer products on the prog_cluster workload")
+                        help="exercise registered INT8 products on programmable-cluster workloads")
     parser.add_argument("--asap7-sram", type=Path, metavar="MODEL",
                         help="use an external fakeram7_2048x39.v for chip and cluster SRAM")
     parser.add_argument("--fwht-vectors", type=Path, metavar="DIR",
                         help="stage checksummed FWHT inputs prepared on a model host")
+    parser.add_argument("--wide-product", action="store_true",
+                        help="preserve the Split-KV rescale product through MXM preload and snapshot")
     args = parser.parse_args()
+    if args.wide_product and set(args.suites) - {"llm_longctx_bench", "llm_ultralong_32k"}:
+        parser.error("--wide-product is only valid for Split-KV attention suites")
     if args.fwht_vectors and "fwht_kv_commercial" not in args.suites:
         parser.error("--fwht-vectors requires fwht_kv_commercial")
     if args.asap7_sram is not None:
@@ -110,8 +114,15 @@ def main():
         if not args.asap7_sram.is_file():
             parser.error("missing ASAP7 SRAM Verilog model")
         args.asap7_sram = args.asap7_sram.resolve(strict=True)
-    if args.mxm_int8_only and args.suites != ["prog_cluster"]:
-        parser.error("--mxm-int8-only requires the single prog_cluster suite")
+    if args.mxm_int8_only:
+        # Only these fixtures use the prog_cluster_top parameter override.
+        # Reject future manifest drift instead of silently testing default RTL.
+        supported = {"prog_cluster", "llm_longctx_bench", "llm_ultralong_32k",
+                     "llm_largemodel_vcs", "llm_largemodel_3b7b"}
+        for name in args.suites:
+            if (name not in supported or (HERE / name / "top.txt").read_text().strip() != "prog_cluster_top"
+                    or (HERE / name / "sources.f").read_bytes() != (HERE / "prog_cluster/sources.f").read_bytes()):
+                parser.error(f"--mxm-int8-only needs the prog_cluster testbench and source list, got {name}")
     dest = args.out.resolve()
     dest.mkdir(parents=True, exist_ok=False)
     (dest / "tmp").mkdir()
@@ -162,6 +173,8 @@ def main():
                                 str(args.fwht_vectors), str(build)], check=True)
             elif prepare.exists():
                 script, *options = shlex.split(prepare.read_text())
+                if args.wide_product:
+                    options.append("--wide-product")
                 subprocess.run([sys.executable, "-B", str(REPO / script), str(build), *options], check=True)
             with (suite / "tests.tsv").open() as manifest:
                 rows = [r for r in csv.reader(manifest, delimiter="\t") if r and not r[0].startswith("#")]

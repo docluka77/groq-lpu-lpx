@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from replay_handoff import observations, replace_state
+from replay_handoff import check_poison, observations, replace_state
 
 
 class HandoffTests(unittest.TestCase):
@@ -13,6 +13,18 @@ class HandoffTests(unittest.TestCase):
         for changed in (lines.splitlines(True)[0], lines + lines):
             with self.assertRaises(ValueError):
                 replace_state(changed, ["max", "out"])
+
+    def test_output_corruption(self):
+        goal = [(100, 1, "02"*16), (106, 2, "11"*16)]
+        poison = "03"*16
+        a = "READBACK cyc=100 chip=1 data=" + goal[0][2] + "\n"
+        b = f"[PROG_DATA] mismatch cyc=106 chip=2 got={poison} want={goal[1][2]}\n"
+        end = "UVM_ERROR : 0\nUVM_FATAL : 1\n"
+        check_poison(1, a + b + end, goal, 1, poison)
+        for bad in (b, a+b+b, a+b.replace("106", "107"), a+b.replace(poison, "00"*16),
+                    a+a+b, a+b+"[NEW_UVM_PASS]\n"):
+            with self.assertRaises(ValueError):
+                check_poison(1, bad+end, goal, 1, poison)
 
     def test_bad_capture(self):
         with TemporaryDirectory() as d:
