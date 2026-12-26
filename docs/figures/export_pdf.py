@@ -27,8 +27,8 @@ def main():
     surface = create(bytes(output), 750, 476)
     metadata(surface, 0, b'Tensor streaming RTL | Architecture and measured timing')
     metadata(surface, 1, b'groq-lpu-lpx')
-    # Stable metadata dates this edition to the measured engineering revision.
-    metadata(surface, 5, b'2026-12-23T23:00:13+08:00')
+    # Stable metadata dates this edition to the audited RTL snapshot.
+    metadata(surface, 5, b'2026-12-26T01:35:41-08:00')
     ctx = bind(cairo, 'cairo_create', PTR, PTR)(surface)
     try:
         for name in ('soc', 'schedule', 'mxm', 'cluster', 'timing'):

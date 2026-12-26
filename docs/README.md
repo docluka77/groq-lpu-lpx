@@ -4,6 +4,8 @@
 
 For measured values, start with the [run records](../synth/dc_fm_openroad/ppa_measured.json) and follow the configuration-specific reports below.
 
+[Architecture audit and text-only map](ARCHITECTURE.md#evidence-map) · [Pre-placement DOT path](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/docs/MEM_ADDRESS_PRESELECT.md)
+
 ## Reproduce a result
 
 | Question | Where to look |
@@ -13,7 +15,7 @@ For measured values, start with the [run records](../synth/dc_fm_openroad/ppa_me
 | Which SRAM writes are supported? | [ASAP7 masks and model limits](ASAP7_SRAM_MASKS.md) · [March retention and map variation](SRAM_MARCH_RETENTION.md) |
 | How does PC decode affect timing? | [IMEM predecode and top-level map comparison](IMEM_PREDECODE.md) |
 | How is current-cycle INT8 telemetry checked? | [Selector RTL, proof and APB tests](MXM_ZERO_TELEMETRY.md) |
-| Which timing constraints are still open? | [Latest selected route](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) · [Complete dual-corner history](CHIP_ASAP7_DUAL_CORNER.md) |
+| Which timing constraints are still open? | [Historical e5565ee route](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) · [Complete dual-corner history](CHIP_ASAP7_DUAL_CORNER.md) |
 | How does the standalone sampler compare? | [Pipeline and isolated physical results](SAMPLER_PIPELINE.md) |
 | What remains before tapeout? | [Readiness audit](COMMERCIAL_READINESS_AUDIT.md) · [Cross-platform PPA history](GROQ_PPA_AND_GAP_ANALYSIS.md) |
 

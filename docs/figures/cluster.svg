@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="576" viewBox="0 0 1000 576" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, Helvetica, sans-serif">
 <title id="title">The eight-chip regression path</title>
-<desc id="desc">The compiler emits simulation inputs and an independent two-overlay GBIN package. The programmable cluster wraps eight cores and per-chip instruction stores, linked through PCS endpoints and a shared switch. Testbench results are checked against expected readbacks.</desc>
+<desc id="desc">Seed 9106 loads the eight-core testbench from separate files. The GBIN package is checked in software. The cluster uses direct routing and the input includes synthetic KV history.</desc>
 <rect x="0" y="0" width="1000" height="576" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
 <text x="22" y="31" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(a)</text>
-<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">From a layer to simulation inputs</text>
-<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">prog_cluster  /  two outputs from one compilation</text>
+<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Reduced layer fixture</text>
+<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">Seed 9106  /  Stories260K subset + synthetic KV history</text>
 <polyline points="22,43 978,43" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
 <g id="input">
 <rect x="22" y="88" width="162" height="70" rx="4" fill="#F2F6F9" stroke="#132C42" stroke-width="1.6"/>
-<text x="103" y="118.78" font-size="17" fill="#132C42" text-anchor="middle" font-weight="bold">Stories260K</text>
-<text x="103" y="138" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Layer 0 subset</text>
+<text x="103" y="118.78" font-size="17" fill="#132C42" text-anchor="middle" font-weight="bold">Layer fixture</text>
+<text x="103" y="138" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Cropped weights</text>
 </g>
 <g id="lower">
 <rect x="216" y="88" width="200" height="70" rx="4" fill="#EFE9FB" stroke="#64469B" stroke-width="1.6"/>
@@ -197,6 +197,6 @@
 <polygon points="929,440 924.36,448 933.64,448" fill="#006F68"/>
 <polyline points="929,464 929,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
 <rect x="28" y="464" width="944" height="52" rx="3" fill="#F2F6F9" stroke="#132C42" stroke-width="1.6"/>
-<text x="500" y="496" font-size="18" fill="#132C42" text-anchor="middle" font-weight="bold">8 × 8 switch      /      direct    ·    ring    ·    adaptive    ·    butterfly</text>
-<text x="500" y="551" font-size="16" fill="#40586D" text-anchor="middle" font-weight="normal">Each core instantiates groq_lpu_top. The single-chip run uses groq_lpu_chip_top.</text>
+<text x="500" y="496" font-size="18" fill="#132C42" text-anchor="middle" font-weight="bold">8 × 8 switch    /    direct mode selected in prog_cluster</text>
+<text x="500" y="551" font-size="16" fill="#40586D" text-anchor="middle" font-weight="normal">Eight groq_lpu_top cores    /    1,024 IMEM entries per slice    /    accumulator snapshots enabled</text>
 </svg>

@@ -1,6 +1,6 @@
 {
   "title": "The eight-chip regression path",
-  "description": "The compiler emits simulation inputs and an independent two-overlay GBIN package. The programmable cluster wraps eight cores and per-chip instruction stores, linked through PCS endpoints and a shared switch. Testbench results are checked against expected readbacks.",
+  "description": "Seed 9106 loads the eight-core testbench from separate files. The GBIN package is checked in software. The cluster uses direct routing and the input includes synthetic KV history.",
   "canvas": {
     "width": 1000,
     "height": 576
@@ -8,8 +8,8 @@
   "nodes": [
     {
       "id": "input",
-      "label": "Stories260K",
-      "sublabel": "Layer 0 subset",
+      "label": "Layer fixture",
+      "sublabel": "Cropped weights",
       "x": 103,
       "y": 123,
       "width": 162,

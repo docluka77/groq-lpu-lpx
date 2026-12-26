@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="550" viewBox="0 0 1000 550" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, Helvetica, sans-serif">
-<title id="title">Where setup timing is lost</title>
-<desc id="desc">On the selected predictive ASAP7 route the worst core path starts at the high PC range check and ends on APB read data after zero counting. TT and SS show negative setup slack for all four directed searches. The searches overlap.</desc>
+<title id="title">Historical e5565ee setup timing after global routing</title>
+<desc id="desc">The e5565ee OpenROAD experiment shows the old PC to telemetry path. This figure does not represent later pre-placement results.</desc>
 <rect x="0" y="0" width="1000" height="550" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
 <text x="22" y="31" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(a)</text>
-<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Worst core setup path</text>
-<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">pcfix04/route  /  1,200 ps core period</text>
+<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Historical setup path</text>
+<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">e5565ee  /  pcfix04/route  /  1,200 ps core</text>
 <polyline points="22,43 978,43" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
 <g id="pc">
 <rect x="22" y="72" width="156" height="68" rx="4" fill="#EFE9FB" stroke="#64469B" stroke-width="1.6"/>
@@ -40,7 +40,7 @@
 <polygon points="814,106 806,101.36 806,110.64" fill="#132C42"/>
 <polyline points="780,106 807.6,106" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
 <text x="22" y="173" font-size="15" fill="#64469B" text-anchor="start" font-weight="bold">Launch</text>
-<text x="978" y="173" font-size="15" fill="#235D99" text-anchor="end" font-weight="bold">Capture at csr_prdata_o[27] in TT and [25] in SS</text>
+<text x="978" y="173" font-size="15" fill="#235D99" text-anchor="end" font-weight="bold">APB output    /    csr_prdata_o[27] in TT and [25] in SS</text>
 <text x="22" y="219" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(b)</text>
 <text x="56" y="219" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Worst slack by search scope</text>
 <text x="978" y="219" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">Predictive ASAP7  /  estimated parasitics after global routing</text>

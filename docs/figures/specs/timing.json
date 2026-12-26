@@ -1,6 +1,6 @@
 {
-  "title": "Where setup timing is lost",
-  "description": "On the selected predictive ASAP7 route the worst core path starts at the high PC range check and ends on APB read data after zero counting. TT and SS show negative setup slack for all four directed searches. The searches overlap.",
+  "title": "Historical e5565ee setup timing after global routing",
+  "description": "The e5565ee OpenROAD experiment shows the old PC to telemetry path. This figure does not represent later pre-placement results.",
   "canvas": {
     "width": 1000,
     "height": 550
