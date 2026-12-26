@@ -1,0 +1,9 @@
++incdir+rtl
++incdir+uvm_tb/uvm_lpx_mxfp8_dma
+rtl/groq_pkg.sv
+rtl/groq_mxfp8_nvfp4_dot_engine.sv
+rtl/groq_c2c_serdes_pcs.sv
+rtl/groq_pcie_c2c_dma.sv
+uvm_tb/uvm_lpx_mxfp8_dma/lpx_mxfp8_dma_if.sv
+uvm_tb/uvm_lpx_mxfp8_dma/uvm_lpx_mxfp8_dma_pkg.sv
+uvm_tb/uvm_lpx_mxfp8_dma/tb_uvm_lpx_mxfp8_dma.sv

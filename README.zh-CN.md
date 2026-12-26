@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[LPX 交叉验证](docs/LPX_DPI_RECOVERY.md)新增 DOT、PCS 和 DMA 的 VCS 清单。正常运行通过 10,800 次比较，故障注入在三个模块都被检出。修正后的 DPI 通过 655,360 次算术核对。计入新增套件和 turbo_replay 后，同版芯片 RTL 累计覆盖 30/44 套，87 项通过、18 项预期失败。
+
 [MEM 地址预选与全芯片端点核查](docs/MEM_ADDRESS_PRESELECT.md)使 SS 角 ICU 和 MBIST 裕量分别改善 26.1583 ps 和 70.1517 ps。缩小存储配置下，1200 ps 布局前核心 setup 仍为 TT −955.0883 ps、SS −2048.9241 ps，TT 退化 0.8869 ps。两角最差路径都进入低精度 DOT 引擎。新旧精简配置 LPU RTL 直接等价通过 100,681 点。本版快照覆盖 VCS 28/43 套，84 项通过、17 项预期失败。下文旧版回归和布线数据只适用于各自的 RTL。
 
 [宽乘积 Split-KV 调度](docs/SPLIT_KV_WIDE.md)沿用 144 位指令。固定 32K 样例的 RTL 实际读回与 FP64 参考余弦从 0.584197 提升至 0.792598，执行从 34,898 拍降至 34,094 拍。两段仍由主机转交状态，原调度及二进制保持兼容。

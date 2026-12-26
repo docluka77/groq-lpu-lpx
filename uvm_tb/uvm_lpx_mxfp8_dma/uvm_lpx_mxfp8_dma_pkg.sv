@@ -358,12 +358,7 @@ package uvm_lpx_mxfp8_dma_pkg;
     task emit_item(lpx_mxfp8_dma_seq_item item);
       bit link_up_pre = (seq_link_st == 3'd4);
       bit [1:0] rx_sh = item.pcs_phy_rx_frame[161:160];
-      bit [15:0] rx_crc_in = item.pcs_phy_rx_frame[159:144];
-      bit [15:0] rx_meta_in = item.pcs_phy_rx_frame[143:128];
-      bit [127:0] rx_pay_in = item.pcs_phy_rx_frame[127:0];
       bit rx_is_data = item.pcs_phy_rx_valid && (rx_sh == 2'b01);
-      bit [127:0] rx_descram = tb_apply_scrambler(rx_pay_in, seq_rx_lfsr, item.pcs_scramble_en && rx_is_data);
-      bit rx_crc_err = rx_is_data && (tb_crc16_ccitt(rx_meta_in, rx_descram) != rx_crc_in);
 
       item.tx_id = next_id++;
       start_item(item);
@@ -372,7 +367,8 @@ package uvm_lpx_mxfp8_dma_pkg;
       // Update sequence's shadow of PCS link_state_q and rx_lfsr_q
       if (!link_up_pre) begin
         seq_rx_lfsr = 16'hACE1;
-      end else if (rx_is_data && !rx_crc_err && item.pcs_scramble_en) begin
+      end else if (rx_is_data && item.pcs_scramble_en) begin
+        // A corrupted CRC cannot roll back the peer's transmitted mask.
         seq_rx_lfsr = tb_lfsr16_next(seq_rx_lfsr);
       end
 
@@ -1143,6 +1139,7 @@ package uvm_lpx_mxfp8_dma_pkg;
     int unsigned dot_nan_inf_events   = 0;
     int unsigned pcs_replay_events    = 0;
     int unsigned pcs_crc_err_events   = 0;
+    int unsigned pcs_rx_valid_events  = 0;
     int unsigned dma_stall_events     = 0;
     int unsigned dma_parity_err_events = 0;
 
@@ -1329,6 +1326,7 @@ package uvm_lpx_mxfp8_dma_pkg;
       if (exp_dot_nan_inf != 0)                         dot_nan_inf_events++;
       if (exp_pcs_replay_active != 0)                   pcs_replay_events++;
       if (exp_pcs_rx_crc16_err != 0)                    pcs_crc_err_events++;
+      if (item.act_pcs_rx_flit_valid)                    pcs_rx_valid_events++;
       if (exp_dma_window_stall != 0)                    dma_stall_events++;
       if (exp_dma_parity_err != 0)                      dma_parity_err_events++;
 
@@ -1509,6 +1507,7 @@ package uvm_lpx_mxfp8_dma_pkg;
       $fdisplay(fd, "  \"dot_nan_inf_events\": %0d,", env.scoreboard.dot_nan_inf_events);
       $fdisplay(fd, "  \"pcs_replay_events\": %0d,", env.scoreboard.pcs_replay_events);
       $fdisplay(fd, "  \"pcs_crc_err_events\": %0d,", env.scoreboard.pcs_crc_err_events);
+      $fdisplay(fd, "  \"pcs_rx_valid_events\": %0d,", env.scoreboard.pcs_rx_valid_events);
       $fdisplay(fd, "  \"dma_window_stall_events\": %0d,", env.scoreboard.dma_stall_events);
       $fdisplay(fd, "  \"dma_parity_err_events\": %0d,", env.scoreboard.dma_parity_err_events);
       $fdisplay(fd, "  \"dot_mismatches\": %0d,", env.scoreboard.dot_mismatches);

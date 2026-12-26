@@ -1,0 +1,2 @@
+lpx_mxfp8_dma_test	3611
+lpx_mxfp8_dma_test	3611	+INJECT_FAULT=1	EXPECTED_FAIL	DOT_MISMATCH

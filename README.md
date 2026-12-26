@@ -72,6 +72,12 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[LPX verification](docs/LPX_DPI_RECOVERY.md) adds a VCS manifest for
+DOT, PCS and DMA. The positive run passed 10,800 comparisons and the
+negative run caught all three injected faults. The updated DPI passed
+655,360 arithmetic checks. Including the turbo replay, this chip RTL
+now has 30/44 suites recorded, with 87 passes and 18 expected failures.
+
 [MEM address preselection and clock-group coverage](docs/MEM_ADDRESS_PRESELECT.md)
 improve SS ICU and MBIST slack by 26.1583 and 70.1517 ps. At 1200 ps
 the reduced pre-placement chip still fails setup at −955.0883 ps TT

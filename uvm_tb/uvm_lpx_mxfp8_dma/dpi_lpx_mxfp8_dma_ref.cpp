@@ -5,6 +5,7 @@
 //              groq_mxfp8_nvfp4_dot_engine, groq_c2c_serdes_pcs, and
 //              groq_pcie_c2c_dma under Accellera IEEE 1800.2-2020 UVM.
 // =============================================================================
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include "svdpi.h"
@@ -86,6 +87,31 @@ static inline void pack_128(const uint8_t bytes[16], svBitVecVal* vec) {
              (static_cast<uint32_t>(bytes[4 * i + 2]) << 16) |
              (static_cast<uint32_t>(bytes[4 * i + 3]) << 24);
   }
+}
+
+// Arithmetic on these dyadic significands and their products is exact in
+// binary64. The sign and special-value flags are handled on the raw bytes.
+struct Fp8Magnitude {
+  double significand;
+  int exponent;
+};
+
+static inline Fp8Magnitude decode_fp8_magnitude(uint8_t bits, bool e5m2) {
+  const unsigned fraction_bits = e5m2 ? 2u : 3u;
+  const unsigned unit = 1u << fraction_bits;
+  const int field = (bits & 0x7fu) >> fraction_bits;
+  const int bias = e5m2 ? 15 : 7;
+  const double fraction = static_cast<double>(bits & (unit - 1u)) / unit;
+  return {(field == 0 ? 0.0 : 1.0) + fraction, (field == 0 ? 1 : field) - bias};
+}
+
+static inline uint32_t fp8_q10_product(uint8_t a, uint8_t w, bool e5m2) {
+  const auto x = decode_fp8_magnitude(a, e5m2);
+  const auto y = decode_fp8_magnitude(w, e5m2);
+  // Project arithmetic caps the combined exponent at +12 and truncates
+  // each nonnegative Q10 product before applying the sign and summing.
+  const int e = x.exponent + y.exponent;
+  return static_cast<uint32_t>(std::ldexp(x.significand * y.significand, 10 + (e > 12 ? 12 : e)));
 }
 
 static inline uint8_t fn_nvfp4_mag_2x(uint8_t em) {
@@ -223,7 +249,6 @@ extern "C" void dpi_dot_engine_step(
       nvfp4_sum   += (ps ? -prod : prod);
     }
   }
-  int32_t nvfp4_s14 = (nvfp4_sum << 18) >> 18;
 
   // 2) 16-Lane INT8 / MXFP8_E4M3 / MXFP8_E5M2 / W4A8_MIXED
   int32_t lane16_sum = 0;
@@ -260,26 +285,8 @@ extern "C" void dpi_dot_engine_step(
         uint8_t ma = a_s ? static_cast<uint8_t>(-a_iso) : a_iso;
         uint8_t mw = w_s ? static_cast<uint8_t>(-w_iso) : w_iso;
         aligned_mag24 = static_cast<uint32_t>(ma) * static_cast<uint32_t>(mw);
-      } else if (mode == 1u) {
-        uint8_t a_e4  = (a_iso >> 3) & 0xFu;
-        uint8_t w_e4  = (w_iso >> 3) & 0xFu;
-        uint8_t a_ee4 = (a_e4 == 0u) ? 1u : a_e4;
-        uint8_t w_ee4 = (w_e4 == 0u) ? 1u : w_e4;
-        uint8_t a_sg4 = (a_e4 == 0u) ? (a_iso & 0x7u) : (0x8u | (a_iso & 0x7u));
-        uint8_t w_sg4 = (w_e4 == 0u) ? (w_iso & 0x7u) : (0x8u | (w_iso & 0x7u));
-        uint8_t sh4   = ((a_ee4 >> 1) + (w_ee4 >> 1) + ((a_ee4 & 1u) & (w_ee4 & 1u))) & 0xFu;
-        uint8_t prod8 = static_cast<uint8_t>(a_sg4 * w_sg4);
-        aligned_mag24 = (static_cast<uint32_t>(prod8) << sh4) & 0xFFFFFFu;
-      } else if (mode == 2u) {
-        uint8_t a_e5  = (a_iso >> 2) & 0x1Fu;
-        uint8_t w_e5  = (w_iso >> 2) & 0x1Fu;
-        uint8_t a_ee5 = (a_e5 == 0u) ? 1u : a_e5;
-        uint8_t w_ee5 = (w_e5 == 0u) ? 1u : w_e5;
-        uint8_t a_sg5 = (a_e5 == 0u) ? static_cast<uint8_t>((a_iso & 0x3u) << 1) : static_cast<uint8_t>(0x8u | ((a_iso & 0x3u) << 1));
-        uint8_t w_sg5 = (w_e5 == 0u) ? static_cast<uint8_t>((w_iso & 0x3u) << 1) : static_cast<uint8_t>(0x8u | ((w_iso & 0x3u) << 1));
-        uint8_t sh5   = ((a_ee5 >> 2) + (w_ee5 >> 2) + (((a_ee5 & 0x3u) & (w_ee5 & 0x3u)) ? 1u : 0u)) & 0xFu;
-        uint8_t prod8 = static_cast<uint8_t>(a_sg5 * w_sg5);
-        aligned_mag24 = (static_cast<uint32_t>(prod8) << sh5) & 0xFFFFFFu;
+      } else if (mode == 1u || mode == 2u) {
+        aligned_mag24 = fp8_q10_product(a_iso, w_iso, mode == 2u);
       } else {
         uint8_t a_e4  = (a_iso >> 3) & 0xFu;
         uint8_t a_ee4 = (a_e4 == 0u) ? 1u : a_e4;
@@ -293,16 +300,19 @@ extern "C" void dpi_dot_engine_step(
     }
   }
 
-  uint8_t act_m4 = (((asc >> 3) & 0xFu) == 0u) ? (asc & 0x7u) : (0x8u | (asc & 0x7u));
-  uint8_t wt_m4  = (((wsc >> 3) & 0xFu) == 0u) ? (wsc & 0x7u) : (0x8u | (wsc & 0x7u));
-  int32_t nvfp4_e4m3_scaled_comb = (nvfp4_s14 * static_cast<int32_t>((act_m4 * wt_m4) & 0xFu)) >> 6;
+  // |sum| <= 32 * 12 * 12 = 4608, so no signed narrowing is needed.
+  // Keep both full E4M3 significands. The exponent is applied in stage 2.
+  // The signed intermediate rounds toward negative infinity, even for -1/64.
+  const double scale_a = decode_fp8_magnitude(asc, false).significand;
+  const double scale_w = decode_fp8_magnitude(wsc, false).significand;
+  const int32_t nvfp4_e4m3_scaled_comb = static_cast<int32_t>(std::floor(nvfp4_sum * scale_a * scale_w));
 
   uint8_t zero_skip_lanes_comb = (mode == 3u || mode == 5u) ? zero_cnt32 : zero_cnt16;
   uint8_t nan_inf_comb         = (mode == 3u || mode == 0u) ? 0u :
                                  ((mode == 5u) ? ((((asc & 0x7Fu) == 0x7Fu) || ((wsc & 0x7Fu) == 0x7Fu)) ? 1u : 0u) :
                                                  (any_nan_inf ? 1u : 0u));
   int32_t tree_sum_comb        = block_zero_skip_comb ? 0 :
-                                 ((mode == 3u) ? (all32_zero ? 0 : nvfp4_s14) :
+                                 ((mode == 3u) ? (all32_zero ? 0 : nvfp4_sum) :
                                  ((mode == 5u) ? (all32_zero ? 0 : nvfp4_e4m3_scaled_comb) :
                                                  (all16_zero ? 0 : lane16_sum)));
 
@@ -447,10 +457,10 @@ extern "C" void dpi_serdes_pcs_step(
 
   bool rep_v_ptr   = ((g_pcs.replay_valid_q >> (g_pcs.replay_ptr_q & 0x3u)) & 1u) != 0u;
   bool rep_v_nack  = ((g_pcs.replay_valid_q >> nack_sq) & 1u) != 0u;
-  bool tx_send_data = link_up_pre &&
-                      ((g_pcs.replay_active_q && rep_v_ptr) ||
-                       (nack_in && rep_v_nack) ||
-                       (!g_pcs.replay_active_q && !nack_in && tx_v));
+  // An empty-slot NACK still withdraws ready. Only an accepted new flit
+  // may be selected, recorded in history, and assigned a sequence number.
+  const bool tx_ready = link_up_pre && !g_pcs.replay_active_q && !nack_in;
+  const bool tx_accept = tx_ready && tx_v;
 
   uint8_t  tx_sync_hdr = 2u;
   uint8_t  tx_raw[16];
@@ -480,7 +490,7 @@ extern "C" void dpi_serdes_pcs_step(
     std::memcpy(tx_raw, g_pcs.replay_data_q[rp], 16);
     tx_meta_word = static_cast<uint16_t>(((g_pcs.replay_hdr_q[rp] & 0xFFFu) << 4) | (g_pcs.replay_seq_q[rp] & 0xFu));
     tx_seq_num   = g_pcs.replay_seq_q[rp] & 0xFu;
-  } else if (tx_v) {
+  } else if (tx_accept) {
     tx_sync_hdr  = 1u;
     std::memcpy(tx_raw, tx_in_b, 16);
     tx_meta_word = static_cast<uint16_t>(((tx_dst_chip_i & 0xFu) << 12) |
@@ -495,7 +505,8 @@ extern "C" void dpi_serdes_pcs_step(
   }
 
   uint8_t tx_scram[16];
-  apply_scrambler(tx_raw, g_pcs.tx_lfsr_q, scram_en && (tx_sync_hdr == 1u), tx_scram);
+  const bool tx_send_data = (tx_sync_hdr == 1u);
+  apply_scrambler(tx_raw, g_pcs.tx_lfsr_q, scram_en && tx_send_data, tx_scram);
   uint16_t tx_crc16 = crc16_ccitt_calc(tx_meta_word, tx_raw);
   bool phy_tx_valid = (!link_up_pre && link_en) || tx_send_data;
 
@@ -511,7 +522,7 @@ extern "C" void dpi_serdes_pcs_step(
   bool     rx_crc16_err     = rx_is_data_block && (rx_crc16_calc != rx_crc16_in);
   bool     rx_flit_valid    = link_up_pre && rx_is_data_block && !rx_crc16_err && !rx_sync_err;
 
-  *exp_tx_ready_o      = (link_up_pre && !g_pcs.replay_active_q && !nack_in) ? 1u : 0u;
+  *exp_tx_ready_o      = tx_ready ? 1u : 0u;
   *exp_phy_tx_valid_o  = phy_tx_valid ? 1u : 0u;
   *exp_tx_sync_hdr_o   = tx_sync_hdr;
   *exp_tx_crc16_o      = tx_crc16;
@@ -551,6 +562,10 @@ extern "C" void dpi_serdes_pcs_step(
   }
 
   if (!link_up_pre) {
+    // A training epoch invalidates all pre-training payloads. Preserve
+    // the free-running TX sequence across link restarts.
+    g_pcs.replay_valid_q  = 0u;
+    g_pcs.replay_ptr_q    = 0u;
     g_pcs.tx_lfsr_q       = 0xACE1u;
     g_pcs.rx_lfsr_q       = 0xACE1u;
     g_pcs.replay_active_q = 0u;
@@ -558,7 +573,9 @@ extern "C" void dpi_serdes_pcs_step(
     if (tx_send_data && scram_en) {
       g_pcs.tx_lfsr_q = lfsr16_next_state(g_pcs.tx_lfsr_q);
     }
-    if (rx_is_data_block && !rx_crc16_err && scram_en) {
+    // A DATA block consumes the peer's scrambling mask on the wire,
+    // even if the receiver subsequently rejects the payload on CRC.
+    if (rx_is_data_block && scram_en) {
       g_pcs.rx_lfsr_q = lfsr16_next_state(g_pcs.rx_lfsr_q);
     }
 
@@ -575,7 +592,7 @@ extern "C" void dpi_serdes_pcs_step(
       } else {
         g_pcs.replay_ptr_q = static_cast<uint8_t>((g_pcs.replay_ptr_q + 1u) & 0x3u);
       }
-    } else if (tx_v) {
+    } else if (tx_accept) {
       uint8_t idx = g_pcs.tx_seq_q & 0x3u;
       g_pcs.replay_valid_q |= static_cast<uint8_t>(1u << idx);
       std::memcpy(g_pcs.replay_data_q[idx], tx_in_b, 16);

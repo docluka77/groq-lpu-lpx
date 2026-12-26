@@ -1,8 +1,13 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [LPX DPI and PCS recovery](LPX_DPI_RECOVERY.md) brings measured VCS
+> coverage to 30 of 44 manifest suites on the MEM revision. 87 cases
+> passed and 18 failed as expected. No chip RTL changed in this update.
+> The LPX functional coverage result applies only to that covergroup.
+
 > [MEM address preselection](MEM_ADDRESS_PRESELECT.md) is the latest mapped
 > baseline. The direct reduced LPU RTL comparison passed 100,681 points.
-> The latest VCS snapshot covers 28/43 suites with 84 passes and 17 expected
+> The original MEM snapshot covered 28/43 suites with 84 passes and 17 expected
 > failures. Both corners account for all 88,290 data endpoints, including
 > 40 constants and eight FIFO synchronizer first stages. The DOT engine
 > limits setup at −955.0883 ps TT and −2048.9241 ps SS before placement.
