@@ -97,7 +97,15 @@ def main():
     parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--mxm-int8-only", action="store_true",
                         help="exercise registered integer products on the prog_cluster workload")
+    parser.add_argument("--asap7-sram", type=Path, metavar="MODEL",
+                        help="use an external fakeram7_2048x39.v for chip and cluster SRAM")
     args = parser.parse_args()
+    if args.asap7_sram is not None:
+        if set(args.suites) - {"chip_commercial", "prog_cluster"}:
+            parser.error("--asap7-sram supports chip_commercial and prog_cluster")
+        if not args.asap7_sram.is_file():
+            parser.error("missing ASAP7 SRAM Verilog model")
+        args.asap7_sram = args.asap7_sram.resolve(strict=True)
     if args.mxm_int8_only and args.suites != ["prog_cluster"]:
         parser.error("--mxm-int8-only requires the single prog_cluster suite")
     dest = args.out.resolve()
@@ -116,6 +124,8 @@ def main():
             command = ["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-ntb_opts", "uvm-1.2",
                        "-cc", os.environ.get("VCS_CC", "gcc"), "-cpp", os.environ.get("VCS_CXX", "g++"),
                        "-top", top, "-o", str(build / "simv")]
+            if args.asap7_sram is not None:
+                command.extend(["+define+SYNTH_ASAP7_SRAM", str(args.asap7_sram)])
             if args.mxm_int8_only:
                 command.append("+define+GROQ_TEST_INT8_PRODUCT_REG")
             if (suite / "compile.args").exists():

@@ -72,9 +72,11 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[ASAP7 SRAM masks](docs/ASAP7_SRAM_MASKS.md) now pass all 512 byte masks on each of the primary and spare rows. The two-macro chip binding uses whole words. Both inferred and external-model builds passed 18 targeted VCS cases each. The recovered RAM libraries only provide TT timing.
+
 [Full-chip March comparison](docs/SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) at `c0a1398` reduced the mapped count to 768,238 standard cells. Before placement, SS MBIST setup slack gained 3,470.1 ps to −6,126.8 ps. The product input was unchanged and the reduction lost 10.4 ps. Both corners still fail.
 
-[March retention fix](docs/SRAM_MARCH_RETENTION.md) prevents missed errors and false failures when sleep interrupts a read and compare. The 8×72 inferred block passed four SAT checks and two independent gate comparisons (810 DC and 814 ASAP7 points). SS setup improved 1,588.0 ps but still misses by 477.0 ps before placement.
+[March retention fix](docs/SRAM_MARCH_RETENTION.md) prevents missed errors and false failures when sleep interrupts a read and compare. The 8×72 inferred block passed four SAT checks and two independent gate comparisons (810 DC and 814 ASAP7 points). Both observed maps fail SS setup. [Repeated mapping](docs/SRAM_MARCH_RETENTION.md#mapping-repeatability) produced different deltas on identical sources.
 
 [Full-chip IMEM results](docs/IMEM_PREDECODE.md#full-chip-comparison-before-placement) at `164467d` show 11,873 fewer mapped cells. Before placement, worst MXM PC to APB setup slack at SS improved from −10,765.5 to −1,253.2 ps. PC101 lost 237.1 ps and became the limiting bit. All seven directed checks still fail in both corners.
 

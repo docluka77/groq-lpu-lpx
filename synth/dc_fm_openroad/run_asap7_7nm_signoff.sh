@@ -125,11 +125,11 @@ if [ "$MODE" = "slices" ] || [ "$MODE" = "all" ]; then
   run_asap7_block "kv_quant_pipe2"     "groq_c2c_kv_quant_rx_engine" "-G P_PIPE_STAGE=1 rtl/groq_c2c_kv_quant_rx_engine.sv"                                                "1.00" "0.45" "25" "1"
   run_asap7_block "vxm_slice_pipe2"    "groq_vxm_slice"              "-G P_PIPE_STAGE=1 rtl/groq_pkg.sv rtl/groq_vxm_slice.sv"                                             "1.10" "0.45" "25" "1"
   run_asap7_block "head_reduce_pipe2"  "groq_head_reduce"            "-G P_PIPE_ARGMAX=1 rtl/groq_head_reduce.sv"                                                          "1.10" "0.45" "25" "1"
-  run_asap7_block "mem_slice_7nm_sram" "groq_mem_slice"              "-G NUM_BANKS=4 -G BANK_ID_W=2 -G BANK_ADDR_W=11 -G BANK_DEPTH=2048 sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv" "1.40" "0.45" "25" "1" "1"
+  run_asap7_block "mem_slice_7nm_sram" "groq_mem_slice"              "-G NUM_BANKS=4 -G BANK_ID_W=2 -G BANK_ADDR_W=11 -G BANK_DEPTH=2048 -G ASAP7_FULL_WORD_ONLY=1 sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv" "1.40" "0.45" "25" "1" "1"
 fi
 
 if [ "$MODE" = "sram" ]; then
-  run_asap7_block "mem_slice_7nm_sram" "groq_mem_slice"              "-G NUM_BANKS=4 -G BANK_ID_W=2 -G BANK_ADDR_W=11 -G BANK_DEPTH=2048 sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv" "1.40" "0.45" "25" "1" "1"
+  run_asap7_block "mem_slice_7nm_sram" "groq_mem_slice"              "-G NUM_BANKS=4 -G BANK_ID_W=2 -G BANK_ADDR_W=11 -G BANK_DEPTH=2048 -G ASAP7_FULL_WORD_ONLY=1 sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv" "1.40" "0.45" "25" "1" "1"
 fi
 
 if [ "$MODE" = "mxm" ] || [ "$MODE" = "all" ]; then

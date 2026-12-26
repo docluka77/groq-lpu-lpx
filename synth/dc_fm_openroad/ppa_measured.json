@@ -1,4 +1,222 @@
 {
+  "asap7_sram_byte_enables": {
+    "base": "c0a13982c7d7bb5343aff0c6d9b2a9bddaf2e535",
+    "host": "HC-202609011030",
+    "allocation": "One logical CPU per job (16 or 17), numerical threads 1, no GPU. Concurrent local projects.",
+    "input_sha256": {
+      "sram_ip/groq_sram_macro_sp.sv": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+      "sram_ip/groq_mem_slice.sv": "85f7351d78d8c31450583633b915fde46875fc6c63ec608ff2fec6ec0e1c9420",
+      "rtl/groq_lpu_top.sv": "bab448b1eab85e60bad479fa56f0351fa6e950d0958c547421767e5e97170d0e"
+    },
+    "top": "groq_mem_slice",
+    "banks": 4,
+    "rows_per_bank": 2048,
+    "payload_bits": 128,
+    "physical_word_bits": 144,
+    "timing": "Unplaced TT max delay at 1200 ps. 120 ps IO delays, INVx1 input driver, 5 fF output. No wire RC.",
+    "yosys": "0.53+81",
+    "sta": "2.6.0",
+    "technology": "predictive ASAP7 RVT",
+    "ram_tt_sha256": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "ram_ss_file_sha256": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "ram_ss_valid": false,
+    "reason": "Only the library name differs. Both files specify nominal 0.7 V and 25 C.",
+    "model_sha256": "4e6d14e0268f32652182bf459514055a88af46494ab5c81561d9e45000cec793",
+    "standalone_masked_ecc_update_verified": false,
+    "raw_mask": {
+      "previous_primary_errors": 511,
+      "primary_masks": 512,
+      "spare_masks": 512,
+      "masked_errors": 0,
+      "compact_simulation": "Full writes and no-ops, illegal partial write rejected in a separate case.",
+      "compact_synthesis_define": "Unsupported writes inert in RTL simulation across all masks.",
+      "inferred_errors": 0
+    },
+    "mask_sat": {
+      "depth": 8,
+      "checks_per_mode": 3,
+      "modes": 2,
+      "model": "Abstract synchronous 1RW, compare only valid data and clamp"
+    },
+    "depth_regression": {
+      "depths": [
+        1,
+        7,
+        8,
+        256,
+        1024,
+        2048
+      ],
+      "bindings": [
+        "inferred",
+        "masked",
+        "compact"
+      ],
+      "completed_per_binding": 12,
+      "pauses_per_binding": 33440,
+      "aborts_per_binding": 12
+    },
+    "integration": {
+      "vcs": "X-2025.06-SP1",
+      "uvm": "1.2",
+      "models": [
+        "inferred",
+        "compact"
+      ],
+      "chip_per_model": 6,
+      "clusters_per_model": [
+        6,
+        6
+      ],
+      "unchanged_programs": 21,
+      "unchanged_execution_tuples": 6,
+      "ff_wall_cdc": [
+        0,
+        1
+      ],
+      "self_test": "PASS",
+      "macro_wall": "FAIL: SPECIFYIGN and UNUSEDSIGNAL (notifier) in the external behavioral model.",
+      "ff_dc_fm_points": 810,
+      "ff_asap7_fm_points": 814,
+      "full_chip_lec": false
+    },
+    "runs": [
+      "sram01/mask01",
+      "mask01/masks02",
+      "mask01/sta03",
+      "mask01/release_reg",
+      "mask01/release_depth",
+      "mask01/release_proof",
+      "mask01/merged",
+      "mask01/lint/macro02.log"
+    ],
+    "masked": {
+      "macro_count": 72,
+      "area_including_macros_um2": 243136.38312,
+      "mapped_sha256": "c2d5c7220db062e438c9dd20cfa570722e178e4aa17b25af8d6c2dcaf1e0c4f3",
+      "tt_slack_ps": {
+        "all": -2377.873,
+        "from_ram": 243.3307,
+        "into_ram": -1895.1125,
+        "mbist_en": -2377.873,
+        "stream_in_bwe_n": 827.2787,
+        "stream_in_data": 585.0516
+      }
+    },
+    "compact": {
+      "macro_count": 16,
+      "area_including_macros_um2": 55260.75892,
+      "mapped_sha256": "361801cdec9bf758073173d4a29b08b84143bfb567fa720b534cf35940731492",
+      "tt_slack_ps": {
+        "all": -2232.2495,
+        "from_ram": 257.2213,
+        "into_ram": -1354.3827,
+        "mbist_en": -1754.8713,
+        "stream_in_bwe_n": 281.7758,
+        "stream_in_data": 590.6198
+      }
+    },
+    "ff_probe_repeatability": {
+      "stage": "Changes visible before ABC on identical source. Single-pair timing and area changes are not robust.",
+      "runs": {
+        "relative01": {
+          "original": {
+            "rtl_sha256": "a02fe5f0ad8adf1a2819534f9bbb9c3d6ef45ddf12714de0cd1b4ab95e7a9d67",
+            "before_abc_sha256": "db036ee71486ea06f06cdc20476284f8c0e19a204458d656b05f545786e63f04",
+            "mapped_sha256": "e2d0755167307705a10f9a84036290712818fe168f82971b67319c75a28fcb48",
+            "area_um2": 491.98752,
+            "tt_ps": -883.7884,
+            "ss_ps": -2065.0383
+          },
+          "candidate": {
+            "rtl_sha256": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+            "before_abc_sha256": "d0a76ad3c56d8d5c950651b0503d11eae883e28283eb3cae5c2d282f537af35c",
+            "mapped_sha256": "a45deebfcc47456f813d04c2ed8389c80b0ab00c0459356f51515a716e537303",
+            "area_um2": 453.56922,
+            "tt_ps": 64.4651,
+            "ss_ps": -477.0189
+          },
+          "ss_delta_ps": 1588.0194
+        },
+        "relative_new_directory_02": {
+          "original": {
+            "rtl_sha256": "a02fe5f0ad8adf1a2819534f9bbb9c3d6ef45ddf12714de0cd1b4ab95e7a9d67",
+            "before_abc_sha256": "ef8a94362e9848afbc57f474324240f13badfca83155d15e3ae2397e08e3fe39",
+            "mapped_sha256": "d74563fb9b91b4c5220390b863371afbb6cfe6f22a786b761d448dc5c6a508fb",
+            "area_um2": 441.29286,
+            "tt_ps": 279.9632,
+            "ss_ps": -122.0983
+          },
+          "candidate": {
+            "rtl_sha256": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+            "before_abc_sha256": "d42b9f05eb8a1eb1df9d4e813262b8824f98534bb3678d31e9bb5c6e9175f216",
+            "mapped_sha256": "12418cc111fe7d5e0d82ee95252ef13fe27c68b13d2e11c13309a196368991ae",
+            "area_um2": 451.80504,
+            "tt_ps": 241.5719,
+            "ss_ps": -214.8812
+          },
+          "ss_delta_ps": -92.7829
+        },
+        "thread01": {
+          "original": {
+            "rtl_sha256": "a02fe5f0ad8adf1a2819534f9bbb9c3d6ef45ddf12714de0cd1b4ab95e7a9d67",
+            "before_abc_sha256": "ef8a94362e9848afbc57f474324240f13badfca83155d15e3ae2397e08e3fe39",
+            "mapped_sha256": "d74563fb9b91b4c5220390b863371afbb6cfe6f22a786b761d448dc5c6a508fb",
+            "area_um2": 441.29286,
+            "tt_ps": 279.9632,
+            "ss_ps": -122.0983
+          },
+          "candidate": {
+            "rtl_sha256": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+            "before_abc_sha256": "d0a76ad3c56d8d5c950651b0503d11eae883e28283eb3cae5c2d282f537af35c",
+            "mapped_sha256": "a45deebfcc47456f813d04c2ed8389c80b0ab00c0459356f51515a716e537303",
+            "area_um2": 453.56922,
+            "tt_ps": 64.4651,
+            "ss_ps": -477.0189
+          },
+          "ss_delta_ps": -354.9206
+        },
+        "thread___02": {
+          "original": {
+            "rtl_sha256": "a02fe5f0ad8adf1a2819534f9bbb9c3d6ef45ddf12714de0cd1b4ab95e7a9d67",
+            "before_abc_sha256": "db036ee71486ea06f06cdc20476284f8c0e19a204458d656b05f545786e63f04",
+            "mapped_sha256": "e2d0755167307705a10f9a84036290712818fe168f82971b67319c75a28fcb48",
+            "area_um2": 491.98752,
+            "tt_ps": -883.7884,
+            "ss_ps": -2065.0383
+          },
+          "candidate": {
+            "rtl_sha256": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+            "before_abc_sha256": "d0a76ad3c56d8d5c950651b0503d11eae883e28283eb3cae5c2d282f537af35c",
+            "mapped_sha256": "a45deebfcc47456f813d04c2ed8389c80b0ab00c0459356f51515a716e537303",
+            "area_um2": 453.56922,
+            "tt_ps": 64.4651,
+            "ss_ps": -477.0189
+          },
+          "ss_delta_ps": 1588.0194
+        },
+        "thread_unique03": {
+          "original": {
+            "rtl_sha256": "a02fe5f0ad8adf1a2819534f9bbb9c3d6ef45ddf12714de0cd1b4ab95e7a9d67",
+            "before_abc_sha256": "db036ee71486ea06f06cdc20476284f8c0e19a204458d656b05f545786e63f04",
+            "mapped_sha256": "e2d0755167307705a10f9a84036290712818fe168f82971b67319c75a28fcb48",
+            "area_um2": 491.98752,
+            "tt_ps": -883.7884,
+            "ss_ps": -2065.0383
+          },
+          "candidate": {
+            "rtl_sha256": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+            "before_abc_sha256": "d0a76ad3c56d8d5c950651b0503d11eae883e28283eb3cae5c2d282f537af35c",
+            "mapped_sha256": "a45deebfcc47456f813d04c2ed8389c80b0ab00c0459356f51515a716e537303",
+            "area_um2": 453.56922,
+            "tt_ps": 64.4651,
+            "ss_ps": -477.0189
+          },
+          "ss_delta_ps": 1588.0194
+        }
+      }
+    }
+  },
   "chip_sram_march_mapped_comparison": {
     "baseline_rtl": "164467dd8c56d53d5c665841adfaaf8c1544f906",
     "candidate_rtl": "c0a13982c7d7bb5343aff0c6d9b2a9bddaf2e535",

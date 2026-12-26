@@ -24,6 +24,9 @@ module groq_sram_macro_sp #(
     parameter int unsigned ECC_W  = 8,
     parameter int unsigned WORD_W = DATA_W + ECC_W,
     parameter int unsigned BWE_W  = (WORD_W + 7) / 8
+`ifdef SYNTH_ASAP7_SRAM
+    ,parameter bit ASAP7_FULL_WORD_ONLY = 1'b0
+`endif
 ) (
     input  wire               clk,
     input  wire               rst_n,
@@ -385,34 +388,50 @@ module groq_sram_macro_sp #(
 
     assign rdata = sg13_clamped_q ? '0 : (sg13_rd_spare_q ? sg13_spare_rd_q : {sg13_ecc_dout, sg13_dat_dout});
 `elsif SYNTH_ASAP7_SRAM
-    // -------------------------------------------------------------------------
-    // ASAP7 7nm FinFET Hard SRAM Macro Binding (2x fakeram7_2048x39 = 2048x78b)
-    // Covers full 72-bit SECDED word (64b data + 8b ECC) with sleep clamp &
-    // spare-row CAM repair.
-    // -------------------------------------------------------------------------
-    wire        asap7_active = sram_ready && !eff_ce_n && !hit_spare;
-    wire        asap7_wen    = asap7_active && !eff_we_n;
+    // The 2048x39 model has a word write enable and no bit mask.
+    // The default implementation uses one independent write port per byte.
+    // A caller with guaranteed whole words can explicitly select two macros.
+    wire asap7_selected = rst_n && sram_ready && !eff_ce_n && !hit_spare;
     wire [10:0] asap7_addr11 = 11'(eff_addr);
-    wire [38:0] asap7_lo_dout;
-    wire [38:0] asap7_hi_dout;
-
-    fakeram7_2048x39 u_asap7_ram_lo (
-        .clk     (clk),
-        .ce_in   (asap7_active),
-        .we_in   (asap7_wen),
-        .addr_in (asap7_addr11),
-        .wd_in   (eff_wdata[38:0]),
-        .rd_out  (asap7_lo_dout)
-    );
-
-    fakeram7_2048x39 u_asap7_ram_hi (
-        .clk     (clk),
-        .ce_in   (asap7_active),
-        .we_in   (asap7_wen),
-        .addr_in (asap7_addr11),
-        .wd_in   ({6'd0, eff_wdata[71:39]}),
-        .rd_out  (asap7_hi_dout)
-    );
+    wire [71:0] asap7_read_word;
+    wire asap7_full_write = !(|eff_bwe_n);
+    wire asap7_allow_write = !ASAP7_FULL_WORD_ONLY || asap7_full_write;
+    generate
+        if (ASAP7_FULL_WORD_ONLY) begin : gen_asap7_word
+            wire active = asap7_selected && (eff_we_n || asap7_full_write);
+            wire wen = active && !eff_we_n;
+            wire [38:0] lo, hi;
+            fakeram7_2048x39 u_asap7_ram_lo (
+                .clk(clk), .ce_in(active), .we_in(wen), .addr_in(asap7_addr11),
+                .wd_in(eff_wdata[38:0]), .rd_out(lo)
+            );
+            fakeram7_2048x39 u_asap7_ram_hi (
+                .clk(clk), .ce_in(active), .we_in(wen), .addr_in(asap7_addr11),
+                .wd_in({6'd0, eff_wdata[71:39]}), .rd_out(hi)
+            );
+            assign asap7_read_word = {hi[32:0], lo};
+            wire _unused_pad = &{1'b0, hi[38:33]};
+`ifndef SYNTHESIS
+            always @(posedge clk or negedge rst_n) begin
+                if (rst_n && sram_ready && !eff_ce_n && !eff_we_n &&
+                    !asap7_full_write && !(&eff_bwe_n))
+                    $fatal(1, "ASAP7_FULL_WORD_ONLY rejects a partial SRAM write");
+            end
+`endif
+        end else begin : gen_asap7_mask
+            for (genvar i = 0; i < 9; i++) begin : gen_byte
+                wire active = asap7_selected && (eff_we_n || !eff_bwe_n[i]);
+                wire [38:0] lane;
+                fakeram7_2048x39 u_byte (
+                    .clk(clk), .ce_in(active), .we_in(active && !eff_we_n),
+                    .addr_in(asap7_addr11), .wd_in({31'd0, eff_wdata[i*8+:8]}),
+                    .rd_out(lane)
+                );
+                assign asap7_read_word[i*8+:8] = lane[7:0];
+                wire _unused_pad = &{1'b0, lane[38:8]};
+            end
+        end
+    endgenerate
 
     logic              asap7_clamped_q;
     logic              asap7_rd_spare_q;
@@ -437,7 +456,7 @@ module groq_sram_macro_sp #(
         end else if (!eff_ce_n) begin
             if (!eff_we_n) begin
                 rvalid <= 1'b0;
-                if (hit_spare) begin
+                if (hit_spare && asap7_allow_write) begin
                     for (int b = 0; b < BWE_W; b++) begin
                         if (!eff_bwe_n[b]) spare_word[b*8 +: 8] <= eff_wdata[b*8 +: 8];
                     end
@@ -453,7 +472,7 @@ module groq_sram_macro_sp #(
         end
     end
 
-    assign rdata = asap7_clamped_q ? '0 : (asap7_rd_spare_q ? asap7_spare_rd_q : {asap7_hi_dout[32:0], asap7_lo_dout});
+    assign rdata = asap7_clamped_q ? '0 : (asap7_rd_spare_q ? asap7_spare_rd_q : asap7_read_word);
 `else
     logic [WORD_W-1:0] mem [0:DEPTH-1];
 

@@ -10,11 +10,12 @@ sha256sum "$rtl" "$tb" "$macro" >"$out/inputs.sha256"
 hostname
 date -u
 echo "PID $$ CPUs $OR_CPUS"
-for flavor in inferred asap7; do
+for flavor in inferred asap7 compact; do
     mkdir "$out/$flavor"
     cd "$out/$flavor"
     flags=()
-    if [[ $flavor == asap7 ]]; then flags=(+define+SYNTH_ASAP7_SRAM "$macro"); fi
+    if [[ $flavor != inferred ]]; then flags=(+define+SYNTH_ASAP7_SRAM "$macro"); fi
+    if [[ $flavor == compact ]]; then flags+=(+define+TEST_COMPACT); fi
     taskset -c "$OR_CPUS" vcs -full64 -sverilog -timescale=1ns/1ps "${flags[@]}" \
         "$rtl" "$tb" -top tb_march_depth -o simv >build.log 2>&1
     taskset -c "$OR_CPUS" ./simv >sim.log 2>&1

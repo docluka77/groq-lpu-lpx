@@ -58,6 +58,7 @@ writes were used. The two-macro ASAP7 binding at this revision ignores
 primary-row byte masks. Independent valid-read checks failed **511 of
 512** primary masks on both original and revised bindings (`mask01`).
 The spare passed. Both chip instances tie `stream_in_bwe_n` low.
+The [subsequent correction](ASAP7_SRAM_MASKS.md) covers the raw byte-write interface.
 These results do not validate masked writes through SECDED, SG13G2
 hard macros, or a physical memory compiler.
 
@@ -89,6 +90,8 @@ that compare point using identical guidance (`mutant01`). Neither LEC
 covers the entire SoC.
 
 ## Standalone timing
+
+See the [repeatability audit](#mapping-repeatability) before comparing these two maps.
 
 Yosys 0.53+81, OpenSTA 2.6.0 and predictive ASAP7 RVT. The clock is
 1,200 ps, input and output delays 120 ps, input driver INVx1, output
@@ -176,3 +179,37 @@ recovery root. The inputs and netlist hashes are in
 To reproduce, use the [mapping and STA commands](MXM_ZERO_TELEMETRY.md#reproducing-the-measurements)
 on separate source trees at `164467d` and `c0a1398` and run
 `chip_imem_loads.py` on each mapped Verilog file.
+
+## Mapping repeatability
+
+**The standalone TT and SS changes above describe one pair of maps.**
+Repeating the same 8×72 synthesis produced two netlists for each design.
+The previous claim of a consistent area or timing improvement does not
+hold across the observed maps. Both candidate maps still fail SS.
+
+| Design | Pre-ABC RTLIL hash prefix | Mapped hash prefix | Area (µm²) | TT (ps) | SS (ps) |
+|---|---|---|---:|---:|---:|
+| Before March change | `db036ee71486` | `e2d075516730` | 491.98752 | −883.7884 | −2065.0383 |
+| Before March change | `ef8a94362e98` | `d74563fb9b91` | 441.29286 | +279.9632 | −122.0983 |
+| Revised | `d0a76ad3c56d` | `a45deebfcc47` | 453.56922 | +64.4651 | −477.0189 |
+| Revised | `d42b9f05eb8a` | `12418cc111fe` | 451.80504 | +241.5719 | −214.8812 |
+
+In `mask01/relative01` the SS change was +1588.0194 ps. In
+`mask01/relative_new_directory_02` the SS change was −92.7829 ps.
+The reference file was byte-identical. The candidate contained the
+[ASAP7 mask fix](ASAP7_SRAM_MASKS.md) behind conditional compilation.
+The synthesized inferred-storage source matches `c0a1398` after
+preprocessing and removing blank lines. The old and new candidate
+netlist hashes both occurred before and after the mask change.
+
+Six further alternating runs per design (`mask01/ordering`) observed
+one pair of hashes. Three probe repetitions with explicit
+`read_slang --threads 1` still produced both baseline maps. Internal
+March net numbering already differed in the optimization log. The
+saved RTLIL graphs differ before ABC. The precise cause of the ordering
+variation is unresolved. The probe now saves `before.il` and checks both
+digests. Reproduce on fresh paths and compare the hashes before attributing
+an observed change to RTL. Both revised maps independently passed
+Formality with 814 points. The whole-chip results above are single
+measurements for the recorded map hashes. Their variation has not been
+sampled.

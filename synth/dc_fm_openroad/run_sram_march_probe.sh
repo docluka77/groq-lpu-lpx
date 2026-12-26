@@ -47,19 +47,22 @@ for src in "$root"/{original,candidate}/groq_sram_macro_sp.sv; do
     fi
     lib="$ASAP7_PDK/lib_unpacked/asap7_rvt_tt_comb.lib"
     seq="$ASAP7_PDK/lib_unpacked/asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib"
+    # Keep the RTL token identical in both runs. Record the graph
+    # presented to ABC so path-sensitive elaboration changes are visible.
     taskset -c "$OR_CPUS" yosys -m slang -q -l yosys.log -p "
-      read_slang --single-unit --keep-hierarchy -DSYNTHESIS --top groq_sram_macro_sp -G ADDR_W=3 -G DEPTH=8 $src;
+      read_slang --threads 1 --single-unit --keep-hierarchy -DSYNTHESIS --top groq_sram_macro_sp -G ADDR_W=3 -G DEPTH=8 groq_sram_macro_sp.sv;
       hierarchy -check -top groq_sram_macro_sp;
       synth -top groq_sram_macro_sp -noabc;
       dfflegalize -cell \$_DFF_P_ 01 -cell \$_DFF_PN0_ 01 -cell \$_DFF_PN1_ 01;
       techmap -map $flow/asap7_dff_map_R.v;
       opt;
+      write_rtlil before.il;
       abc -liberty $lib -D 1200;
       flatten; setundef -zero; clean -purge;
       stat -liberty $seq -liberty $lib;
       write_verilog -noattr mapped.v"
     grep -E 'Chip area|Number of cells:' yosys.log | tail -2
-    sha256sum mapped.v >mapped.sha256
+    sha256sum before.il mapped.v >mapped.sha256
     taskset -c "$OR_CPUS" sta -no_init -exit "$flow/sram_march_probe.tcl" >sta.log 2>&1
     if grep '^Error:' sta.log; then exit 1; fi
     for c in tt ss; do

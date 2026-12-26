@@ -350,6 +350,9 @@ module groq_lpu_top #(
                           select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_W], stream_data_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]);
 
   groq_mem_slice #(
+`ifdef SYNTH_ASAP7_SRAM
+    .ASAP7_FULL_WORD_ONLY (1'b1),  // stream_in_bwe_n tied low below
+`endif
     .NUM_BANKS   (P_MEM_BANKS),
     .BANK_ID_W   (P_MEM_BANK_ID_W),
     .BANK_ADDR_W (P_MEM_ADDR_W),
@@ -438,6 +441,9 @@ module groq_lpu_top #(
                           select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_E], stream_data_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]);
 
   groq_mem_slice #(
+`ifdef SYNTH_ASAP7_SRAM
+    .ASAP7_FULL_WORD_ONLY (1'b1),  // stream_in_bwe_n tied low below
+`endif
     .NUM_BANKS   (P_MEM_BANKS),
     .BANK_ID_W   (P_MEM_BANK_ID_W),
     .BANK_ADDR_W (P_MEM_ADDR_W),

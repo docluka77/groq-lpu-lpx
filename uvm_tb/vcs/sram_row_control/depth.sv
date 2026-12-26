@@ -13,7 +13,11 @@ module march_depth_case #(parameter int N = 8) (output bit finished);
   wire [71:0] rdata;
   wire [1:0] pwr_mode;
   wire rvalid, sram_ready, mbist_done, mbist_fail;
-  groq_sram_macro_sp #(.ADDR_W(AW), .DEPTH(N)) dut (.*);
+  groq_sram_macro_sp #(
+`ifdef TEST_COMPACT
+    .ASAP7_FULL_WORD_ONLY(1),
+`endif
+    .ADDR_W(AW), .DEPTH(N)) dut (.*);
   int pauses;
 
   task automatic tick;

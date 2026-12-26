@@ -30,6 +30,9 @@ module groq_mem_slice #(
     parameter int unsigned SUBWORDS    = DATA_W / 64,    // 2 x 64b SECDED lanes
     parameter int unsigned CODE_W      = SUBWORDS * 72,  // 144-bit physical word
     parameter int unsigned BWE_W       = DATA_W / 8      // 16 byte-write enables
+`ifdef SYNTH_ASAP7_SRAM
+    ,parameter bit ASAP7_FULL_WORD_ONLY = 1'b0
+`endif
 ) (
     input  wire                        clk,
     input  wire                        rst_n,
@@ -227,12 +230,27 @@ module groq_mem_slice #(
     logic [NUM_BANKS-1:0] bank_mbist_done;
     logic [NUM_BANKS-1:0] bank_mbist_fail;
 
+`ifdef SYNTH_ASAP7_SRAM
+    // Reject a bad compact-mode strobe across the entire bank before
+    // either 72-bit subword can update. All masked is a legal no-op.
+    wire reject_write = ASAP7_FULL_WORD_ONLY && (|stream_in_bwe_n);
+`ifndef SYNTHESIS
+    always @(posedge clk or negedge rst_n) begin
+        if (rst_n && stream_in_valid && !mbist_en && reject_write && !(&stream_in_bwe_n))
+            $fatal(1, "ASAP7_FULL_WORD_ONLY rejects a partial slice write");
+    end
+`endif
+`endif
     genvar b, w;
     generate
         for (b = 0; b < NUM_BANKS; b++) begin : gen_banks
             wire is_wr_bank = stream_in_valid && (stream_in_bank == BANK_ID_W'(b));
             wire is_rd_bank = rd_req_valid    && (rd_req_bank    == BANK_ID_W'(b)) && !is_wr_bank;
+`ifdef SYNTH_ASAP7_SRAM
+            wire bank_ce_n  = ~((is_wr_bank && !reject_write) || is_rd_bank);
+`else
             wire bank_ce_n  = ~(is_wr_bank || is_rd_bank);
+`endif
             wire bank_we_n  = ~is_wr_bank;
             wire [BANK_ADDR_W-1:0] bank_addr = is_wr_bank ? eff_wr_addr : eff_rd_addr;
 
@@ -247,6 +265,9 @@ module groq_mem_slice #(
                 wire [8:0] sub_bwe_n = {(&stream_in_bwe_n[w*8 +: 8]), stream_in_bwe_n[w*8 +: 8]};
 
                 groq_sram_macro_sp #(
+`ifdef SYNTH_ASAP7_SRAM
+                    .ASAP7_FULL_WORD_ONLY (ASAP7_FULL_WORD_ONLY),
+`endif
                     .ADDR_W (BANK_ADDR_W),
                     .DEPTH  (BANK_DEPTH),
                     .DATA_W (64),

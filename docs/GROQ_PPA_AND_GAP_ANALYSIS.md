@@ -1,5 +1,7 @@
 # Groq LPU / TSP / LPX reproduction — physical estimates, module equivalence and architecture gaps
 
+> [ASAP7 RAM audit](ASAP7_SRAM_MASKS.md) found identical TT and nominally slow SRAM tables. The [reduced full-chip map](SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) uses FF storage. All seven of its directed setup searches still fail in both corners.
+
 > [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
 >
 > [PC and activation fanout](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) on predictive ASAP7 M2–M9 has zero global-route overflow, hold, slew and capacitance violations at both corners. Core hold +24.6089/+32.0837 ps TT/SS. **Core setup remains open** at −2306.9355/−3702.1133 ps for 1200 ps. Host timing passes at 2400 ps. Older chip measurements below use different physical configurations.
@@ -103,7 +105,7 @@ The historical Nangate45 block-area sum was **0.793 mm²**. Its standalone MXM a
 | `groq_csr_ctrl` v2.0 | 3,975 | 0.0099 mm² | **0.000716** (`716 µm²`) | **13.8×** | **830.2 MHz** | **542.9 MHz** | 2.17 mW | **0.40 µW** | `0/0/0` |
 | `groq_icu_slice` | 7,508 | 0.0099 mm² | **0.001369** (`1,369 µm²`) | **7.2×** *(pin)* | **658.3 MHz** | **428.9 MHz** | 4.23 mW | **0.87 µW** | `0/0/0` |
 | `groq_c2c_kv_quant_rx_engine` (`P_PIPE=1`) | 7,058 | 0.0148 mm² | **0.001011** (`1,011 µm²`) | **14.7×** | **610.0 MHz** | **423.6 MHz** | 2.44 mW | **0.64 µW** | `0/0/0` |
-| **`groq_mem_slice`** *(16× `fakeram7_2048x39`)* | `12,276` + **16 Macros** | *(130nm: 2.75 mm²)* | **0.056613** (`56,613 µm²`) | **48.5× vs 130nm** *(2× cap!)* | **581.6 MHz** *(128 KiB+ECC)* | **429.5 MHz** | 40.21 mW | **2.06 mW** | `0/0/0` |
+| **`groq_mem_slice`** *(16× `fakeram7_2048x39`)* | `12,276` + **16 Macros** | *(130nm: 2.75 mm²)* | **0.056613** (`56,613 µm²`) | **48.5× vs 130nm** *(2× cap!)* | **581.6 MHz** *(128 KiB+ECC)* | 429.5 MHz ([SS logic, TT RAM](ASAP7_SRAM_MASKS.md#measured-tt-cost)) | 40.21 mW | **2.06 mW** | `0/0/0` |
 | `groq_fwht16_bf16_rotator` | 11,157 | 0.0251 mm² | **0.001649** (`1,649 µm²`) | **15.2×** | **565.5 MHz** | **374.1 MHz** | 3.56 mW | **1.06 µW** | `0/0/0` |
 | `groq_vxm_slice` (`P_PIPE_STAGE=1`) | 32,447 | 0.0647 mm² | **0.004799** (`4,799 µm²`) | **13.5×** | **531.8 MHz** | **367.8 MHz** | 10.32 mW | **3.07 µW** | `0/0/0` |
 | **`groq_mxm_slice`** *(16×16 INT8)* | **123,726** | 0.2935 mm² | **0.018087** (`18,087 µm²`) | **16.2×** *(135× vs 130nm)* | **511.5 MHz** *(+5.6ps hold)* | **361.9 MHz** | **29.50 mW** | **12.30 µW** | `0/0/0` |

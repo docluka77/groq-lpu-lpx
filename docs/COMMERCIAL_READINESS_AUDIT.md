@@ -1,5 +1,7 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [ASAP7 RAM audit](ASAP7_SRAM_MASKS.md) found identical TT and nominally slow SRAM tables. The [reduced full-chip map](SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) uses FF storage. All seven of its directed setup searches still fail in both corners.
+
 > The [INT8 telemetry change](MXM_ZERO_TELEMETRY.md) has new block LEC and chip-level simulation evidence. The selected global route below predates this RTL. No hold, electrical, power or setup result should be transferred to the new netlist.
 
 > [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
@@ -142,14 +144,14 @@ Following a second end-to-end commercial tapeout audit beyond v1.0, **all 7 rema
 
 ---
 
-## 7. Silicon-True ASAP7 7nm FinFET Extension (Open-Source Predictive PDK, Dual-Corner TT + SS)
+## 7. Predictive ASAP7 estimates and memory timing limits
 
 To validate FinFET density, dual-corner (`TT 0.70V 25°C` + `SS 0.63V 100°C`) timing/leakage scaling, and 7nm hard-SRAM integration beyond planar 45nm/130nm, we built a complete **OpenROAD 2.0 ASAP7 7nm RVT (7.5-track)** flow (`synth/dc_fm_openroad/run_asap7_7nm_signoff.sh`) while maintaining strict honesty that **ASAP7 is an open-source predictive academic 7nm PDK** (not a foundry-NDA manufacturing PDK):
 
-- **RTL 7nm FinFET Hooks (`verilator --lint-only -Wall`: `0` warnings / `0` errors)**: Added `` `elsif SYNTH_ASAP7_ICG `` (`ICGx1_ASAP7_75t_R`) to `rtl/groq_icg_cell.sv` and `` `elsif SYNTH_ASAP7_SRAM `` (`2× fakeram7_2048x39` = 78b covering full 72b SECDED word) to `sram_ip/groq_sram_macro_sp.sv` (verified **PASS** in Synopsys VCS `sg13_sram_macro` on 16× `fakeram7_2048x39` Verilog models).
+- The SG13G2 suite uses IHP models. The [ASAP7-specific checks](ASAP7_SRAM_MASKS.md) load the external fakeram Verilog model in VCS. Unfiltered Verilator lint with that model still reports two warnings. The recovered SRAM slow library duplicates TT timing. Dual-corner standard-cell results on the inferred chip are unaffected.
 - **Real EDA Tool Bug Caught & Permanently Fixed (`Yosys 0.53+81 dfflibmap` on `DFFASRHQNx1`)**: Cross-tool Formality 7nm LEC revealed that `Yosys dfflibmap` swaps `.RESETN` and `.SETN` on `DFFASRHQNx1_ASAP7_75t_R`. Fixed permanently via structural `synth/dc_fm_openroad/asap7_dff_map_R.v` (`0` behavioral `assign ~`), proven **100% bit-exact** in **Synopsys VCS against unmodified official ASAP7 UDP `asap7sc7p5t_SEQ_RVT_TT_220101.v`** and across **13 / 13 Cross-Tool Synopsys Formality 7nm LEC blocks (`12,984 / 12,984` compare points, `0` failing, `0` unmatched)**.
-- **14 / 14 Zero-Overflow (`0/0/0` GRT) ASAP7 7nm Post-Route Closures**:
+- **Archived predictive ASAP7 global-route estimates with zero overflow**
   - **11 Core & Commercial Slices**: `0.00072–0.00480 mm²` (**`13.3×–15.2×`** smaller than 45nm), TT **`479.5–1,298.5 MHz`** / SS **`325.5–956.6 MHz`**, static leakage `0.40–3.07 µW`.
   - **Full 16×16 INT8 Systolic `groq_mxm_slice`**: `123,726` cells, **`0.0181 mm²`** (**`16.2×`** smaller than 45nm / **`135×`** vs. 130nm), **`511.5 MHz` TT / `361.9 MHz` SS**, `29.50 mW` total (`12.3 µW` leakage), `0/0/0` GRT (`131,164` nets).
-  - **16-Macro 7nm Hard-SRAM `groq_mem_slice`** (`4 banks × 16× fakeram7_2048x39` = `128 KiB` payload + SECDED ECC): **`0.0566 mm²`** (`356.4×448.2 µm`, **`48.5×`** smaller than 130nm SG13G2 at **`2×`** capacity!), **`581.6 MHz` TT / `429.5 MHz` SS**, `40.21 mW`, `0/0/0` GRT (`3.60%` usage).
+  - **Historical compact memory slice** with four banks, two subwords and two predictive macros per subword (16 total, 128 KiB payload plus ECC). Area 0.0566 mm², TT estimate 581.6 MHz, power estimate 40.21 mW, GRT overflow 0/0/0. The archived 429.5 MHz mixes slow logic and nominal RAM timing. It cannot establish SS SRAM timing.
   - **Full Unified Commercial LPX Die `groq_lpu_chip_top` v2.0**: **`770,143` cells**, **`0.1219 mm²`** silicon area (`480.6×480.6 µm`, **`15.07×`** smaller than 45nm `1.8374 mm²`!), Dual-Clock CTS (`71,718 + 1,066` sinks, `9,604` clock nets), **`814,930` routed nets**, **`9.22 m` WL (`3.89×` shorter than 45nm)**, **`0/0/0` GRT overflow (`37.41%` usage)**, **`emerg_throttle_o +119.1 ps MET` @ `833 MHz` TT**, **`host_clk 1.18 GHz` TT / `821 MHz` SS MET**, **`277.89 mW` total / `90.83 µW` leakage (`547×` lower than 45nm!)**.
