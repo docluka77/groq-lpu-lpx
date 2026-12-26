@@ -1,4 +1,46 @@
 {
+  "mxm_column_carry_probe": {
+    "rtl_commit": "97cd8bc2b611744ed9761f9e6897db4c01e7cc2b",
+    "host": "HC-202609011030",
+    "cpu": 7,
+    "threads": 1,
+    "stage": "Standalone column, ideal clock, no wire RC. Split candidate is experimental only.",
+    "period_ps": 1200,
+    "library": "ASAP7 RVT",
+    "yosys": "0.53+81",
+    "opensta": "2.6.0",
+    "sat_input_bits": 52,
+    "sat": "PASS",
+    "product_launches_per_run": 256,
+    "direct": {
+      "area_um2": 864.25866,
+      "mapped_sha256": "33db75ff731f7e22c3c812ab95c0797f6f3aa8db5b802cde77d572314c8ddcb0",
+      "tt": {
+        "end": "acc[31]",
+        "slack_ps": -55.613
+      },
+      "ss": {
+        "end": "acc[31]",
+        "slack_ps": -692.6779
+      }
+    },
+    "split": {
+      "area_um2": 865.35216,
+      "mapped_sha256": "c74690d1b0548e06d6cdf2755fe8c762372e5e79a2c71747b3835e692aff924e",
+      "tt": {
+        "end": "acc[30]",
+        "slack_ps": 1.6133
+      },
+      "ss": {
+        "end": "acc[30]",
+        "slack_ps": -616.6888
+      }
+    },
+    "gain_ps": {
+      "tt": 57.2263,
+      "ss": 75.9891
+    }
+  },
   "int8_zero_select_functional": {
     "baseline": "e5565ee5e1851ae487cbaf5dc396ef1a470c6253",
     "environment": "wsl_recovery_e5565ee",

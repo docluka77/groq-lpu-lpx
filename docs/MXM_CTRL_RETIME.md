@@ -179,3 +179,38 @@ use the two-cycle INT8 implementation above. Global-route hold and
 electrical checks pass at TT and SS. Both product capture and reduction
 still violate setup at 1200 ps. The directed reports separate these
 paths from the independent address-to-CSR telemetry path.
+
+## West-column carry selection experiment
+
+At `pcfix04/route`, SS reduction ends at `_1109794_`. Its inverted
+Q output drives `_1088155_` and then `mxm_w_accum_vec[319]`, the sign
+bit of column 9. This motivated a separate experiment with the existing
+16-row registered-product [INT8 column](../rtl/groq_mxm_slice.sv) and
+a 32-bit accumulator with clear, preload, execute and hold priority.
+
+The [probe](../formal/mxm_column_probe.sv) adds the low 20 bits and
+precomputes the high 12 bits unchanged, incremented or decremented.
+The high correction is low-word carry minus the sign bit of the delta.
+Yosys proved equality with the original modulo-2³² sum for all 52
+input bits. The proof is combinational and covers arbitrary deltas.
+
+| Single-column test | Mapped cell area (µm²) | TT setup (ps) | SS setup (ps) | Worst destination |
+|---|---:|---:|---:|---|
+| Direct | 864.258660 | −55.6130 | −692.6779 | acc[31] |
+| Split | 865.352160 | +1.6133 | −616.6888 | acc[30] |
+
+This is a controlled implementation experiment at 1,200 ps using
+Yosys 0.53+81, the predictive ASAP7 RVT libraries, OpenSTA 2.6.0,
+ideal clocks and no wire RC. Each timing query launches from the
+256 product flops. Both mappings use the same RTL column. Neither
+includes a full slice, physical buffering or the chip's clock tree.
+The extra 1.0935 µm² buys 57.2263 ps TT and 75.9891 ps SS in this
+test. SS still fails and TT has little margin. Production RTL retains
+the direct accumulation for the paired chip comparison.
+
+Run with the [WSL tool setup](WSL_RECOVERY.md), native `sta` on PATH
+and the same prepared `ASAP7_PDK`. Local evidence is in `acc01/`.
+
+```bash
+bash synth/dc_fm_openroad/run_mxm_column_probe.sh "$run/column"
+```

@@ -85,6 +85,8 @@ Recorded evidence through [`e5565ee`](https://github.com/docluka77/groq-lpu-lpx/
 | Retimed INT8 MXM | 12,288 sampled edges comparing the old RTL, new RTL and a scalar model | [Test harness](synth/dc_fm_openroad/run_mxm_retime.sh) |
 | Block equivalence | Five DC comparisons, 14,228 points. Five ASAP7 comparisons, 13,956 points, including SAT-checked normalized references | [LEC scope and limits](docs/MXM_CTRL_RETIME.md#cross-tool-equivalence-on-predictive-asap7) |
 
+[A separate carry-selection experiment](docs/MXM_CTRL_RETIME.md#west-column-carry-selection-experiment) improves standalone SS column slack by 75.99 ps. It still misses 1,200 ps and remains outside the chip RTL.
+
 ### Single-chip physical results
 
 One superlane, four banks per memory slice, three address bits and eight IMEM entries per slice. Both INT8 MXMs, the pipelined VXM and sampler, LPX engines and AXI clock crossing are enabled. The **1,200 ps core target still fails setup**. Hold, maximum slew and maximum capacitance pass in both reported corners.
