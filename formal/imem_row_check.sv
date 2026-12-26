@@ -13,6 +13,7 @@ module imem_row_check (
   groq_lpu_imem #(.P_NUM_SLICES(8), .P_DEPTH(8)) dut (
     .clk(clk), .rst_n(rst_n), .wr_en_i(wr_en), .wr_slice_i(wr_slice),
     .wr_addr_i(wr_addr), .wr_data_i(wr_data), .pc_slice_i(pc),
+    .pc_row_i   ('0),
     .bundle_o(bundle), .pc_oob_o(oob)
   );
   for (genvar s = 0; s < 8; s++) begin : gen_check

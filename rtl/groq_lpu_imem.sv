@@ -16,7 +16,8 @@
 module groq_lpu_imem #(
   parameter int P_NUM_SLICES = groq_pkg::NUM_SLICES,
   parameter int P_DEPTH      = 256,
-  parameter int P_ADDR_W     = (P_DEPTH > 1) ? $clog2(P_DEPTH) : 1
+  parameter int P_ADDR_W     = (P_DEPTH > 1) ? $clog2(P_DEPTH) : 1,
+  parameter bit P_PC_ROW     = 1'b0
 ) (
   input  logic                                                   clk,
   input  logic                                                   rst_n,
@@ -30,8 +31,13 @@ module groq_lpu_imem #(
   // Per-Slice ICU PC Fetch Interface (from groq_lpu_top)
   input  logic [P_NUM_SLICES-1:0][15:0]                          pc_slice_i,
   output logic [P_NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] bundle_o,
-  output logic [P_NUM_SLICES-1:0]                                pc_oob_o
+  output logic [P_NUM_SLICES-1:0]                                pc_oob_o,
+  input  logic [P_NUM_SLICES-1:0][7:0]                           pc_row_i
 );
+
+  if (!P_PC_ROW || P_DEPTH != 8 || P_ADDR_W != 3) begin : gen_unused_row
+    wire _unused_row = &{1'b0, pc_row_i};
+  end
 
   logic [groq_pkg::VLIW_INSTR_BITS-1:0] mem [0:P_NUM_SLICES-1][0:P_DEPTH-1];
 
@@ -64,10 +70,16 @@ module groq_lpu_imem #(
     for (genvar s = 0; s < P_NUM_SLICES; s++) begin : gen_fetch
       (* keep = "true" *) logic [7:0] row_hit;
       always_comb begin
-        for (int a = 0; a < 8; a++) begin
-          row_hit[a] = (pc_slice_i[s] == 16'(a));
+        // The ICU registers this one-hot code on the PC update edge.
+        // Keep bounds reporting on the full PC, independent of the data mux.
+        if (P_PC_ROW) begin
+          row_hit = pc_row_i[s];
+        end else begin
+          for (int a = 0; a < 8; a++)
+            row_hit[a] = (pc_slice_i[s] == 16'(a));
         end
-        pc_oob_o[s] = 1'b0;
+        if (pc_slice_i[s] < 16'd8) pc_oob_o[s] = 1'b0;
+        else                       pc_oob_o[s] = 1'b1;
         unique case (1'b1)
           row_hit[0]: bundle_o[s] = mem[s][0];
           row_hit[1]: bundle_o[s] = mem[s][1];
@@ -77,10 +89,7 @@ module groq_lpu_imem #(
           row_hit[5]: bundle_o[s] = mem[s][5];
           row_hit[6]: bundle_o[s] = mem[s][6];
           row_hit[7]: bundle_o[s] = mem[s][7];
-          default: begin
-            bundle_o[s] = make_halt_instr(4'(s));
-            pc_oob_o[s] = 1'b1;
-          end
+          default: bundle_o[s] = make_halt_instr(4'(s));
         endcase
       end
     end

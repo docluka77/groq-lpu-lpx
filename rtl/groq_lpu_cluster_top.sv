@@ -212,6 +212,7 @@ module groq_lpu_cluster_top #(
   logic signed [15:0]                                      c0_rsum_unused,  c1_rsum_unused;
   logic signed [7:0]                                       c0_rmax_unused,  c1_rmax_unused;
 
+  wire [P_NUM_SLICES-1:0][7:0] pc_row_unused0;
   groq_lpu_top #(
     .P_NUM_SLICES       (P_NUM_SLICES),
     .P_NUM_EAST_STREAMS (P_NUM_EAST_STREAMS),
@@ -227,6 +228,7 @@ module groq_lpu_cluster_top #(
     .imem_vliw_bundle_i       (chip0_imem_vliw_bundle_i),
     .imem_fetch_en_o          (c0_fetch_unused),
     .pc_slice_o               (chip0_pc_slice_o),
+    .pc_row_o                 (pc_row_unused0),
     .slice_vliw_valid_o       (c0_vval_unused),
     .slice_vliw_bundle_o      (c0_vbun_unused),
     .slice_halted_o           (chip0_slice_halted_o),
@@ -286,6 +288,7 @@ module groq_lpu_cluster_top #(
     .vxm_reduce_max_o         (c0_rmax_unused)
   );
 
+  wire [P_NUM_SLICES-1:0][7:0] pc_row_unused1;
   groq_lpu_top #(
     .P_NUM_SLICES       (P_NUM_SLICES),
     .P_NUM_EAST_STREAMS (P_NUM_EAST_STREAMS),
@@ -301,6 +304,7 @@ module groq_lpu_cluster_top #(
     .imem_vliw_bundle_i       (chip1_imem_vliw_bundle_i),
     .imem_fetch_en_o          (c1_fetch_unused),
     .pc_slice_o               (chip1_pc_slice_o),
+    .pc_row_o                 (pc_row_unused1),
     .slice_vliw_valid_o       (c1_vval_unused),
     .slice_vliw_bundle_o      (c1_vbun_unused),
     .slice_halted_o           (chip1_slice_halted_o),

@@ -23,6 +23,9 @@ for top in "$@"; do (
       leaves='groq_mxm_mul8s groq_mxm_col_int8' ;;
     *) echo "Unsupported top $top" >&2; exit 2 ;;
   esac
+  if [[ $top == groq_icu_slice && ${GROQ_PC_ROW:-0} == 1 ]]; then
+    params=P_PC_ROW=1; svf=1
+  fi
   out="$root/$top"
   mkdir "$out"
   cd "$out"

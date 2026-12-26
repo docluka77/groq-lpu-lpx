@@ -23,6 +23,9 @@ for top in "$@"; do (
       slang='-G P_ENABLE_FP8=0 -G P_ENABLE_FP16=0' ;;
     *) echo "Unsupported top $top" >&2; exit 2 ;;
   esac
+  if [[ $top == groq_icu_slice && ${GROQ_PC_ROW:-0} == 1 ]]; then
+    params=P_PC_ROW=1; slang='-G P_PC_ROW=1'
+  fi
   out="$root/$top"
   mkdir "$out"
   cd "$out"

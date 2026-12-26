@@ -39,6 +39,12 @@ read_slang --single-unit --top groq_icu_slice -Irtl rtl/groq_pkg.sv rtl/groq_icu
 prep -top groq_icu_slice -flatten
 memory_map
 opt_clean
+# The 6616bd0 reference has no row sideband. Compare all its outputs in
+# both modes. The extra 64 pins are checked by prove_icu_pc_row.sh.
+select -assert-count 1 groq_icu_slice/w:pc_row_o
+delete -output groq_icu_slice/w:pc_row_o
+opt_clean
+check -assert
 design -copy-from ref base_icu_slice
 equiv_make base_icu_slice groq_icu_slice equiv
 hierarchy -top equiv
@@ -48,8 +54,11 @@ equiv_simple
 equiv_induct -seq 3
 equiv_status -assert
 YS
-for i in column icu; do
+sed 's/--top groq_icu_slice -Irtl/--top groq_icu_slice -G P_PC_ROW=1 -Irtl/' icu.ys >icu_row.ys
+grep -q -- '-G P_PC_ROW=1' icu_row.ys
+for i in column icu icu_row; do
   taskset -c "$OR_CPUS" yosys -m slang -s "$i.ys" > "$i.log" 2>&1
 done
 grep 'SAT proof finished - no model found: SUCCESS' column.log
 grep 'Equivalence successfully proven' icu.log
+grep 'Equivalence successfully proven' icu_row.log

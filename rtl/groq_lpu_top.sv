@@ -34,6 +34,7 @@ module groq_lpu_top #(
   ,parameter bit P_MXM_ENABLE_FP8  = 1'b1
   ,parameter bit P_MXM_ENABLE_FP16 = 1'b1
   ,parameter bit P_VXM_PIPE_STAGE  = 1'b0
+  ,parameter bit P_PC_ROW          = 1'b0
 ) (
   input  logic                                                    clk,
   input  logic                                                    rst_n,
@@ -136,7 +137,8 @@ module groq_lpu_top #(
   input  logic [P_MEM_BANKS-1:0]                                  bank_repair_en_e_i `ifndef SYNTHESIS `ifndef VERILATOR = '0 `endif `endif,
   input  logic [P_MEM_ADDR_W-1:0]                                 bank_repair_addr_e_i `ifndef SYNTHESIS `ifndef VERILATOR = '0 `endif `endif,
   output logic                                                    mem_mbist_done_o,
-  output logic                                                    mem_mbist_fail_o
+  output logic                                                    mem_mbist_fail_o,
+  output logic [P_NUM_SLICES-1:0][7:0]                            pc_row_o
 );
 
   // ---------------------------------------------------------------------------
@@ -202,7 +204,8 @@ module groq_lpu_top #(
   groq_icu_slice #(
     .P_NUM_SLICES    (P_NUM_SLICES),
     .P_PC_WIDTH      (16),
-    .P_MAX_DRIFT_CYC (64)
+    .P_MAX_DRIFT_CYC (64),
+    .P_PC_ROW        (P_PC_ROW)
   ) u_icu (
     .clk                      (clk),
     .rst_n                    (rst_n),
@@ -210,6 +213,7 @@ module groq_lpu_top #(
     .imem_vliw_bundle_i       (imem_vliw_bundle_i),
     .imem_fetch_en_o          (imem_fetch_en_o),
     .pc_slice_o               (pc_slice_o),
+    .pc_row_o                 (pc_row_o),
     .slice_vliw_valid_o       (slice_vliw_valid_o),
     .slice_vliw_bundle_o      (slice_vliw_bundle_o),
     .slice_nop_timer_o        (slice_nop_timer_unused),

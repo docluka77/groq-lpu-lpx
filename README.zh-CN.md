@@ -42,6 +42,11 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[八行指令存储的寄存行选](docs/ICU_REGISTERED_ROW.md) 保持 144 位发射时序。
+启用行选的芯片通过 6/6 个 VCS 种子，两种集群配置各通过 6/6。ICU 与 IMEM
+启用模式通过模块级等价检查。首轮关闭模式另发现 64 个未匹配点，实验记录列出了
+原因和常零输出的复核结果。
+
 在同一份 ASAP7 寄存器存储网表上，[全芯片扇出对照](docs/CHIP_FANOUT.md)中两个权重银行选择寄存器到全部 8,192 个乘积端点的最差 setup 裕量为 TT +420.65 ps、SS +24.03 ps。放开起点后，TT 仍有 2,701 个端点违例，SS 有 7,824 个。Formality 通过新增缓冲网络的 230,991 个比较点。这组数据来自布局前分析，未计入布线寄生。
 
 四版布局前网表中，每个 [MXM 权重银行选择信号](docs/MXM_CTRL_RETIME.md#weight-bank-select-loads-before-placement)的反相和正相网络分别驱动 2,184 和 2,181 个引脚。两角最差乘积输入路径均从东侧选择寄存器发出。

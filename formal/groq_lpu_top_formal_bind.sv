@@ -89,6 +89,7 @@ module groq_lpu_top_formal_bind #(
  logic signed [15:0] vxm_reduce_sum_o;
  logic signed [7:0] vxm_reduce_max_o;
 
+  wire [P_NUM_SLICES-1:0][7:0] pc_row_unused;
   groq_lpu_top #(
     .P_NUM_SLICES       (P_NUM_SLICES),
     .P_NUM_EAST_STREAMS (P_NUM_EAST_STREAMS),
@@ -104,6 +105,7 @@ module groq_lpu_top_formal_bind #(
     .imem_vliw_bundle_i       (imem_vliw_bundle_i),
     .imem_fetch_en_o          (imem_fetch_en_o),
     .pc_slice_o               (pc_slice_o),
+    .pc_row_o                 (pc_row_unused),
     .slice_vliw_valid_o       (slice_vliw_valid_o),
     .slice_vliw_bundle_o      (slice_vliw_bundle_o),
     .slice_halted_o           (slice_halted_o),

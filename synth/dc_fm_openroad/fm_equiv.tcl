@@ -160,7 +160,7 @@ if {$top eq "groq_mxm_zero_select" && $lib_mode eq "asap7_v"} {
     }
 } elseif {$top eq "groq_lpu_imem" && $lib_mode eq "asap7_v"} {
     # Same 8-slice packed interfaces as the ICU. The write port is 1-D.
-    foreach {bus width} {pc_slice_i 16 bundle_o 144} {
+    foreach {bus width} {pc_slice_i 16 pc_row_i 8 bundle_o 144} {
         for {set s 0} {$s < 8} {incr s} {
             for {set b 0} {$b < $width} {incr b} {
                 set idx [expr {$s * $width + $b}]
@@ -170,6 +170,10 @@ if {$top eq "groq_mxm_zero_select" && $lib_mode eq "asap7_v"} {
     }
 } elseif {$top eq "groq_icu_slice"} {
     for {set s 0} {$s < 8} {incr s} {
+        for {set b 0} {$b < 8} {incr b} {
+            set idx [expr {$s * 8 + $b}]
+            set_user_match -type port "${ref_path}/pc_row_o\[$s\]\[$b\]" "${impl_path}/pc_row_o\[$idx\]"
+        }
         for {set b 0} {$b < 144} {incr b} {
             set idx [expr {$s * 144 + $b}]
             set_user_match -type port "${ref_path}/imem_vliw_bundle_i\[$s\]\[$b\]"  "${impl_path}/imem_vliw_bundle_i\[$idx\]"

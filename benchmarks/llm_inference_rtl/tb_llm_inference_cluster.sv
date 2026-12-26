@@ -118,6 +118,7 @@ module tb_llm_inference_cluster #(parameter int MAX_IMEM_PC = 276) (
   logic signed [15:0]                     ecc_dut_skew_unused;
   logic                                   ecc_dut_crc_err_unused;
 
+  wire [groq_pkg::NUM_SLICES-1:0][7:0] pc_row_unused;
   groq_lpu_top u_chip0_ecc_dut (
     .clk                      (clk),
     .rst_n                    (rst_n),
@@ -125,6 +126,7 @@ module tb_llm_inference_cluster #(parameter int MAX_IMEM_PC = 276) (
     .imem_vliw_bundle_i       (chip0_vliw_bundle),
     .imem_fetch_en_o          (ecc_dut_fetch_unused),
     .pc_slice_o               (ecc_dut_pc),
+    .pc_row_o                 (pc_row_unused),
     .slice_vliw_valid_o       (ecc_dut_vval_unused),
     .slice_vliw_bundle_o      (ecc_dut_vbun_unused),
     .slice_halted_o           (ecc_dut_halted),

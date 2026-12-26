@@ -182,6 +182,7 @@ module tb_stage8_adversarial_stress;
   logic [7:0]                                   lpu_c2c_tx_crc;
   logic [1:0]                                   lpu_c2c_tx_port;
 
+  wire [groq_pkg::NUM_SLICES-1:0][7:0] pc_row_unused;
   groq_lpu_top u_stress_lpu (
     .clk                      (clk),
     .rst_n                    (rst_n),
@@ -189,6 +190,7 @@ module tb_stage8_adversarial_stress;
     .imem_vliw_bundle_i       (lpu_imem_bundle),
     .imem_fetch_en_o          (lpu_fetch_en),
     .pc_slice_o               (lpu_pc),
+    .pc_row_o                 (pc_row_unused),
     .slice_vliw_valid_o       (lpu_slice_val),
     .slice_vliw_bundle_o      (lpu_slice_bundle),
     .slice_halted_o           (lpu_halted),

@@ -228,6 +228,7 @@ module tb_deepseek_mla_moe_8chip (
     logic signed [15:0] sh_skew, sh_rsum;
     logic signed [7:0]  sh_rmax;
 
+    wire [groq_pkg::NUM_SLICES-1:0][7:0] pc_row_unused;
     groq_lpu_top u_ecc_shadow_lpu (
       .clk                      (clk),
       .rst_n                    (rst_n),
@@ -235,6 +236,7 @@ module tb_deepseek_mla_moe_8chip (
       .imem_vliw_bundle_i       (chip_vliw_bundle[c]),
       .imem_fetch_en_o          (sh_fetch),
       .pc_slice_o               (sh_pc),
+      .pc_row_o                 (pc_row_unused),
       .slice_vliw_valid_o       (sh_vval),
       .slice_vliw_bundle_o      (sh_vbun),
       .slice_halted_o           (sh_halted),

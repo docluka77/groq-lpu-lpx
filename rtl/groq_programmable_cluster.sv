@@ -106,6 +106,7 @@ module groq_programmable_cluster #(
       .wr_addr_i  (imem_wr_addr_i),
       .wr_data_i  (imem_wr_data_i),
       .pc_slice_i (chip_pc_slice_o[c]),
+      .pc_row_i   ('0),
       .bundle_o   (imem_bundles[c]),
       .pc_oob_o   (imem_oob[c])
     );

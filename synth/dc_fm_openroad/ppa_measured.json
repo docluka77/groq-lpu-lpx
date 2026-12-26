@@ -1,4 +1,86 @@
 {
+  "icu_registered_imem_row": {
+    "evidence": "docs/ICU_REGISTERED_ROW.md",
+    "source_parent": "c1ea2fd64354da403f070f736cc5459b5bd837d0",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/pcrow01",
+    "host": "HC-202609011030",
+    "environment": "WSL Ubuntu-24.04",
+    "cpus": "One worker per job, pinned to CPU 16 or 17. No GPU.",
+    "scope": "Eight rows, three address bits. Default standalone modules keep binary addressing. No routed or full-chip RTL/gate equivalence result.",
+    "trial_icu_sha256": "a087bbf2137d0c61587389014f63d40eef9875f68475fbe5070bb947baff68b1",
+    "chip_input_manifest_sha256": "54e6359ccb9d2fb59200cae57cbf438e8f632aac29563ed7579ec4382e7a8622",
+    "yosys_map": {
+      "version": "0.53+81",
+      "profile": "ASAP7 predictive FF single-superlane chip, row mode enabled, no ECO",
+      "mapped_sha256": "74f249bf316bbdb5971087b866a41e54bb3f21a9f56dc024df63d882ec68818f",
+      "lib_area_um2": 103001.5035,
+      "cells": 779135,
+      "rss_kib": 4727784,
+      "wall": "19:38.38"
+    },
+    "simulation": {
+      "verilator_wall_cdc": [
+        0,
+        1
+      ],
+      "vcs": "X-2025.06-SP1",
+      "chip_commercial": [
+        6,
+        6
+      ],
+      "prog_cluster_default": [
+        6,
+        6
+      ],
+      "prog_cluster_int8": [
+        6,
+        6
+      ],
+      "program_manifest_sha256": "4a36869130daa020a2402f985768c5f6ecf97620ec94bbb3df02be36eb302731",
+      "stories260k_self_test": "PASS",
+      "full_layer_cycles": 569,
+      "pc_row": {
+        "edges": 311,
+        "checks": 5048,
+        "writes": 234,
+        "oob": 123,
+        "unknown_pc": 20
+      },
+      "binary_depths": [
+        1,
+        7,
+        8,
+        256
+      ]
+    },
+    "yosys_proofs": {
+      "icu_vs_6616bd0_points_per_mode": 2482,
+      "imem_vs_85e3894_points": 10376,
+      "icu_invariant": 3,
+      "icu_witnesses": 2,
+      "imem_read_reset_write": 3,
+      "scope": "Sampled reset. Consumer uses independently derived shift mask."
+    },
+    "enabled_fm": {
+      "modes": [
+        "DC class.db",
+        "Yosys ASAP7"
+      ],
+      "version": "X-2025.06",
+      "passing_per_mode": {
+        "icu": 2690,
+        "imem": 10376
+      },
+      "unmatched": 0,
+      "imem": "External derived valid mask, independent binary reference, DC SVF saved only."
+    },
+    "initial_disabled_asap7_fm": {
+      "status": "FAIL_UNMATCHED",
+      "passing": 2626,
+      "unmatched": 64,
+      "archive": "legacyCross"
+    }
+  },
   "chip_fanout_preplacement": {
     "stage": "unplaced, ideal clocks, explicit buffer ECO, no wire RC or automatic repair",
     "reference_map_commit": "c0a13982c7d7bb5343aff0c6d9b2a9bddaf2e535",

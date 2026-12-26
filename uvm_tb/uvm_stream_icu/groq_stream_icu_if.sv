@@ -110,6 +110,7 @@ module groq_stream_icu_dut_wrap (
     .gated_hop_count_o      (bus.gated_hop_count_o)
   );
 
+  wire [groq_pkg::NUM_SLICES-1:0][7:0] pc_row_unused;
   groq_icu_slice #(
     .P_NUM_SLICES    (NUM_SLICES),
     .P_PC_WIDTH      (16),
@@ -121,6 +122,7 @@ module groq_stream_icu_dut_wrap (
     .imem_vliw_bundle_i       (bus.imem_vliw_bundle_i),
     .imem_fetch_en_o          (bus.imem_fetch_en_o),
     .pc_slice_o               (bus.pc_slice_o),
+    .pc_row_o                 (pc_row_unused),
     .slice_vliw_valid_o       (bus.slice_vliw_valid_o),
     .slice_vliw_bundle_o      (bus.slice_vliw_bundle_o),
     .slice_nop_timer_o        (bus.slice_nop_timer_o),

@@ -16,7 +16,8 @@
 module groq_icu_slice #(
   parameter int P_NUM_SLICES     = groq_pkg::NUM_SLICES,
   parameter int P_PC_WIDTH       = 16,
-  parameter int P_MAX_DRIFT_CYC  = 64
+  parameter int P_MAX_DRIFT_CYC  = 64,
+  parameter bit P_PC_ROW         = 1'b0
 ) (
   input  logic clk,
   input  logic rst_n,
@@ -54,7 +55,8 @@ module groq_icu_slice #(
   output logic [63:0]                                     realsync_cycle_cnt_o,
   output logic signed [15:0]                              realsync_deskew_offset_o,
   output logic [63:0]                                     realsync_aligned_time_o,
-  output logic                                            realsync_drift_fault_o
+  output logic                                            realsync_drift_fault_o,
+  output logic [P_NUM_SLICES-1:0][7:0]                    pc_row_o
 );
 
 
@@ -85,6 +87,26 @@ module groq_icu_slice #(
   logic [P_NUM_SLICES-1:0]                 slice_sync_active;
   logic [P_NUM_SLICES-1:0]                 active_sync_mask;
   logic [15:0]                             abs_deskew; // unsigned magnitude includes abs(-32768)
+
+  // The small IMEM reads the row registered with the architectural PC.
+  // Decode a redirect before the state mux. For a sequential step compare
+  // the old PC with each row's predecessor, including wrap at all ones.
+  // No carry from the incrementer lies on a row-select D input.
+  typedef logic [P_PC_WIDTH+7:0] fetch_addr_t;
+
+  function automatic fetch_addr_t redirect(input logic [P_PC_WIDTH-1:0] target);
+    logic [7:0] hit;
+    for (int row = 0; row < 8; row++)
+      hit[row] = P_PC_ROW && (target == P_PC_WIDTH'(row));
+    return {hit, target};
+  endfunction
+
+  function automatic fetch_addr_t advance(input logic [P_PC_WIDTH-1:0] pc);
+    logic [7:0] hit;
+    for (int row = 0; row < 8; row++)
+      hit[row] = P_PC_ROW && (pc == P_PC_WIDTH'(row - 1));
+    return {hit, pc + P_PC_WIDTH'(1)};
+  endfunction
 
   // ---------------------------------------------------------------------------
   // Combinational Per-Slice Decode (Independent of External slice_notify_ready_i)
@@ -146,7 +168,7 @@ module groq_icu_slice #(
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       for (int s = 0; s < P_NUM_SLICES; s++) begin
-        pc_slice_q[s]        <= '0;
+        {pc_row_o[s], pc_slice_q[s]} <= redirect('0);
         nop_active_q[s]      <= 1'b0;
         nop_timer_q[s]       <= 16'd0;
         barrier_waiting_q[s] <= 1'b0;
@@ -190,27 +212,27 @@ module groq_icu_slice #(
       // Per-slice deterministic PC & NOP_DELAY progression
       for (int s = 0; s < P_NUM_SLICES; s++) begin
         if (slice_halted_q[s]) begin
-          pc_slice_q[s] <= pc_slice_q[s];
+          // Hold both the PC and its row.
         end else if (nop_active_q[s]) begin
           if (nop_timer_q[s] > 16'd1) begin
             nop_timer_q[s] <= nop_timer_q[s] - 16'd1;
-            pc_slice_q[s]  <= pc_slice_q[s];
+            // Hold both the PC and its row.
           end else begin
             nop_active_q[s] <= 1'b0;
             nop_timer_q[s]  <= 16'd0;
-            pc_slice_q[s]   <= pc_slice_q[s] + P_PC_WIDTH'(1);
+            {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
           end
         end else if (slice_sync_active[s]) begin
           if (barrier_release_pulse_o) begin
             barrier_waiting_q[s] <= 1'b0;
             sync_mask_q[s]       <= '0;
-            pc_slice_q[s]        <= pc_slice_q[s] + P_PC_WIDTH'(1);
+            {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
           end else begin
             barrier_waiting_q[s] <= 1'b1;
             if (!barrier_waiting_q[s]) begin
               sync_mask_q[s] <= s_sync_mask[s][P_NUM_SLICES-1:0];
             end
-            pc_slice_q[s]        <= pc_slice_q[s];
+            // Hold both the PC and its row.
           end
         end else if (icu_enable_i) begin
           unique case (s_icu_op[s])
@@ -218,38 +240,38 @@ module groq_icu_slice #(
               if (s_nop_cnt[s] > 16'd0) begin
                 nop_active_q[s] <= 1'b1;
                 nop_timer_q[s]  <= s_nop_cnt[s];
-                pc_slice_q[s]   <= pc_slice_q[s];
+                // Hold both the PC and its row.
               end else begin
-                pc_slice_q[s]   <= pc_slice_q[s] + P_PC_WIDTH'(1);
+                {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
               end
             end
             groq_pkg::ICU_JUMP_IMM: begin
-              pc_slice_q[s] <= s_imm16[s][P_PC_WIDTH-1:0];
+              {pc_row_o[s], pc_slice_q[s]} <= redirect(s_imm16[s][P_PC_WIDTH-1:0]);
             end
             groq_pkg::ICU_HALT: begin
               slice_halted_q[s] <= 1'b1;
-              pc_slice_q[s]     <= pc_slice_q[s];
+              // Hold both the PC and its row.
             end
             groq_pkg::ICU_LOOP_SET: begin
               loop_cnt_q[s][s_sync_mask[s][0]]    <= s_nop_cnt[s];
               loop_target_q[s][s_sync_mask[s][0]] <= (s_imm16[s] == 16'd0)
                                                      ? (pc_slice_q[s] + P_PC_WIDTH'(1))
                                                      : s_imm16[s][P_PC_WIDTH-1:0];
-              pc_slice_q[s]                       <= pc_slice_q[s] + P_PC_WIDTH'(1);
+              {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
             end
             groq_pkg::ICU_LOOP_DEC: begin
               if (loop_cnt_q[s][s_sync_mask[s][0]] > 16'd1) begin
                 loop_cnt_q[s][s_sync_mask[s][0]] <= loop_cnt_q[s][s_sync_mask[s][0]] - 16'd1;
-                pc_slice_q[s] <= (s_sync_mask[s][1] || (s_imm16[s] == 16'd0))
-                                 ? loop_target_q[s][s_sync_mask[s][0]]
-                                 : s_imm16[s][P_PC_WIDTH-1:0];
+                {pc_row_o[s], pc_slice_q[s]} <= redirect(
+                    (s_sync_mask[s][1] || (s_imm16[s] == 16'd0))
+                    ? loop_target_q[s][s_sync_mask[s][0]] : s_imm16[s][P_PC_WIDTH-1:0]);
               end else begin
                 loop_cnt_q[s][s_sync_mask[s][0]] <= 16'd0;
-                pc_slice_q[s]                    <= pc_slice_q[s] + P_PC_WIDTH'(1);
+                {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
               end
             end
             default: begin
-              pc_slice_q[s] <= pc_slice_q[s] + P_PC_WIDTH'(1);
+              {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
             end
           endcase
         end

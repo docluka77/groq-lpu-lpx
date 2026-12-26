@@ -21,6 +21,12 @@ read_slang --single-unit --top groq_lpu_imem -G P_DEPTH=8 -Irtl rtl/groq_pkg.sv 
 prep -top groq_lpu_imem -flatten
 memory_map
 opt_clean
+# With the registered sideband disabled its new input must be unused.
+# Remove its port flag and require that no undriven load survives.
+select -assert-count 1 groq_lpu_imem/w:pc_row_i
+delete -input groq_lpu_imem/w:pc_row_i
+opt_clean
+check -assert
 design -copy-from ref orig
 equiv_make orig groq_lpu_imem equiv
 hierarchy -top equiv

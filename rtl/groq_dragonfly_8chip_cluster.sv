@@ -359,6 +359,7 @@ module groq_dragonfly_8chip_cluster #(
     assign chip_vliw_sram_e_busy[c] = vval_unused[groq_pkg::SLICE_MEM_E] &&
                                       (vbun_obs[groq_pkg::SLICE_MEM_E*groq_pkg::VLIW_INSTR_BITS + 132 +: 4] != groq_pkg::MEM_NOP);
 
+    wire [P_NUM_SLICES-1:0][7:0] pc_row_unused;
     groq_lpu_top #(
       .P_SNAPSHOT         (P_SNAPSHOT),
       .P_MXM_ENABLE_FP8   (!P_MXM_INT8_ONLY),
@@ -377,6 +378,7 @@ module groq_dragonfly_8chip_cluster #(
       .imem_vliw_bundle_i       (eff_imem_flat),
       .imem_fetch_en_o          (fetch_unused),
       .pc_slice_o               (chip_pc_slice_o[c]),
+      .pc_row_o                 (pc_row_unused),
       .slice_vliw_valid_o       (vval_unused),
       .slice_vliw_bundle_o      (vbun_obs),
       .slice_halted_o           (chip_slice_halted_o[c]),

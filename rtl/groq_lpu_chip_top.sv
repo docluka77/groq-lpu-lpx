@@ -608,14 +608,17 @@ module groq_lpu_chip_top #(
   );
 
   logic [groq_pkg::NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] imem_bundle;
+  localparam bit USE_PC_ROW = (P_IMEM_DEPTH == 8 && P_IMEM_ADDR_W == 3);
   logic [groq_pkg::NUM_SLICES-1:0][15:0] sl0_pc_slice;
+  logic [groq_pkg::NUM_SLICES-1:0][7:0]  sl0_pc_row;
   logic [groq_pkg::NUM_SLICES-1:0]       imem_pc_oob;
   wire imem_oob_fault = |imem_pc_oob;
 
   groq_lpu_imem #(
     .P_NUM_SLICES (groq_pkg::NUM_SLICES),
     .P_DEPTH      (P_IMEM_DEPTH),
-    .P_ADDR_W     (P_IMEM_ADDR_W)
+    .P_ADDR_W     (P_IMEM_ADDR_W),
+    .P_PC_ROW     (USE_PC_ROW)
   ) u_imem (
     .clk        (clk),
     .rst_n      (core_rst_n),
@@ -624,6 +627,7 @@ module groq_lpu_chip_top #(
     .wr_addr_i  (dma_imem_wr_addr[P_IMEM_ADDR_W-1:0]),
     .wr_data_i  (dma_imem_wr_data),
     .pc_slice_i (sl0_pc_slice),
+    .pc_row_i   (sl0_pc_row),
     .bundle_o   (imem_bundle),
     .pc_oob_o   (imem_pc_oob)
   );
@@ -667,6 +671,7 @@ module groq_lpu_chip_top #(
 
   for (genvar sl = 0; sl < P_NUM_SUPERLANES; sl++) begin : gen_superlane
     logic [groq_pkg::NUM_SLICES-1:0][15:0] pc_sl;
+    logic [groq_pkg::NUM_SLICES-1:0][7:0]  pc_row_sl;
     logic [groq_pkg::NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] vliw_bndl_sl;
     logic [groq_pkg::NUM_SLICES-1:0]       fetch_en_unused, barrier_wait_unused;
     logic                                  coll_fault_unused, bar_rel_unused, dsk_rel_unused;
@@ -706,7 +711,8 @@ module groq_lpu_chip_top #(
       .P_SNAPSHOT        (1'b0),
       .P_MXM_ENABLE_FP8  (P_MXM_ENABLE_FP8),
       .P_MXM_ENABLE_FP16 (P_MXM_ENABLE_FP16),
-      .P_VXM_PIPE_STAGE  (P_VXM_PIPE_STAGE)
+      .P_VXM_PIPE_STAGE  (P_VXM_PIPE_STAGE),
+      .P_PC_ROW          (USE_PC_ROW && sl == 0)
     ) u_lpu_core (
       .clk                      (clk),
       .rst_n                    (core_rst_n),
@@ -714,6 +720,7 @@ module groq_lpu_chip_top #(
       .imem_vliw_bundle_i       (imem_bundle),
       .imem_fetch_en_o          (fetch_en_unused),
       .pc_slice_o               (pc_sl),
+      .pc_row_o                 (pc_row_sl),
       .slice_vliw_valid_o       (sl_vliw_valid[sl]),
       .slice_vliw_bundle_o      (vliw_bndl_sl),
       .slice_halted_o           (sl_halted[sl]),
@@ -785,6 +792,7 @@ module groq_lpu_chip_top #(
 
     if (sl == 0) begin : gen_sl0_primary
       assign sl0_pc_slice          = pc_sl;
+      assign sl0_pc_row            = pc_row_sl;
       assign sl0_vliw_bundle       = vliw_bndl_sl;
       assign sl0_realsync_time     = rs_time_sl;
       assign nim_tx_valid          = tx_v_sl;
@@ -803,7 +811,7 @@ module groq_lpu_chip_top #(
                            bar_rel_unused, dsk_rel_unused, mul_gate_unused, lut_gate_unused,
                            bar_cnt_unused, gated_hop_unused, skew_unused};
     end else begin : gen_sl_secondary_unused
-      wire _unused_slk = &{1'b0, pc_sl, vliw_bndl_sl, rs_time_sl, tx_v_sl, tx_d_sl, tx_ts_sl,
+      wire _unused_slk = &{1'b0, pc_sl, pc_row_sl, vliw_bndl_sl, rs_time_sl, tx_v_sl, tx_d_sl, tx_ts_sl,
                            tx_dst_sl, tx_crc_sl, tx_port_sl, vxm_sum_sl, vxm_max_sl,
                            ev_sl, ed_sl, wv_sl, wd_sl, fetch_en_unused, barrier_wait_unused,
                            coll_fault_unused, bar_rel_unused, dsk_rel_unused, mul_gate_unused,

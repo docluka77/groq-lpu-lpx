@@ -72,6 +72,12 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Registered eight-row instruction fetch](docs/ICU_REGISTERED_ROW.md) keeps the
+144-bit issue schedule. The enabled chip passed 6/6 VCS seeds, both cluster
+modes passed 6/6 each and both mapped ICU and IMEM passed block checks.
+The first disabled ICU comparison exposed 64 unmatched outputs. See the
+experiment record for scope and the constant-output follow-up.
+
 [Full-chip fanout experiments](docs/CHIP_FANOUT.md) on one fixed ASAP7 FF map bring bank-to-product setup to +420.65 ps TT and +24.03 ps SS across all 8,192 destinations. With unrestricted launches, 2,701 TT and 7,824 SS product endpoints still fail. The 230,991-point Formality check covers the new buffer connections. These results precede placement and wire RC.
 
 Across four unplaced maps the [MXM weight-bank selector](docs/MXM_CTRL_RETIME.md#weight-bank-select-loads-before-placement) drives 2,184 and 2,181 pins on its two polarities in each MXM. The east selector launches the worst directed product-input path in both corners.
