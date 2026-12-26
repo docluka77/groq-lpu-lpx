@@ -1,4 +1,362 @@
 {
+  "chip_fanout_preplacement": {
+    "stage": "unplaced, ideal clocks, explicit buffer ECO, no wire RC or automatic repair",
+    "reference_map_commit": "c0a13982c7d7bb5343aff0c6d9b2a9bddaf2e535",
+    "scope": "Predictive ASAP7 reduced FF chip. Directed searches only. No physical timing or full-chip RTL-to-gate LEC claim.",
+    "evidence": "docs/CHIP_FANOUT.md",
+    "host": "HC-202609011030",
+    "environment": "WSL Ubuntu-24.04",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/bank02",
+    "cpu": "One thread pinned per job on CPU 16 or 17. At most two concurrent in this experiment. No GPU.",
+    "tools": {
+      "yosys_input": "0.53+81",
+      "formality": "X-2025.06",
+      "openroad": "v2.0-17598-ga008522d8",
+      "flow_and_libs": {
+        "chip_mxm_paths.py": "bd30d2b540ef90de16d5d7f8781402a0cf0539d7747e863b1c8547d218422fb2",
+        "openroad_pr.tcl": "971b2fc1bec8768017131d8c2aaec07c0cabade5ff3a08cae471d4a8ef5ea156",
+        "asap7_literal_ties.tcl": "e13fd2d325217f5c77eddf41c457cef07f708e6f61e3e248432d7ff7ac2cb364",
+        "asap7sc7p5t_AO_RVT_TT_nldm_211120.lib": "b1ece108c0a2acd8d01c05cee6daee2834425037b1d9aad625d6f1dd640f1940",
+        "asap7sc7p5t_INVBUF_RVT_TT_nldm_220122.lib": "a4ceb32e418e1aac8667e28fbd8e9e46baf520180be4db075598a4d7c681a56e",
+        "asap7sc7p5t_OA_RVT_TT_nldm_211120.lib": "6529c6c72465cd133dfbfb03952327ab2774bb6aa4be866d78fd7bc6c58c9f6f",
+        "asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib": "d7645ec4770eb270530bfb853b079e0ba4e4ab1d71c9a4e21dac68d34215b089",
+        "asap7sc7p5t_SIMPLE_RVT_TT_nldm_211120.lib": "fa92e6ab1481810602811b1eea54bc016a341f11fb5188d7512c026599adf038",
+        "asap7sc7p5t_AO_RVT_SS_nldm_211120.lib": "55584f8ac4910eefdbaf0183b021681cd87b3b9d62a62d6f802a601e79002df9",
+        "asap7sc7p5t_INVBUF_RVT_SS_nldm_220122.lib": "971247fdbb98c969300444c440ce5a5f3bc64a17c402e2025cf09c87908e97c0",
+        "asap7sc7p5t_OA_RVT_SS_nldm_211120.lib": "bf962aaa931b8bfeb8133719db6f6da0dde86fb373dd03629bf492f33f75c649",
+        "asap7sc7p5t_SEQ_RVT_SS_nldm_220123.lib": "ad7e63d10310a85b37d8e55cde79cad9710c76ea1aaeebe40105c32ba1f72410",
+        "asap7sc7p5t_SIMPLE_RVT_SS_nldm_211120.lib": "29f2d9c5153299a3907df523633bb84fda8f291d90b3b0058d22ed5d67e719ee"
+      },
+      "sdc_sha256_no_comments": "2db3e21bfb9370c9005a9ffcf19fc69f57fada1b3c700378fd5a129571e118fa"
+    },
+    "periods_ps": {
+      "core": 1200,
+      "host_clk": 2400
+    },
+    "baseline": {
+      "sha256": "7ceac0a473379551f69d9c8d85366cf9be8ac2c0d1723a40e0135cfe88f86843",
+      "area_um2": 107521.114,
+      "reset": {
+        "tt_recovery": {
+          "endpoints": 61092,
+          "violating": 61092,
+          "worst_ps": -230526.0312,
+          "tns_ps": -10519354181.9721
+        },
+        "tt_removal": {
+          "endpoints": 61092,
+          "violating": 0,
+          "worst_ps": 125229.8359,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61092,
+          "violating": 61092,
+          "worst_ps": -369286.2812,
+          "tns_ps": -18565050037.356
+        },
+        "ss_removal": {
+          "endpoints": 61092,
+          "violating": 0,
+          "worst_ps": 189442.7969,
+          "tns_ps": 0
+        }
+      }
+    },
+    "order": [
+      "tt",
+      "ss"
+    ],
+    "runs": {
+      "reset_only": {
+        "sha256": "f873f7f8497129cc7036f791028a90e43306770a43d343db1aabccf43d3a6d62",
+        "area_um2": 107990.692,
+        "cut_lec": {
+          "inputs": 1,
+          "outputs": 61332,
+          "buffers": 4601,
+          "max_buffer_pins": 16,
+          "max_depth": 5
+        },
+        "worst_ss_setup_ps": {
+          "pc": -1251.8354,
+          "mbist": -6057.8638,
+          "icu": -5912.4297,
+          "product": -37199.9922,
+          "reduce": -773.9675
+        },
+        "ss_bank_setup_ps": -37199.9922,
+        "failed_bank_ss": 8192,
+        "failed_product_setup": [
+          8192,
+          8192
+        ]
+      },
+      "trial_1": {
+        "sha256": "34fcda4a045eea6764e76da7b54d03b3f24bdc68c9f4c34f41171cb91efb5019",
+        "area_um2": 107588.0653,
+        "cut_lec": {
+          "inputs": 4,
+          "outputs": 8728,
+          "buffers": 656,
+          "max_buffer_pins": 16,
+          "max_depth": 3
+        },
+        "worst_ss_setup_ps": {
+          "pc": -1251.8354,
+          "mbist": -6126.8218,
+          "icu": -5981.3877,
+          "product": -2922.6353,
+          "reduce": -773.9675
+        },
+        "ss_bank_setup_ps": -41.6353,
+        "failed_bank_ss": 1523,
+        "failed_product_setup": [
+          8192,
+          8192
+        ]
+      },
+      "trial_2": {
+        "sha256": "da54cb6ce2a8f2d49da16c38c634cada6f483ed7f350b7545e0240949811188d",
+        "area_um2": 108854.9361,
+        "cut_lec": {
+          "inputs": 1042,
+          "outputs": 167478,
+          "buffers": 13069,
+          "max_buffer_pins": 16,
+          "max_depth": 3
+        },
+        "worst_ss_setup_ps": {
+          "pc": -767.528,
+          "mbist": -18616.1816,
+          "icu": -19403.4082,
+          "product": -968.047,
+          "reduce": -773.9675
+        },
+        "ss_bank_setup_ps": -28.3955,
+        "failed_bank_ss": 982,
+        "failed_product_setup": [
+          4849,
+          8192
+        ]
+      },
+      "trial_3": {
+        "sha256": "cbef362e79bbf29443a027798be3c72087699981ab02ab61e86bc754d6b56a41",
+        "area_um2": 109324.5142,
+        "cut_lec": {
+          "inputs": 1043,
+          "outputs": 228810,
+          "buffers": 17670,
+          "max_buffer_pins": 16,
+          "max_depth": 5
+        },
+        "worst_ss_setup_ps": {
+          "pc": -767.528,
+          "mbist": -434.2594,
+          "icu": -1181.6356,
+          "product": -968.047,
+          "reduce": -773.9675
+        },
+        "ss_bank_setup_ps": -28.3955,
+        "failed_bank_ss": 982,
+        "failed_product_setup": [
+          4849,
+          8192
+        ]
+      },
+      "trial_4": {
+        "sha256": "0ada4413547507781cac19fb80b078dc41d9f06541ae5ac6804c2ae620acdf99",
+        "area_um2": 109381.3762,
+        "cut_lec": {
+          "inputs": 1043,
+          "outputs": 228810,
+          "buffers": 17506,
+          "max_buffer_pins": 21,
+          "max_depth": 5
+        },
+        "worst_ss_setup_ps": {
+          "pc": -767.528,
+          "mbist": -434.2594,
+          "icu": -1181.6356,
+          "product": -967.9837,
+          "reduce": -773.9675
+        },
+        "ss_bank_setup_ps": 24.0271,
+        "failed_bank_ss": 0,
+        "failed_product_setup": [
+          4848,
+          8192
+        ]
+      },
+      "trial_5": {
+        "sha256": "bb0545c81d32cd549a3777b32591fc3cecbaddf1f4fc4dd1c3d1709f9076927a",
+        "area_um2": 110514.4317,
+        "cut_lec": {
+          "inputs": 1104,
+          "outputs": 230991,
+          "buffers": 17654,
+          "max_buffer_pins": 21,
+          "max_depth": 5
+        },
+        "worst_ss_setup_ps": {
+          "pc": -752.5073,
+          "mbist": -363.7689,
+          "icu": -1110.2394,
+          "product": -821.019,
+          "reduce": -773.9675
+        },
+        "ss_bank_setup_ps": 24.0271,
+        "failed_bank_ss": 0,
+        "failed_product_setup": [
+          2701,
+          7824
+        ]
+      }
+    },
+    "selected": "trial_5",
+    "options": "--bank-taper --core-reset --cone-limit 32 --control-taper",
+    "trial_5_setup_ps": {
+      "tt": {
+        "mbist": 155.6668,
+        "icu": -337.4743,
+        "product": -139.6939,
+        "reduce": -104.6107,
+        "pc101": -117.8755,
+        "pc": -117.8755,
+        "telemetry": -117.8755
+      },
+      "ss": {
+        "mbist": -363.7689,
+        "icu": -1110.2394,
+        "product": -821.019,
+        "reduce": -773.9675,
+        "pc101": -749.3032,
+        "pc": -752.5073,
+        "telemetry": -752.5073
+      }
+    },
+    "trial_5_product_checks": {
+      "tt_max_products": {
+        "endpoints": 8192,
+        "violating": 2701,
+        "worst_ps": -139.6939,
+        "tns_ps": -185545.2182
+      },
+      "tt_max_banks": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 420.6506,
+        "tns_ps": 0
+      },
+      "tt_min_products": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 98.7681,
+        "tns_ps": 0
+      },
+      "tt_min_banks": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 186.0972,
+        "tns_ps": 0
+      },
+      "ss_max_products": {
+        "endpoints": 8192,
+        "violating": 7824,
+        "worst_ps": -821.019,
+        "tns_ps": -3844935.9235
+      },
+      "ss_max_banks": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 24.0271,
+        "tns_ps": 0
+      },
+      "ss_min_products": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 145.0467,
+        "tns_ps": 0
+      },
+      "ss_min_banks": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 270.8127,
+        "tns_ps": 0
+      }
+    },
+    "trial_5_worst_launches": {
+      "tt": {
+        "_0898978_/QN": {
+          "signal": "pc_sl[101]",
+          "endpoints": 4096,
+          "violating": 1421
+        },
+        "_0898946_/QN": {
+          "signal": "pc_sl[69]",
+          "endpoints": 4048,
+          "violating": 1280
+        },
+        "_0898953_/QN": {
+          "signal": "pc_sl[76]",
+          "endpoints": 48,
+          "violating": 0
+        }
+      },
+      "ss": {
+        "_0898978_/QN": {
+          "signal": "pc_sl[101]",
+          "endpoints": 646,
+          "violating": 614
+        },
+        "_0898985_/QN": {
+          "signal": "pc_sl[108]",
+          "endpoints": 3450,
+          "violating": 3370
+        },
+        "_0898953_/QN": {
+          "signal": "pc_sl[76]",
+          "endpoints": 4034,
+          "violating": 3794
+        },
+        "_0898946_/QN": {
+          "signal": "pc_sl[69]",
+          "endpoints": 62,
+          "violating": 46
+        }
+      }
+    },
+    "trial_5_reset": {
+      "tt_recovery": {
+        "endpoints": 61092,
+        "violating": 0,
+        "worst_ps": 959.5547,
+        "tns_ps": 0
+      },
+      "tt_removal": {
+        "endpoints": 61092,
+        "violating": 0,
+        "worst_ps": 188.4214,
+        "tns_ps": 0
+      },
+      "ss_recovery": {
+        "endpoints": 61092,
+        "violating": 0,
+        "worst_ps": 846.8027,
+        "tns_ps": 0
+      },
+      "ss_removal": {
+        "endpoints": 61092,
+        "violating": 0,
+        "worst_ps": 281.3081,
+        "tns_ps": 0
+      }
+    },
+    "negative_checks": "14 malformed tree variants, partial reset coverage, duplicate endpoint and four mismatched detail variants rejected",
+    "exact_replay": "Same fixed input regenerated identical Verilog and topology JSON. All 36 original STA report files matched.",
+    "control": "Trial 2 without the reset tree produced 104547.7031 ps input slew on the SS MBIST BUFx4 path, outside the 320 ps table limit.",
+    "lec_scope": "All original bytes after buffer collapse and extracted buffer network versus direct connections using INVBUF RVT Verilog."
+  },
   "mxm_bank_select_preplacement": {
     "host": "HC-202609011030",
     "cpu": 17,

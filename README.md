@@ -72,6 +72,8 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Full-chip fanout experiments](docs/CHIP_FANOUT.md) on one fixed ASAP7 FF map bring bank-to-product setup to +420.65 ps TT and +24.03 ps SS across all 8,192 destinations. With unrestricted launches, 2,701 TT and 7,824 SS product endpoints still fail. The 230,991-point Formality check covers the new buffer connections. These results precede placement and wire RC.
+
 Across four unplaced maps the [MXM weight-bank selector](docs/MXM_CTRL_RETIME.md#weight-bank-select-loads-before-placement) drives 2,184 and 2,181 pins on its two polarities in each MXM. The east selector launches the worst directed product-input path in both corners.
 
 [ASAP7 SRAM masks](docs/ASAP7_SRAM_MASKS.md) now pass all 512 byte masks on each of the primary and spare rows. The two-macro chip binding uses whole words. Both inferred and external-model builds passed 18 targeted VCS cases each. The recovered RAM libraries only provide TT timing.

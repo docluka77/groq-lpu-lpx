@@ -217,6 +217,8 @@ bash synth/dc_fm_openroad/run_mxm_column_probe.sh "$run/column"
 
 ## Weight-bank select loads before placement
 
+[Six follow-up trials](CHIP_FANOUT.md) distribute both selector polarities and track unrestricted launches at the same 8,192 product pins. The load measurements below describe the original maps.
+
 The worst product-input path in the two targeted corners starts at the
 east MXM weight-bank select in four successive full-chip maps. In the
 `c0a1398` map the launch flop is `_0974867_` and the first inverter is

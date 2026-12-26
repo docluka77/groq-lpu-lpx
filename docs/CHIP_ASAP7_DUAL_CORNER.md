@@ -1,5 +1,7 @@
 # Pipelined LPX top level on predictive ASAP7
 
+The [new buffer-tree comparison](CHIP_FANOUT.md) uses the unplaced FF map and separate reset checks. The global-route results below retain their original netlists and constraints.
+
 The [March retention comparison](SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) uses the `c0a1398` reduced FF-storage map. All seven unplaced setup searches still fail at both corners.
 
 The [eight-entry IMEM comparison](IMEM_PREDECODE.md#full-chip-comparison-before-placement) measures the next RTL change before placement. Its SS MXM PC to APB slack is −1,253.2489 ps at `164467d`.

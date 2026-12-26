@@ -1,5 +1,7 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Mapped fanout trials](CHIP_FANOUT.md) verify a buffer ECO on the fixed FF chip. The final cut passed 230,991 Formality points. Both corners pass pre-placement core reset recovery and removal across 61,092 pins. Product setup, reduction, ICU and telemetry still fail. Whole-chip RTL-to-gate LEC and a physical rerun remain open.
+
 > [ASAP7 RAM audit](ASAP7_SRAM_MASKS.md) found identical TT and nominally slow SRAM tables. The [reduced full-chip map](SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) uses FF storage. All seven of its directed setup searches still fail in both corners.
 
 > The [INT8 telemetry change](MXM_ZERO_TELEMETRY.md) has new block LEC and chip-level simulation evidence. The selected global route below predates this RTL. No hold, electrical, power or setup result should be transferred to the new netlist.

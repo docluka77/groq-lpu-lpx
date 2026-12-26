@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+在同一份 ASAP7 寄存器存储网表上，[全芯片扇出对照](docs/CHIP_FANOUT.md)中两个权重银行选择寄存器到全部 8,192 个乘积端点的最差 setup 裕量为 TT +420.65 ps、SS +24.03 ps。放开起点后，TT 仍有 2,701 个端点违例，SS 有 7,824 个。Formality 通过新增缓冲网络的 230,991 个比较点。这组数据来自布局前分析，未计入布线寄生。
+
 四版布局前网表中，每个 [MXM 权重银行选择信号](docs/MXM_CTRL_RETIME.md#weight-bank-select-loads-before-placement)的反相和正相网络分别驱动 2,184 和 2,181 个引脚。两角最差乘积输入路径均从东侧选择寄存器发出。
 
 [ASAP7 SRAM 掩码修复](docs/ASAP7_SRAM_MASKS.md)后，通用 72 位接口的主行和备用行各通过 512 种掩码。芯片顶层固定全字写，每个子字继续使用两个宏。推断存储和外部模型各通过 18 个 VCS 用例。归档 SRAM 库只有 TT 时序表。
