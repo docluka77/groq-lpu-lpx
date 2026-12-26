@@ -1,0 +1,122 @@
+{
+  "checkout": "6100bc141723185f0d3dcd4d0590a266401ecfb6",
+  "host": "HC-202609011030",
+  "vcs": "X-2025.06-SP1",
+  "cpu_affinity": 17,
+  "source_sha256": {
+    "uvm_tb/vcs/turbo_pool/audit_vectors.py": "6a99b777e5d16aa1e38e6e83e2bb3ec68d93a901ed2a7e085cf85aef0c44e9cf",
+    "uvm_tb/vcs/turbo_pool/prepare.py": "ba8c62bc31d7dc7277a85f6d1069da99acbe116bbc16bcd7c317457715d2166e",
+    "uvm_tb/vcs/turbo_pool/tb.sv": "48f889c2ce06622ff7d5a447d397f4b5fa20b2fcb091fb397ab2fb286e3663b1",
+    "uvm_tb/vcs/turbo_pool/tests.tsv": "fba20b774f936029320152c5614e5e01cff8ef80e01d3a12ef5aa8c125d35fab",
+    "uvm_tb/vcs/turbo_pool64/tests.tsv": "1b4582a770676780929f035444264fab904b9a4849977150c361f5355ca2fa3b"
+  },
+  "assets_sha256": {
+    "TinyStories-valid.txt": "94e431816c4cce81ff71e4408ff8d3bda9a42e8d2663986697c3954288cb38b4",
+    "stories260K.bin": "b0a507e7ad0f626624f17112325e66691f9076d622e1d3274d103d00299f2696",
+    "tok512.model": "dfff07d929db979913f166ec94a6f5ecad4c70cfed8eb5c9cbe7e464455e46f5"
+  },
+  "profiles": [
+    {
+      "suite": "turbo_pool",
+      "image_sha256": "1df421755ddd20cdf22944e0a01f7a387a656b49d5a41e370d4f1677eabcab0f",
+      "prompts": {
+        "built_in": 16,
+        "excerpts": 0,
+        "unique_texts": 16,
+        "unique_token_rows": 16,
+        "token_sha256": "a5523dff2653f9bce662ed3e4c762083d9fe4368e132c76b2857e5285dab7fa1"
+      },
+      "vector_steps": 512,
+      "reference_sha256": "0130e7e13110163beb404f2236780333d069523db9636acf70a868dbaccd9797",
+      "scope": "vectors and retired predictions",
+      "cases": {
+        "9201": {
+          "retired": 32,
+          "feedback": 17,
+          "replacements": 0,
+          "users": 1,
+          "stage_values": 176768,
+          "implied_logits": 16384,
+          "cycles": 198585,
+          "batches": 32,
+          "singles": 32,
+          "step_limit": 32,
+          "sim_sha256": "f0a10ac5eaa2bfc55d5ab6f78c80d6cd7179e56dc89d456f72f43bf932a9c9a6",
+          "unique_initial_prompt_rows": 1
+        },
+        "9202": {
+          "retired": 128,
+          "feedback": 68,
+          "replacements": 0,
+          "users": 4,
+          "stage_values": 707072,
+          "implied_logits": 65536,
+          "cycles": 226786,
+          "batches": 33,
+          "singles": 0,
+          "step_limit": 32,
+          "sim_sha256": "7cd9d58cdbfe4e31216e708b5f79e47db5dacc206d86bded8e2756d003ad0a44",
+          "unique_initial_prompt_rows": 4
+        },
+        "9203": {
+          "retired": 512,
+          "feedback": 272,
+          "replacements": 0,
+          "users": 16,
+          "stage_values": 2828288,
+          "implied_logits": 262144,
+          "cycles": 396168,
+          "batches": 32,
+          "singles": 0,
+          "step_limit": 32,
+          "sim_sha256": "ceb755d87fad7b14e1670bc70167e9bf3ff68b1229c03d436ab926e072457ece",
+          "unique_initial_prompt_rows": 16
+        },
+        "9204": {
+          "retired": 296,
+          "feedback": 26,
+          "replacements": 16,
+          "users": 16,
+          "stage_values": 1635104,
+          "implied_logits": 151552,
+          "cycles": 281087,
+          "batches": 28,
+          "singles": 1,
+          "step_limit": 20,
+          "sim_sha256": "1707ca1c1f82de92acb2d9f0ef118b6ff896912a2b1c8dcb08b21cd9413e32db",
+          "unique_initial_prompt_rows": 16
+        }
+      }
+    },
+    {
+      "suite": "turbo_pool64",
+      "image_sha256": "1df421755ddd20cdf22944e0a01f7a387a656b49d5a41e370d4f1677eabcab0f",
+      "prompts": {
+        "built_in": 16,
+        "excerpts": 48,
+        "unique_texts": 64,
+        "unique_token_rows": 55,
+        "token_sha256": "d21e063d458517381ced46ad02503f2b9740aa65deb8762f9245fa61d6123c49"
+      },
+      "vector_steps": 1280,
+      "reference_sha256": "d600801b758c1878bbf812ecc063dccf893b13825883076ecb14fdc24b4cbb79",
+      "scope": "one case only",
+      "cases": {
+        "9261": {
+          "retired": 640,
+          "feedback": 160,
+          "replacements": 0,
+          "users": 32,
+          "stage_values": 3535360,
+          "implied_logits": 327680,
+          "cycles": 409137,
+          "batches": 21,
+          "singles": 0,
+          "step_limit": 20,
+          "sim_sha256": "c58948650730572f022786269f8539f95ed3071c0e167fb2be6394cfc5d0f27d",
+          "unique_initial_prompt_rows": 31
+        }
+      }
+    }
+  ]
+}

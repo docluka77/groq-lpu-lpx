@@ -76,6 +76,13 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Stories260K input and feedback audit](docs/TURBO_POOL_INPUTS.md)
+checks the program image, ordered vectors, per-user argmax and simulation
+logs. It verified 968 retirements across the four 16-slot cases and 640
+in the first 64-slot case with 32 active users. The 64 prompt texts
+produce 55 distinct initial token sequences. This is a decode-pool
+result. The partial 64-slot suite remains outside the completed total.
+
 [DOT preselection trial and APB regression](docs/DOT_PRESELECT.md)
 adds chip seed 9507. The production RTL snapshot now covers 37/44 VCS
 suites with 111 passes and 18 expected failures. The experimental patch
