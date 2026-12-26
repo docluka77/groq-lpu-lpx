@@ -72,6 +72,13 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[NIM preselection](docs/NIM_PRESELECT.md) moves stream and route
+selection ahead of issue. Direct LPU RTL equivalence passed 100,681
+points in the pipelined INT8 configuration. The NIM block passed
+1,209 points in each gate flow. On the [preceding KV chip map](docs/KV_CHIP_TIMING.md)
+all eight handshake output checks pass with explicit buffers. Its
+SS ICU and reduction paths still miss setup by 834.75 and 782.42 ps.
+
 [KV ingress](docs/KV_INGRESS.md) adds **kv_in_ready_o** and
 **kv_pending_o**. Hold the input until accepted and wait for drain before
 reusing SRAM. Both KV and DMA tests passed on 1, 2 and 4 superlanes with

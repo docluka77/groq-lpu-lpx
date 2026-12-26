@@ -1,4 +1,274 @@
 {
+  "nim_preselection": {
+    "additional_first_run": {"suites": 17, "pass": 42, "expected_fail": 9, "fail": 5, "archive": "more1", "failures": ["high_intensity_cross_ref 3291", "llm_longctx_bench 9802, 9805, 9806, 9808"]},
+    "evidence": "docs/NIM_PRESELECT.md",
+    "parent": "d28a409aad91e27aa78a272230b76099fdca6e7c",
+    "host": "WSL Ubuntu 24.04 HC-202609011030",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/nim01",
+    "resources": "CPU16 and CPU17. One thread per heavy job, at most two. No GPU.",
+    "tools": "VCS X-2025.06-SP1, Verilator 5.054, Yosys 0.53+81, DC X-2025.06-SP4, Formality X-2025.06",
+    "rtl_sha256": {
+      "rtl/groq_lpu_top.sv": "e74bb2e373abb6a0ff835f2eaef485f2b427545e3ff00943edc6abb1129aeb17",
+      "rtl/groq_nim_realsync.sv": "08a09e6d801e20f63865d10005ff8e11330ad7139678527f3973ca2fdc95f0bb"
+    },
+    "phase": "Unchanged issue mask for opcode. Raw SID, destination and route. Early deskew operand. No latency, instruction or scheduler changes.",
+    "vcs": {
+      "old_new_configs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "per_config": {
+        "cycles": 238,
+        "sids": 32,
+        "route_inputs": 64,
+        "send": 95,
+        "loopback": 16,
+        "add": 20,
+        "forward": 16,
+        "blocked": 9
+      },
+      "nim_retirement_vxm_nim_c2c_pass": 10,
+      "expected_failures": 3,
+      "dual_wall": true,
+      "stories260k": "PASS",
+      "chip_default_int8_passes_per_binding": [
+        6,
+        6,
+        6
+      ],
+      "same_program_files_per_cluster_run": 21,
+      "layer_cycles": 569,
+      "kv_dma_cases": 12,
+      "bindings": [
+        "inferred",
+        "external ASAP7 model"
+      ],
+      "kv_dma_superlanes": [
+        1,
+        2,
+        4
+      ]
+    },
+    "formal": {
+      "zero_init_assertions": 13,
+      "bounded_steps": 6,
+      "lpu_rtl_to_rtl": {
+        "params": "P_MEM_ADDR_W=3, FP8=0, FP16=0, P_VXM_PIPE_STAGE=1, P_PC_ROW=1",
+        "name_matches": 100681,
+        "passing_port": 34721,
+        "passing_dff": 65960,
+        "not_compared_constant_regs": 4148,
+        "not_compared_unread": 56,
+        "unmatched": 0
+      },
+      "nim_dc_svf": 1209,
+      "nim_asap7": 1209,
+      "deskew_matches": 580,
+      "asap7_netlist_sha256": "ed23601c3feedff75847dc84ada56de1c0b3e731267b5324f5f694c1c933ba65",
+      "pairs_sha256": "9df8c5c86e75ead9052c0bfeb14e97d45a3b7bfb8e05caf778739987212398f4",
+      "unmatched_compare_points": 0
+    },
+    "tests_including_mapping_and_tree": 17
+  },
+  "kv_chip_timing": {
+    "evidence": "docs/KV_CHIP_TIMING.md",
+    "rtl": "d28a409aad91e27aa78a272230b76099fdca6e7c",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/kv01",
+    "host": "WSL Ubuntu 24.04 HC-202609011030",
+    "tools": "Yosys 0.53+81, OpenROAD 2.0, OpenSTA 2.6.0, Formality X-2025.06",
+    "phase": "Predictive ASAP7, 1 SL reduced FF-storage chip, 1200/2400 ps, fresh native 753-output core constraints, ideal clocks and no wire RC. Directed endpoints only.",
+    "resources": "CPU17. One worker, no GPU. Mapping peak RSS 4733348 KiB. Native rawD RSS 3801816 KiB.",
+    "native_sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "core_outputs": 753,
+    "host_outputs": 1,
+    "yosys_cells_including_scopeinfo": 785557,
+    "scopeinfo": 654,
+    "standard_cells": 784903,
+    "standard_cell_area_um2": 103749.50124,
+    "native_area_with_ties_um2": 108778.9451,
+    "raw_opensta": "rawDS",
+    "raw_sha256": "9cf4594e65d6c39bc38358f07a3b09766744a4786405537204673bfdd2bffa1e",
+    "buffered_opensta": "dualDT",
+    "buffered_sha256": "f7f8f74fbfdb70992825f58e43999171537fdbcefc03ebf98a28c04468cc7533",
+    "formal_cut": {
+      "inputs": 1593,
+      "outputs": 254804,
+      "buffers": 19609,
+      "max_buffer_pins": 21,
+      "max_depth": 5
+    },
+    "raw_ps": {
+      "tt": {
+        "mbist": -12031.2949,
+        "icu": -9924.7725,
+        "product": -78037.7734,
+        "reduce": -102.9704,
+        "kv_in_ready_o_max": -201365.3281,
+        "kv_in_ready_o_min": 225.1902,
+        "kv_pending_o_max": 962.2602,
+        "kv_pending_o_min": 224.4145,
+        "pc101": null,
+        "pc": null,
+        "telemetry": -282.7298
+      },
+      "ss": {
+        "mbist": -16130.2861,
+        "icu": -8820.7412,
+        "product": -37199.9883,
+        "reduce": -782.4235,
+        "kv_in_ready_o_max": -333226.7188,
+        "kv_in_ready_o_min": 277.2581,
+        "kv_pending_o_max": 900.3651,
+        "kv_pending_o_min": 275.6208,
+        "pc101": null,
+        "pc": null,
+        "telemetry": -1037.0754
+      }
+    },
+    "buffered_ps": {
+      "tt": {
+        "mbist": 230.0598,
+        "icu": -141.3165,
+        "product": 50.2978,
+        "reduce": -102.9704,
+        "kv_in_ready_o_max": 804.0165,
+        "kv_in_ready_o_min": 225.1902,
+        "kv_pending_o_max": 962.2602,
+        "kv_pending_o_min": 224.4145,
+        "pc101": null,
+        "pc": null,
+        "telemetry": 203.3248
+      },
+      "ss": {
+        "mbist": -258.9829,
+        "icu": -834.7498,
+        "product": -536.6497,
+        "reduce": -782.4235,
+        "kv_in_ready_o_max": 660.7332,
+        "kv_in_ready_o_min": 277.2581,
+        "kv_pending_o_max": 900.3651,
+        "kv_pending_o_min": 275.6208,
+        "pc101": null,
+        "pc": null,
+        "telemetry": -244.2629
+      }
+    },
+    "product_paths": {
+      "tt_max_products": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 50.2978,
+        "tns_ps": 0
+      },
+      "tt_min_products": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 98.7681,
+        "tns_ps": 0
+      },
+      "ss_max_products": {
+        "endpoints": 8192,
+        "violating": 6157,
+        "worst_ps": -536.6497,
+        "tns_ps": -1886970.8533
+      },
+      "ss_min_products": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 145.0467,
+        "tns_ps": 0
+      }
+    },
+    "row_paths": {
+      "tt_max": {
+        "endpoints": 64,
+        "violating": 0,
+        "worst_ps": 342.6652,
+        "tns_ps": 0,
+        "start": "_0915225_",
+        "end": "_0915225_"
+      },
+      "tt_min": {
+        "endpoints": 64,
+        "violating": 0,
+        "worst_ps": 54.753,
+        "tns_ps": 0,
+        "start": "_0915225_",
+        "end": "_0915225_"
+      },
+      "ss_max": {
+        "endpoints": 64,
+        "violating": 40,
+        "worst_ps": -106.593,
+        "tns_ps": -2038.1537,
+        "start": "_0915225_",
+        "end": "_0915226_"
+      },
+      "ss_min": {
+        "endpoints": 64,
+        "violating": 0,
+        "worst_ps": 79.0395,
+        "tns_ps": 0,
+        "start": "_0915225_",
+        "end": "_0915225_"
+      }
+    },
+    "core_reset": {
+      "tt_recovery": {
+        "endpoints": 61162,
+        "violating": 0,
+        "worst_ps": 959.9679,
+        "tns_ps": 0
+      },
+      "tt_removal": {
+        "endpoints": 61162,
+        "violating": 0,
+        "worst_ps": 187.2712,
+        "tns_ps": 0
+      },
+      "ss_recovery": {
+        "endpoints": 61162,
+        "violating": 0,
+        "worst_ps": 847.7304,
+        "tns_ps": 0
+      },
+      "ss_removal": {
+        "endpoints": 61162,
+        "violating": 0,
+        "worst_ps": 279.0174,
+        "tns_ps": 0
+      }
+    },
+    "nim": {
+      "stream_bits_reachable_from_icu": 128,
+      "directed_icu": {
+        "tt": {
+          "start": "_1427362_",
+          "end": "_1229923_",
+          "slack_ps": -141.3165,
+          "stream_bits": [
+            56
+          ],
+          "crc_bit": 2
+        },
+        "ss": {
+          "start": "_1427362_",
+          "end": "_1229923_",
+          "slack_ps": -834.7498,
+          "stream_bits": [
+            56
+          ],
+          "crc_bit": 2
+        }
+      }
+    }
+  },
   "kv_ordered_ingress": {
     "evidence": "docs/KV_INGRESS.md",
     "parent": "216f1bf55f9516dd51a8e2a442df8898beefd971",

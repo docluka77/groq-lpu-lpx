@@ -42,6 +42,11 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[NIM 操作数预选](docs/NIM_PRESELECT.md)把流选择和路由计算提前到指令发射前。
+INT8 流水配置的新旧 LPU RTL 直接等价通过 100,681 个比较点。
+NIM 模块在两套门级流程中各通过 1,209 点。[上一版 KV 全芯片映射](docs/KV_CHIP_TIMING.md)
+加缓冲后，两个握手输出的 8 项检查均通过。SS 角的 ICU 使能与归约路径仍分别差 834.75 和 782.42 ps。
+
 [KV 输入](docs/KV_INGRESS.md)新增 **kv_in_ready_o** 和 **kv_pending_o**。
 发送端应保持输入直到握手，复用 SRAM 前需等待写入完成。1、2、4 个 Superlane 在推断存储
 与外部 SRAM 模型上的 KV 和 DMA 测试均通过。[上一版 MEM 的布局前测量](docs/MEM_CHIP_TIMING.md)

@@ -86,7 +86,9 @@ no GPU. VCS X-2025.06-SP1 warned about the WSL kernel version.
   refuses old SDC replay on a changed port list. New maps request
   max/min checks per KV output at TT and SS. The 11 I/O and buffer-tree
   unit tests and the archived fetch report fault tests passed. Port
-  unit tests are separate from native mapped timing evidence.
+  unit tests are separate from native mapped timing evidence. See
+  [the fresh 753-output measurement](KV_CHIP_TIMING.md) for the
+  actual dual-corner results at `d28a409`.
 
 ## Replay
 

@@ -165,15 +165,26 @@ def proof(folder, original, mapped):
     return {k: meta[k] for k in ("inputs", "outputs", "buffers", "max_buffer_pins", "max_depth")}
 
 
+def timing_scope(text, digest):
+    """Compare the probes after checking the per-netlist identity marker."""
+    scope = text.split("# Tree diagnostics\n")[0]
+    markers = [line for line in scope.splitlines() if line.startswith("# KV_OUTPUTS")]
+    if not markers:
+        return scope
+    if markers != ["# KV_OUTPUTS " + digest]:
+        raise ValueError("Wrong KV probe identity")
+    return re.sub(r"^# KV_OUTPUTS [a-f0-9]{64}$", "# KV_OUTPUTS", scope, flags=re.M)
+
+
 def compare_trees(old, new, lec, reference):
     result = compare(old, new)
     result["stage"] = "unplaced, ideal clocks, explicit buffer ECO, no wire RC or automatic repair"
     result["tree_cut_lec"] = proof(lec, result["baseline"]["mapped_sha256"], result["candidate"]["mapped_sha256"])
     if (old / "targets.json").read_bytes() != (new / "targets.json").read_bytes():
         raise ValueError("Different MXM targets")
-    def scope(where):
-        return (where / "targets.tcl").read_text().split("# Tree diagnostics\n")[0]
-    if scope(old) != scope(new):
+    before = timing_scope((old / "targets.tcl").read_text(), result["baseline"]["mapped_sha256"])
+    after = timing_scope((new / "targets.tcl").read_text(), result["candidate"]["mapped_sha256"])
+    if before != after:
         raise ValueError("Changed timing searches")
     base, test = products(old), products(new)
     for name, observed in [("baseline", base), ("candidate", test)]:

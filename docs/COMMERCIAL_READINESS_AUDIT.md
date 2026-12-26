@@ -15,9 +15,12 @@
 The [KV ingress regression](KV_INGRESS.md) exercises backpressure, sleep,
 MBIST and broadcast drain on both SRAM models for one, two and four
 superlanes. The [preceding MEM timing experiment](MEM_CHIP_TIMING.md)
-uses the 751-output configuration at `216f1bf`. The two new KV outputs
-require a fresh chip map and SDC. Full-chip direct LEC and physical
-signoff remain open.
+uses the 751-output configuration at `216f1bf`. The [new 753-output map](KV_CHIP_TIMING.md)
+at `d28a409` has a fresh SDC. Both KV ports pass TT/SS max/min with
+explicit buffers. The SS setup deficit through the ICU enable is
+834.7498 ps to a TX CRC register. The [NIM change](NIM_PRESELECT.md)
+has direct RTL-to-RTL LPU and two NIM block LEC results. Whole-chip
+RTL-to-gate equivalence, timing closure and physical signoff remain open.
 
 [Independent host writes](MEM_HOST_WRITES.md) correct a silent loss of
 scheduled data on distinct banks. The new checks cover both hemispheres,

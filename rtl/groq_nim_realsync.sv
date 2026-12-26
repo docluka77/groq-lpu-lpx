@@ -227,6 +227,7 @@ module groq_nim_realsync #(
   logic [15:0] incoming_lateness;
   logic        incoming_late;
   logic [P_DESKEW_DEPTH-1:0] buf_matches;
+  logic [P_STREAM_WIDTH-1:0] remote_allreduce_operand;
   logic        buffered_hit;
   logic        slot_match_multi;
 
@@ -252,6 +253,10 @@ module groq_nim_realsync #(
       end
     end
     buffered_hit = slot_match_valid;
+    // With no stored match both the due-now bypass and the direct
+    // receive case use the arriving data. Its eligibility is checked
+    // separately at retirement, off the vector-add and TX CRC path.
+    remote_allreduce_operand = buffered_hit ? deskew_released_data : c2c_rx_data_i;
     slot_match_multi = buffered_hit && |(buf_matches & ~(P_DESKEW_DEPTH'(1) << slot_match_idx));
     if (!buffered_hit && due_now) begin
       slot_match_valid = 1'b1;
@@ -308,13 +313,11 @@ module groq_nim_realsync #(
   // ---------------------------------------------------------------------------
   // 3. Dragonfly High-Radix Router & In-Network All-Reduce Datapath
   // ---------------------------------------------------------------------------
-  logic [P_STREAM_WIDTH-1:0] remote_allreduce_operand;
   logic [P_STREAM_WIDTH-1:0] allreduce_sum_comb;
   // BUG-LIT-003: ISCA 2022 Hardware-Aligned Counter (HAC) Consensus Deskew State
   logic [15:0]               hac_counter_q;
   logic                      hac_deskew_locked_q;
 
-  assign remote_allreduce_operand = slot_match_valid ? deskew_released_data : c2c_rx_data_i;
   assign allreduce_sum_comb       = allreduce_vec_add(local_stream_in_data_i, remote_allreduce_operand);
 
   // Single shared TX CRC-8 generator across SEND / LOOPBACK / FORWARD / ALLREDUCE_ADD

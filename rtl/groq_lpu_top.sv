@@ -272,8 +272,11 @@ module groq_lpu_top #(
   logic [15:0]               nim_deskew_target_unused;
   logic                      nim_ping_ack;
 
-  assign nim_stream_in_valid = select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_NIM], stream_valid_west_o[groq_pkg::SLICE_NIM], slice_vliw_bundle_o[groq_pkg::SLICE_NIM][111:107]);
-  assign nim_stream_in_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_NIM], stream_data_west_o[groq_pkg::SLICE_NIM], slice_vliw_bundle_o[groq_pkg::SLICE_NIM][111:107]);
+  // Let the stream mux and route calculation start during issue decode.
+  // Keep the masked opcode for the independent FORWARD receive path.
+  wire [4:0] nim_src = imem_vliw_bundle_i[groq_pkg::SLICE_NIM][111:107];
+  assign nim_stream_in_valid = select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_NIM], stream_valid_west_o[groq_pkg::SLICE_NIM], nim_src);
+  assign nim_stream_in_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_NIM], stream_data_west_o[groq_pkg::SLICE_NIM], nim_src);
 
   groq_nim_realsync #(
     .P_LANES        (groq_pkg::SUPERLANE_LANES),
@@ -288,9 +291,9 @@ module groq_lpu_top #(
     .realsync_aligned_time_i        (realsync_aligned_time_o[15:0]),
     .expected_flight_cycles_i       (expected_flight_cycles_i),
     .local_chip_id_i                (local_chip_id_i),
-    .tx_dst_chip_i                  (slice_vliw_bundle_o[groq_pkg::SLICE_NIM][19:16]),
-    .ugal_nonminimal_en_i           (slice_vliw_bundle_o[groq_pkg::SLICE_NIM][20]),
-    .link_congested_i               (slice_vliw_bundle_o[groq_pkg::SLICE_NIM][21]),
+    .tx_dst_chip_i                  (imem_vliw_bundle_i[groq_pkg::SLICE_NIM][19:16]),
+    .ugal_nonminimal_en_i           (imem_vliw_bundle_i[groq_pkg::SLICE_NIM][20]),
+    .link_congested_i               (imem_vliw_bundle_i[groq_pkg::SLICE_NIM][21]),
     .local_stream_in_valid_i        (nim_stream_in_valid),
     .local_stream_in_data_i         (nim_stream_in_data),
     .local_stream_out_valid_o       (nim_stream_out_valid),

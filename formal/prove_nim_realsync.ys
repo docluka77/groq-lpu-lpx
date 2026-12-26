@@ -1,5 +1,6 @@
-read_verilog -sv -DFORMAL -I/nfs/share/home/chenpei/hyr/groq_lpu_tsp_20261106/rtl /nfs/share/home/chenpei/hyr/groq_lpu_tsp_20261106/rtl/groq_nim_realsync.sv
-prep -top groq_nim_realsync
+read_slang --single-unit --top groq_nim_realsync -DFORMAL -Irtl rtl/groq_pkg.sv rtl/groq_nim_realsync.sv
+prep -top groq_nim_realsync -flatten
+memory_map
 async2sync
 chformal -lower
 sat -verify -seq 6 -set-init-zero -prove-asserts

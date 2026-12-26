@@ -20,7 +20,7 @@ for top in "$@"; do (
       params="P_WIDTH=$width"
       file=$top; slang="-G P_WIDTH=$width" ;;
     groq_lpu_imem) file=$top; params=P_DEPTH=8; slang='-G P_DEPTH=8' ;;
-    groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select|groq_mem_bank_claim) file=$top ;;
+    groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select|groq_mem_bank_claim|groq_nim_realsync) file=$top ;;
     groq_mxm_mul8s|groq_mxm_col_int8) file=groq_mxm_slice ;;
     groq_mxm_slice)
       file=groq_mxm_slice
@@ -42,19 +42,30 @@ for top in "$@"; do (
     bash "$flow/prove_imem_rows.sh" "$out/row_proof"
     sha256sum "$flow/prove_imem_rows.sh" "$REPO/formal/imem_row_check.sv" >> inputs.sha256
   fi
+  before_map= after_map=
+  if [[ $top == groq_nim_realsync ]]; then
+    before_map='write_json pre.json;'
+    after_map='write_verilog -noattr -norename names.v;'
+  fi
   echo "Mapping $top $params"
   taskset -c "$OR_CPUS" yosys -m slang -q -l yosys.log -p "
     read_slang --single-unit --keep-hierarchy -DSYNTHESIS -Irtl --top $top $slang $FM_RTL_FILES;
     hierarchy -check -top $top;
     synth -top $top -noabc;
     dfflegalize -cell \$_DFF_P_ 01 -cell \$_DFF_PN0_ 01 -cell \$_DFF_PN1_ 01;
+    $before_map
     techmap -map $flow/asap7_dff_map_R.v;
     opt;
     abc -liberty $lib -D 1200;
     flatten; setundef -zero; clean -purge;
+    $after_map
     write_verilog -noattr $FM_GATE_NETLIST
   "
   sha256sum "$FM_GATE_NETLIST" >> inputs.sha256
+  if [[ $top == groq_nim_realsync ]]; then
+    python3 -B "$flow/nim_fm_pairs.py" pre.json names.v "$FM_GATE_NETLIST" >pairs.tcl
+    sha256sum "$flow/nim_fm_pairs.py" pre.json names.v pairs.tcl >> inputs.sha256
+  fi
   # Use one verified arithmetic identity instead of an unbounded
   # monolithic Boolean proof of differently associated adder trees.
   if [[ $top == groq_mxm_col_int8 || $top == groq_mxm_slice ]] && [[ ${MXM_DIRECT_LEC:-0} != 1 ]]; then

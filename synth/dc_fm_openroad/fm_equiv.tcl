@@ -208,7 +208,7 @@ if {$top eq "groq_mxm_zero_select" && $lib_mode eq "asap7_v"} {
     }
 }
 
-if {$top eq "groq_sram_macro_sp" && $lib_mode eq "asap7_v"} {
+if {$top in {groq_sram_macro_sp groq_nim_realsync} && $lib_mode eq "asap7_v"} {
     source pairs.tcl
 }
 match
