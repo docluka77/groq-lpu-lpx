@@ -95,9 +95,10 @@ pre-placement setup path by 332.8950 ps TT and 580.8194 ps SS. Both
 corners gained failing endpoints and lost aggregate slack. The two
 replay patches stay outside production RTL.
 
-[Barrier and rolling decode replay](docs/DECODE_REPLAY.md) adds six
-passes and 9,810,624 intermediate checks. The pre-correction snapshot
-now covers 40/44 suites with 120 passes and 18 expected failures.
+[Decode schedule replay](docs/DECODE_REPLAY.md) accounts for 2,842,176
+transfers across eight chips. All 904 predictions agree with the paired
+rolling runs. The pre-correction snapshot now covers 41/44 suites with
+123 passes and 18 expected failures.
 For the paired 16-user workload, the barrier and dense rolling schedules
 delivered 445.185 and 735.730 feedback tokens per million simulated
 cycles in the retirement window.

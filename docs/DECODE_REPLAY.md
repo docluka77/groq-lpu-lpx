@@ -60,15 +60,43 @@ Seven in-memory test groups cover valid traces and malformed events.
 A one-cycle delay introduced into an in-memory copy of the 8951 log
 was rejected. Raw VCS logs remain unchanged.
 
+## Dispatch and retirement on the same workloads
+
+The [hardware monitor](../uvm_tb/vcs/scheduled_pool/slots.sv) follows
+actual issue events for 27 slots. It checks the multiply, quantization,
+ring destination, release, addresses, readback, payload and owner against
+its own cycle offsets. It does not consume the compiler's schedule table.
+Each chip must retire every dispatch before the simulation ends.
+
+| Scheduled seed | Retired requests | Transfers per chip | Intermediate checks | Cycles including load |
+|---|---:|---:|---:|---:|
+| 8951 | 64 | 25,152 | 353,536 | 114,713 |
+| 8941 | 512 | 201,216 | 2,828,288 | 722,043 |
+| 8952 | 328 | 128,904 | 1,811,872 | 591,166 |
+
+Across the three [recorded runs](../uvm_tb/vcs/scheduled_pool/replayed.json),
+all 2,842,176 transfers retired on eight chips. Each chip ended with
+an empty slot mask and zero page restarts. This configuration disables
+the tail preload. All 22 input digests, the 904 ordered prediction
+triples (user, position, token), admission counts and cycle metrics
+match the rolling runs without this monitor. This adds observability
+on the same three workloads. It adds no new token trajectories.
+
+The scheduled and tail readers share a check for all eight lifetime
+records and all eight preload records. It rejects ambiguous log selection,
+nonintegral per-chip counts, leaked slots, duplicate records, missing
+predictions and unfinished preloads. Three in-memory test groups exercise
+the shared checker with and without tail preload.
+
 ## Coverage boundary and replay
 
-The two suites ran from `e814578`. Their compiled source lists, test
-tables and vector generator were unchanged through `1e829a9`. The
+The three suites ran from `e814578`. Their compiled source lists, test
+tables and vector generator were unchanged through `2640e44`. The
 new readers ran on the completed VCS logs under
 `/home/ubuntu/groq_runs/recovery_e5565ee/dot01/more5`. The cumulative
-pre-scale-fix snapshot now covers **40/44 suites, 120 passes and 18
+pre-scale-fix snapshot now covers **41/44 suites, 123 passes and 18
 expected failures**. Each suite and case counts once. This total
-excludes scheduled_pool, tail_pool, tail_long and stories_decode_stream.
+excludes tail_pool, tail_long and stories_decode_stream.
 The [separate scale correction](DOT_E4M3.md) has its own focused results.
 No latest-RTL full regression or end-to-end Qwen performance is claimed.
 
@@ -80,5 +108,6 @@ set -euo pipefail
 : "${OUT:?fresh output}" "${OR_CPUS:?one CPU}"
 v=uvm_tb/vcs
 taskset -c "$OR_CPUS" python3 -B "$v/decode_rolling/test_decode_guard.py" -v
-taskset -c "$OR_CPUS" python3 -B "$v/run.py" --jobs 1 --out "$OUT" decode_steady decode_rolling
+taskset -c "$OR_CPUS" python3 -B "$v/scheduled_pool/test_slots.py" -v
+taskset -c "$OR_CPUS" python3 -B "$v/run.py" --jobs 1 --out "$OUT" decode_steady decode_rolling scheduled_pool
 ```
