@@ -1057,6 +1057,159 @@ class chip_commercial_test extends uvm_test;
     `uvm_info("PIPE_LOCKSTEP", $sformatf("BIT-EXACT PASS: vxm_2stage_checks=%0d head_reduce_pipe_checks=%0d", vxm_checks, hr_checks), UVM_LOW)
   endtask
 
+  // 9507. One nonzero lane, all other lanes zero. Values are native DOT
+  // outputs (Q10 FP8, 4x FP4), not rescaled floating-point model values.
+  typedef struct packed {
+    logic [7:0] a, opposite, w, scale;
+    logic signed [31:0] value;
+    logic [31:0] fp;
+  } dot_apb_vec_t;
+
+  function automatic dot_apb_vec_t dot_apb_vector(input int m);
+    // {activation, opposite activation, weight, both scales, integer, FP32}
+    case (m)
+      0: return {8'hf9,8'h07,8'h03,8'h7f,-32'sd21,  32'hc1a8_0000};
+      1: return {8'h38,8'hb8,8'h38,8'h7f, 32'sd1024,32'h4480_0000};
+      2: return {8'hbc,8'h3c,8'h3c,8'h7f,-32'sd1024,32'hc480_0000};
+      3: return {8'h0f,8'h07,8'h07,8'h7f,-32'sd144, 32'hc310_0000};
+      4: return {8'h38,8'hb8,8'h0a,8'h7f,-32'sd2048,32'hc500_0000};
+      5: return {8'h0a,8'h02,8'h02,8'h38,-32'sd4,   32'hc080_0000};
+      // Reserved encodings use the weight byte sign, unlike mode 4.
+      6: return {8'h38,8'hb8,8'h0a,8'h7f, 32'sd2048,32'h4500_0000};
+      7: return {8'h38,8'hb8,8'h82,8'h7f,-32'sd2048,32'hc500_0000};
+      default: return 'x;
+    endcase
+  endfunction
+
+  task automatic run_dot_apb_flow(virtual chip_comm_if v);
+    localparam logic [31:0] LPX_RESET = 32'h012d_832a;
+    dot_apb_vec_t old_op, new_op, op;
+    logic [31:0] cfg, rdata, prev_fp, before_edge, after_edge;
+    logic signed [31:0] prev_acc;
+    logic err, prev_valid, inverse, payload;
+    int cycles, outputs, bubbles, writes, reads, holds;
+    bit [7:0] modes;
+
+    init_chip_vif(v);
+    apb_read(v, REG_LPX_CFG, rdata, err);
+    if (err !== 0 || rdata !== LPX_RESET)
+      `uvm_fatal("DOT_CFG_RESET", $sformatf("LPX_CFG=%h",rdata))
+    apb_read(v, REG_DOT_RESULT, rdata, err);
+    if (err !== 0 || rdata !== 0)
+      `uvm_fatal("DOT_RESULT_RESET", $sformatf("DOT_RESULT=%h",rdata))
+    prev_valid = 0;
+    prev_acc = 0;
+    prev_fp = 0;
+    old_op = dot_apb_vector(5);
+
+    for (int m = 0; m < 8; m++) begin
+      new_op = dot_apb_vector(m);
+      cfg = LPX_RESET;
+      cfg[18:16] = m[2:0];
+      cfg[19] = m[0];
+      // Each consecutive pair is a complete APB SETUP/ACCESS transfer.
+      //       0     1      2      3      4      5      6      7
+      // APB   write cfg    read 098      read 098      read 070
+      // input old  -old    new   -new    new    0      0      0
+      // valid  1     1      1      0      1     0      0      0
+      // acc   old    0     new     0     new   hold   hold   clear
+      for (int b = 0; b < 8; b++) begin
+        @(negedge v.clk);
+        v.psel = 1;
+        v.penable = b[0];
+        v.pwrite = b < 2;
+        v.paddr = (b >= 2 && b < 6) ? REG_DOT_RESULT : REG_LPX_CFG;
+        v.pwdata = cfg;
+        op = b < 2 ? old_op : new_op;
+        inverse = b == 1 || b == 3;
+        payload = b <= 4;
+        v.dot_valid_i = payload && b != 3;
+        v.dot_accum_en = b != 7;
+        v.dot_accum_clear = b == 0 || b == 7;
+        v.dot_act_scale = op.scale;
+        v.dot_wt_scale = op.scale;
+        v.dot_act_stream = payload ? {120'd0,(inverse ? op.opposite : op.a)} : '0;
+        v.dot_wt_stream = payload ? {120'd0,op.w} : '0;
+
+        // Sample APB at the actual transfer edge, before the CSR NBA.
+        // At b=3 the CSR takes -old. At b=5 it ignores the invalid -new.
+        before_edge = b == 3 ? old_op.fp : b == 5 ? new_op.fp : cfg;
+        after_edge = b == 3 ? old_op.fp ^ 32'h8000_0000 : before_edge;
+        @(posedge v.clk);
+        if (v.penable) begin
+          if ({v.pready,v.pslverr} !== 2'b10)
+            `uvm_fatal("DOT_APB_HANDSHAKE", $sformatf("mode=%0d b=%0d",m,b))
+          if (v.pwrite) writes++;
+          else begin
+            if (v.prdata !== before_edge)
+              `uvm_fatal("DOT_APB_PRE", $sformatf("mode=%0d b=%0d got=%h expected=%h",m,b,v.prdata,before_edge))
+            reads++;
+          end
+        end
+        #1;
+        if (v.penable && !v.pwrite && v.prdata !== after_edge)
+          `uvm_fatal("DOT_APB_POST", $sformatf("mode=%0d b=%0d got=%h expected=%h",m,b,v.prdata,after_edge))
+        if ({v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !== {prev_valid,prev_fp,prev_acc})
+          `uvm_fatal("DOT_APB_PIPE", $sformatf("mode=%0d b=%0d valid/fp/acc=%b/%h/%0d expected=%b/%h/%0d",
+                     m,b,v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o,prev_valid,prev_fp,prev_acc))
+        cycles++;
+        if (prev_valid) outputs++;
+        else bubbles++;
+        if (b == 5) holds++;
+        prev_valid = v.dot_valid_i;
+        prev_fp = payload ? op.fp ^ (inverse ? 32'h8000_0000 : 0) : 0;
+        prev_acc = (inverse || b == 7) ? 0 : op.value;
+      end
+      old_op = new_op;
+      modes[m] = 1;
+    end
+
+    // Keep valid high across a core-only reset. The always-on configuration
+    // and last valid result survive. The two reset synchronizer stages must
+    // release before a fresh pair of DOT sampling edges can produce data.
+    @(negedge v.clk);
+    v.psel = 0;
+    v.penable = 0;
+    v.dot_valid_i = 1;
+    v.dot_accum_en = 1;
+    v.dot_accum_clear = 1;
+    v.dot_act_stream = 128'h38;
+    v.dot_wt_stream = 128'h82;
+    @(posedge v.clk);
+    #1;
+    if ({v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !== '0)
+      `uvm_fatal("DOT_APB_DRAIN", "last bubble did not clear the accumulator")
+    apb_write(v, REG_CTRL, 32'h1e, err);
+    if (err !== 0 || {v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !== '0)
+      `uvm_fatal("DOT_SOFT_RESET", "live DOT result not reset")
+    apb_read(v, REG_LPX_CFG, rdata, err);
+    if (err !== 0 || rdata !== cfg) `uvm_fatal("DOT_SOFT_CFG", "configuration lost")
+    apb_read(v, REG_DOT_RESULT, rdata, err);
+    if (err !== 0 || rdata !== new_op.fp) `uvm_fatal("DOT_SOFT_CSR", "snapshot lost")
+    apb_write(v, REG_CTRL, 32'h1c, err);
+    if (err !== 0) `uvm_fatal("DOT_SOFT_RELEASE", "CTRL write failed")
+    for (int i = 1; i <= 4; i++) begin
+      @(posedge v.clk);
+      #1;
+      if ({v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !==
+          (i == 4 ? {1'b1,new_op.fp,new_op.value} : 65'd0))
+        `uvm_fatal("DOT_RESET_LATENCY", $sformatf("bad output after release at edge %0d",i))
+    end
+    // Hard reset with a valid result and another operation in flight.
+    @(negedge v.clk);
+    init_chip_vif(v);
+    if ({v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !== '0)
+      `uvm_fatal("DOT_RAW_RESET", "DOT outputs survived hard reset")
+    apb_read(v, REG_LPX_CFG, rdata, err);
+    if (err !== 0 || rdata !== LPX_RESET) `uvm_fatal("DOT_RAW_CFG", "bad reset LPX_CFG")
+    apb_read(v, REG_DOT_RESULT, rdata, err);
+    if (err !== 0 || rdata !== 0) `uvm_fatal("DOT_RAW_CSR", "bad reset DOT_RESULT")
+    if (modes != '1 || cycles != 64 || outputs != 32 || bubbles != 32 ||
+        writes != 8 || reads != 24 || holds != 8)
+      `uvm_fatal("DOT_APB_COVERAGE", "incomplete APB/DOT schedule")
+    $display("DOT_APB_PASS modes=8 cycles=%0d valid=%0d bubbles=%0d cfg_writes=%0d sweep_reads=%0d csr_holds=%0d soft_reset=1 hard_reset=1",cycles,outputs,bubbles,writes,reads,holds);
+  endtask
+
   task run_phase(uvm_phase phase);
     phase.raise_objection(this);
     if (mode == "full") begin
@@ -1069,6 +1222,8 @@ class chip_commercial_test extends uvm_test;
       run_pipe_lockstep_flow();
     end else if (mode == "lpx_soc_integrated") begin
       run_lpx_soc_integrated_flow(vif1);
+    end else if (mode == "dot_apb") begin
+      run_dot_apb_flow(vif1);
     end else if (mode == "async_axis_cdc") begin
       run_async_axis_cdc_flow(vif_cdc);
     end else begin

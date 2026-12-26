@@ -1,0 +1,165 @@
+# DOT mode preselection and APB timing
+
+The chip keeps the MEM-preselected design. Trial A lost setup margin at
+both corners. Its [patch](../synth/dc_fm_openroad/dot_preselect_trial.patch)
+is an experiment. No synthesizable module in the production file list
+changes. The 144-bit program, issue interval and pipeline timing stay intact.
+
+## P0 snapshot on production RTL
+
+On HC-202609011030 (WSL Ubuntu 24.04) the Step 0 run passed raw
+Verilator 5.054 `-Wall` at both CDC settings, VCS X-2025.06-SP1
+`chip_commercial` seeds 9501 through 9507 and the server self-test.
+The same checks passed separately on trial A. Seed 9507 adds a
+cycle-level DOT/APB test. It tracks the old configuration at the APB
+ACCESS edge, the next registered value, and status at 0x098 before
+and after NBA updates. The sweep includes the two reserved modes,
+32 valid cycles, 32 bubbles, eight writes and 24 reads. It also checks
+the soft reset, release and hard reset sequences.
+
+The cumulative production RTL snapshot through the two residency runs
+covers 37 of 44 VCS manifests, with 111 passes, 18 expected failures
+and zero unexpected failures. The prior [LPX snapshot](LPX_DPI_RECOVERY.md)
+accounts for 87 passes and all 18 negative tests. Repeated runs of the
+same cases contribute once. The following additions account for 24 passes.
+
+| Suite | New passes | Evidence |
+|---|---:|---|
+| chip_commercial | 1 | DOT status capture and reset, seed 9507 |
+| turbo_pool, lowlat_pool | 4 + 4 | Existing small-pool manifests |
+| onnx_vxm | 2 | Seeds 40517, 40518, CPython 3.11, ONNX 1.16.2, NumPy 1.24.4 |
+| decode_batch | 4 | Additional score.py comparison with 8910 and 8912 |
+| decode_pool | 6 | User counts through 16 |
+| base_pool | 1 | 32 steps |
+| decode_residency | 2 | Seed 8940, resident and matrix reload |
+
+The 8940 resident and reload cases retired 32 requests each. Both checked
+176,768 stage values and reported 100,608 transfers. Resident execution
+took 356,222 cycles against 641,278 with reload. These are simulation
+counts for this testbench. They do not measure wall-clock serving speed.
+Excluded from this snapshot are turbo_pool64, decode_steady,
+decode_rolling, scheduled_pool, tail_pool, stories_decode_stream and
+tail_long. This count spans matching RTL with successive test revisions.
+It does not represent a clean rerun of every historical suite.
+
+## Paired chip result
+
+Trial A decodes the two FP8 formats in parallel, preselects individual
+lane values and uses a signed 29-bit prefix for 16 lanes. The maximum
+magnitude of a lane is bounded by 225 shifted left by 16. The sum fits
+within the signed 29-bit range. After mapping, bits 30 through 28 are
+copies of bit 31. The endpoint checker requires the exact remaining
+bits, the alias connections and every other register. This explains
+the change from 87,536 to 87,533 D pins. No endpoint was unaccounted for.
+
+Both runs use the predictive ASAP7 reduced-memory single-superlane
+top, Yosys 0.53+81, identical cell libraries, the same tree insertion
+policy and the same replayed SDC at 1200 ps. The chip figures below
+use ideal clocks before placement without interconnect RC. They do
+not replace routed estimates or establish a signoff frequency.
+
+| Core metric | MEM baseline | Trial A | Change |
+|---|---:|---:|---:|
+| TT setup WNS (ps) | −955.0883 | −1042.9517 | −87.8634 |
+| SS setup WNS (ps) | −2048.9241 | −2134.6685 | −85.7444 |
+| TT failing endpoints | 12,482 | 12,489 | +7 |
+| SS failing endpoints | 33,866 | 33,942 | +76 |
+| TT hold minimum (ps) | +42.3979 | +42.3979 | 0 |
+| SS hold minimum (ps) | +62.6402 | +62.6402 | 0 |
+| Raw instances | 784,575 | 784,604 | +29 |
+| Inserted buffers | 45,563 | 45,582 | +19 |
+| Buffered area before ties (µm²) | 112,068.74718 | 112,077.07236 | +8.32518 |
+
+The longest path moved from mode bit 2 to activation scale bit 6
+through the zero-skip controls and arithmetic, ending at sum bit 31.
+Both corners have zero reported slew and capacitance violations.
+Trial A passed the reset recovery and removal checks. Its buffer-only
+comparison checked 583,752 outputs with 4,957 inputs. This comparison
+covers the inserted trees only. See `dot_preselect_trial` in
+[ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json)
+for input hashes, setup totals, host timing and proof identifiers.
+
+The separate 16-lane module probe uses 120 ps of input delay, an
+inactive reset and its own data fanout trees. It measured TT/SS setup
+of −962.3410/−1987.4418 ps for the reference and −1039.7794/−2120.4812 ps
+for A. It correctly predicted the direction here. The different launch
+points and external loads prevent substituting its numbers for chip timing.
+
+## Proof boundary
+
+The stock RTL of a5fd3c1 and e814578 has the same DOT digest. A paired
+VCS test compared 39,575 cycles, including 4,464 X/Z cases, reset,
+invalid accumulation, saturation and all 65,536 byte pairs per mode
+distributed over the lanes. The comparison checks compatibility with
+the old engine. The separate [integer DPI oracle](LPX_DPI_RECOVERY.md)
+provides independent arithmetic checks on production hardware.
+
+The direct uncut RTL Formality job timed out after 240 seconds. A first
+single-cut attempt also timed out. The completed comparison is a
+two-state composition at P_LANES=16 with unrestricted mode.
+
+1. Yosys SAT discharged 19 obligations covering 16 lane terms with
+   signed bounds, zero and exception flags, the scaled NVFP4 product
+   and an inductive reduction step.
+2. An additional SAT check injects a permitted prefix and a signed
+   lane value at an arbitrary iteration of the original source loops.
+   It checks the actual casts and additions. Reducing the trial width
+   to 28 in an isolated negative control produced a counterexample
+   at iteration 11 with prefix 141627436 and term 49703.
+3. Formality X-2025.06 checked all 269 consumer points with zero
+   unmatched points. The 345 inputs include two shared, free 32-bit
+   values at the final sum selector for the lane reduction and scaled
+   NVFP4 product. The previous steps justify these cuts.
+4. The evidence checker links both jobs by hashes, checks the probe
+   sources against this checkout, and validates the proof objectives
+   and comparison reports. The optional manifest arguments pin a
+   specific archive. Fresh jobs generate different log hashes.
+
+There is no direct chip RTL-to-gates LEC claim. The SAT results do not
+prove four-state behavior, other lane counts or IEEE numerical accuracy.
+
+## Replay
+
+Use a fresh detached worktree with the configured EDA environment,
+a verified predictive ASAP7 library set and a new external output root.
+Set OR_CPUS to one permitted logical CPU, supply STORIES_MODEL and
+the usual Step 0 dependencies, and keep the original chip SDC for
+the paired comparison. Run the following from that worktree.
+
+```bash
+set -euo pipefail
+f=synth/dc_fm_openroad
+rtl=rtl/groq_mxfp8_nvfp4_dot_engine.sv
+: "${OUT:?fresh absolute result directory}" "${OR_CPUS:?select one CPU}"
+mkdir "$OUT"
+bash "$f/run_step0.sh" "$OUT/stock"
+bash "$f/run_dot_map_probe.sh" "$rtl" "$OUT/ref_probe"
+git apply --check "$f/dot_preselect_trial.patch"
+git apply "$f/dot_preselect_trial.patch"
+bash "$f/run_step0.sh" "$OUT/trial"
+bash "$f/run_dot_preselect.sh" "$OUT/vcs"
+bash "$f/prove_dot_stage.sh" "$OUT/stage"
+bash "$f/run_dot_rtl_lec.sh" "$OUT/cut" --sum-cut
+python3 -B "$f/check_dot_composition.py" "$OUT/stage" "$OUT/cut"
+bash "$f/run_dot_map_probe.sh" "$rtl" "$OUT/probe"
+```
+
+For the chip rerun, point OR_REPLAY_SDC at the frozen MEM map.sdc.
+The reference and trial SDC SHA-256 must both match the recorded
+digest. Keep the original map, logs and all replay directories separate.
+
+```bash
+: "${OR_REPLAY_SDC:?base chip map.sdc}"
+export OR_REPLAY_SDC OR_FETCH_ROWS=1 OR_TREE_DIAGNOSTICS=1
+export OR_BANK_ENDPOINTS=1 OR_ALL_SYNC_RESETS=1
+bash "$f/run_asap7_7nm_signoff.sh" "$OUT/map" chip_map
+raw="$OUT/map/chip_top_v2_lpx_7nm/groq_lpu_chip_top_mapped.v"
+eco="$OUT/trees/groq_lpu_chip_top_mapped.v"
+python3 -B "$f/insert_chip_trees.py" "$raw" "$OUT/trees" \
+  --bank-taper --core-reset --cone-limit 18 --control-taper --row-inputs --all-data
+bash "$f/run_chip_group_sta.sh" "$eco" "$OR_REPLAY_SDC" "$OUT/groups"
+python3 -B "$f/check_chip_census.py" "$eco" "$OUT/groups"
+bash "$f/run_chip_map_sta.sh" "$eco" "$OUT/dual"
+bash "$f/run_chip_trees_lec.sh" "$raw" "$eco" "$OUT/buffers"
+python3 -B "$f/check_chip_resets.py" "$OUT/dual" "$raw" "$OUT/buffers"
+```

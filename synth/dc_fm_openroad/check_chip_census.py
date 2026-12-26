@@ -20,8 +20,22 @@ def require(ok, why):
         raise ValueError(why)
 
 
+DOT = rb"\gen_lpx_engines.u_lpx_dot.tree_sum_comb "
+DOT_ALIAS = b"  assign " + DOT + b"[30:28] = { " + b", ".join([DOT + b"[31]"] * 3) + b" };"
+
+
+def dot_registers(data, bits):
+    """Require all upper sign copies or the exact 29-bit sign alias."""
+    alias = data.count(DOT_ALIAS)
+    require(alias <= 1, "Duplicate DOT sign aliases")
+    expected = [*range(28), 31] if alias else list(range(32))
+    require(sorted(bits) == expected, f"Unexpected DOT sum registers {bits}")
+    return len(expected)
+
+
 def registers(data):
     domains, qn, inputs, inv = {}, {}, {}, {}
+    bits = []
     for kind, name, body in CELLS.findall(data):
         pins = {k: v.strip() for k, v in cu.PIN.findall(body)}
         if kind.startswith(b"INV"):
@@ -34,9 +48,15 @@ def registers(data):
         domains[ep] = cu.CLOCK[pins[b"CLK"]]
         qn[pins[b"QN"]] = ep
         d = pins[b"D"]
+        if d.startswith(DOT):
+            pin = re.fullmatch(rb"\[(\d+)\]", d[len(DOT):])
+            require(pin and domains[ep] == "core", f"Invalid DOT input {d!r}")
+            bits.append(int(pin[1]))
         if d.startswith(FIFO):
             inputs.setdefault(d, []).append(ep)
-    require(len(qn) == len(domains) == 87536, "Incorrect DFF census")
+    # All non-sum state is invariant across these two reduced configurations.
+    width = dot_registers(data, bits)
+    require(len(qn) == len(domains) == 87504 + width, "Incorrect DFF census")
     return domains, qn, inputs, inv
 
 
@@ -110,6 +130,7 @@ def audit(netlist, path):
     return dict(mapped_sha256=constants["mapped_sha256"], inputs_sha256=constants["inputs_sha256"],
                 sdc_sha256=constants["sdc_sha256"], coverage_sha256=constants["coverage_sha256"],
                 report_sha256=hashes, total=len(domains), dff_d=len(qn), outputs=len(outputs),
+                dot_sum_registers=len(qn) - 87504,
                 timed=len(timed), timed_by_group={g: len(p) for g, p in groups.items()},
                 constant_count=len(tied), constant_values=dict(Counter(tied.values())), constants=tied,
                 gray_cdc_count=len(cdc), gray_cdc=cdc, unaccounted=0,

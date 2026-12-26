@@ -46,7 +46,9 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
-[LPX 交叉验证](docs/LPX_DPI_RECOVERY.md)新增 DOT、PCS 和 DMA 的 VCS 清单。正常运行通过 10,800 次比较，故障注入在三个模块都被检出。修正后的 DPI 通过 655,360 次算术核对。计入新增套件和 turbo_replay 后，同版芯片 RTL 累计覆盖 30/44 套，87 项通过、18 项预期失败。
+[DOT 预选实验和 APB 回归](docs/DOT_PRESELECT.md)新增芯片测试 9507。同版生产 RTL 累计覆盖 37/44 套 VCS 回归，111 项通过、18 项预期失败。试验补丁使布局前全芯片 setup 裕量在 TT 和 SS 分别退化 87.8634 ps 和 85.7444 ps，主线保留 MEM 地址预选版。候选通过分段 SAT 和 Formality 切点比较，未切分的直接 RTL 比较超时。
+
+[LPX 交叉验证](docs/LPX_DPI_RECOVERY.md)新增 DOT、PCS 和 DMA 的 VCS 清单。正常运行通过 10,800 次比较，故障注入在三个模块都被检出。修正后的 DPI 通过 655,360 次算术核对。计入新增套件和 turbo_replay 后，当时同版芯片 RTL 累计覆盖 30/44 套，87 项通过、18 项预期失败。
 
 [MEM 地址预选与全芯片端点核查](docs/MEM_ADDRESS_PRESELECT.md)使 SS 角 ICU 和 MBIST 裕量分别改善 26.1583 ps 和 70.1517 ps。缩小存储配置下，1200 ps 布局前核心 setup 仍为 TT −955.0883 ps、SS −2048.9241 ps，TT 退化 0.8869 ps。两角最差路径都进入低精度 DOT 引擎。新旧精简配置 LPU RTL 直接等价通过 100,681 点。本版快照覆盖 VCS 28/43 套，84 项通过、17 项预期失败。下文旧版回归和布线数据只适用于各自的 RTL。
 

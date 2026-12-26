@@ -1,4 +1,194 @@
 {
+  "dot_preselect_trial": {
+    "decision": "Rejected. Stock DOT and MEM-preselected chip retained.",
+    "source_base": "e8145786375322e40d6320ca93dbc0385de10b1a",
+    "patch": "synth/dc_fm_openroad/dot_preselect_trial.patch",
+    "scope": "Predictive ASAP7 single-superlane reduced-memory chip. Buffered pre-placement, ideal clocks, no wire RC.",
+    "period_ps": 1200,
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "baseline": "mem_address_preselect.preselected",
+    "verification": {
+      "chip_commercial_per_variant": 7,
+      "vcs_differential_cycles": 39575,
+      "composition": {
+        "candidate": "3f9ddfe6fc8cd40bf6a15d53d1651c8d274df6a6ec283ad808748856cc0d98cb",
+        "cut_manifest": "9f05a69d7ef50bdf21d3b08319f16a027a133146a631c86059c78dc6de61172e",
+        "fm_sum_cut": 269,
+        "inputs": 345,
+        "loop_sat": 1,
+        "reference": "a5b16679f75cb836fa6fa4a593533fa899a23257d51fc1b285c8e62f33b9de56",
+        "stage_manifest": "1c88620c4204b78b606b38aee7bdae06a44ec91214079bf2736dac59b0cd723e",
+        "stage_sat": 19,
+        "status": "DOT_COMPOSITION_PASS",
+        "unmatched": 0
+      },
+      "direct_rtl_fm": "timeout 240 s",
+      "negative_control_28_bit": "SAT counterexample"
+    },
+    "trial": {
+      "raw_map_sha256": "635abfa47d1cd2f6d56b38a56d738ee667d5adb6ae49c83ac5ca3dfacca31129",
+      "buffered_map_sha256": "e14ec67b32b8b45fe0e631bdd9acad02eadc0491a8966959f75f1b2eeea5d3f8",
+      "raw_instances": 784604,
+      "raw_area_um2": 103724.70066,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34799,
+          "BUFx12f": 416,
+          "BUFx4": 4745,
+          "BUFx5": 5622
+        },
+        "count": 45582,
+        "area_um2": 8352.3717
+      },
+      "sum_before_ties_um2": 112077.07236,
+      "tree_cut": {
+        "inputs": 4957,
+        "outputs": 583752,
+        "buffers": 45582,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "endpoint_census": {
+        "dff_d": 87533,
+        "dot_sum_registers": 29,
+        "timed": 88239,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0
+      },
+      "tt": {
+        "core_max": {
+          "start": "dot_act_scale_i[6]",
+          "end": "_0784959_",
+          "worst_ps": -1042.9517,
+          "endpoints": 87177,
+          "violating": 12489,
+          "negative_sum_ps": -1451912.0041
+        },
+        "core_min": {
+          "start": "_0803394_",
+          "end": "_0803720_",
+          "worst_ps": 42.3979,
+          "endpoints": 87177,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0740100_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0740092_",
+          "end": "_0740096_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "baseline_core_setup": {
+          "start": "_1424610_",
+          "end": "_0784943_",
+          "worst_ps": -955.0883,
+          "endpoints": 87180,
+          "violating": 12482,
+          "negative_sum_ps": -1330152.7013
+        },
+        "delta_core_setup_ps": -87.8634,
+        "worst_recovery_ps": 960.3944,
+        "worst_removal_ps": 133.3149
+      },
+      "ss": {
+        "core_max": {
+          "start": "dot_act_scale_i[6]",
+          "end": "_0784959_",
+          "worst_ps": -2134.6685,
+          "endpoints": 87177,
+          "violating": 33942,
+          "negative_sum_ps": -16235219.6839
+        },
+        "core_min": {
+          "start": "_0803394_",
+          "end": "_0803720_",
+          "worst_ps": 62.6402,
+          "endpoints": 87177,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "_0741171_",
+          "end": "_0740100_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0740092_",
+          "end": "_0740096_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "baseline_core_setup": {
+          "start": "_1424610_",
+          "end": "_0784943_",
+          "worst_ps": -2048.9241,
+          "endpoints": 87180,
+          "violating": 33866,
+          "negative_sum_ps": -15998486.002
+        },
+        "delta_core_setup_ps": -85.7444,
+        "worst_recovery_ps": 848.6581,
+        "worst_removal_ps": 201.4131
+      }
+    },
+    "standalone_probe": {
+      "scope": "16 lanes, 1200 ps, input delay 120 ps, inactive reset, no placement or wire RC",
+      "reference": {
+        "mapped_area_um2": 2771.41014,
+        "buffered_area_um2": 2895.86502,
+        "inserted_buffers": 620,
+        "tt": {
+          "start": "zero_skip_en_i",
+          "setup_ps": -962.341,
+          "hold_ps": 46.6328,
+          "setup_violations": 74
+        },
+        "ss": {
+          "start": "zero_skip_en_i",
+          "setup_ps": -1987.4418,
+          "hold_ps": 67.2266,
+          "setup_violations": 132
+        }
+      },
+      "trial": {
+        "mapped_area_um2": 2835.03726,
+        "buffered_area_um2": 3010.28886,
+        "inserted_buffers": 871,
+        "tt": {
+          "start": "act_scale_e8m0_i[6]",
+          "setup_ps": -1039.7794,
+          "hold_ps": 46.6328,
+          "setup_violations": 69
+        },
+        "ss": {
+          "start": "act_scale_e8m0_i[6]",
+          "setup_ps": -2120.4812,
+          "hold_ps": 67.2266,
+          "setup_violations": 130
+        }
+      }
+    }
+  },
   "mem_address_preselect": {
     "reference_commit": "a99c70dc3afbce48620afcc4483bac32554bf2f7",
     "report": "docs/MEM_ADDRESS_PRESELECT.md",

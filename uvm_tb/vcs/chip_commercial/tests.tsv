@@ -4,3 +4,4 @@ chip_commercial_test	9503	+MODE=superlane2
 chip_commercial_test	9504	+MODE=lpx_soc_integrated
 chip_commercial_test	9505	+MODE=async_axis_cdc
 chip_commercial_test	9506	+MODE=superlane4
+chip_commercial_test	9507	+MODE=dot_apb

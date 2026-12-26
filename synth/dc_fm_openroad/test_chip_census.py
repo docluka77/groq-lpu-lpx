@@ -1,7 +1,7 @@
 """Small structural controls for the mapped endpoint census."""
 import unittest
 
-from check_chip_census import FIFO, crossings, partition
+from check_chip_census import DOT_ALIAS, FIFO, crossings, dot_registers, partition
 
 
 class Census(unittest.TestCase):
@@ -45,6 +45,16 @@ class Census(unittest.TestCase):
         self.timed.remove("wr3c")
         with self.assertRaises(ValueError):
             self.check()
+
+    def test_dot_sign_alias(self):
+        full, narrow = list(range(32)), [*range(28), 31]
+        self.assertEqual(dot_registers(b"", full), 32)
+        self.assertEqual(dot_registers(DOT_ALIAS, narrow), 29)
+        for blob, bits in ((b"", narrow), (DOT_ALIAS, full), (DOT_ALIAS, narrow[:-1]),
+                           (DOT_ALIAS.replace(b"[31]", b"[30]", 1), narrow),
+                           (DOT_ALIAS, narrow + [31]), (DOT_ALIAS * 2, narrow)):
+            with self.assertRaises(ValueError):
+                dot_registers(blob, bits)
 
     def test_partition(self):
         domains = dict(a="core", b="host_clk", c="core", d="core")
