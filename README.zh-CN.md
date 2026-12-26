@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[全芯片 March 对照](docs/SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement)中，`c0a1398` 的映射标准单元降至 768,238 个。布局前 SS 下，MBIST 建立裕量改善 3,470.1 ps 至 −6,126.8 ps，乘积输入没有改善，归约退化 10.4 ps。两角均未收敛。
+
 [SRAM March 修复](docs/SRAM_MARCH_RETENTION.md)解决读后睡眠导致的漏报和误报。8×72 推断存储通过四项 SAT、DC 810 点和 ASAP7 814 点等价检查。独立模块布局前 SS 建立裕量改善 1,588.0 ps，仍差 477.0 ps。
 
 [全芯片 IMEM 对照](docs/IMEM_PREDECODE.md#full-chip-comparison-before-placement)中，`164467d` 映射单元减少 11,873 个。布局前 SS 下，MXM 所有 PC 位到 APB 的最差建立裕量从 −10,765.5 ps 改善到 −1,253.2 ps。单看 PC[101] 则退化 237.1 ps，成为新的最差位。两角的七组定向检查都仍有违例。

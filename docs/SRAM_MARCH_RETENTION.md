@@ -129,3 +129,50 @@ taskset -c "$OR_CPUS" python3 -B uvm_tb/vcs/run.py --out "$run/orig" --jobs 1 pr
 taskset -c "$OR_CPUS" python3 -B uvm_tb/vcs/run.py --out "$run/int8" --jobs 1 --mxm-int8-only prog_cluster
 python3 -B "$flow/check_mxm_programs.py" "$run/orig/prog_cluster" "$run/int8/prog_cluster"
 ```
+
+## Full-chip comparison before placement
+
+The reduced `groq_lpu_chip_top` now maps to **768,238** standard cells
+plus 647 Yosys scope markers. This removes 5,011 cells relative to
+`164467d` with IMEM predecode. The timing input set is unchanged.
+Every RTL file for the candidate was checked against `c0a1398`.
+Both designs use a single superlane with inferred FF storage, ten
+predictive ASAP7 RVT Liberty files, ideal 1,200 ps core and 2,400 ps
+host clocks. No memory timing view was used in this top-level run.
+
+The seven setup searches use the same [comparison method](IMEM_PREDECODE.md#full-chip-comparison-before-placement).
+Slack and changes are in ps. Each search still fails in both corners.
+
+| Directed search | TT old | TT new | Δ TT | SS old | SS new | Δ SS |
+|---|---:|---:|---:|---:|---:|---:|
+| PC101 → APB | -420.7726 | -419.9034 | +0.8692 | -1253.2489 | -1251.8354 | +1.4135 |
+| Any MXM PC → APB | -420.7726 | -419.9034 | +0.8692 | -1253.2489 | -1251.8354 | +1.4135 |
+| Any launch → APB | -420.7726 | -419.9034 | +0.8692 | -1253.2489 | -1251.8354 | +1.4135 |
+| MBIST launch | -10633.5049 | -7576.4116 | +3057.0933 | -9596.9121 | -6126.8218 | +3470.0903 |
+| Through ICU enable | -9196.4141 | -7611.6323 | +1584.7818 | -7049.6865 | -5981.3877 | +1068.2988 |
+| Into registered product | -78037.7734 | -78037.7734 | +0.0000 | -37199.9922 | -37199.9922 | +0.0000 |
+| From registered product | -94.4796 | -104.6107 | -10.1311 | -763.5652 | -773.9675 | -10.4023 |
+
+In the SS MBIST path the first inverter now contributes 2,036.0582 ps,
+down from 3,910.6824 ps. The following OA21 contributes 577.4750 ps,
+down from 1,073.5288 ps. These cells are still heavily loaded. PC101
+remains the worst PC for APB data bit 29. PC98 still drives three input
+pins directly and the peak across 128 named positive PC nets remains
+six. The 64 row enables and 280 fanout anchors survived mapping. The
+direct activation fan-in count at the APB outputs is zero in both MXMs.
+
+Yosys cell area changed from 102,943.27098 to 102,486.29004 µm².
+After literal ties, OpenROAD reports 107,972.4524 to 107,521.1140 µm².
+The product input search is unchanged. Its extreme extrapolation under
+unbuffered loads needs physical fanout repair before making frequency
+estimates. Reduction slack degraded slightly at both corners. There is
+no post-placement, hold, electrical or routing result for this revision.
+
+Mapping ran on CPU 16 for 18 min 44 s, with peak RSS 4,699,272 KiB.
+Single-thread OpenROAD used CPU 16 for 1 min 46 s and peaked at
+3,676,792 KiB. Compare `imem01/sta` to `sram01/sta` under the same
+recovery root. The inputs and netlist hashes are in
+[`chip_sram_march_mapped_comparison`](../synth/dc_fm_openroad/ppa_measured.json).
+To reproduce, use the [mapping and STA commands](MXM_ZERO_TELEMETRY.md#reproducing-the-measurements)
+on separate source trees at `164467d` and `c0a1398` and run
+`chip_imem_loads.py` on each mapped Verilog file.
