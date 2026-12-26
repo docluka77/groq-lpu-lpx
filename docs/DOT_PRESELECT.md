@@ -179,6 +179,71 @@ git apply --check "$f/dot_exponent_trial.patch"
 git apply "$f/dot_exponent_trial.patch"
 ```
 
+## Trial C with sign before left alignment
+
+C applies the sign to a nine-bit product before shifting left. A signed
+25-bit term can hold either sign of an eight-bit product shifted by up
+to 16. Right shifts still truncate the magnitude first. The 16-lane
+reduction, two register boundaries, II=1 and external protocol stay
+unchanged. All three timing trials share the original mode 5 behavior.
+The separate subnormal-scale correction requires new evidence.
+
+The same 1200 ps chip SDC, library inputs and tree insertion rules
+were used on HC-202609011030 with one logical CPU for the flow. This is
+the reduced single-superlane top with ideal clocks and zero wire RC.
+The area sum uses mapped logic and added buffers before tie cells.
+
+| Predictive ASAP7 metric | MEM baseline | C |
+|---|---:|---:|
+| Raw mapped instances | 784,575 | 781,084 |
+| Added buffers | 45,563 | 45,331 |
+| Area sum (µm²) | 112,068.74718 | 111,705.23862 |
+| Timed core setup endpoints | 87,180 | 87,177 |
+| TT setup WNS (ps) | −955.0883 | −747.3164 |
+| SS setup WNS (ps) | −2048.9241 | −1672.6255 |
+| TT failing endpoints | 12,482 | 12,490 |
+| SS failing endpoints | 33,866 | 33,899 |
+| TT sum of negative endpoint slacks (ps) | −1,330,152.7013 | −1,531,225.8970 |
+| SS sum of negative endpoint slacks (ps) | −15,998,486.0020 | −16,351,516.3758 |
+
+The worst TT path starts at `dot_act_scale_i[6]`. The SS path
+starts at the register driving `csr_dot_mode[0]`. Both cross the
+block-zero selector and end in the DOT sum bank. The SS report counts
+57 cell outputs including launch, down from 67. Of those, 46 follow
+the block-zero net and contribute 2254.2969 ps. The SS product input
+and reduction gained 6.4658 and 0.7525 ps. MBIST, ICU and telemetry
+lost 47.2077, 34.9029 and 0.4872 ps. TT/SS core hold stayed at
++42.3979/+62.6402 ps, with zero reported slew, capacitance, recovery
+or removal violations. **C remains experimental.** Both corners gained
+worst-path margin at the cost of more negative total slack and more
+violating endpoints. These measurements precede placement and routing.
+
+The signed-left test enumerated 8,704 two-state cases and 261,120
+single-bit X or Z perturbations. SAT proved shifts through 16 and found
+a counterexample for 17 with product 254. That out-of-range check is a
+negative control. The engine differential test passed 39,575 cycles.
+Both CDC lint configurations, seven chip cases, the service self-test
+and three additional UVM positives passed. Both deliberate injections
+triggered the expected failures. The old and new engines matched in
+19 local SAT checks, one loop-step check and 269 Formality comparison
+points with two sums cut. The separate buffer insertion comparison
+covered 580,899 outputs. The endpoint census left no unaccounted pins.
+These checks do not establish uncut chip RTL-to-gates equivalence.
+
+The [machine-readable results](../synth/dc_fm_openroad/ppa_measured.json)
+record the hashes and detailed counts under `dot_signed_trial`.
+To replay C, apply the A and B1 patches in order at the point shown
+below. Then apply the following commands before running the trial tests.
+The standalone probe is optional for C and was excluded from this comparison.
+
+```bash
+git apply --check "$f/dot_signed_trial.patch"
+git apply "$f/dot_signed_trial.patch"
+bash "$f/run_dot_signed_left.sh" "$OUT/left"
+python3 -B uvm_tb/vcs/run.py --jobs 1 --out "$OUT/extra" \
+  lpx_mxfp8_dma high_intensity_cross_ref llm_accel_engines
+```
+
 ## Replay
 
 Use a fresh detached worktree with the configured EDA environment,

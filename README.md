@@ -90,7 +90,10 @@ adds chip seed 9507. That earlier RTL snapshot covered 37/44 VCS
 suites with 111 passes and 18 expected failures. The experimental patch
 lost 87.8634 ps TT and 85.7444 ps SS of chip setup margin before placement.
 A second trial improved standalone DOT timing but lost 171.3030 ps of
-SS margin in the chip. Production retains the MEM baseline. The trial's proof uses SAT and
+SS margin in the chip. A third trial moved sign handling before left
+alignment, gaining 207.7719 ps TT and 376.2986 ps SS. It added 8 and
+33 violating endpoints respectively, and both total negative slacks
+worsened. The MEM design remains the baseline. These trials use SAT and
 Formality cuts. Direct uncut RTL comparison timed out.
 
 [LPX verification](docs/LPX_DPI_RECOVERY.md) adds a VCS manifest for

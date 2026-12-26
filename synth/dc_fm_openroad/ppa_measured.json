@@ -1,4 +1,237 @@
 {
+  "dot_signed_trial": {
+    "decision": "Deferred. Better core WNS, more failing endpoints and worse TNS in both corners.",
+    "base": "780e0418185612608c244253557d13a00c398fb2",
+    "rtl_sha256": "bcbaa0796755eb3771f960588be7021b2766e9c9e2e88cc5fd24b94022fc37b2",
+    "patch_order": [
+      "dot_preselect_trial.patch",
+      "dot_exponent_trial.patch",
+      "dot_signed_trial.patch"
+    ],
+    "scope": "Predictive ASAP7 single-superlane reduced-memory top. Identical SDC and tree policy, ideal clocks before placement, zero wire RC. Retains the pre-correction mode 5 contract.",
+    "period_ps": 1200,
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "baseline": "mem_address_preselect.preselected",
+    "verification": {
+      "vcs_differential_cycles": 39575,
+      "signed_left_binary": 8704,
+      "signed_left_xz": 261120,
+      "composition": {
+        "candidate": "bcbaa0796755eb3771f960588be7021b2766e9c9e2e88cc5fd24b94022fc37b2",
+        "cut_manifest": "f2279f35ee1c2b8f741ec959f63cbb0723263e58bcba406960344bfc7dfac789",
+        "fm_sum_cut": 269,
+        "inputs": 345,
+        "loop_sat": 1,
+        "reference": "a5b16679f75cb836fa6fa4a593533fa899a23257d51fc1b285c8e62f33b9de56",
+        "stage_manifest": "3da918c1f7b4f65826fc351ee0591eb00021bca6be9cb56d5cc6216741f87665",
+        "stage_sat": 19,
+        "status": "DOT_COMPOSITION_PASS",
+        "unmatched": 0
+      },
+      "chip_commercial": 7,
+      "high_intensity_cross_ref": {
+        "PASS": 1,
+        "EXPECTED_FAIL": 1
+      },
+      "llm_accel_engines": {
+        "PASS": 1
+      },
+      "lpx_mxfp8_dma": {
+        "PASS": 1,
+        "EXPECTED_FAIL": 1
+      }
+    },
+    "trial": {
+      "raw_map_sha256": "5a7f608fd2b49ba70be0b3605f812e57b13a4abbf9576476f53ce7e2f3648553",
+      "buffered_map_sha256": "07776beeec12a365c3d4b33fa31cf3f4dddd220f95967b56f6e2a1ed9d2576c7",
+      "raw_instances": 781084,
+      "raw_area_um2": 103403.4012,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34558,
+          "BUFx12f": 416,
+          "BUFx4": 4757,
+          "BUFx5": 5600
+        },
+        "count": 45331,
+        "area_um2": 8301.83742
+      },
+      "sum_before_ties_um2": 111705.23862,
+      "tt": {
+        "core_max": {
+          "start": "dot_act_scale_i[6]",
+          "end": "_0778238_",
+          "worst_ps": -747.3164,
+          "endpoints": 87177,
+          "violating": 12490,
+          "negative_sum_ps": -1531225.897
+        },
+        "core_min": {
+          "start": "_0796615_",
+          "end": "_0796941_",
+          "worst_ps": 42.3979,
+          "endpoints": 87177,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0736580_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0736572_",
+          "end": "_0736576_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_max": {
+          "worst_ps": 207.7719,
+          "negative_sum_ps": -201073.1957,
+          "violating": 8
+        },
+        "chip_path_ps": {
+          "trace": "590d145d41a9e3c60bfc17408cae27a87f2b4bd859fc69fea37da28aefc81dfb",
+          "start": "dot_act_scale_i[6]",
+          "stages": 54,
+          "block_marker": 444.2928,
+          "after_marker_levels": 46,
+          "after_marker_ps": 1494.5407,
+          "arrival": 1938.8335,
+          "required": 1191.5171,
+          "slack": -747.3164,
+          "cells": {
+            "NOR2": 1,
+            "AND2": 3,
+            "XNOR2": 15,
+            "AND3": 2,
+            "NOR3": 1,
+            "OR4": 2,
+            "XOR2": 5,
+            "OR2": 1,
+            "AOI21": 1,
+            "MAJ": 8,
+            "OA211": 1,
+            "OA31": 1,
+            "AO31": 1,
+            "AO21": 2,
+            "OA21": 1,
+            "AO32": 1
+          }
+        },
+        "selected_chip_deltas_ps": {
+          "mbist": -28.3438,
+          "icu": -20.9508,
+          "product": 5.5906,
+          "reduce": 0.7033,
+          "telemetry": 1.5832
+        },
+        "worst_recovery_ps": 960.3944,
+        "worst_removal_ps": 133.3149
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1417629_",
+          "end": "_0778238_",
+          "worst_ps": -1672.6255,
+          "endpoints": 87177,
+          "violating": 33899,
+          "negative_sum_ps": -16351516.3758
+        },
+        "core_min": {
+          "start": "_0796615_",
+          "end": "_0796941_",
+          "worst_ps": 62.6402,
+          "endpoints": 87177,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "_0737651_",
+          "end": "_0736580_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0736572_",
+          "end": "_0736576_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_max": {
+          "worst_ps": 376.2986,
+          "negative_sum_ps": -353030.3738,
+          "violating": 33
+        },
+        "chip_path_ps": {
+          "trace": "1b027bc8fdfe71e4a394dfebd81a94164f982499b483f86bbfd001cf0e6f87f1",
+          "start": "_1417629_",
+          "stages": 57,
+          "block_marker": 606.4023,
+          "after_marker_levels": 46,
+          "after_marker_ps": 2254.2969,
+          "arrival": 2860.6992,
+          "required": 1188.0737,
+          "slack": -1672.6255,
+          "cells": {
+            "NOR2": 1,
+            "AND2": 3,
+            "XNOR2": 15,
+            "AND3": 2,
+            "NOR3": 1,
+            "OR4": 2,
+            "XOR2": 5,
+            "OR2": 1,
+            "AOI21": 1,
+            "MAJ": 8,
+            "OA211": 1,
+            "OA31": 1,
+            "AO31": 1,
+            "AO21": 2,
+            "OA21": 1,
+            "AO32": 1
+          }
+        },
+        "selected_chip_deltas_ps": {
+          "mbist": -47.2077,
+          "icu": -34.9029,
+          "product": 6.4658,
+          "reduce": 0.7525,
+          "telemetry": -0.4872
+        },
+        "worst_recovery_ps": 848.6581,
+        "worst_removal_ps": 201.4131
+      },
+      "endpoint_census": {
+        "dff_d": 87533,
+        "dot_sum_registers": 29,
+        "timed": 88239,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0
+      },
+      "tree_cut": {
+        "inputs": 4917,
+        "outputs": 580899,
+        "buffers": 45331,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      }
+    }
+  },
   "dot_exponent_trial": {
     "decision": "Rejected. Opposite setup trends in module and chip.",
     "base": "63d8fa42b11eb863078d8ac1b25ee519b4e8be84",

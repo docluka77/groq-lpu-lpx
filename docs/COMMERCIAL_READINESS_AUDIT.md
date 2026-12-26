@@ -1,5 +1,11 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [DOT trial C](DOT_PRESELECT.md#trial-c-with-sign-before-left-alignment)
+> improved pre-placement WNS to −747.3164 ps TT and −1672.6255 ps SS.
+> The number of failing endpoints and the magnitude of total negative
+> slack increased in both corners. The signed-left trial stays outside
+> production. The 269-point comparison uses two sum cuts.
+
 > [Stories260K timing and input checks](TURBO_POOL_INPUTS.md) cover
 > all three 64-slot cases. The cumulative production snapshot reaches
 > 38/44 VCS suites with 114 passes and 18 expected failures. Sparse
