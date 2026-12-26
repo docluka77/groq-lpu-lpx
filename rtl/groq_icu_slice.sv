@@ -64,6 +64,9 @@ module groq_icu_slice #(
   // Internal State Registers
   // ---------------------------------------------------------------------------
   logic [P_NUM_SLICES-1:0][P_PC_WIDTH-1:0] pc_slice_q;
+  logic [P_NUM_SLICES-1:0][7:0]            pc_row_q;
+  // Disabled instances have a constant interface, including before reset.
+  assign pc_row_o = P_PC_ROW ? pc_row_q : '0;
   logic [P_NUM_SLICES-1:0]                 nop_active_q;
   logic [P_NUM_SLICES-1:0][15:0]           nop_timer_q;
   logic [P_NUM_SLICES-1:0]                 barrier_waiting_q;
@@ -168,7 +171,7 @@ module groq_icu_slice #(
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       for (int s = 0; s < P_NUM_SLICES; s++) begin
-        {pc_row_o[s], pc_slice_q[s]} <= redirect('0);
+        {pc_row_q[s], pc_slice_q[s]} <= redirect('0);
         nop_active_q[s]      <= 1'b0;
         nop_timer_q[s]       <= 16'd0;
         barrier_waiting_q[s] <= 1'b0;
@@ -220,13 +223,13 @@ module groq_icu_slice #(
           end else begin
             nop_active_q[s] <= 1'b0;
             nop_timer_q[s]  <= 16'd0;
-            {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
+            {pc_row_q[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
           end
         end else if (slice_sync_active[s]) begin
           if (barrier_release_pulse_o) begin
             barrier_waiting_q[s] <= 1'b0;
             sync_mask_q[s]       <= '0;
-            {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
+            {pc_row_q[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
           end else begin
             barrier_waiting_q[s] <= 1'b1;
             if (!barrier_waiting_q[s]) begin
@@ -242,11 +245,11 @@ module groq_icu_slice #(
                 nop_timer_q[s]  <= s_nop_cnt[s];
                 // Hold both the PC and its row.
               end else begin
-                {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
+                {pc_row_q[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
               end
             end
             groq_pkg::ICU_JUMP_IMM: begin
-              {pc_row_o[s], pc_slice_q[s]} <= redirect(s_imm16[s][P_PC_WIDTH-1:0]);
+              {pc_row_q[s], pc_slice_q[s]} <= redirect(s_imm16[s][P_PC_WIDTH-1:0]);
             end
             groq_pkg::ICU_HALT: begin
               slice_halted_q[s] <= 1'b1;
@@ -257,21 +260,21 @@ module groq_icu_slice #(
               loop_target_q[s][s_sync_mask[s][0]] <= (s_imm16[s] == 16'd0)
                                                      ? (pc_slice_q[s] + P_PC_WIDTH'(1))
                                                      : s_imm16[s][P_PC_WIDTH-1:0];
-              {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
+              {pc_row_q[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
             end
             groq_pkg::ICU_LOOP_DEC: begin
               if (loop_cnt_q[s][s_sync_mask[s][0]] > 16'd1) begin
                 loop_cnt_q[s][s_sync_mask[s][0]] <= loop_cnt_q[s][s_sync_mask[s][0]] - 16'd1;
-                {pc_row_o[s], pc_slice_q[s]} <= redirect(
+                {pc_row_q[s], pc_slice_q[s]} <= redirect(
                     (s_sync_mask[s][1] || (s_imm16[s] == 16'd0))
                     ? loop_target_q[s][s_sync_mask[s][0]] : s_imm16[s][P_PC_WIDTH-1:0]);
               end else begin
                 loop_cnt_q[s][s_sync_mask[s][0]] <= 16'd0;
-                {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
+                {pc_row_q[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
               end
             end
             default: begin
-              {pc_row_o[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
+              {pc_row_q[s], pc_slice_q[s]} <= advance(pc_slice_q[s]);
             end
           endcase
         end

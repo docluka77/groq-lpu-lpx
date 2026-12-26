@@ -34,6 +34,26 @@ module pc_row_tb;
     .realsync_drift_fault_o()
   );
 
+  // The disabled row output is defined even before the first reset.
+  // Check the original binary PC and issue stream with identical inputs.
+  wire [7:0][7:0] binary_row;
+  wire [7:0][15:0] binary_pc;
+  wire [7:0][143:0] binary_issued;
+  wire [7:0] binary_valid;
+  groq_icu_slice u_binary (
+    .clk(clk), .rst_n(rst_n), .icu_enable_i(enable),
+    .imem_vliw_bundle_i(fetched), .imem_fetch_en_o(),
+    .pc_slice_o(binary_pc), .pc_row_o(binary_row),
+    .slice_vliw_valid_o(binary_valid), .slice_vliw_bundle_o(binary_issued),
+    .slice_nop_timer_o(), .slice_halted_o(),
+    .slice_notify_ready_i(notify_ext), .barrier_waiting_o(),
+    .barrier_ready_mask_o(), .barrier_release_pulse_o(),
+    .barrier_release_cnt_o(), .realsync_ext_adj_en_i(1'b0),
+    .realsync_ext_adj_val_i(16'd0), .realsync_cycle_cnt_o(),
+    .realsync_deskew_offset_o(), .realsync_aligned_time_o(),
+    .realsync_drift_fault_o()
+  );
+
   groq_lpu_imem #(.P_DEPTH(8), .P_PC_ROW(1'b1)) u_imem (
     .clk(clk), .rst_n(rst_n), .wr_en_i(wr_en), .wr_slice_i(wr_slice),
     .wr_addr_i(wr_addr), .wr_data_i(wr_data),
@@ -68,6 +88,9 @@ module pc_row_tb;
     logic [15:0] addr;
     bit fault, fetch_expected, valid_expected;
     #1;
+    if (binary_row !== '0 || binary_pc !== pc || binary_valid !== valid ||
+        binary_issued !== issued)
+      $fatal(1,"%s %s edge=%0d binary/registered ICU mismatch",scenario,side,edges);
     if (release_pulse !== expected_pulse || release_count !== expected_releases)
       $fatal(1,"%s %s edge=%0d release pulse/count exp=%b/%0d got=%b/%0d",
              scenario,side,edges,expected_pulse,expected_releases,release_pulse,release_count);
@@ -175,6 +198,8 @@ module pc_row_tb;
     clk = 0;
     rst_n = 1;
     #1;
+    if (binary_row !== '0)
+      $fatal(1,"Disabled ICU drove a nonzero or unknown row before reset");
     restart("sequential");
     for (int a = 0; a < 8; a++) load_all(a,NOP);
     enable = 1;

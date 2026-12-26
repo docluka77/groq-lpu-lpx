@@ -79,6 +79,35 @@
       "passing": 2626,
       "unmatched": 64,
       "archive": "legacyCross"
+    },
+    "trial_commit": "d9d2b815adb424028f51ebe9be19f056117c045c",
+    "constant_disabled_output": {
+      "icu_sha256": "d98c64aea223f73515a3592a6186a751f0b396e34639ac806d5885eb371e8f91",
+      "negative_test": "port_fail_A detects X on trial RTL before reset",
+      "positive_test": "row3 passes pre-reset and both-mode comparisons, 5048 slice checks",
+      "repeats": {
+        "chip2": "-Wall both CDC settings, 6/6 VCS, Stories260K PASS",
+        "cluster2": "6/6 each mode, identical program manifest",
+        "prove_mxm_ctrl3": "2482 per ICU mode + column SAT",
+        "pcprove2": "3 proofs, 2 witnesses"
+      },
+      "fm_runs": {
+        "legacyDC": [
+          2626,
+          10376
+        ],
+        "legacy2": [
+          2626,
+          10376
+        ],
+        "cross2": [
+          2690
+        ],
+        "dc2": [
+          2690
+        ]
+      },
+      "fm_scope": "Legacy runs compare disabled ICU then binary IMEM. Others compare enabled ICU. All zero unmatched. No chip remap inferred."
     }
   },
   "chip_fanout_preplacement": {

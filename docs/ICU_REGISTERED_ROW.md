@@ -112,6 +112,27 @@ The strict wrapper correctly rejected it. A separate experiment driving
 that output directly to zero passed with zero unmatched points in both
 modes (`checkport`, `checkrow`). This trial map predates that change.
 
+### Constant output in disabled mode
+
+The first chip map is reproducible from `d9d2b81`. Its eight-row ICU is
+enabled. The subsequent source routes state through an internal signal and
+drives the disabled port with a continuous constant. This defines the port
+before the first reset even in a four-state simulation. The expanded test
+trips on the earlier source at time 1 ns (`port_fail_A`). It passes on the
+corrected version (`row3`), also comparing PC, valid and issue words between
+the two modes before and after active edges. The new ICU source SHA-256 is
+`d98c64aea223f73515a3592a6186a751f0b396e34639ac806d5885eb371e8f91`.
+
+On the corrected source both DC and ASAP7 Formality runs passed with zero
+unmatched points for the disabled ICU (2,626), binary IMEM (10,376) and
+enabled ICU (2,690). See `legacyDC`, `legacy2`, `dc2` and `cross2`.
+The enabled IMEM source is unchanged. Both Verilator builds, chip 6/6 and
+the software test passed again in `chip2`. The two cluster runs in
+`cluster2` passed 6/6 each with an identical 21-file manifest. Both
+historical ICU comparisons, column SAT and the row invariant passed again
+in `prove_mxm_ctrl3` and `pcprove2`. A standalone ICU remap changed bytes,
+so the chip mapping figures above apply only to the first source.
+
 ## Reproduce
 
 Use the [configured WSL environment](WSL_RECOVERY.md), the existing
@@ -129,6 +150,8 @@ bash "$flow/prove_mxm_ctrl.sh" "$run/history_icu"
 bash "$flow/prove_imem_fetch.sh" "$run/history_imem"
 GROQ_PC_ROW=1 bash "$flow/run_mxm_ctrl_lec.sh" "$run/icu_dc" groq_icu_slice
 GROQ_PC_ROW=1 bash "$flow/run_mxm_ctrl_asap7_lec.sh" "$run/icu_asap7" groq_icu_slice
+GROQ_PC_ROW=0 bash "$flow/run_mxm_ctrl_lec.sh" "$run/binary_dc" groq_icu_slice groq_lpu_imem
+GROQ_PC_ROW=0 bash "$flow/run_mxm_ctrl_asap7_lec.sh" "$run/binary_asap7" groq_icu_slice groq_lpu_imem
 bash "$flow/run_imem_pc_row_lec.sh" "$run/imem_qualified"
 taskset -c "$OR_CPUS" python3 -B uvm_tb/vcs/run.py --out "$run/default" --jobs 1 prog_cluster
 taskset -c "$OR_CPUS" python3 -B uvm_tb/vcs/run.py --out "$run/int8" --jobs 1 --mxm-int8-only prog_cluster
