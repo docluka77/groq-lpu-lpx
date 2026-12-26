@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build and qualify the Stage 7B Accellera IEEE 1800.2-2020 UVM SRAM IP Suite."""
 from pathlib import Path
+import argparse
 import datetime
+import shutil
 import json
 import os
 import re
@@ -11,16 +13,40 @@ import time
 TB_DIR   = Path(__file__).resolve().parent
 ROOT_DIR = TB_DIR.parents[1]
 SRAM_DIR = ROOT_DIR / "sram_ip"
-TOOL_ROOT = Path("/nfs/share/home/chenpei/verisegue_agent_v0/agent_v26/runs/uvm_gate0_20261104_221700/toolchain")
-VERILATOR_ROOT = TOOL_ROOT / "verilator-5.054"
-UVM_SRC  = TOOL_ROOT / "uvm-core-2020.3.1" / "src"
-BUILD_DIR = TB_DIR / "build"
-OUT_DIR   = TB_DIR / "results"
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, help="New directory for builds, logs and qualification")
+    parser.add_argument("--jobs", type=int, default=1, help="Bound concurrent compiler jobs")
+    args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be positive")
+    tools = os.environ.get("GROQ_UVM_TOOL_ROOT")
+    verilator = os.environ.get("VERILATOR")
+    if not verilator and tools:
+        verilator = str(Path(tools) / "verilator-5.054/bin/verilator")
+    executable = shutil.which(verilator or "verilator")
+    if not executable:
+        parser.error("set VERILATOR or supply verilator on PATH")
+    coverage = os.environ.get("VERILATOR_COVERAGE") or str(Path(executable).resolve().with_name("verilator_coverage"))
+    if not shutil.which(coverage):
+        parser.error("set VERILATOR_COVERAGE to the matching coverage tool")
+    uvm = os.environ.get("UVM_HOME")
+    if not uvm and tools:
+        uvm = str(Path(tools) / "uvm-core-2020.3.1")
+    if not uvm:
+        parser.error("set UVM_HOME to the Accellera UVM installation or set GROQ_UVM_TOOL_ROOT")
+    UVM_SRC = Path(uvm).resolve() / "src"
+    if not (UVM_SRC / "uvm_pkg.sv").is_file():
+        parser.error(f"missing {UVM_SRC}/uvm_pkg.sv")
+    root = args.out.resolve() if args.out else TB_DIR
+    if args.out:
+        root.mkdir(parents=True, exist_ok=False)
+    BUILD_DIR = root / "build"
+    OUT_DIR = root / "results"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, VERILATOR_ROOT=str(VERILATOR_ROOT), CCACHE_DISABLE="1")
+    env = dict(os.environ, CCACHE_DISABLE="1")
     commands = []
 
     def run_cmd(name, argv, cwd, timeout=900):
@@ -30,16 +56,16 @@ def main():
         with log_path.open("w") as f:
             proc = subprocess.run(argv, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=timeout)
         elapsed = round(time.monotonic() - t0, 3)
-        rec = {"name": name, "returncode": proc.returncode, "seconds": elapsed, "log": str(log_path.name)}
+        rec = {"name": name, "argv": argv, "cwd": str(cwd), "returncode": proc.returncode, "seconds": elapsed, "log": str(log_path.name)}
         commands.append(rec)
         print(f"[DONE]  {name} rc={proc.returncode} ({elapsed}s)", flush=True)
         return proc.returncode
 
     cmd_compile = [
-        str(VERILATOR_ROOT / "bin" / "verilator"),
+        executable,
         "--cc", "--exe", "--build", "--timing",
         "--coverage-line", "--coverage-toggle", "--coverage-user",
-        "-j", "8", "-Wno-fatal",
+        "-j", str(args.jobs), "-Wno-fatal",
         "--top-module", "sram_mem_top",
         "--Mdir", str(BUILD_DIR),
         "+define+UVM_NO_DPI",
@@ -60,14 +86,14 @@ def main():
         "-o", "uvm_sram_sim"
     ]
 
-    rc_build = run_cmd("compile", cmd_compile, TB_DIR, timeout=900)
+    rc_build = run_cmd("compile", cmd_compile, root, timeout=900)
     if rc_build != 0:
         print((OUT_DIR / "compile.log").read_text(errors="replace")[-8000:], flush=True)
-        (TB_DIR / "qualification.json").write_text(json.dumps({"status": "BUILD_FAILED"}, indent=2))
+        (root / "qualification.json").write_text(json.dumps({"status": "BUILD_FAILED"}, indent=2))
         return 1
 
     sim_bin = BUILD_DIR / "uvm_sram_sim"
-    vcov_bin = VERILATOR_ROOT / "bin" / "verilator_coverage"
+    vcov_bin = coverage
     case_results = {}
 
     for case_name, extra_args in [("clean", []), ("dut_bug", ["+INJECT_DUT_BUG"])]:
@@ -108,6 +134,7 @@ def main():
         "dut_bug_mismatches_detected": bug_sum.get("mismatches", 0) == 16
     }
     qual = {
+        "uvm_src": str(UVM_SRC),
         "stage": "7B_UVM_SRAM_MEM",
         "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "status": "PASS" if all(checks.values()) else "FAIL",
@@ -115,7 +142,7 @@ def main():
         "cases": case_results,
         "commands": commands
     }
-    (TB_DIR / "qualification.json").write_text(json.dumps(qual, indent=2))
+    (root / "qualification.json").write_text(json.dumps(qual, indent=2))
     print(json.dumps(qual, indent=2), flush=True)
     return 0 if qual["status"] == "PASS" else 1
 

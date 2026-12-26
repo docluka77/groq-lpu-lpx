@@ -111,6 +111,36 @@ accepted. Peak RSS was 2,194,452 KiB across the four dual-corner runs.
 At most two jobs ran concurrently, each on one CPU (16 or 17) without
 a GPU. The per-process virtual memory limit was 2,868,903,936 bytes.
 
+## Remap after tying off disabled outputs
+
+The full map was repeated from `5c32d78`, the RTL used by `0e4bb3b`.
+The 2,546-point enabled ICU check in [the fetch report](ICU_REGISTERED_ROW.md)
+provides a functional cross-check. Changing the unused-mode output can
+still perturb optimization and physical estimates. The new map used
+779,115 cells and 102,999.068640 µm² of cell area before buffer insertion.
+The extended policy selected 1,178 roots, 239,877 sink connections and
+18,423 buffers. Formality checked the cut with no unmatched points.
+The local archive uses `mapB`, `rawB`, `treesBR`, `proofBR` and `dualBR`
+under the same `pcrow01` run. The flow, TT/SS libraries and 1,200 ps SDC
+were compared to `dualAR`. The following values use explicit buffers.
+
+| Directed setup (ps) | New TT | New SS | SS change from extended |
+|---|---:|---:|---:|
+| Telemetry | +213.4367 | −228.9128 | 0.0000 |
+| Product inputs | +10.5423 | −592.1281 | +0.1274 |
+| Row inputs | +268.8745 | −194.4239 | −27.4729 |
+| Effective ICU enable | −385.6073 | −1197.9078 | −7.2185 |
+| MBIST enable | +105.0088 | −455.0588 | −0.0010 |
+| Product reduction | −90.6436 | −763.4858 | 0.0000 |
+
+The SS row violation count rose from 39 to 56. The number of failing
+product inputs stayed at 6,450. The unrestricted setup paths through
+the ICU enable and the product reduction still miss at both corners.
+The absence of a direct binary-PC path was rechecked. The raw map
+has heavily overloaded nets and its extrapolated delays are unsuitable
+for frequency projections. This is the control for the subsequent
+[MEM arbitration change](MEM_HOST_WRITES.md).
+
 ## Reproduce
 
 Use the [WSL environment](WSL_RECOVERY.md) and the existing ASAP7 views.

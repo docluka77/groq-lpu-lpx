@@ -33,6 +33,7 @@ module groq_mem_slice #(
 `ifdef SYNTH_ASAP7_SRAM
     ,parameter bit ASAP7_FULL_WORD_ONLY = 1'b0
 `endif
+    ,parameter bit HOST_WRITE_PORT = 1'b0
 ) (
     input  wire                        clk,
     input  wire                        rst_n,
@@ -89,7 +90,13 @@ module groq_mem_slice #(
     output logic                       ecc_double_err,
     output logic [15:0]                ecc_syndrome,
     output logic                       rd_tile_done,
-    output logic                       wr_tile_done
+    output logic                       wr_tile_done,
+
+    // Independent host full-word write. Arbitration is per physical bank.
+    input  wire                        host_wr_en,
+    input  wire [BANK_ID_W-1:0]        host_wr_bank,
+    input  wire [BANK_ADDR_W-1:0]      host_wr_addr,
+    input  wire [DATA_W-1:0]           host_wr_data
 );
 
     // -------------------------------------------------------------------------
@@ -124,6 +131,12 @@ module groq_mem_slice #(
         .agu_busy         (rd_agu_busy)
     );
 
+    wire host_valid = HOST_WRITE_PORT && host_wr_en;
+    wire write_collision = host_valid && stream_in_valid && (host_wr_bank == stream_in_bank);
+    wire read_collision = rd_req_valid &&
+                          ((stream_in_valid && (rd_req_bank == stream_in_bank)) ||
+                           (host_valid && (rd_req_bank == host_wr_bank)));
+
     logic [BANK_ADDR_W-1:0] wr_agu_addr_out;
     logic                   wr_agu_addr_valid;
     logic [BANK_ADDR_W-1:0] wr_agu_idx0, wr_agu_idx1;
@@ -142,7 +155,7 @@ module groq_mem_slice #(
         .stride_1         (wr_agu_stride1),
         .count_0          (wr_agu_count0),
         .count_1          (wr_agu_count1),
-        .step_en          (stream_in_valid && wr_agu_use),
+        .step_en          (stream_in_valid && wr_agu_use && !write_collision),
         .gather_offset_in (stream_in_addr),
         .addr_out         (wr_agu_addr_out),
         .addr_valid       (wr_agu_addr_valid),
@@ -164,7 +177,7 @@ module groq_mem_slice #(
     // Simultaneous Read and Write to the SAME single-port bank is flagged
     // -------------------------------------------------------------------------
     always_comb begin
-        bank_conflict_error = rd_req_valid && stream_in_valid && (rd_req_bank == stream_in_bank);
+        bank_conflict_error = read_collision || write_collision;
     end
 
     // Track read bank and read validity (1-cycle synchronous SRAM read pipeline)
@@ -177,7 +190,7 @@ module groq_mem_slice #(
             rd_pipe_bank_q  <= '0;
         end else begin
             // On bank conflict, Write takes priority and conflicting Read is suppressed
-            rd_pipe_valid_q <= rd_req_valid && !bank_conflict_error && !mbist_en &&
+            rd_pipe_valid_q <= rd_req_valid && !read_collision && !mbist_en &&
                                bank_slp_n[rd_req_bank] && bank_ds_n[rd_req_bank] && bank_sd_n[rd_req_bank];
             rd_pipe_bank_q  <= rd_req_bank;
         end
@@ -187,6 +200,7 @@ module groq_mem_slice #(
     // Dual-Subword SECDED Hamming(72,64) Encoders & Decoders (2 x 64b = 128b)
     // -------------------------------------------------------------------------
     logic [CODE_W-1:0] wr_codeword;
+    logic [CODE_W-1:0] host_codeword;
     logic [CODE_W-1:0] rd_codeword_mux;
     logic [CODE_W-1:0] rd_codeword_injected;
     logic [1:0]        sub_single_err;
@@ -215,6 +229,24 @@ module groq_mem_slice #(
                 .single_err_detected (sub_single_err[s]),
                 .double_err_detected (sub_double_err[s])
             );
+            // Only the encoder drives logic on the host side. Keep ECC
+            // generation off the host/VLIW arbitration path.
+            if (HOST_WRITE_PORT) begin : gen_host_ecc
+                wire [7:0] ecc, syn;
+                wire [63:0] decoded;
+                wire v, se, de;
+                groq_sram_ecc_secded #(.PIPELINE(1'b0)) u_host_secded (
+                    .clk(clk), .rst_n(rst_n), .valid_in(1'b0),
+                    .data_in(host_wr_data[s*64 +: 64]), .ecc_out(ecc),
+                    .codeword_out(host_codeword[s*72 +: 72]), .codeword_in(72'd0),
+                    .valid_out(v), .data_corrected(decoded), .syndrome(syn),
+                    .single_err_detected(se), .double_err_detected(de)
+                );
+                wire _unused_host = &{1'b0, ecc, syn, decoded, v, se, de};
+            end else begin : gen_no_host_ecc
+                assign host_codeword[s*72 +: 72] = '0;
+                wire _unused_data = &{1'b0, host_wr_data[s*64 +: 64]};
+            end
             wire _unused_ecc = &{1'b0, unused_ecc_out, unused_val_out};
         end
     endgenerate
@@ -244,15 +276,21 @@ module groq_mem_slice #(
     genvar b, w;
     generate
         for (b = 0; b < NUM_BANKS; b++) begin : gen_banks
-            wire is_wr_bank = stream_in_valid && (stream_in_bank == BANK_ID_W'(b));
+            wire stream_hit = stream_in_valid && (stream_in_bank == BANK_ID_W'(b));
+            wire host_hit = host_valid && (host_wr_bank == BANK_ID_W'(b));
+            wire is_wr_bank = stream_hit || host_hit;
             wire is_rd_bank = rd_req_valid    && (rd_req_bank    == BANK_ID_W'(b)) && !is_wr_bank;
 `ifdef SYNTH_ASAP7_SRAM
-            wire bank_ce_n  = ~((is_wr_bank && !reject_write) || is_rd_bank);
+            wire bank_ce_n  = ~(host_hit || (stream_hit && !reject_write) || is_rd_bank);
 `else
             wire bank_ce_n  = ~(is_wr_bank || is_rd_bank);
 `endif
             wire bank_we_n  = ~is_wr_bank;
-            wire [BANK_ADDR_W-1:0] bank_addr = is_wr_bank ? eff_wr_addr : eff_rd_addr;
+            // Host takes priority only on a same-bank conflict. Its address
+            // never passes through the stream AGU, even during stride setup.
+            wire [BANK_ADDR_W-1:0] bank_addr = host_hit ? host_wr_addr :
+                                               stream_hit ? eff_wr_addr : eff_rd_addr;
+            wire [CODE_W-1:0] bank_wdata = host_hit ? host_codeword : wr_codeword;
 
             logic [SUBWORDS-1:0] sub_bist_done;
             logic [SUBWORDS-1:0] sub_bist_fail;
@@ -262,7 +300,7 @@ module groq_mem_slice #(
                 logic [1:0] unused_pwr;
                 logic       unused_rdy;
                 // Replicate 8-bit data byte-write enable + 1-bit ECC write enable
-                wire [8:0] sub_bwe_n = {(&stream_in_bwe_n[w*8 +: 8]), stream_in_bwe_n[w*8 +: 8]};
+                wire [8:0] sub_bwe_n = host_hit ? 9'd0 : {(&stream_in_bwe_n[w*8 +: 8]), stream_in_bwe_n[w*8 +: 8]};
 
                 groq_sram_macro_sp #(
 `ifdef SYNTH_ASAP7_SRAM
@@ -279,7 +317,7 @@ module groq_mem_slice #(
                     .we_n        (bank_we_n),
                     .bwe_n       (sub_bwe_n),
                     .addr        (bank_addr),
-                    .wdata       (wr_codeword[w*72 +: 72]),
+                    .wdata       (bank_wdata[w*72 +: 72]),
                     .rdata       (bank_rdata[b][w*72 +: 72]),
                     .rvalid      (unused_rval),
                     .slp_n       (bank_slp_n[b]),
@@ -313,18 +351,20 @@ module groq_mem_slice #(
             f_was_conflict_free_read <= 1'b0;
         end else begin
             f_past_valid             <= 1'b1;
-            f_was_conflict_free_read <= rd_req_valid && !bank_conflict_error && !mbist_en &&
+            f_was_conflict_free_read <= rd_req_valid && !read_collision && !mbist_en &&
                                         bank_slp_n[rd_req_bank] && bank_ds_n[rd_req_bank] && bank_sd_n[rd_req_bank];
         end
     end
 
     always_comb begin
-        // 1. Bank conflict detector exact equivalence
-        assert(bank_conflict_error == (rd_req_valid && stream_in_valid && (rd_req_bank == stream_in_bank)));
-        // 2. Simultaneous 1R + 1W across distinct banks never triggers bank conflict
-        if (rd_req_valid && stream_in_valid && (rd_req_bank != stream_in_bank)) begin
+        // Distinct banks never collide. The single port still serializes
+        // simultaneous requests to one bank, in host/stream/read order.
+        assert(bank_conflict_error ==
+            ((rd_req_valid && stream_in_valid && (rd_req_bank == stream_in_bank)) ||
+             (host_valid && rd_req_valid && (rd_req_bank == host_wr_bank)) ||
+             (host_valid && stream_in_valid && (stream_in_bank == host_wr_bank))));
+        if (!host_valid && rd_req_valid && stream_in_valid && (rd_req_bank != stream_in_bank))
             assert(!bank_conflict_error);
-        end
         // 3. Deterministic 1-cycle read pipeline latency
         if (f_past_valid && rst_n) begin
             assert(stream_out_valid == f_was_conflict_free_read);

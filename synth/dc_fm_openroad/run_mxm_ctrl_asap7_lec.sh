@@ -15,7 +15,7 @@ for top in "$@"; do (
   params= slang=
   case "$top" in
     groq_lpu_imem) file=$top; params=P_DEPTH=8; slang='-G P_DEPTH=8' ;;
-    groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select) file=$top ;;
+    groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select|groq_mem_bank_claim) file=$top ;;
     groq_mxm_mul8s|groq_mxm_col_int8) file=groq_mxm_slice ;;
     groq_mxm_slice)
       file=groq_mxm_slice

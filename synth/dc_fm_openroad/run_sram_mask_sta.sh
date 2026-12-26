@@ -7,17 +7,34 @@ export ASAP7_PDK
 lib="$ASAP7_PDK/lib_unpacked"
 probe=$(realpath -e "${1:?completed run_sram_mask.sh output}")
 out=$(realpath -m "${2:?fresh TT output directory}")
+(cd "$probe" && grep -qx SRAM_MASK_PASS result && sha256sum --quiet -c inputs.sha256 outputs.sha256)
+# The probe already elaborated the slice. Legacy probes had only the stream port.
+host=0
+if [[ -e $probe/host_port ]]; then
+    grep -Eq '^[0-9a-f]{64}  host_port$' "$probe/outputs.sha256" || {
+        echo "Unverified host_port in $probe" >&2
+        exit 1
+    }
+    host=$(<"$probe/host_port")
+fi
+if [[ ! $host =~ ^[01]$ || ${GROQ_MEM_HOST_WRITE_PORT-$host} != "$host" ]]; then
+    echo "Invalid or mismatched HOST_WRITE_PORT in $probe" >&2
+    exit 2
+fi
+export GROQ_MEM_HOST_WRITE_PORT="$host"
+host_targets=()
+if ((host)); then host_targets=(host_wr_en host_wr_bank host_wr_addr host_wr_data); fi
 mkdir "$out"
 cd "$out"
-(cd "$probe" && grep -qx SRAM_MASK_PASS result && sha256sum --quiet -c inputs.sha256 outputs.sha256)
+printf '%s\n' "$host" >host_port
 comb="$lib/asap7_rvt_tt_comb.lib"
 seq="$lib/asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib"
 ram="$lib/fakeram7_2048x39.lib"
-sha256sum "$probe"/{slice0.v,slice1.v,bb.sv} "$flow"/{asap7_dff_map_R.v,sram_mask_sta.tcl} \
+sha256sum "$out/host_port" "$probe"/{slice0.v,slice1.v,bb.sv,outputs.sha256} "$flow"/{asap7_dff_map_R.v,sram_mask_sta.tcl} \
     "$lib"/*_RVT_TT_nldm*.lib "$comb" "$ram" >inputs.sha256
 hostname
 date -u
-echo "PID $$ CPUs $OR_CPUS"
+echo "PID $$ CPUs $OR_CPUS HOST_WRITE_PORT=$host"
 yosys -V
 sta -version
 if [[ -f $lib/fakeram7_2048x39_ss.lib ]]; then
@@ -54,7 +71,11 @@ for compact in 0 1; do
     grep -Eq '^ +capacitance 1fF$' sta.log
     grep -q '^Startpoint: .*gen_asap7_' tt_from_ram.rpt
     grep -q '^Endpoint: .*gen_asap7_' tt_into_ram.rpt
-    for target in all mbist_en stream_in_bwe_n stream_in_data into_ram from_ram; do
+    for target in "${host_targets[@]}"; do
+        grep -Eq "^Startpoint: ${target}(\[|[[:space:]]|$)" "tt_$target.rpt"
+        grep -q '^Endpoint: .*gen_asap7_' "tt_$target.rpt"
+    done
+    for target in all mbist_en stream_in_bwe_n stream_in_data into_ram from_ram "${host_targets[@]}"; do
         grep -qx 'Path Type: max' "tt_$target.rpt"
         grep -qx 'Path Group: core' "tt_$target.rpt"
         grep -q 'slack (' "tt_$target.rpt"

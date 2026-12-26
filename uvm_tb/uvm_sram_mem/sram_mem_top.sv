@@ -46,6 +46,7 @@ module sram_mem_top;
         .stream_in_bank      (vif.stream_in_bank),
         .stream_in_addr      (vif.stream_in_addr),
         .stream_in_data      (vif.stream_in_data),
+        .host_wr_en(1'b0), .host_wr_bank('0), .host_wr_addr('0), .host_wr_data('0),
         .stream_in_bwe_n     (vif.stream_in_bwe_n),
         .rd_req_valid        (vif.rd_req_valid),
         .rd_req_bank         (vif.rd_req_bank),

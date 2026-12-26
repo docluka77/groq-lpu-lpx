@@ -99,7 +99,11 @@ def main():
                         help="exercise registered integer products on the prog_cluster workload")
     parser.add_argument("--asap7-sram", type=Path, metavar="MODEL",
                         help="use an external fakeram7_2048x39.v for chip and cluster SRAM")
+    parser.add_argument("--fwht-vectors", type=Path, metavar="DIR",
+                        help="stage checksummed FWHT inputs prepared on a model host")
     args = parser.parse_args()
+    if args.fwht_vectors and "fwht_kv_commercial" not in args.suites:
+        parser.error("--fwht-vectors requires fwht_kv_commercial")
     if args.asap7_sram is not None:
         if set(args.suites) - {"chip_commercial", "prog_cluster"}:
             parser.error("--asap7-sram supports chip_commercial and prog_cluster")
@@ -153,7 +157,10 @@ def main():
                 passed = False
                 continue
             prepare = suite / "prepare.args"
-            if prepare.exists():
+            if name == "fwht_kv_commercial" and args.fwht_vectors:
+                subprocess.run([sys.executable, "-B", str(suite / "stage.py"),
+                                str(args.fwht_vectors), str(build)], check=True)
+            elif prepare.exists():
                 script, *options = shlex.split(prepare.read_text())
                 subprocess.run([sys.executable, "-B", str(REPO / script), str(build), *options], check=True)
             with (suite / "tests.tsv").open() as manifest:

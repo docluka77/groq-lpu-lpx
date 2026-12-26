@@ -173,6 +173,7 @@ module dual_bank_mem_contract (
         .stream_in_bank      (w_bank),
         .stream_in_addr      (addr_i),
         .stream_in_data      ({120'd0, data_i}),
+        .host_wr_en(1'b0), .host_wr_bank('0), .host_wr_addr('0), .host_wr_data('0),
         .stream_in_bwe_n     (16'h0000),
         .rd_req_valid        (prev_we),
         .rd_req_bank         (r_bank),

@@ -10,6 +10,18 @@
 >
 > [PC and activation fanout](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) on predictive ASAP7 M2–M9 has zero global-route overflow, hold, slew and capacitance violations at both corners. Core hold +24.6089/+32.0837 ps TT/SS. **Core setup remains open** at −2306.9355/−3702.1133 ps for 1200 ps. Host timing passes at 2400 ps. Older chip measurements below use different physical configurations.
 
+## MEM concurrency audit
+
+[Independent host writes](MEM_HOST_WRITES.md) correct a silent loss of
+scheduled data on distinct banks. The new checks cover both hemispheres,
+competing reads, addresses, write payloads, power-dependent read validity
+and isolated reservation logic. Same-bank requests at the LPU still need
+a legal schedule. KV denial, power transitions and broadcast service
+require chip-level checks. The independent SRAM timing experiment has
+only a nominal TT library. The full-chip remap from `5c32d78` is a
+[preplacement control](ICU_ROW_TIMING.md#remap-after-tying-off-disabled-outputs).
+It does not supersede global-route evidence.
+
 ## Scan insertion and functional equivalence on rgsver
 
 Measured on node02, 2026-12-22, RTL `1baab4d`. DC X-2025.06-SP4 used

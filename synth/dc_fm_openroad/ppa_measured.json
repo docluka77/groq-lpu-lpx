@@ -1,4 +1,287 @@
 {
+  "mem_host_writes": {
+    "evidence": "docs/MEM_HOST_WRITES.md",
+    "parent": "0e4bb3b5fe67f8ecb9b0548486cb5593a80fdf63",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/arb01",
+    "host": "HC-202609011030, WSL Ubuntu 24.04, CPU 17, one job, no GPU. CPU 16 ran separate full-chip mapping or STA.",
+    "versions": "VCS X-2025.06-SP1, Verilator 5.054, Accellera 2020.3.2, Yosys 0.53+81, DC X-2025.06-SP4, Formality X-2025.06, OpenSTA 2.6.0",
+    "rtl_sha256": {
+      "rtl/groq_mem_bank_claim.sv": "8be18f3fa2390ea763ad6f058a24d823b6397a4216b592f7fd7b80cacfd6b303",
+      "rtl/groq_lpu_chip_top.sv": "53bb832fec206424ab4773230e975fdd3933a96bb6604ffde23dcf8a0df86927",
+      "rtl/groq_lpu_top.sv": "d1b428ecbe84ee5f380565c7bd3230d414bddbd08ea16ddcff68ff761beec0f0",
+      "sram_ip/groq_mem_slice.sv": "bdae3d9f3152602a5544076dd3795837d52906922a1a54e0dedbe7aaf5c30aed"
+    },
+    "lpu": {
+      "old1_wrong_data": 10,
+      "old1_missed_conflicts": 2,
+      "new2_inferred": [
+        26,
+        2
+      ],
+      "new3_asap7": [
+        26,
+        2
+      ],
+      "fields": [
+        "correct_readbacks",
+        "correct_collisions"
+      ]
+    },
+    "proofs": {
+      "reservation_sat": 2,
+      "reservation_vcs": 278534,
+      "mem_port_sat": 20,
+      "dc_claim_points": 2,
+      "asap7_claim_points": 2,
+      "unmatched": 0,
+      "scope": "Block LEC only, not LPU or chip equivalence"
+    },
+    "regression": {
+      "wall_cdc": [
+        0,
+        1
+      ],
+      "inferred_vcs_passed": [
+        6,
+        6,
+        6
+      ],
+      "asap7_vcs_passed": [
+        6,
+        6,
+        6
+      ],
+      "suites": [
+        "chip_commercial",
+        "prog_cluster",
+        "prog_cluster_int8"
+      ],
+      "unchanged_program_files": 21,
+      "full_layer_cycles": 569,
+      "sg13g2_vcs": 9601,
+      "stories260k": "PASS",
+      "accellera_sram_clean": {
+        "driven": 2729,
+        "observed": 2729,
+        "checked": 2729,
+        "dpi_calls": 2729,
+        "mismatches": 0,
+        "ordering_errors": 0,
+        "read_checked": 1904,
+        "write_checked": 1372,
+        "sec_checked": 300,
+        "ded_checked": 256,
+        "conflict_seen": 64,
+        "mbist_verified": 1,
+        "functional_coverage": 100.0,
+        "pass": 1
+      },
+      "negative_mismatches": 16
+    },
+    "qwen": {
+      "source": "node02 CPU 57, one thread. Qwen2.5-1.5B projection samples. Layer 4 uses normalized embeddings. Software preparation, RTL FWHT and quantizer only.",
+      "seed": 9961,
+      "beats": 160,
+      "sha256": {
+        "fwht_kv_vec.txt": "72faff07facaf5e146b53956f6899f7fc840fe6d58c025a224032bd426952d7e",
+        "bench_meta.json": "6885084fd6ba9e8f7fbfef260d513ae8f244ef5b4079c7761a165d8c25a2e3f0"
+      },
+      "min_rotation_cosine": 0.999995,
+      "min_involution_cosine": 0.999997,
+      "auto_promote": {
+        "L0_outlier": {
+          "kv_cosine": 0.999992,
+          "kv_sqnr_db": 47.59,
+          "attn_score_cosine": 0.999997,
+          "attn_score_sqnr_db": 51.06,
+          "auto_promoted_pct": 100.0,
+          "avg_payload_comp_x": 2.0
+        },
+        "L4_normal": {
+          "kv_cosine": 0.99198,
+          "kv_sqnr_db": 17.66,
+          "attn_score_cosine": 0.992952,
+          "attn_score_sqnr_db": 18.29,
+          "auto_promoted_pct": 0.0,
+          "avg_payload_comp_x": 4.0
+        }
+      }
+    },
+    "mem_phase": "Standalone 4x2048x128 MEM with fakeram7, 1200 ps ideal clock, TT only, no wire RC. Separate maps. No chip WNS or signoff.",
+    "mem_tt": [
+      {
+        "host_port": 0,
+        "full_word_only": 0,
+        "macros": 72,
+        "area_with_macro_models_um2": 243160.61508,
+        "setup_ps": {
+          "all": -2809.8384,
+          "from_ram": 235.7331,
+          "into_ram": -2054.5161,
+          "mbist_en": -2809.8384,
+          "stream_in_bwe_n": 811.5255,
+          "stream_in_data": 557.522
+        }
+      },
+      {
+        "host_port": 0,
+        "full_word_only": 1,
+        "macros": 16,
+        "area_with_macro_models_um2": 55264.14148,
+        "setup_ps": {
+          "all": -2204.6892,
+          "from_ram": 232.1109,
+          "into_ram": -1488.3483,
+          "mbist_en": -1754.86,
+          "stream_in_bwe_n": 291.5197,
+          "stream_in_data": 579.0482
+        }
+      },
+      {
+        "host_port": 1,
+        "full_word_only": 0,
+        "macros": 72,
+        "area_with_macro_models_um2": 243213.84666,
+        "setup_ps": {
+          "all": -2297.3218,
+          "from_ram": 251.2638,
+          "host_wr_addr": 391.4199,
+          "host_wr_bank": -180.6986,
+          "host_wr_data": 596.0004,
+          "host_wr_en": -165.6735,
+          "into_ram": -1023.1244,
+          "mbist_en": -1692.4296,
+          "stream_in_bwe_n": 797.3304,
+          "stream_in_data": 603.9807
+        }
+      },
+      {
+        "host_port": 1,
+        "full_word_only": 1,
+        "macros": 16,
+        "area_with_macro_models_um2": 55340.3803,
+        "setup_ps": {
+          "all": -2162.4084,
+          "from_ram": 217.238,
+          "host_wr_addr": 539.954,
+          "host_wr_bank": 252.9229,
+          "host_wr_data": 613.5266,
+          "host_wr_en": 262.4204,
+          "into_ram": -939.2474,
+          "mbist_en": -1683.9333,
+          "stream_in_bwe_n": -59.871,
+          "stream_in_data": 601.1533
+        }
+      }
+    ]
+  },
+  "icu_row_tieoff_remap": {
+    "evidence": "docs/ICU_ROW_TIMING.md",
+    "rtl": "5c32d785abc25ebe0efedb5c6c444e6ca95dd396",
+    "phase": "Single-SL FF chip. Predictive ASAP7, core 1200 ps, host 2400 ps, preplacement, ideal clocks, explicit buffer ECO, no wire RC or automated repair. Directed paths only.",
+    "host": "HC-202609011030",
+    "resources": "WSL Ubuntu 24.04, CPU 16, one worker, 4734388 KiB mapping peak RSS. No GPU.",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/pcrow01",
+    "runs": [
+      "mapB",
+      "rawB",
+      "treesBR",
+      "proofBR",
+      "dualBR",
+      "pairedBR.json",
+      "deltaBR.json"
+    ],
+    "tools": "Yosys 0.53+81, Formality X-2025.06, OpenSTA 2.6.0",
+    "cells_before_buffers": 779115,
+    "area_before_buffers_um2": 102999.06864,
+    "mapped_sha256": "8402ad171cc3b35ccbbf4f3a4a33a2dcc5c0c72ded73b8b029ce2e114e5365b8",
+    "buffered_sha256": "f1d3212a98431064be4167905cbcddfba4ec8c4266277d2022b3c2e0896a7673",
+    "buffer_cut_only": {
+      "inputs": 1178,
+      "outputs": 239877,
+      "buffers": 18423,
+      "max_buffer_pins": 21,
+      "max_depth": 5
+    },
+    "directed_setup_ps": {
+      "tt": {
+        "mbist": 105.0088,
+        "icu": -385.6073,
+        "product": 10.5423,
+        "reduce": -90.6436,
+        "pc101": null,
+        "pc": null,
+        "telemetry": 213.4367
+      },
+      "ss": {
+        "mbist": -455.0588,
+        "icu": -1197.9078,
+        "product": -592.1281,
+        "reduce": -763.4858,
+        "pc101": null,
+        "pc": null,
+        "telemetry": -228.9128
+      }
+    },
+    "row_inputs": {
+      "tt": {
+        "endpoints": 64,
+        "violating": 0,
+        "worst_ps": 268.8745,
+        "tns_ps": 0,
+        "start": "_0910108_",
+        "end": "_0910140_"
+      },
+      "ss": {
+        "endpoints": 64,
+        "violating": 56,
+        "worst_ps": -194.4239,
+        "tns_ps": -5157.4421,
+        "start": "_0910105_",
+        "end": "_0910140_"
+      }
+    },
+    "product_inputs": {
+      "tt": {
+        "endpoints": 8192,
+        "violating": 0,
+        "worst_ps": 10.5423,
+        "tns_ps": 0
+      },
+      "ss": {
+        "endpoints": 8192,
+        "violating": 6450,
+        "worst_ps": -592.1281,
+        "tns_ps": -2219194.1195
+      }
+    },
+    "core_reset": {
+      "tt_recovery": {
+        "endpoints": 61156,
+        "violating": 0,
+        "worst_ps": 959.5547,
+        "tns_ps": 0
+      },
+      "tt_removal": {
+        "endpoints": 61156,
+        "violating": 0,
+        "worst_ps": 187.655,
+        "tns_ps": 0
+      },
+      "ss_recovery": {
+        "endpoints": 61156,
+        "violating": 0,
+        "worst_ps": 846.8027,
+        "tns_ps": 0
+      },
+      "ss_removal": {
+        "endpoints": 61156,
+        "violating": 0,
+        "worst_ps": 280.0823,
+        "tns_ps": 0
+      }
+    }
+  },
   "icu_row_timing_preplacement": {
     "evidence": "docs/ICU_ROW_TIMING.md",
     "rtl_map_commit": "d9d2b815adb424028f51ebe9be19f056117c045c",

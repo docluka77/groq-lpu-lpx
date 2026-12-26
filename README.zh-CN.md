@@ -42,6 +42,12 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[MEM 并发写修复](docs/MEM_HOST_WRITES.md)保留了主机与 VLIW 同拍写入不同 bank 的两个全字。
+旧版出现 10 次读回错误和 2 次冲突漏报。修复后，推断存储与外部 ASAP7 模型的独立
+读回检查均通过，两种配置的芯片与集群 VCS/UVM 回归各通过 18 项。
+[修复前的 ICU 重映射基准](docs/ICU_ROW_TIMING.md#remap-after-tying-off-disabled-outputs)在布局前
+仍有 1,197.91 ps 的 SS 使能路径缺口。
+
 [寄存行选与缓冲树实测](docs/ICU_ROW_TIMING.md)使用 `d9d2b81` 的缩小存储配置和
 ASAP7 预测型工艺，核心周期保持 1,200 ps。SS 遥测读路径由 −752.51 改善至
 −228.91 ps。乘积输入 setup 违例在 TT 从 2,701 降至 0，在 SS 从 7,824 降至 6,450。

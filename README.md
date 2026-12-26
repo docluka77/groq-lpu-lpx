@@ -72,6 +72,13 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Concurrent MEM writes](docs/MEM_HOST_WRITES.md) now preserve host and
+VLIW full words in distinct banks. The same test that caught 10 wrong
+reads and 2 missed collisions passes with inferred and external RAM.
+Both storage configurations passed 18 targeted VCS/UVM cases each.
+The [remapped ICU baseline](docs/ICU_ROW_TIMING.md#remap-after-tying-off-disabled-outputs)
+still misses SS enable setup by 1,197.91 ps before placement.
+
 [Registered fetch and buffer timing](docs/ICU_ROW_TIMING.md) on the
 1,200 ps reduced ASAP7 chip improves SS telemetry setup from −752.51 to
 −228.91 ps. Product setup failures fell from 2,701 to 0 at TT and from

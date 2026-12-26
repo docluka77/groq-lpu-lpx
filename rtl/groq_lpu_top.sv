@@ -340,20 +340,17 @@ module groq_lpu_top #(
   assign mem_w_rd_addr  = mem_w_is_dual ? P_MEM_ADDR_W'({slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][51:50], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][47:40]}) :
                           slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
 
-  assign mem_w_wr_valid = host_mem_w_wr_en_i |
-                          (slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] &
+  assign mem_w_wr_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] &
                            ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_EAST) ||
                             (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_WEST) ||
                             mem_w_is_dual) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_W], stream_valid_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]));
-  assign mem_w_wr_bank  = host_mem_w_wr_en_i ? host_mem_w_bank_i :
-                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_w_wr_addr  = host_mem_w_wr_en_i ? host_mem_w_addr_i :
-                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
-  assign mem_w_wr_data  = host_mem_w_wr_en_i ? host_mem_w_data_i :
-                          select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_W], stream_data_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]);
+                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_W], stream_valid_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]);
+  assign mem_w_wr_bank  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
+  assign mem_w_wr_addr  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
+  assign mem_w_wr_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_W], stream_data_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]);
 
   groq_mem_slice #(
+    .HOST_WRITE_PORT (1'b1),
 `ifdef SYNTH_ASAP7_SRAM
     .ASAP7_FULL_WORD_ONLY (1'b1),  // stream_in_bwe_n tied low below
 `endif
@@ -380,6 +377,10 @@ module groq_lpu_top #(
     .wr_agu_count0       (P_MEM_ADDR_W'(slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][47:40])),
     .wr_agu_count1       (P_MEM_ADDR_W'(1)),
     .wr_agu_use          (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][19]),
+    .host_wr_en          (host_mem_w_wr_en_i),
+    .host_wr_bank        (host_mem_w_bank_i),
+    .host_wr_addr        (host_mem_w_addr_i),
+    .host_wr_data        (host_mem_w_data_i),
     .stream_in_valid     (mem_w_wr_valid),
     .stream_in_bank      (mem_w_wr_bank),
     .stream_in_addr      (mem_w_wr_addr),
@@ -431,20 +432,17 @@ module groq_lpu_top #(
   assign mem_e_rd_addr  = mem_e_is_dual ? P_MEM_ADDR_W'({slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][51:50], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][47:40]}) :
                           slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
 
-  assign mem_e_wr_valid = host_mem_e_wr_en_i |
-                          (slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] &
+  assign mem_e_wr_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] &
                            ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_EAST) ||
                             (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_WEST) ||
                             mem_e_is_dual) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_E], stream_valid_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]));
-  assign mem_e_wr_bank  = host_mem_e_wr_en_i ? host_mem_e_bank_i :
-                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_e_wr_addr  = host_mem_e_wr_en_i ? host_mem_e_addr_i :
-                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
-  assign mem_e_wr_data  = host_mem_e_wr_en_i ? host_mem_e_data_i :
-                          select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_E], stream_data_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]);
+                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_E], stream_valid_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]);
+  assign mem_e_wr_bank  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
+  assign mem_e_wr_addr  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
+  assign mem_e_wr_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_E], stream_data_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]);
 
   groq_mem_slice #(
+    .HOST_WRITE_PORT (1'b1),
 `ifdef SYNTH_ASAP7_SRAM
     .ASAP7_FULL_WORD_ONLY (1'b1),  // stream_in_bwe_n tied low below
 `endif
@@ -471,6 +469,10 @@ module groq_lpu_top #(
     .wr_agu_count0       (P_MEM_ADDR_W'(slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][47:40])),
     .wr_agu_count1       (P_MEM_ADDR_W'(1)),
     .wr_agu_use          (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][19]),
+    .host_wr_en          (host_mem_e_wr_en_i),
+    .host_wr_bank        (host_mem_e_bank_i),
+    .host_wr_addr        (host_mem_e_addr_i),
+    .host_wr_data        (host_mem_e_data_i),
     .stream_in_valid     (mem_e_wr_valid),
     .stream_in_bank      (mem_e_wr_bank),
     .stream_in_addr      (mem_e_wr_addr),

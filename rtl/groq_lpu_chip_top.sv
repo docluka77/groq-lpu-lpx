@@ -30,6 +30,7 @@
 `define GROQ_LPU_CHIP_TOP_SV
 
 `include "groq_pkg.sv"
+`include "groq_mem_bank_claim.sv"
 
 module groq_lpu_chip_top #(
   parameter int unsigned P_NUM_SUPERLANES     = 1,
@@ -515,51 +516,46 @@ module groq_lpu_chip_top #(
     else             chip_cycle_lo_q <= chip_cycle_lo_q + 16'd1;
   end
 
-  // Forward declarations for live per-bank VLIW occupancy (decoded from sl0 VLIW bundle)
-  logic [P_NUM_SUPERLANES-1:0][groq_pkg::NUM_SLICES-1:0]        sl_vliw_valid;
-  logic [groq_pkg::NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] sl0_vliw_bundle;
-  logic [P_MEM_BANKS-1:0] vliw_mem_w_busy_banks, vliw_mem_e_busy_banks;
+  // Resolve both MEM opcodes from IMEM while the ICU decides whether to
+  // issue. Superlane zero supplies the shared schedule.
+  logic [P_NUM_SUPERLANES-1:0][groq_pkg::NUM_SLICES-1:0] sl_vliw_valid;
+  logic dma_w_hit, dma_e_hit, kv_w_hit, kv_e_hit;
+  logic [groq_pkg::NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] imem_bundle;
 
-  always_comb begin
-    logic [3:0] w_op, e_op;
-    logic       w_dual, e_dual, w_rd, w_wr, e_rd, e_wr;
-    logic [P_MEM_BANK_ID_W-1:0] w_rd_bk, w_wr_bk, e_rd_bk, e_wr_bk;
+  groq_mem_bank_claim #(
+    .P_BANKS     (P_MEM_BANKS),
+    .P_BANK_ID_W (P_MEM_BANK_ID_W)
+  ) u_claim_w (
+    .op_i        (imem_bundle[groq_pkg::SLICE_MEM_W][135:132]),
+    .primary_i   (imem_bundle[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W]),
+    .dual_read_i (imem_bundle[groq_pkg::SLICE_MEM_W][48 +: P_MEM_BANK_ID_W]),
+    .dma_bank_i  (dma_mem_w_bank),
+    .kv_bank_i   (kv_q_sram_bank),
+    .issue_i     (sl_vliw_valid[0][groq_pkg::SLICE_MEM_W]),
+    .dma_hit_o   (dma_w_hit),
+    .kv_hit_o    (kv_w_hit)
+  );
 
-    w_op    = sl0_vliw_bundle[groq_pkg::SLICE_MEM_W][135:132];
-    w_dual  = (w_op == groq_pkg::MEM_RW_DUAL_BANK);
-    w_rd    = sl_vliw_valid[0][groq_pkg::SLICE_MEM_W] &&
-              ((w_op == groq_pkg::MEM_READ_EAST) || (w_op == groq_pkg::MEM_READ_WEST) || w_dual);
-    w_wr    = sl_vliw_valid[0][groq_pkg::SLICE_MEM_W] &&
-              ((w_op == groq_pkg::MEM_WRITE_EAST) || (w_op == groq_pkg::MEM_WRITE_WEST) || w_dual);
-    w_rd_bk = w_dual ? sl0_vliw_bundle[groq_pkg::SLICE_MEM_W][48 +: P_MEM_BANK_ID_W] :
-                       sl0_vliw_bundle[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-    w_wr_bk = sl0_vliw_bundle[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
+  groq_mem_bank_claim #(
+    .P_BANKS     (P_MEM_BANKS),
+    .P_BANK_ID_W (P_MEM_BANK_ID_W)
+  ) u_claim_e (
+    .op_i        (imem_bundle[groq_pkg::SLICE_MEM_E][135:132]),
+    .primary_i   (imem_bundle[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W]),
+    .dual_read_i (imem_bundle[groq_pkg::SLICE_MEM_E][48 +: P_MEM_BANK_ID_W]),
+    .dma_bank_i  (dma_mem_e_bank),
+    .kv_bank_i   (kv_q_sram_bank),
+    .issue_i     (sl_vliw_valid[0][groq_pkg::SLICE_MEM_E]),
+    .dma_hit_o   (dma_e_hit),
+    .kv_hit_o    (kv_e_hit)
+  );
 
-    e_op    = sl0_vliw_bundle[groq_pkg::SLICE_MEM_E][135:132];
-    e_dual  = (e_op == groq_pkg::MEM_RW_DUAL_BANK);
-    e_rd    = sl_vliw_valid[0][groq_pkg::SLICE_MEM_E] &&
-              ((e_op == groq_pkg::MEM_READ_EAST) || (e_op == groq_pkg::MEM_READ_WEST) || e_dual);
-    e_wr    = sl_vliw_valid[0][groq_pkg::SLICE_MEM_E] &&
-              ((e_op == groq_pkg::MEM_WRITE_EAST) || (e_op == groq_pkg::MEM_WRITE_WEST) || e_dual);
-    e_rd_bk = e_dual ? sl0_vliw_bundle[groq_pkg::SLICE_MEM_E][48 +: P_MEM_BANK_ID_W] :
-                       sl0_vliw_bundle[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-    e_wr_bk = sl0_vliw_bundle[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-
-    for (int b = 0; b < P_MEM_BANKS; b++) begin
-      vliw_mem_w_busy_banks[b] = (w_rd && (w_rd_bk == P_MEM_BANK_ID_W'(b))) ||
-                                 (w_wr && (w_wr_bk == P_MEM_BANK_ID_W'(b)));
-      vliw_mem_e_busy_banks[b] = (e_rd && (e_rd_bk == P_MEM_BANK_ID_W'(b))) ||
-                                 (e_wr && (e_wr_bk == P_MEM_BANK_ID_W'(b)));
-    end
-  end
-
-  // Lossless arbitration: KV streaming ingress takes single-cycle SRAM priority,
-  // stalling DMA cleanly via vliw_sram_{w,e}_busy_i with zero dropped beats.
-  wire kv_w_wr_fire   = kv_q_sram_wr_en && !csr_kv_sram_hemi && !vliw_mem_w_busy_banks[kv_q_sram_bank];
-  wire kv_e_wr_fire   = kv_q_sram_wr_en &&  csr_kv_sram_hemi && !vliw_mem_e_busy_banks[kv_q_sram_bank];
+  // Eligible KV writes have priority over DMA on their selected side.
+  wire kv_w_wr_fire   = kv_q_sram_wr_en && !csr_kv_sram_hemi && !kv_w_hit;
+  wire kv_e_wr_fire   = kv_q_sram_wr_en &&  csr_kv_sram_hemi && !kv_e_hit;
   wire dma_vliw_win   = csr_dma_overlap_en ? 1'b0 : (csr_icu_enable && !(&slice_halted_o));
-  wire dma_w_bank_blk = (csr_dma_overlap_en && vliw_mem_w_busy_banks[dma_mem_w_bank]) || kv_w_wr_fire;
-  wire dma_e_bank_blk = (csr_dma_overlap_en && vliw_mem_e_busy_banks[dma_mem_e_bank]) || kv_e_wr_fire;
+  wire dma_w_bank_blk = (csr_dma_overlap_en && dma_w_hit) || kv_w_wr_fire;
+  wire dma_e_bank_blk = (csr_dma_overlap_en && dma_e_hit) || kv_e_wr_fire;
 
   groq_pcie_c2c_dma #(
     .P_STREAM_WIDTH (groq_pkg::STREAM_WIDTH),
@@ -607,7 +603,6 @@ module groq_lpu_chip_top #(
     .beats_transferred_o  (dma_beats_transferred)
   );
 
-  logic [groq_pkg::NUM_SLICES-1:0][groq_pkg::VLIW_INSTR_BITS-1:0] imem_bundle;
   localparam bit USE_PC_ROW = (P_IMEM_DEPTH == 8 && P_IMEM_ADDR_W == 3);
   logic [groq_pkg::NUM_SLICES-1:0][15:0] sl0_pc_slice;
   logic [groq_pkg::NUM_SLICES-1:0][7:0]  sl0_pc_row;
@@ -793,7 +788,6 @@ module groq_lpu_chip_top #(
     if (sl == 0) begin : gen_sl0_primary
       assign sl0_pc_slice          = pc_sl;
       assign sl0_pc_row            = pc_row_sl;
-      assign sl0_vliw_bundle       = vliw_bndl_sl;
       assign sl0_realsync_time     = rs_time_sl;
       assign nim_tx_valid          = tx_v_sl;
       assign nim_tx_data           = tx_d_sl;
@@ -807,7 +801,7 @@ module groq_lpu_chip_top #(
       assign sl0_stream_data_east  = ed_sl;
       assign sl0_stream_valid_west = wv_sl;
       assign sl0_stream_data_west  = wd_sl;
-      wire _unused_sl0 = &{1'b0, fetch_en_unused, barrier_wait_unused, coll_fault_unused,
+      wire _unused_sl0 = &{1'b0, vliw_bndl_sl, fetch_en_unused, barrier_wait_unused, coll_fault_unused,
                            bar_rel_unused, dsk_rel_unused, mul_gate_unused, lut_gate_unused,
                            bar_cnt_unused, gated_hop_unused, skew_unused};
     end else begin : gen_sl_secondary_unused

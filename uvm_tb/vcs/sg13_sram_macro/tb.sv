@@ -176,6 +176,7 @@ module sg13_sram_macro_tb;
     .stream_in_bank      (mif.stream_in_bank),
     .stream_in_addr      (mif.stream_in_addr),
     .stream_in_data      (mif.stream_in_data),
+    .host_wr_en(1'b0), .host_wr_bank('0), .host_wr_addr('0), .host_wr_data('0),
     .stream_in_bwe_n     (mif.stream_in_bwe_n),
     .rd_req_valid        (mif.rd_req_valid),
     .rd_req_bank         (mif.rd_req_bank),

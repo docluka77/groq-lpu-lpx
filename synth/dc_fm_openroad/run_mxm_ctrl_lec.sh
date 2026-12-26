@@ -17,7 +17,7 @@ for top in "$@"; do (
       svf=1 ;;
     groq_lpu_imem) params=P_DEPTH=8; svf=1 ;;
     groq_csr_ctrl|groq_icu_slice) ;;
-    groq_mxm_zero_select) svf=1 ;;
+    groq_mxm_zero_select|groq_mem_bank_claim) svf=1 ;;
     groq_mxm_slice)
       params=P_ENABLE_FP8=0,P_ENABLE_FP16=0
       leaves='groq_mxm_mul8s groq_mxm_col_int8' ;;
