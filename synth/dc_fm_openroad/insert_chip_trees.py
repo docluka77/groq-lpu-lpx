@@ -132,6 +132,7 @@ if __name__ == "__main__":
     ap.add_argument("out", type=Path)
     ap.add_argument("--leaf", type=int, default=16)
     ap.add_argument("--branch", type=int, default=6)
+    ap.add_argument("--row-inputs", action="store_true", help="Also cover the 64 registered fetch feedback cones")
     ap.add_argument("--cone-limit", type=int, help="Also buffer high-load product and control nets")
     ap.add_argument("--bank-taper", action="store_true", help="Fixed three-stage drive sizing on the four bank trees")
     ap.add_argument("--control-taper", action="store_true", help="Use higher drive for the auxiliary data trees")
@@ -139,6 +140,8 @@ if __name__ == "__main__":
     mode.add_argument("--core-reset", action="store_true", help="Also distribute core_rst_n")
     mode.add_argument("--reset-only", action="store_true", help="Core reset tree alone as a control")
     args = ap.parse_args()
+    if args.row_inputs and args.cone_limit is None:
+        ap.error("Row coverage requires a cone limit")
     if args.reset_only and (args.cone_limit is not None or args.bank_taper):
         ap.error("Reset-only mode cannot include data cones")
     if not 2 <= args.leaf <= 64 or not 2 <= args.branch <= 16:
@@ -153,7 +156,11 @@ if __name__ == "__main__":
         if args.cone_limit <= args.leaf:
             ap.error("Additional roots must exceed leaf width")
         from chip_control_cones import select
-        selected = select(data, args.cone_limit)
+        row_cells = []
+        if args.row_inputs:
+            from chip_fetch_paths import locate
+            row_cells = locate(args.mapped)["row"]
+        selected = select(data, args.cone_limit, row_cells)
         for n, net in enumerate(sorted(selected)):
             targets.setdefault(net, ("control_%04d" % n, None))
     edits, roots = plan(data, targets, args.leaf, args.branch, args.bank_taper, args.control_taper)
@@ -170,6 +177,8 @@ if __name__ == "__main__":
     result = dict(reference_sha256=sha256(data).hexdigest(), mapped_sha256=sha256(path.read_bytes()).hexdigest(),
                   leaf=args.leaf, branch=args.branch, cone_limit=args.cone_limit, bank_taper=args.bank_taper,
                   control_taper=args.control_taper, roots=roots)
+    if args.row_inputs:
+        result["row_inputs"] = True
     (args.out / "trees.json").write_text(json.dumps(result, indent=2) + "\n")
     print("CHIP_TREE_INSERTED", len(roots), sum(s["pins"] for s in roots.values()),
           sum(s["buffers"] for s in roots.values()), result["mapped_sha256"])

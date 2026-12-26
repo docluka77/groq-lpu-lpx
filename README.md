@@ -72,6 +72,13 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Registered fetch and buffer timing](docs/ICU_ROW_TIMING.md) on the
+1,200 ps reduced ASAP7 chip improves SS telemetry setup from −752.51 to
+−228.91 ps. Product setup failures fell from 2,701 to 0 at TT and from
+7,824 to 6,450 at SS. The new row inputs still have 39 SS failures.
+Through the ICU enable, SS regressed to −1,190.69 ps. These are directed
+checks before placement on the enabled snapshot `d9d2b81`.
+
 [Registered eight-row instruction fetch](docs/ICU_REGISTERED_ROW.md) keeps the
 144-bit issue schedule. The enabled chip passed 6/6 VCS seeds, both cluster
 modes passed 6/6 each and both mapped ICU and IMEM passed block checks.

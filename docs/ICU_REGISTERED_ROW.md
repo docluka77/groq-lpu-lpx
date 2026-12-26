@@ -7,6 +7,9 @@ these bits still had a combinational path through selection of the
 instruction, data selection and multiplication. This implementation
 moves row decoding to the input side of a register.
 
+See [eight-row timing](ICU_ROW_TIMING.md) for the cross-map comparison,
+including the setup regression through effective ICU enable.
+
 ## Architectural contract
 
 For a chip with eight rows and three address bits, superlane zero supplies

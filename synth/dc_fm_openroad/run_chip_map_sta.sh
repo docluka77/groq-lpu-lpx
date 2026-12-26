@@ -8,13 +8,21 @@ OR_OUT=$(realpath -m "${2:?fresh output directory}")
 export OR_NETLIST OR_OUT OR_FLOW_DIR="$flow"
 export OR_TECH=asap7 OR_TOP=groq_lpu_chip_top OR_PERIOD_NS=1.20 OR_UTIL=0.45
 export OR_ASAP7_PDK="$ASAP7_PDK" OR_THREADS=1 OR_CHIP_MAP_STA=1 OR_SRAM_MACROS=0
+# Optional low-memory path. Require the exact SDC from a validated run.
+if [[ -n ${OR_REPLAY_SDC:-} ]]; then
+  OR_REPLAY_SDC=$(realpath -e "$OR_REPLAY_SDC")
+fi
 mkdir "$OR_OUT"
 cd "$OR_OUT"
 {
   hostname
   date -u
   echo "PID $$ CPUs $OR_CPUS"
-  openroad -version
+  if [[ -n ${OR_REPLAY_SDC:-} ]]; then
+    echo "OpenSTA $(sta -version)"
+  else
+    openroad -version
+  fi
   sha256sum "$OR_NETLIST" "$flow"/{chip_mxm_paths.py,openroad_pr.tcl,asap7_literal_ties.tcl} \
     "$ASAP7_PDK"/lib_unpacked/*_RVT_{TT,SS}_nldm*.lib
 } > inputs.log
@@ -31,6 +39,11 @@ ids = [s*16+b for s in (4,6) for b in range(16)]
 print('set mxm_pc [get_pins {' + ' '.join(pc[i] for i in ids) + '}]')
 print('set pc101 [get_pins {' + pc[101] + '}]')
 PY
+# The registered row version retains the original PC probes and adds
+# timing checks on both sides of the new register boundary.
+if [[ ${OR_FETCH_ROWS:-0} == 1 ]]; then
+  taskset -c "$OR_CPUS" python3 -B "$flow/chip_fetch_paths.py" "$OR_NETLIST" >>targets.tcl
+fi
 # Optional product launch decomposition. The regular seven searches are unchanged.
 if [[ ${OR_BANK_ENDPOINTS:-0} == 1 ]]; then
   taskset -c "$OR_CPUS" python3 -B - "$OR_NETLIST" >>targets.tcl <<'PY'
@@ -79,23 +92,42 @@ foreach c {tt ss} {
 }
 TCL
 fi
-taskset -c "$OR_CPUS" openroad -no_init -exit "$flow/openroad_pr.tcl" >openroad.log 2>&1
-grep '^ASAP7_MAP_STA_DONE ' openroad.log
+sha256sum "$flow"/{run_chip_map_sta.sh,compare_chip_map_sta.py,compare_chip_trees.py,chip_pc_paths.py,chip_fetch_paths.py,chip_bank_select.py,chip_control_cones.py,check_chip_grt.py} targets.tcl targets.json >checks.sha256
+if [[ -n ${OR_REPLAY_SDC:-} ]]; then
+  cp "$OR_REPLAY_SDC" map.sdc
+  sha256sum "$flow/chip_standalone_sta.tcl" map.sdc >>checks.sha256
+  taskset -c "$OR_CPUS" sta -no_init -threads 1 -exit "$flow/chip_standalone_sta.tcl" >sta.log 2>&1
+  grep -x 'ASAP7_STANDALONE_STA_DONE' sta.log
+else
+  taskset -c "$OR_CPUS" openroad -no_init -exit "$flow/openroad_pr.tcl" >openroad.log 2>&1
+  grep '^ASAP7_MAP_STA_DONE ' openroad.log
+fi
 for corner in tt ss; do
   for scope in pc101 pc telemetry mbist icu product reduce; do
     f="${corner}_${scope}.rpt"
+    if [[ -s fetch.json && ( $scope == pc101 || $scope == pc ) ]] && grep -qx 'No paths found\.' "$f"; then
+      echo "$corner $scope no direct path"
+      continue
+    fi
     grep -qx 'Path Group: core' "$f"
     grep -qx "Corner: $corner" "$f"
     echo "$corner $scope $(grep 'slack (' "$f" | head -1)"
   done
 done
 
-if [[ ${OR_BANK_ENDPOINTS:-0} == 1 || ${OR_TREE_DIAGNOSTICS:-0} == 1 ]]; then
-  taskset -c "$OR_CPUS" python3 -B - "$flow" <<'PY'
+sha256sum --quiet -c checks.sha256
+taskset -c "$OR_CPUS" python3 -B - "$flow" <<'PY'
 import os, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from compare_chip_trees import products, resets, rows
+from compare_chip_map_sta import read_run
+_, run = read_run(Path("."))
+if os.getenv("OR_FETCH_ROWS") == "1":
+    import json
+    data = run["fetch"]
+    Path("fetch_timing.json").write_text(json.dumps(data, indent=2) + "\n")
+    print("ICU_ROW_REPORTS 64 capture pins, 6 APB outputs, 8192 products per corner")
 if os.getenv("OR_BANK_ENDPOINTS") == "1":
     points = products(Path("."))
     print("MXM_PRODUCT_REPORTS", len(points), "sets of", len(points["ss_max_products"]))
@@ -106,4 +138,3 @@ if os.getenv("OR_TREE_DIAGNOSTICS") == "1":
     resets(Path("."), endpoints)
     print("CORE_RESET_REPORTS", len(endpoints), "common endpoints")
 PY
-fi

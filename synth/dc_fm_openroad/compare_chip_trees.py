@@ -189,6 +189,9 @@ def compare_trees(old, new, lec, reference):
         if has_reset:
             result[label]["core_reset"] = resets(folder, expected)
     pc = pc_origins(raw)
+    if (new / "fetch.json").is_file():
+        row = json.loads((new / "fetch.json").read_text())["row"]
+        pc.update({ff + "/QN": f"row[{i // 8}][{i % 8}]" for i, ff in enumerate(row)})
     result["candidate"]["setup_launches"] = {
         c: launches(pc, test[c + "_max_products"]) for c in ("tt", "ss")}
     result["pairs"] = {}

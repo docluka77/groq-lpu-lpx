@@ -17,7 +17,9 @@ def cone(start, adj):
     return visited
 
 
-def select(blob, minimum):
+def select(blob, minimum, row_cells=()):
+    row_cells = {cell.encode() for cell in row_cells}
+    captures = {}
     downstream = defaultdict(list)
     upstream = {}
     count = Counter()
@@ -27,6 +29,8 @@ def select(blob, minimum):
         kind, inst, body = match.groups()
         pins = dict(PIN.findall(body))
         if kind.startswith(b'DFF'):
+            if inst in row_cells:
+                captures[inst] = pins[b'D']
             if PRODUCT.search(body):
                 products.add(pins[b'D'])
             skip.update(n for p, n in pins.items() if p not in (b'D', b'QN'))
@@ -48,6 +52,10 @@ def select(blob, minimum):
     groups = dict(product=cone(products, upstream),
                   mbist=cone([b'csr_mbist_en'], downstream),
                   icu=cone([b'effective_icu_en'], downstream))
+    if row_cells:
+        if len(row_cells) != 64 or captures.keys() != row_cells:
+            raise ValueError("Incomplete row input cone")
+        groups["row"] = cone(captures.values(), upstream)
     return {net: (count[net], [g for g, nets in groups.items() if net in nets])
             for net in set.union(*groups.values()) - skip
             if count[net] >= minimum and net in upstream}

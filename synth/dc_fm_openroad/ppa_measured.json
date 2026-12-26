@@ -1,4 +1,783 @@
 {
+  "icu_row_timing_preplacement": {
+    "evidence": "docs/ICU_ROW_TIMING.md",
+    "rtl_map_commit": "d9d2b815adb424028f51ebe9be19f056117c045c",
+    "enabled_comparison_to": "5c32d785abc25ebe0efedb5c6c444e6ca95dd396",
+    "enabled_icu_yosys_points": 2546,
+    "phase": "Predictive ASAP7, full FF-storage chip, one superlane. Directed, unplaced, no wire RC or automatic repair, ideal clocks. No routed WNS or RTL/gate signoff.",
+    "host": "HC-202609011030",
+    "os": "WSL Ubuntu-24.04",
+    "archive": "/home/ubuntu/groq_runs/recovery_e5565ee/pcrow01",
+    "resources": "At most two jobs, one CPU per job (16 or 17). No GPU. STA virtual memory limit 2868903936 bytes per invocation.",
+    "runs": {
+      "dualOld": {
+        "sha256_checks": "41764b61add5a2f210cffa5866637e7432f933202cdce6973ca2e6ffcbd8ed90",
+        "rss_kib": 2194452,
+        "wall": "2:21.13"
+      },
+      "rawA": {
+        "sha256_checks": "0f999a18b885dca8f7c25b485a38445c6d25b7f692ab0c97c4c351c3638e3fd7",
+        "rss_kib": 1988224,
+        "wall": "2:42.77"
+      },
+      "dualA": {
+        "sha256_checks": "0f999a18b885dca8f7c25b485a38445c6d25b7f692ab0c97c4c351c3638e3fd7",
+        "rss_kib": 2174652,
+        "wall": "2:43.31"
+      },
+      "dualAR": {
+        "sha256_checks": "0f999a18b885dca8f7c25b485a38445c6d25b7f692ab0c97c4c351c3638e3fd7",
+        "rss_kib": 2174900,
+        "wall": "2:38.03"
+      }
+    },
+    "inputs": {
+      "flow_and_libs": {
+        "chip_mxm_paths.py": "bd30d2b540ef90de16d5d7f8781402a0cf0539d7747e863b1c8547d218422fb2",
+        "openroad_pr.tcl": "971b2fc1bec8768017131d8c2aaec07c0cabade5ff3a08cae471d4a8ef5ea156",
+        "asap7_literal_ties.tcl": "e13fd2d325217f5c77eddf41c457cef07f708e6f61e3e248432d7ff7ac2cb364",
+        "asap7sc7p5t_AO_RVT_TT_nldm_211120.lib": "b1ece108c0a2acd8d01c05cee6daee2834425037b1d9aad625d6f1dd640f1940",
+        "asap7sc7p5t_INVBUF_RVT_TT_nldm_220122.lib": "a4ceb32e418e1aac8667e28fbd8e9e46baf520180be4db075598a4d7c681a56e",
+        "asap7sc7p5t_OA_RVT_TT_nldm_211120.lib": "6529c6c72465cd133dfbfb03952327ab2774bb6aa4be866d78fd7bc6c58c9f6f",
+        "asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib": "d7645ec4770eb270530bfb853b079e0ba4e4ab1d71c9a4e21dac68d34215b089",
+        "asap7sc7p5t_SIMPLE_RVT_TT_nldm_211120.lib": "fa92e6ab1481810602811b1eea54bc016a341f11fb5188d7512c026599adf038",
+        "asap7sc7p5t_AO_RVT_SS_nldm_211120.lib": "55584f8ac4910eefdbaf0183b021681cd87b3b9d62a62d6f802a601e79002df9",
+        "asap7sc7p5t_INVBUF_RVT_SS_nldm_220122.lib": "971247fdbb98c969300444c440ce5a5f3bc64a17c402e2025cf09c87908e97c0",
+        "asap7sc7p5t_OA_RVT_SS_nldm_211120.lib": "bf962aaa931b8bfeb8133719db6f6da0dde86fb373dd03629bf492f33f75c649",
+        "asap7sc7p5t_SEQ_RVT_SS_nldm_220123.lib": "ad7e63d10310a85b37d8e55cde79cad9710c76ea1aaeebe40105c32ba1f72410",
+        "asap7sc7p5t_SIMPLE_RVT_SS_nldm_211120.lib": "29f2d9c5153299a3907df523633bb84fda8f291d90b3b0058d22ed5d67e719ee"
+      },
+      "sdc_sha256_no_comments": "2db3e21bfb9370c9005a9ffcf19fc69f57fada1b3c700378fd5a129571e118fa",
+      "opensta": "2.6.0",
+      "sta_tcl": "96291d86a67aff26a8b0b197432ddcf735e25c0a5c5d4ed416728c5a7fa39e1c"
+    },
+    "replay": {
+      "openroad": "v2.0-17598-ga008522d8",
+      "opensta": "2.6.0",
+      "mapped_sha256": "bb0545c81d32cd549a3777b32591fc3cecbaddf1f4fc4dd1c3d1709f9076927a",
+      "identical_reports": 38,
+      "report_manifest_sha256": "f9407cfa182fa91e01721e34f54145bbcca63b499bae8545545cd9bb7f189c35",
+      "reset_pins": 61092,
+      "sdc_sha256": "75ad4358ac9d6e47f892d14fdaff66672e658834c7ee947553ce8e70f1e4624f"
+    },
+    "period_ps": {
+      "core": 1200,
+      "host_clk": 2400
+    },
+    "before": {
+      "mapped_sha256": "bb0545c81d32cd549a3777b32591fc3cecbaddf1f4fc4dd1c3d1709f9076927a",
+      "paths": {
+        "tt": {
+          "mbist": {
+            "start": "_1404757_",
+            "end": "_0918503_",
+            "slack_ps": 155.6668,
+            "status": "MET"
+          },
+          "icu": {
+            "start": "_1407240_",
+            "end": "_0918503_",
+            "slack_ps": -337.4743,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0898978_",
+            "end": "_1060082_",
+            "slack_ps": -139.6939,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1121238_",
+            "end": "_1100929_",
+            "slack_ps": -104.6107,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": "_0898978_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -117.8755,
+            "status": "VIOLATED"
+          },
+          "pc": {
+            "start": "_0898978_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -117.8755,
+            "status": "VIOLATED"
+          },
+          "telemetry": {
+            "start": "_0898978_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -117.8755,
+            "status": "VIOLATED"
+          }
+        },
+        "ss": {
+          "mbist": {
+            "start": "_1404757_",
+            "end": "_0918503_",
+            "slack_ps": -363.7689,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1407240_",
+            "end": "_0918503_",
+            "slack_ps": -1110.2394,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0898978_",
+            "end": "_1060082_",
+            "slack_ps": -821.019,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1121238_",
+            "end": "_1100929_",
+            "slack_ps": -773.9675,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": "_0898978_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -749.3032,
+            "status": "VIOLATED"
+          },
+          "pc": {
+            "start": "_0898946_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -752.5073,
+            "status": "VIOLATED"
+          },
+          "telemetry": {
+            "start": "_0898946_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -752.5073,
+            "status": "VIOLATED"
+          }
+        }
+      },
+      "summary": {
+        "tt_max_products": {
+          "endpoints": 8192,
+          "violating": 2701,
+          "worst_ps": -139.6939,
+          "tns_ps": -185545.2182
+        },
+        "tt_max_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 420.6506,
+          "tns_ps": 0
+        },
+        "tt_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 98.7681,
+          "tns_ps": 0
+        },
+        "tt_min_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 186.0972,
+          "tns_ps": 0
+        },
+        "ss_max_products": {
+          "endpoints": 8192,
+          "violating": 7824,
+          "worst_ps": -821.019,
+          "tns_ps": -3844935.9235
+        },
+        "ss_max_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 24.0271,
+          "tns_ps": 0
+        },
+        "ss_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 145.0467,
+          "tns_ps": 0
+        },
+        "ss_min_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 270.8127,
+          "tns_ps": 0
+        }
+      },
+      "core_reset": {
+        "tt_recovery": {
+          "endpoints": 61092,
+          "violating": 0,
+          "worst_ps": 959.5547,
+          "tns_ps": 0
+        },
+        "tt_removal": {
+          "endpoints": 61092,
+          "violating": 0,
+          "worst_ps": 188.4214,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61092,
+          "violating": 0,
+          "worst_ps": 846.8027,
+          "tns_ps": 0
+        },
+        "ss_removal": {
+          "endpoints": 61092,
+          "violating": 0,
+          "worst_ps": 281.3081,
+          "tns_ps": 0
+        }
+      }
+    },
+    "registered_base_tree": {
+      "mapped_sha256": "db66bc7470c66f8c2b8d898f50d02ab8c4a9dbc8608ee60a7fc80074aac362aa",
+      "paths": {
+        "tt": {
+          "mbist": {
+            "start": "_1416095_",
+            "end": "_0950101_",
+            "slack_ps": 105.0101,
+            "status": "MET"
+          },
+          "icu": {
+            "start": "_1418578_",
+            "end": "_0950101_",
+            "slack_ps": -380.662,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0910484_",
+            "end": "_1071319_",
+            "slack_ps": 10.6662,
+            "status": "MET"
+          },
+          "reduce": {
+            "start": "_1171287_",
+            "end": "_1111920_",
+            "slack_ps": -90.6436,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "pc": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "telemetry": {
+            "start": "_0910468_",
+            "end": "csr_prdata_o[27]",
+            "slack_ps": 29.7778,
+            "status": "MET"
+          }
+        },
+        "ss": {
+          "mbist": {
+            "start": "_1416095_",
+            "end": "_0950143_",
+            "slack_ps": -455.0579,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1418578_",
+            "end": "_0950143_",
+            "slack_ps": -1190.6893,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0910484_",
+            "end": "_1071319_",
+            "slack_ps": -592.2555,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1171287_",
+            "end": "_1111920_",
+            "slack_ps": -763.4858,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "pc": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "telemetry": {
+            "start": "_0910466_",
+            "end": "csr_prdata_o[28]",
+            "slack_ps": -534.0581,
+            "status": "VIOLATED"
+          }
+        }
+      },
+      "fetch": {
+        "tt": {
+          "max_row_inputs": {
+            "endpoints": 64,
+            "violating": 64,
+            "worst_ps": -378.9333,
+            "tns_ps": -15914.287,
+            "start": "_0910479_",
+            "end": "_0910464_"
+          },
+          "min_row_inputs": {
+            "endpoints": 64,
+            "violating": 0,
+            "worst_ps": 54.6953,
+            "tns_ps": 0,
+            "start": "_0910484_",
+            "end": "_0910484_"
+          },
+          "row_products": {
+            "endpoints": 8192,
+            "violating": 0,
+            "worst_ps": 10.6662,
+            "tns_ps": 0
+          },
+          "row_apb_bits": {
+            "endpoints": 6,
+            "violating": 0,
+            "worst_ps": 29.7778,
+            "tns_ps": 0
+          },
+          "row_apb": {
+            "start": "_0910468_",
+            "end": "csr_prdata_o[27]",
+            "slack_ps": 29.7778
+          }
+        },
+        "ss": {
+          "max_row_inputs": {
+            "endpoints": 64,
+            "violating": 64,
+            "worst_ps": -1234.6526,
+            "tns_ps": -66685.4641,
+            "start": "_0910479_",
+            "end": "_0910464_"
+          },
+          "min_row_inputs": {
+            "endpoints": 64,
+            "violating": 0,
+            "worst_ps": 78.8538,
+            "tns_ps": 0,
+            "start": "_0910484_",
+            "end": "_0910484_"
+          },
+          "row_products": {
+            "endpoints": 8192,
+            "violating": 6450,
+            "worst_ps": -592.2555,
+            "tns_ps": -2219618.1053
+          },
+          "row_apb_bits": {
+            "endpoints": 6,
+            "violating": 6,
+            "worst_ps": -534.0581,
+            "tns_ps": -2985.997
+          },
+          "row_apb": {
+            "start": "_0910466_",
+            "end": "csr_prdata_o[28]",
+            "slack_ps": -534.0581
+          }
+        }
+      },
+      "summary": {
+        "tt_max_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 10.6662,
+          "tns_ps": 0
+        },
+        "tt_max_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 420.6506,
+          "tns_ps": 0
+        },
+        "tt_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 98.7681,
+          "tns_ps": 0
+        },
+        "tt_min_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 186.0972,
+          "tns_ps": 0
+        },
+        "ss_max_products": {
+          "endpoints": 8192,
+          "violating": 6450,
+          "worst_ps": -592.2555,
+          "tns_ps": -2219618.1053
+        },
+        "ss_max_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 24.0271,
+          "tns_ps": 0
+        },
+        "ss_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 145.0467,
+          "tns_ps": 0
+        },
+        "ss_min_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 270.8127,
+          "tns_ps": 0
+        }
+      },
+      "core_reset": {
+        "tt_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 959.5547,
+          "tns_ps": 0
+        },
+        "tt_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 187.655,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 846.8027,
+          "tns_ps": 0
+        },
+        "ss_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 280.0823,
+          "tns_ps": 0
+        }
+      }
+    },
+    "registered_extended_tree": {
+      "mapped_sha256": "62bb8b71845a9d42e94fdf26b2e5c0a6194deb40baac3e360e18045caf1942db",
+      "paths": {
+        "tt": {
+          "mbist": {
+            "start": "_1416095_",
+            "end": "_0950101_",
+            "slack_ps": 105.0101,
+            "status": "MET"
+          },
+          "icu": {
+            "start": "_1418578_",
+            "end": "_0950101_",
+            "slack_ps": -380.662,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0910484_",
+            "end": "_1071319_",
+            "slack_ps": 10.6662,
+            "status": "MET"
+          },
+          "reduce": {
+            "start": "_1171287_",
+            "end": "_1111920_",
+            "slack_ps": -90.6436,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "pc": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "telemetry": {
+            "start": "_1361683_",
+            "end": "csr_prdata_o[26]",
+            "slack_ps": 213.4367,
+            "status": "MET"
+          }
+        },
+        "ss": {
+          "mbist": {
+            "start": "_1416095_",
+            "end": "_0950143_",
+            "slack_ps": -455.0578,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1418578_",
+            "end": "_0950143_",
+            "slack_ps": -1190.6893,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0910484_",
+            "end": "_1071319_",
+            "slack_ps": -592.2555,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1171287_",
+            "end": "_1111920_",
+            "slack_ps": -763.4858,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "pc": {
+            "start": null,
+            "end": null,
+            "slack_ps": null,
+            "status": "DISCONNECTED"
+          },
+          "telemetry": {
+            "start": "_1361683_",
+            "end": "csr_prdata_o[26]",
+            "slack_ps": -228.9128,
+            "status": "VIOLATED"
+          }
+        }
+      },
+      "fetch": {
+        "tt": {
+          "max_row_inputs": {
+            "endpoints": 64,
+            "violating": 0,
+            "worst_ps": 284.2415,
+            "tns_ps": 0,
+            "start": "_0910456_",
+            "end": "_0910464_"
+          },
+          "min_row_inputs": {
+            "endpoints": 64,
+            "violating": 0,
+            "worst_ps": 54.6953,
+            "tns_ps": 0,
+            "start": "_0910484_",
+            "end": "_0910484_"
+          },
+          "row_products": {
+            "endpoints": 8192,
+            "violating": 0,
+            "worst_ps": 10.6662,
+            "tns_ps": 0
+          },
+          "row_apb_bits": {
+            "endpoints": 6,
+            "violating": 0,
+            "worst_ps": 314.3023,
+            "tns_ps": 0
+          },
+          "row_apb": {
+            "start": "_0910484_",
+            "end": "csr_prdata_o[27]",
+            "slack_ps": 314.3023
+          }
+        },
+        "ss": {
+          "max_row_inputs": {
+            "endpoints": 64,
+            "violating": 39,
+            "worst_ps": -166.951,
+            "tns_ps": -2459.6421,
+            "start": "_0910454_",
+            "end": "_0910433_"
+          },
+          "min_row_inputs": {
+            "endpoints": 64,
+            "violating": 0,
+            "worst_ps": 78.8538,
+            "tns_ps": 0,
+            "start": "_0910484_",
+            "end": "_0910484_"
+          },
+          "row_products": {
+            "endpoints": 8192,
+            "violating": 6450,
+            "worst_ps": -592.2555,
+            "tns_ps": -2219618.1053
+          },
+          "row_apb_bits": {
+            "endpoints": 6,
+            "violating": 5,
+            "worst_ps": -71.8677,
+            "tns_ps": -250.0045
+          },
+          "row_apb": {
+            "start": "_0910484_",
+            "end": "csr_prdata_o[28]",
+            "slack_ps": -71.8677
+          }
+        }
+      },
+      "summary": {
+        "tt_max_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 10.6662,
+          "tns_ps": 0
+        },
+        "tt_max_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 420.6506,
+          "tns_ps": 0
+        },
+        "tt_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 98.7681,
+          "tns_ps": 0
+        },
+        "tt_min_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 186.0972,
+          "tns_ps": 0
+        },
+        "ss_max_products": {
+          "endpoints": 8192,
+          "violating": 6450,
+          "worst_ps": -592.2555,
+          "tns_ps": -2219618.1053
+        },
+        "ss_max_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 24.0271,
+          "tns_ps": 0
+        },
+        "ss_min_products": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 145.0467,
+          "tns_ps": 0
+        },
+        "ss_min_banks": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 270.8127,
+          "tns_ps": 0
+        }
+      },
+      "core_reset": {
+        "tt_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 959.5547,
+          "tns_ps": 0
+        },
+        "tt_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 187.655,
+          "tns_ps": 0
+        },
+        "ss_recovery": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 846.8027,
+          "tns_ps": 0
+        },
+        "ss_removal": {
+          "endpoints": 61156,
+          "violating": 0,
+          "worst_ps": 280.0823,
+          "tns_ps": 0
+        }
+      }
+    },
+    "tree_cut_formality": {
+      "base": {
+        "inputs": 1107,
+        "outputs": 231565,
+        "buffers": 17747,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "extended": {
+        "inputs": 1178,
+        "outputs": 239885,
+        "buffers": 18424,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      }
+    },
+    "netlist_raw_sha256": "74f249bf316bbdb5971087b866a41e54bb3f21a9f56dc024df63d882ec68818f",
+    "unbuffered_reports": "rawA",
+    "delta_slack_ps_to_previous_tree": {
+      "tt": {
+        "mbist": -50.6567,
+        "icu": -43.1877,
+        "product": 150.3601,
+        "reduce": 13.9671,
+        "pc101": null,
+        "pc": null,
+        "telemetry": 331.3122
+      },
+      "ss": {
+        "mbist": -91.2889,
+        "icu": -80.4499,
+        "product": 228.7635,
+        "reduce": 10.4817,
+        "pc101": null,
+        "pc": null,
+        "telemetry": 523.5945
+      }
+    },
+    "row_input_setup_changes": {
+      "tt": {
+        "better": 64,
+        "worse": 0,
+        "unchanged": 0,
+        "min_ps": 550.311,
+        "max_ps": 663.1748
+      },
+      "ss": {
+        "better": 64,
+        "worse": 0,
+        "unchanged": 0,
+        "min_ps": 880.765,
+        "max_ps": 1072.3185
+      }
+    },
+    "scope": "The old PC queries are disconnected, represented by null. Rechecked 64 row inputs, all 8192 product D pins and six APB ports at both corners. Original RTL comparison in icu_registered_imem_row.",
+    "negative_report_controls": 11,
+    "standalone_warnings_per_run": {
+      "timing group from output port": 20
+    },
+    "raw_timing_use": "Excluded from performance inference due to extrapolation on unbuffered high-fanout nodes.",
+    "extended_tree_rebuild": "Byte-identical buffered Verilog and manifest on rerun. Same result for the base tree.",
+    "tree_unit_tests": 5
+  },
   "icu_registered_imem_row": {
     "evidence": "docs/ICU_REGISTERED_ROW.md",
     "source_parent": "c1ea2fd64354da403f070f736cc5459b5bd837d0",
