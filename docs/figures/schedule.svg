@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<title id="title">A scheduled read, matrix operation and vector consumer</title>
+<desc id="desc">The project encodes a 144-bit instruction for each slice. An illustrative read issues at cycle 0, enters the eastbound fabric at 1, reaches MXM W at 4, and returns west to VXM at 7.</desc>
+<rect x="0" y="0" width="1000" height="600" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="22" y="31" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(a)</text>
+<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">144-bit instruction format</text>
+<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">20 fields  /  18 bytes in a GBIN image</text>
+<polyline points="22,43 978,43" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="136" y="69" font-size="15" fill="#64469B" text-anchor="middle" font-weight="bold">[143:112]</text>
+<rect x="32" y="80" width="208" height="62" rx="0" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="136" y="105" font-size="17" fill="#64469B" text-anchor="middle" font-weight="bold">Op + mode</text>
+<text x="136" y="128" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Target · operations · type</text>
+<text x="292" y="69" font-size="15" fill="#235D99" text-anchor="middle" font-weight="bold">[111:96]</text>
+<rect x="240" y="80" width="104" height="62" rx="0" fill="#E3EEFB" stroke="#235D99" stroke-width="1.5"/>
+<text x="292" y="105" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">Streams</text>
+<text x="292" y="128" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">IDs · dir.</text>
+<text x="422" y="69" font-size="15" fill="#A14A0D" text-anchor="middle" font-weight="bold">[95:72]</text>
+<rect x="344" y="80" width="156" height="62" rx="0" fill="#FFF0D7" stroke="#A14A0D" stroke-width="1.5"/>
+<text x="422" y="105" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">Timing</text>
+<text x="422" y="128" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Mask · delay</text>
+<text x="630" y="69" font-size="15" fill="#006F68" text-anchor="middle" font-weight="bold">[71:32]</text>
+<rect x="500" y="80" width="260" height="62" rx="0" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="630" y="105" font-size="17" fill="#006F68" text-anchor="middle" font-weight="bold">Address + vector</text>
+<text x="630" y="128" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Base · stride · length · shift</text>
+<text x="864" y="69" font-size="15" fill="#132C42" text-anchor="middle" font-weight="bold">[31:0]</text>
+<rect x="760" y="80" width="208" height="62" rx="0" fill="#F2F6F9" stroke="#132C42" stroke-width="1.5"/>
+<text x="864" y="105" font-size="17" fill="#132C42" text-anchor="middle" font-weight="bold">Immediate + tag</text>
+<text x="864" y="128" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Immediate · trace</text>
+<text x="22" y="188" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(b)</text>
+<text x="56" y="188" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">An operand in space and time</text>
+<text x="978" y="188" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">Illustrative schedule  /  weights loaded before cycle 0</text>
+<polyline points="22,200 978,200" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="25" y="248" font-size="16" fill="#40586D" text-anchor="start" font-weight="bold">Slice</text>
+<text x="226" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t</text>
+<polyline points="226,262 226,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="326" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 1</text>
+<polyline points="326,262 326,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="426" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 2</text>
+<polyline points="426,262 426,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="526" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 3</text>
+<polyline points="526,262 526,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="626" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 4</text>
+<polyline points="626,262 626,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="726" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 5</text>
+<polyline points="726,262 726,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="826" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 6</text>
+<polyline points="826,262 826,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="926" y="248" font-size="16" fill="#132C42" text-anchor="middle" font-weight="bold">t + 7</text>
+<polyline points="926,262 926,521" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<polyline points="24,269 976,269" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="26" y="307" font-size="16" fill="#40586D" text-anchor="start" font-weight="bold">1</text>
+<text x="54" y="307" font-size="17" fill="#132C42" text-anchor="start" font-weight="bold">MEM W</text>
+<polyline points="176,301 976,301" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<polyline points="24,333 976,333" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="26" y="371" font-size="16" fill="#40586D" text-anchor="start" font-weight="bold">2</text>
+<text x="54" y="371" font-size="17" fill="#132C42" text-anchor="start" font-weight="bold">SXM</text>
+<polyline points="176,365 976,365" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<polyline points="24,397 976,397" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="26" y="435" font-size="16" fill="#40586D" text-anchor="start" font-weight="bold">3</text>
+<text x="54" y="435" font-size="17" fill="#132C42" text-anchor="start" font-weight="bold">VXM</text>
+<polyline points="176,429 976,429" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<polyline points="24,461 976,461" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="26" y="499" font-size="16" fill="#40586D" text-anchor="start" font-weight="bold">4</text>
+<text x="54" y="499" font-size="17" fill="#132C42" text-anchor="start" font-weight="bold">MXM W</text>
+<polyline points="176,493 976,493" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<polyline points="24,525 976,525" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<polygon points="288,301 280,296.36 280,305.64" fill="#235D99"/>
+<polyline points="264,301 281.6,301" stroke="#235D99" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<polygon points="397.875,347 393.638,338.779 388.636,346.596" fill="#235D99"/>
+<polyline points="354.125,319 392.484,343.55" stroke="#235D99" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<polygon points="497.875,411 493.638,402.779 488.636,410.596" fill="#235D99"/>
+<polyline points="454.125,383 492.484,407.55" stroke="#235D99" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<polygon points="597.875,475 593.638,466.779 588.636,474.596" fill="#235D99"/>
+<polyline points="554.125,447 592.484,471.55" stroke="#235D99" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<polygon points="688,493 680,488.36 680,497.64" fill="#A14A0D"/>
+<polyline points="664,493 681.6,493" stroke="#A14A0D" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<polygon points="788,493 780,488.36 780,497.64" fill="#A14A0D"/>
+<polyline points="764,493 781.6,493" stroke="#A14A0D" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<polygon points="897.875,447 888.636,447.404 893.638,455.221" fill="#006F68"/>
+<polyline points="854.125,475 892.484,450.45" stroke="#006F68" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<g id="t0">
+<rect x="188" y="283" width="76" height="36" rx="4" fill="#DDF4EE" stroke="#006F68" stroke-width="1.6"/>
+<text x="226" y="306.44" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">Read</text>
+</g>
+<g id="t1">
+<rect x="288" y="283" width="76" height="36" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="326" y="306.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Send</text>
+</g>
+<g id="t2">
+<rect x="388" y="347" width="76" height="36" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="426" y="370.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Hop</text>
+</g>
+<g id="t3">
+<rect x="488" y="411" width="76" height="36" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="526" y="434.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Hop</text>
+</g>
+<g id="t4">
+<rect x="588" y="475" width="76" height="36" rx="4" fill="#FFF0D7" stroke="#A14A0D" stroke-width="1.6"/>
+<text x="626" y="498.44" font-size="16" fill="#A14A0D" text-anchor="middle" font-weight="bold">MAC</text>
+</g>
+<g id="t5">
+<rect x="688" y="475" width="76" height="36" rx="4" fill="#FFF0D7" stroke="#A14A0D" stroke-width="1.6"/>
+<text x="726" y="498.44" font-size="16" fill="#A14A0D" text-anchor="middle" font-weight="bold">Reduce</text>
+</g>
+<g id="t6">
+<rect x="788" y="475" width="76" height="36" rx="4" fill="#DDF4EE" stroke="#006F68" stroke-width="1.6"/>
+<text x="826" y="498.44" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">Send</text>
+</g>
+<g id="t7">
+<rect x="888" y="411" width="76" height="36" rx="4" fill="#DDF4EE" stroke="#006F68" stroke-width="1.6"/>
+<text x="926" y="434.44" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">Use</text>
+</g>
+<rect x="445" y="286" width="180" height="27" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="724" y="349" width="188" height="28" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="188" y="478" width="324" height="31" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="535" y="307" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Eastbound operand</text>
+<text x="818" y="370" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">Westbound result</text>
+<text x="196" y="500" font-size="16" fill="#A14A0D" text-anchor="start" font-weight="bold">Two cycles from MAC issue to injection</text>
+<text x="25" y="563" font-size="17" fill="#132C42" text-anchor="start" font-weight="bold">Arrival cycle</text>
+<text x="180" y="563" font-size="17" fill="#132C42" text-anchor="start" font-weight="normal">=  issue cycle  +  producer latency  +  slice distance</text>
+<text x="976" y="563" font-size="16" fill="#235D99" text-anchor="end" font-weight="bold">0 + 1 + 3 = 4   ·   4 + 2 + 1 = 7</text>
+</svg>

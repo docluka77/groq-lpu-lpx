@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="550" viewBox="0 0 1000 550" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<title id="title">Where setup timing is lost</title>
+<desc id="desc">On the selected predictive ASAP7 route the worst core path starts at the high PC range check and ends on APB read data after zero counting. TT and SS show negative setup slack for all four directed searches. The searches overlap.</desc>
+<rect x="0" y="0" width="1000" height="550" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="22" y="31" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(a)</text>
+<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Worst core setup path</text>
+<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">pcfix04/route  /  1,200 ps core period</text>
+<polyline points="22,43 978,43" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<g id="pc">
+<rect x="22" y="72" width="156" height="68" rx="4" fill="#EFE9FB" stroke="#64469B" stroke-width="1.6"/>
+<text x="100" y="101.78" font-size="17" fill="#64469B" text-anchor="middle" font-weight="bold">Slice PC</text>
+<text x="100" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">pc_sl[101]</text>
+</g>
+<g id="bounds">
+<rect x="210" y="72" width="170" height="68" rx="4" fill="#EFE9FB" stroke="#64469B" stroke-width="1.6"/>
+<text x="295" y="101.78" font-size="17" fill="#64469B" text-anchor="middle" font-weight="bold">IMEM bounds</text>
+<text x="295" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Range check</text>
+</g>
+<polygon points="210,106 202,101.36 202,110.64" fill="#132C42"/>
+<polyline points="178,106 203.6,106" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="mux">
+<rect x="414" y="72" width="168" height="68" rx="4" fill="#FFF0D7" stroke="#A14A0D" stroke-width="1.6"/>
+<text x="498" y="101.78" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">East operand</text>
+<text x="498" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">MXM input mux</text>
+</g>
+<polygon points="414,106 406,101.36 406,110.64" fill="#132C42"/>
+<polyline points="380,106 407.6,106" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="zero">
+<rect x="616" y="72" width="164" height="68" rx="4" fill="#FFF0D7" stroke="#A14A0D" stroke-width="1.6"/>
+<text x="698" y="101.78" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">Zero count</text>
+<text x="698" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Telemetry</text>
+</g>
+<polygon points="616,106 608,101.36 608,110.64" fill="#132C42"/>
+<polyline points="582,106 609.6,106" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="apb">
+<rect x="814" y="72" width="164" height="68" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="896" y="101.78" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">APB read</text>
+<text x="896" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">CSR data</text>
+</g>
+<polygon points="814,106 806,101.36 806,110.64" fill="#132C42"/>
+<polyline points="780,106 807.6,106" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<text x="22" y="173" font-size="15" fill="#64469B" text-anchor="start" font-weight="bold">Launch</text>
+<text x="978" y="173" font-size="15" fill="#235D99" text-anchor="end" font-weight="bold">Capture at csr_prdata_o[27] in TT and [25] in SS</text>
+<text x="22" y="219" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(b)</text>
+<text x="56" y="219" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Worst slack by search scope</text>
+<text x="978" y="219" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">Predictive ASAP7  /  estimated parasitics after global routing</text>
+<polyline points="22,231 978,231" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="22" y="269" font-size="16" fill="#40586D" text-anchor="start" font-weight="bold">Scope</text>
+<polyline points="204,282 204,499" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="204" y="269" font-size="15" fill="#40586D" text-anchor="middle" font-weight="normal">-4</text>
+<polyline points="337,282 337,499" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="337" y="269" font-size="15" fill="#40586D" text-anchor="middle" font-weight="normal">-3</text>
+<polyline points="470,282 470,499" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="470" y="269" font-size="15" fill="#40586D" text-anchor="middle" font-weight="normal">-2</text>
+<polyline points="603,282 603,499" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<text x="603" y="269" font-size="15" fill="#40586D" text-anchor="middle" font-weight="normal">-1</text>
+<polyline points="736,282 736,499" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<text x="736" y="269" font-size="15" fill="#40586D" text-anchor="middle" font-weight="normal">0 ns</text>
+<text x="836" y="269" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">TT (ns)</text>
+<text x="943" y="269" font-size="16" fill="#A14A0D" text-anchor="middle" font-weight="bold">SS (ns)</text>
+<text x="22" y="309" font-size="16" fill="#132C42" text-anchor="start" font-weight="bold">Core WNS</text>
+<polyline points="243.619,304 429.178,304" stroke="#40586D" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<circle cx="429.178" cy="304" r="6.5" fill="#235D99" stroke="none" stroke-width="1.6"/>
+<rect x="237.619" y="298" width="12" height="12" rx="0" fill="#A14A0D" stroke="none" stroke-width="1.5"/>
+<text x="836" y="310" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">-2.307</text>
+<text x="943" y="310" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">-3.702</text>
+<text x="22" y="352" font-size="16" fill="#132C42" text-anchor="start" font-weight="normal">ICU</text>
+<polyline points="279.077,347 452.686,347" stroke="#40586D" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<circle cx="452.686" cy="347" r="6.5" fill="#235D99" stroke="none" stroke-width="1.6"/>
+<rect x="273.077" y="341" width="12" height="12" rx="0" fill="#A14A0D" stroke="none" stroke-width="1.5"/>
+<text x="836" y="353" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">-2.130</text>
+<text x="943" y="353" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">-3.436</text>
+<text x="22" y="395" font-size="16" fill="#132C42" text-anchor="start" font-weight="normal">MBIST</text>
+<polyline points="522.025,390 628.539,390" stroke="#40586D" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<circle cx="628.539" cy="390" r="6.5" fill="#235D99" stroke="none" stroke-width="1.6"/>
+<rect x="516.025" y="384" width="12" height="12" rx="0" fill="#A14A0D" stroke="none" stroke-width="1.5"/>
+<text x="836" y="396" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">-0.808</text>
+<text x="943" y="396" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">-1.609</text>
+<text x="22" y="438" font-size="16" fill="#132C42" text-anchor="start" font-weight="normal">To product D</text>
+<polyline points="481.757,433 596.555,433" stroke="#40586D" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<circle cx="596.555" cy="433" r="6.5" fill="#235D99" stroke="none" stroke-width="1.6"/>
+<rect x="475.757" y="427" width="12" height="12" rx="0" fill="#A14A0D" stroke="none" stroke-width="1.5"/>
+<text x="836" y="439" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">-1.048</text>
+<text x="943" y="439" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">-1.912</text>
+<text x="22" y="481" font-size="16" fill="#132C42" text-anchor="start" font-weight="normal">From product Q</text>
+<polyline points="588.255,476 684.19,476" stroke="#40586D" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<circle cx="684.19" cy="476" r="6.5" fill="#235D99" stroke="none" stroke-width="1.6"/>
+<rect x="582.255" y="470" width="12" height="12" rx="0" fill="#A14A0D" stroke="none" stroke-width="1.5"/>
+<text x="836" y="482" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">-0.390</text>
+<text x="943" y="482" font-size="17" fill="#A14A0D" text-anchor="middle" font-weight="bold">-1.111</text>
+<circle cx="30" cy="526" r="6" fill="#235D99" stroke="none" stroke-width="1.6"/>
+<text x="45" y="531" font-size="15" fill="#235D99" text-anchor="start" font-weight="bold">TT  0.70 V / 25 °C</text>
+<rect x="220" y="520" width="12" height="12" rx="0" fill="#A14A0D" stroke="none" stroke-width="1.5"/>
+<text x="241" y="531" font-size="15" fill="#A14A0D" text-anchor="start" font-weight="bold">SS  0.63 V / 100 °C</text>
+<text x="978" y="531" font-size="15" fill="#132C42" text-anchor="end" font-weight="normal">Scopes overlap. Negative slack violates the period.</text>
+</svg>

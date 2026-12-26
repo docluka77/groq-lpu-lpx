@@ -1,0 +1,109 @@
+{
+  "title": "Where setup timing is lost",
+  "description": "On the selected predictive ASAP7 route the worst core path starts at the high PC range check and ends on APB read data after zero counting. TT and SS show negative setup slack for all four directed searches. The searches overlap.",
+  "canvas": {
+    "width": 1000,
+    "height": 550
+  },
+  "nodes": [
+    {
+      "id": "pc",
+      "label": "Slice PC",
+      "sublabel": "pc_sl[101]",
+      "x": 100,
+      "y": 106,
+      "width": 156,
+      "height": 68,
+      "shape": "rect",
+      "stroke": "#64469B",
+      "fill": "#EFE9FB",
+      "text_color": "#64469B",
+      "font_size": 17
+    },
+    {
+      "id": "bounds",
+      "label": "IMEM bounds",
+      "sublabel": "Range check",
+      "x": 295,
+      "y": 106,
+      "width": 170,
+      "height": 68,
+      "shape": "rect",
+      "stroke": "#64469B",
+      "fill": "#EFE9FB",
+      "text_color": "#64469B",
+      "font_size": 17
+    },
+    {
+      "id": "mux",
+      "label": "East operand",
+      "sublabel": "MXM input mux",
+      "x": 498,
+      "y": 106,
+      "width": 168,
+      "height": 68,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 17
+    },
+    {
+      "id": "zero",
+      "label": "Zero count",
+      "sublabel": "Telemetry",
+      "x": 698,
+      "y": 106,
+      "width": 164,
+      "height": 68,
+      "shape": "rect",
+      "stroke": "#A14A0D",
+      "fill": "#FFF0D7",
+      "text_color": "#A14A0D",
+      "font_size": 17
+    },
+    {
+      "id": "apb",
+      "label": "APB read",
+      "sublabel": "CSR data",
+      "x": 896,
+      "y": 106,
+      "width": 164,
+      "height": 68,
+      "shape": "rect",
+      "stroke": "#235D99",
+      "fill": "#E3EEFB",
+      "text_color": "#235D99",
+      "font_size": 17
+    }
+  ],
+  "measurement": "mxm_ctrl_asap7_pc_fanout",
+  "run": "pcfix04/route",
+  "slacks_ps": [
+    [
+      "Core WNS",
+      -2306.9355,
+      -3702.1133
+    ],
+    [
+      "ICU",
+      -2130.1816,
+      -3435.5125
+    ],
+    [
+      "MBIST",
+      -807.9741,
+      -1608.8313
+    ],
+    [
+      "To product D",
+      -1048.4551,
+      -1911.5984
+    ],
+    [
+      "From product Q",
+      -389.5465,
+      -1110.8674
+    ]
+  ]
+}

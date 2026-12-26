@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="576" viewBox="0 0 1000 576" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<title id="title">The eight-chip regression path</title>
+<desc id="desc">The compiler emits simulation inputs and an independent two-overlay GBIN package. The programmable cluster wraps eight cores and per-chip instruction stores, linked through PCS endpoints and a shared switch. Testbench results are checked against expected readbacks.</desc>
+<rect x="0" y="0" width="1000" height="576" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="22" y="31" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(a)</text>
+<text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">From a layer to simulation inputs</text>
+<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">prog_cluster  /  two outputs from one compilation</text>
+<polyline points="22,43 978,43" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<g id="input">
+<rect x="22" y="88" width="162" height="70" rx="4" fill="#F2F6F9" stroke="#132C42" stroke-width="1.6"/>
+<text x="103" y="118.78" font-size="17" fill="#132C42" text-anchor="middle" font-weight="bold">Stories260K</text>
+<text x="103" y="138" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Layer 0 subset</text>
+</g>
+<g id="lower">
+<rect x="216" y="88" width="200" height="70" rx="4" fill="#EFE9FB" stroke="#64469B" stroke-width="1.6"/>
+<text x="316" y="118.78" font-size="17" fill="#64469B" text-anchor="middle" font-weight="bold">Lower + schedule</text>
+<text x="316" y="138" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Allocate banks</text>
+</g>
+<g id="program">
+<rect x="450" y="88" width="200" height="70" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="550" y="118.78" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">Cluster program</text>
+<text x="550" y="138" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Per-slice words</text>
+</g>
+<g id="package">
+<rect x="708" y="60" width="270" height="58" rx="4" fill="#F2F6F9" stroke="#132C42" stroke-width="1.6"/>
+<text x="843" y="84.78" font-size="17" fill="#132C42" text-anchor="middle" font-weight="bold">GBIN round trip</text>
+<text x="843" y="104" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">2 overlays · CRC32</text>
+</g>
+<g id="stimulus">
+<rect x="708" y="137" width="270" height="58" rx="4" fill="#DDF4EE" stroke="#006F68" stroke-width="1.6"/>
+<text x="843" y="161.78" font-size="17" fill="#006F68" text-anchor="middle" font-weight="bold">Simulation inputs</text>
+<text x="843" y="181" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">IMEM + SRAM pages</text>
+</g>
+<polygon points="216,123 208,118.36 208,127.64" fill="#132C42"/>
+<polyline points="184,123 209.6,123" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="450,123 442,118.36 442,127.64" fill="#132C42"/>
+<polyline points="416,123 443.6,123" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="708,89 700,84.36 700,93.64" fill="#132C42"/>
+<polyline points="650,123 678,123 678,89 701.6,89" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="708,166 700,161.36 700,170.64" fill="#132C42"/>
+<polyline points="650,123 678,123 678,166 701.6,166" stroke="#132C42" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<circle cx="678" cy="123" r="3" fill="#132C42" stroke="none" stroke-width="1.6"/>
+<text x="22" y="231" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(b)</text>
+<text x="56" y="231" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Programmable eight-chip testbench</text>
+<text x="978" y="231" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">groq_programmable_cluster  /  separate RTL hierarchy</text>
+<polyline points="22,243 978,243" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
+<g id="chip0">
+<rect x="28" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="80" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 0</text>
+<text x="80" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="28" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="80" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="80,328 84.64,320 75.36,320" fill="#006F68"/>
+<polyline points="80,303 80,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="28" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="80" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="71,406 75.64,398 66.36,398" fill="#235D99"/>
+<polyline points="71,382 71,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="89,382 84.36,390 93.64,390" fill="#006F68"/>
+<polyline points="89,406 89,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="71,464 75.64,456 66.36,456" fill="#235D99"/>
+<polyline points="71,440 71,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="89,440 84.36,448 93.64,448" fill="#006F68"/>
+<polyline points="89,464 89,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip1">
+<rect x="148" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="200" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 1</text>
+<text x="200" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="148" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="200" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="200,328 204.64,320 195.36,320" fill="#006F68"/>
+<polyline points="200,303 200,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="148" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="200" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="191,406 195.64,398 186.36,398" fill="#235D99"/>
+<polyline points="191,382 191,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="209,382 204.36,390 213.64,390" fill="#006F68"/>
+<polyline points="209,406 209,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="191,464 195.64,456 186.36,456" fill="#235D99"/>
+<polyline points="191,440 191,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="209,440 204.36,448 213.64,448" fill="#006F68"/>
+<polyline points="209,464 209,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip2">
+<rect x="268" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="320" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 2</text>
+<text x="320" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="268" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="320" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="320,328 324.64,320 315.36,320" fill="#006F68"/>
+<polyline points="320,303 320,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="268" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="320" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="311,406 315.64,398 306.36,398" fill="#235D99"/>
+<polyline points="311,382 311,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="329,382 324.36,390 333.64,390" fill="#006F68"/>
+<polyline points="329,406 329,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="311,464 315.64,456 306.36,456" fill="#235D99"/>
+<polyline points="311,440 311,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="329,440 324.36,448 333.64,448" fill="#006F68"/>
+<polyline points="329,464 329,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip3">
+<rect x="388" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="440" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 3</text>
+<text x="440" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="388" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="440" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="440,328 444.64,320 435.36,320" fill="#006F68"/>
+<polyline points="440,303 440,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="388" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="440" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="431,406 435.64,398 426.36,398" fill="#235D99"/>
+<polyline points="431,382 431,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="449,382 444.36,390 453.64,390" fill="#006F68"/>
+<polyline points="449,406 449,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="431,464 435.64,456 426.36,456" fill="#235D99"/>
+<polyline points="431,440 431,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="449,440 444.36,448 453.64,448" fill="#006F68"/>
+<polyline points="449,464 449,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip4">
+<rect x="508" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="560" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 4</text>
+<text x="560" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="508" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="560" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="560,328 564.64,320 555.36,320" fill="#006F68"/>
+<polyline points="560,303 560,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="508" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="560" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="551,406 555.64,398 546.36,398" fill="#235D99"/>
+<polyline points="551,382 551,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="569,382 564.36,390 573.64,390" fill="#006F68"/>
+<polyline points="569,406 569,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="551,464 555.64,456 546.36,456" fill="#235D99"/>
+<polyline points="551,440 551,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="569,440 564.36,448 573.64,448" fill="#006F68"/>
+<polyline points="569,464 569,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip5">
+<rect x="628" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="680" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 5</text>
+<text x="680" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="628" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="680" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="680,328 684.64,320 675.36,320" fill="#006F68"/>
+<polyline points="680,303 680,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="628" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="680" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="671,406 675.64,398 666.36,398" fill="#235D99"/>
+<polyline points="671,382 671,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="689,382 684.36,390 693.64,390" fill="#006F68"/>
+<polyline points="689,406 689,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="671,464 675.64,456 666.36,456" fill="#235D99"/>
+<polyline points="671,440 671,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="689,440 684.36,448 693.64,448" fill="#006F68"/>
+<polyline points="689,464 689,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip6">
+<rect x="748" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="800" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 6</text>
+<text x="800" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="748" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="800" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="800,328 804.64,320 795.36,320" fill="#006F68"/>
+<polyline points="800,303 800,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="748" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="800" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="791,406 795.64,398 786.36,398" fill="#235D99"/>
+<polyline points="791,382 791,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="809,382 804.36,390 813.64,390" fill="#006F68"/>
+<polyline points="809,406 809,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="791,464 795.64,456 786.36,456" fill="#235D99"/>
+<polyline points="791,440 791,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="809,440 804.36,448 813.64,448" fill="#006F68"/>
+<polyline points="809,464 809,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g id="chip7">
+<rect x="868" y="328" width="104" height="54" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
+<text x="920" y="350.44" font-size="16" fill="#235D99" text-anchor="middle" font-weight="bold">Core 7</text>
+<text x="920" y="370" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8 slices</text>
+</g>
+<rect x="868" y="265" width="104" height="38" rx="3" fill="#DDF4EE" stroke="#006F68" stroke-width="1.5"/>
+<text x="920" y="290" font-size="16" fill="#006F68" text-anchor="middle" font-weight="bold">IMEM</text>
+<polygon points="920,328 924.64,320 915.36,320" fill="#006F68"/>
+<polyline points="920,303 920,321.6" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="868" y="406" width="104" height="34" rx="3" fill="#EFE9FB" stroke="#64469B" stroke-width="1.5"/>
+<text x="920" y="429" font-size="16" fill="#64469B" text-anchor="middle" font-weight="bold">PCS</text>
+<polygon points="911,406 915.64,398 906.36,398" fill="#235D99"/>
+<polyline points="911,382 911,399.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="929,382 924.36,390 933.64,390" fill="#006F68"/>
+<polyline points="929,406 929,388.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="911,464 915.64,456 906.36,456" fill="#235D99"/>
+<polyline points="911,440 911,457.6" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="929,440 924.36,448 933.64,448" fill="#006F68"/>
+<polyline points="929,464 929,446.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<rect x="28" y="464" width="944" height="52" rx="3" fill="#F2F6F9" stroke="#132C42" stroke-width="1.6"/>
+<text x="500" y="496" font-size="18" fill="#132C42" text-anchor="middle" font-weight="bold">8 × 8 switch      /      direct    ·    ring    ·    adaptive    ·    butterfly</text>
+<text x="500" y="551" font-size="16" fill="#40586D" text-anchor="middle" font-weight="normal">Each core instantiates groq_lpu_top. The single-chip run uses groq_lpu_chip_top.</text>
+</svg>
