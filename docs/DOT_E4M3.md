@@ -103,6 +103,8 @@ Directories `oldscale1`, `newscale1`, `scale_dpi1`, `scale_sat1`, `stepS`,
 `uvmS` and `progS` contain the logs. The arithmetic tests used logical
 CPU 17. The chip and UVM runs used CPU 16 with a single job at a time.
 
+See the [corrected timing results](DOT_SCALE_TIMING.md) for the new chip map.
+
 ## Reproduction
 
 Use a configured EDA shell from the repository root. Set OUT to a fresh

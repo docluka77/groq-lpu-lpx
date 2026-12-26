@@ -1,5 +1,9 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Corrected map](DOT_SCALE_TIMING.md) still fails 12,499 TT and
+> 33,946 SS core setup endpoints. The timing search and the tree
+> equivalence check are separate from the numerical tests below.
+
 > [Mode 5 correction](DOT_E4M3.md) closes the subnormal exponent
 > discrepancy on the measured DOT inputs. The 262,144-vector sweep,
 > five bounded SAT properties and five extra APB snapshots passed.

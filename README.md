@@ -84,6 +84,12 @@ program-cluster runs passed. The engine still uses one scale pair per
 32 terms. Earlier timing and cumulative regression results below apply
 to their original RTL snapshots.
 
+[Corrected chip timing](docs/DOT_SCALE_TIMING.md) at 1200 ps is
+−986.5133 ps TT and −2114.5181 ps SS setup WNS. Hold stays positive.
+The 584,360-point Formality comparison covers inserted buffer trees.
+Timing uses predictive ASAP7 before placement with ideal clocks and
+zero wire RC.
+
 [Stories260K prompt and feedback checks](docs/TURBO_POOL_INPUTS.md)
 bring production RTL coverage to 38/44 VCS suites with 114 passes
 and 18 expected failures. The three 64-slot cases retired 2,336 requests.

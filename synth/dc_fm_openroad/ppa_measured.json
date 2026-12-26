@@ -1,4 +1,260 @@
 {
+  "dot_scale_corrected": {
+    "rtl_commit": "a01898d408b7faa6fc0200f74cee675d8fc3b2da",
+    "dot_sha256": "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee",
+    "scope": "Corrected mode 5. Predictive ASAP7 single-superlane reduced-memory top, unchanged SDC and tree policy. Pre-placement ideal clocks, zero wire RC.",
+    "period_ps": 1200,
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "baseline": "mem_address_preselect.preselected",
+    "host": "HC-202609011030",
+    "logical_cpu": 16,
+    "flow": "Yosys 0.53+81 and OpenSTA 2.6.0",
+    "corrected": {
+      "raw_map_sha256": "f3d90bc7e1712111e3fc6352a53d17077a2d1d69feaf8ee9e7cbbc450f64f266",
+      "buffered_map_sha256": "b51d58c9f2f345ec938728f99754fc25f3d0a851270fbc09c8f9fc5d5bb2bf0f",
+      "raw_instances": 784558,
+      "raw_area_um2": 103724.35074,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34696,
+          "BUFx12f": 416,
+          "BUFx4": 4765,
+          "BUFx5": 5652
+        },
+        "count": 45529,
+        "area_um2": 8336.88774
+      },
+      "sum_before_ties_um2": 112061.23848,
+      "endpoint_census": {
+        "dff_d": 87536,
+        "dot_sum_registers": 32,
+        "timed": 88242,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0
+      },
+      "tree_cut": {
+        "inputs": 4822,
+        "outputs": 584360,
+        "buffers": 45529,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "tt": {
+        "core_max": {
+          "start": "_1424573_",
+          "end": "_0784987_",
+          "worst_ps": -986.5133,
+          "endpoints": 87180,
+          "violating": 12499,
+          "negative_sum_ps": -1332967.8835
+        },
+        "core_min": {
+          "start": "_0803417_",
+          "end": "_0803743_",
+          "worst_ps": 42.3979,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0740051_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0740043_",
+          "end": "_0740047_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_max": {
+          "worst_ps": -31.425,
+          "negative_sum_ps": -2815.1822,
+          "violating": 17
+        },
+        "selected_chip_paths_ps": {
+          "mbist": 277.6266,
+          "icu": -62.0258,
+          "product": 55.0427,
+          "reduce": -68.8633,
+          "telemetry": 217.0385
+        },
+        "worst_recovery_ps": 959.9679,
+        "worst_removal_ps": 133.3149
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1424573_",
+          "end": "_0784987_",
+          "worst_ps": -2114.5181,
+          "endpoints": 87180,
+          "violating": 33946,
+          "negative_sum_ps": -15993108.085
+        },
+        "core_min": {
+          "start": "_0803417_",
+          "end": "_0803743_",
+          "worst_ps": 62.6402,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "_0741122_",
+          "end": "_0740051_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0740043_",
+          "end": "_0740047_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_max": {
+          "worst_ps": -65.594,
+          "negative_sum_ps": 5377.917,
+          "violating": 80
+        },
+        "selected_chip_paths_ps": {
+          "mbist": -186.851,
+          "icu": -702.8831,
+          "product": -529.0166,
+          "reduce": -712.8649,
+          "telemetry": -225.7277
+        },
+        "worst_recovery_ps": 847.7304,
+        "worst_removal_ps": 201.4131
+      }
+    },
+    "attribution": {
+      "GB": {
+        "tt_startpoint": "_0914863_/QN",
+        "tt_signal": "INV:u_imem.gen_predecode.gen_fetch[1].row_hit [3]",
+        "sha256": "c70402812a83d8071d50e7e039aad920b138ba639517b94a6aaf3cc04bab3886",
+        "tt": {
+          "endpoint_report_sha256": "42e9471ee1a44785040d3479cfb85c7f0d8afb7e24e6a8f68c8cd96d20109524",
+          "cohort_same_start": 11520,
+          "cohort_endpoints": 11520,
+          "cohort_negative_sum_ps": -1088939.8999,
+          "anonymous_cohort": 10368,
+          "unknown_capture_count": 33906,
+          "negative_sum_ps": {
+            "FWHT": -164258.4442,
+            "DOT": -42612.9472
+          },
+          "top100": {
+            "FWHT": 38,
+            "DOT": 62
+          }
+        },
+        "ss": {
+          "endpoint_report_sha256": "3cea95d8a97b88f36d2c3e8e1adaa9bc85f3692db977d4109b76df66016b646e",
+          "cohort_same_start": 11520,
+          "cohort_endpoints": 11520,
+          "cohort_negative_sum_ps": -8494779.8792,
+          "anonymous_cohort": 10368,
+          "unknown_capture_count": 33906,
+          "negative_sum_ps": {
+            "FWHT": -519201.4981,
+            "DOT": -125820.5588
+          },
+          "top100": {
+            "FWHT": 38,
+            "DOT": 62
+          }
+        }
+      },
+      "C": {
+        "tt_startpoint": "_0908193_/QN",
+        "tt_signal": "INV:u_imem.gen_predecode.gen_fetch[1].row_hit [3]",
+        "sha256": "895dab9ae2d568acb315bb3d63bdc8500b7cc0cc0886b068544f6a626574c462",
+        "tt": {
+          "endpoint_report_sha256": "0853f770504f17d69b286b219c99a7e8e8ad742d15aab15bd0a4f9c590380544",
+          "cohort_same_start": 11520,
+          "cohort_endpoints": 11520,
+          "cohort_negative_sum_ps": -1291449.867,
+          "anonymous_cohort": 10368,
+          "unknown_capture_count": 33905,
+          "negative_sum_ps": {
+            "FWHT": -168763.6116,
+            "DOT": -33076.0544
+          },
+          "top100": {
+            "FWHT": 43,
+            "DOT": 57
+          }
+        },
+        "ss": {
+          "endpoint_report_sha256": "c7c7ab95657bf48fc920c7c3a97f18ee03aa6de0bffe77dbbe01618138608972",
+          "cohort_same_start": 11520,
+          "cohort_endpoints": 11520,
+          "cohort_negative_sum_ps": -8794510.1952,
+          "anonymous_cohort": 10368,
+          "unknown_capture_count": 33905,
+          "negative_sum_ps": {
+            "FWHT": -523957.4016,
+            "DOT": -104832.7681
+          },
+          "top100": {
+            "FWHT": 42,
+            "DOT": 58
+          }
+        }
+      },
+      "S": {
+        "tt_startpoint": "_0914890_/QN",
+        "tt_signal": "INV:u_imem.gen_predecode.gen_fetch[1].row_hit [2]",
+        "sha256": "3c9385c52911f341d5d69976ebe07b0402734f9eba08807f029e20b78089c8b2",
+        "tt": {
+          "endpoint_report_sha256": "108df1fa6f1bc574dcd72ccba3cb6611e02a0ee5697bc2005b283db2ae998b2a",
+          "cohort_same_start": 11513,
+          "cohort_endpoints": 11513,
+          "cohort_negative_sum_ps": -1090521.6381,
+          "anonymous_cohort": 10361,
+          "unknown_capture_count": 33906,
+          "negative_sum_ps": {
+            "FWHT": -164258.4442,
+            "DOT": -40972.9533
+          },
+          "top100": {
+            "FWHT": 39,
+            "DOT": 61
+          }
+        },
+        "ss": {
+          "endpoint_report_sha256": "8adc4e5efe82790cccdc23c3bcdf68ed6744faaa9a16e1e7afbcf370f67e0515",
+          "cohort_same_start": 0,
+          "cohort_endpoints": 11513,
+          "cohort_negative_sum_ps": -8499328.9796,
+          "anonymous_cohort": 10361,
+          "unknown_capture_count": 33906,
+          "negative_sum_ps": {
+            "FWHT": -519201.4981,
+            "DOT": -116896.6901
+          },
+          "top100": {
+            "FWHT": 39,
+            "DOT": 61
+          }
+        }
+      }
+    }
+  },
   "dot_signed_trial": {
     "decision": "Deferred. Better core WNS, more failing endpoints and worse TNS in both corners.",
     "base": "780e0418185612608c244253557d13a00c398fb2",
