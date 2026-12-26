@@ -99,7 +99,7 @@ class Plate:
 
 
 def soc(p):
-    p.panel(31, 'a', 'Single-chip RTL', 'groq_lpu_chip_top  /  selected paths with CDC enabled')
+    p.panel(31, 'a', 'Single-chip RTL', 'e814578  /  groq_lpu_chip_top  /  CDC enabled')
     for key in ('apb', 'csr', 'axis', 'dma', 'imem', 'arb', 'link',
                 'kv', 'fwht', 'quant', 'dot', 'sample'):
         p.node(key)
@@ -111,7 +111,8 @@ def soc(p):
     p.link([(360, 260), (396, 260)], TEAL)
     p.link([(470, 232), (470, 211)], TEAL)
     p.link([(277, 78), (277, 60), (678, 60), (678, 78)], VIOLET, 2, True, '6 4')
-    p.link([(544, 106), (583, 106)], BLUE)
+    p.link([(544, 94), (583, 94)], BLUE)
+    p.link([(583, 119), (544, 119)], VIOLET, 2, True, '5 3')
     p.link([(544, 183), (583, 183)], TEAL)
     p.link([(773, 131), (822, 131)], BLUE)
     p.link([(822, 155), (773, 155)], BLUE)
@@ -125,10 +126,10 @@ def soc(p):
     p.text(678, 201, 'shared by all N', 15)
     p.text(22, 318, 'Solid arrows show data transfers.', 15, MUTED, False, 'start')
     p.rule(327, 313, 361, 313, VIOLET, 2, '6 4')
-    p.text(371, 318, 'Run control', 15, VIOLET, False, 'start')
+    p.text(371, 318, 'Run · PC / row', 15, VIOLET, False, 'start')
     p.text(978, 318, 'Dot and sampler use dedicated top-level ports.', 15, AMBER, False, 'end')
 
-    p.panel(359, 'b', 'Inside one superlane', 'groq_lpu_top  /  slice indices follow groq_pkg')
+    p.panel(359, 'b', 'Inside one superlane', 'Reads tap the stream  /  local injections can replace it')
     for i in range(8):
         x, _ = p.node(f's{i}')
         p.text(x, 397, f'{i}', 16, MUTED, True)
@@ -255,7 +256,7 @@ def mxm(p):
 
 
 def cluster(p):
-    p.panel(31, 'a', 'From a layer to simulation inputs', 'prog_cluster  /  two outputs from one compilation')
+    p.panel(31, 'a', 'Reduced layer fixture', 'Seed 9106  /  Stories260K subset + synthetic KV history')
     for key in ('input', 'lower', 'program', 'package', 'stimulus'):
         p.node(key)
     for x in (184, 416):
@@ -275,12 +276,12 @@ def cluster(p):
             p.link([(x-9, y1), (x-9, y2)], BLUE)
             p.link([(x+9, y2), (x+9, y1)], TEAL)
     p.rect(28, 464, 944, 52, WASH, INK, 1.6, 3)
-    p.text(500, 496, '8 × 8 switch      /      direct    ·    ring    ·    adaptive    ·    butterfly', 18, INK, True)
-    p.text(500, 551, 'Each core instantiates groq_lpu_top. The single-chip run uses groq_lpu_chip_top.', 16, MUTED)
+    p.text(500, 496, '8 × 8 switch    /    direct mode selected in prog_cluster', 18, INK, True)
+    p.text(500, 551, 'Eight groq_lpu_top cores    /    1,024 IMEM entries per slice    /    accumulator snapshots enabled', 16, MUTED)
 
 
 def timing(p):
-    p.panel(31, 'a', 'Worst core setup path', 'pcfix04/route  /  1,200 ps core period')
+    p.panel(31, 'a', 'Historical setup path', 'e5565ee  /  pcfix04/route  /  1,200 ps core')
     prev = None
     for key in ('pc', 'bounds', 'mux', 'zero', 'apb'):
         n = p.nodes[key]
@@ -289,7 +290,7 @@ def timing(p):
             p.link([(prev, y), (x-n['width']/2, y)])
         prev = x + n['width']/2
     p.text(22, 173, 'Launch', 15, VIOLET, True, 'start')
-    p.text(978, 173, 'Capture at csr_prdata_o[27] in TT and [25] in SS', 15, BLUE, True, 'end')
+    p.text(978, 173, 'APB output    /    csr_prdata_o[27] in TT and [25] in SS', 15, BLUE, True, 'end')
     p.panel(219, 'b', 'Worst slack by search scope', 'Predictive ASAP7  /  estimated parasitics after global routing')
     p.text(22, 269, 'Scope', 16, MUTED, True, 'start')
     for i in range(5):

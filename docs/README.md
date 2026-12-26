@@ -4,13 +4,15 @@
 
 The diagrams cover the [engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression). Links to reports absent from this checkout open the corresponding source revision on GitHub.
 
+[Architecture audit and text-only map](ARCHITECTURE.md#evidence-map) · [Pre-placement DOT path](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/docs/MEM_ADDRESS_PRESELECT.md)
+
 ## Reproduce a result
 
 | Question | Where to look |
 |---|---|
 | What does the single-chip build enable? | [Chip, schedule and arithmetic](ARCHITECTURE.md#one-chip) · [Tool and environment setup](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/WSL_RECOVERY.md) |
 | Did retiming change the program? | [MBIST, ICU and MXM change log, simulation and block LEC](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/MXM_CTRL_RETIME.md) |
-| Which timing constraints are still open? | [Latest selected route](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) · [Complete dual-corner history](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/CHIP_ASAP7_DUAL_CORNER.md) |
+| Which timing constraints are still open? | [Historical e5565ee route](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) · [Complete dual-corner history](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/CHIP_ASAP7_DUAL_CORNER.md) |
 | How does the standalone sampler compare? | [Pipeline and isolated physical results](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/SAMPLER_PIPELINE.md) |
 | What remains before tapeout? | [Readiness audit](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/COMMERCIAL_READINESS_AUDIT.md) · [Cross-platform PPA history](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/GROQ_PPA_AND_GAP_ANALYSIS.md) |
 

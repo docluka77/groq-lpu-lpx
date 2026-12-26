@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="612" viewBox="0 0 1000 612" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, Helvetica, sans-serif">
-<title id="title">Single-chip integration and the eight-slice superlane</title>
-<desc id="desc">APB controls the core. DMA populates instruction and data memories. The KV write port shares the bank path. Dot product and sampling have separate interfaces. One superlane has eight spatial positions and opposing registered streams.</desc>
+<title id="title">Project RTL at e814578 and the eight-slice superlane</title>
+<desc id="desc">Superlane 0 returns per-slice PCs and registered row selections to IMEM. Dot and sampler use independent ports. Stream reads are taps and local injections may overwrite in flight data.</desc>
 <rect x="0" y="0" width="1000" height="612" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
 <text x="22" y="31" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(a)</text>
 <text x="56" y="31" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Single-chip RTL</text>
-<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">groq_lpu_chip_top  /  selected paths with CDC enabled</text>
+<text x="978" y="31" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">e814578  /  groq_lpu_chip_top  /  CDC enabled</text>
 <polyline points="22,43 978,43" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
 <g id="apb">
 <rect x="22" y="78" width="144" height="56" rx="4" fill="#F2F6F9" stroke="#132C42" stroke-width="1.6"/>
@@ -29,12 +29,12 @@
 <g id="imem">
 <rect x="396" y="78" width="148" height="56" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
 <text x="470" y="101.78" font-size="17" fill="#235D99" text-anchor="middle" font-weight="bold">IMEM</text>
-<text x="470" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">Per-slice fetch</text>
+<text x="470" y="121" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">8-row fetch</text>
 </g>
 <g id="arb">
 <rect x="396" y="155" width="148" height="56" rx="4" fill="#DDF4EE" stroke="#006F68" stroke-width="1.6"/>
-<text x="470" y="178.78" font-size="17" fill="#006F68" text-anchor="middle" font-weight="bold">Bank arbiter</text>
-<text x="470" y="198" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">W / E writes</text>
+<text x="470" y="178.78" font-size="17" fill="#006F68" text-anchor="middle" font-weight="bold">Bank claims</text>
+<text x="470" y="198" font-size="14" fill="#132C42" text-anchor="middle" font-weight="normal">KV queue · DMA</text>
 </g>
 <g id="link">
 <rect x="822" y="109" width="156" height="68" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>
@@ -83,8 +83,10 @@
 <polyline points="470,232 470,217.4" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
 <polygon points="678,78 682.64,70 673.36,70" fill="#64469B"/>
 <polyline points="277,78 277,60 678,60 678,71.6" stroke="#64469B" stroke-width="2" fill="none" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polygon points="583,106 575,101.36 575,110.64" fill="#235D99"/>
-<polyline points="544,106 576.6,106" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="583,94 575,89.36 575,98.64" fill="#235D99"/>
+<polyline points="544,94 576.6,94" stroke="#235D99" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polygon points="544,119 552,123.64 552,114.36" fill="#64469B"/>
+<polyline points="583,119 550.4,119" stroke="#64469B" stroke-width="2" fill="none" stroke-linejoin="round" stroke-dasharray="5 3"/>
 <polygon points="583,183 575,178.36 575,187.64" fill="#006F68"/>
 <polyline points="544,183 576.6,183" stroke="#006F68" stroke-width="2" fill="none" stroke-linejoin="round"/>
 <polygon points="822,131 814,126.36 814,135.64" fill="#235D99"/>
@@ -121,11 +123,11 @@
 <text x="678" y="201" font-size="15" fill="#132C42" text-anchor="middle" font-weight="normal">shared by all N</text>
 <text x="22" y="318" font-size="15" fill="#40586D" text-anchor="start" font-weight="normal">Solid arrows show data transfers.</text>
 <polyline points="327,313 361,313" stroke="#64469B" stroke-width="2" fill="none" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<text x="371" y="318" font-size="15" fill="#64469B" text-anchor="start" font-weight="normal">Run control</text>
+<text x="371" y="318" font-size="15" fill="#64469B" text-anchor="start" font-weight="normal">Run · PC / row</text>
 <text x="978" y="318" font-size="15" fill="#A14A0D" text-anchor="end" font-weight="normal">Dot and sampler use dedicated top-level ports.</text>
 <text x="22" y="359" font-size="20" fill="#235D99" text-anchor="start" font-weight="bold">(b)</text>
 <text x="56" y="359" font-size="20" fill="#132C42" text-anchor="start" font-weight="bold">Inside one superlane</text>
-<text x="978" y="359" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">groq_lpu_top  /  slice indices follow groq_pkg</text>
+<text x="978" y="359" font-size="15" fill="#40586D" text-anchor="end" font-weight="normal">Reads tap the stream  /  local injections can replace it</text>
 <polyline points="22,371 978,371" stroke="#C5D2DC" stroke-width="1" fill="none" stroke-linejoin="round"/>
 <g id="s0">
 <rect x="26" y="407" width="108" height="62" rx="4" fill="#E3EEFB" stroke="#235D99" stroke-width="1.6"/>

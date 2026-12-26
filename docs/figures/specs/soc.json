@@ -1,6 +1,6 @@
 {
-  "title": "Single-chip integration and the eight-slice superlane",
-  "description": "APB controls the core. DMA populates instruction and data memories. The KV write port shares the bank path. Dot product and sampling have separate interfaces. One superlane has eight spatial positions and opposing registered streams.",
+  "title": "Project RTL at e814578 and the eight-slice superlane",
+  "description": "Superlane 0 returns per-slice PCs and registered row selections to IMEM. Dot and sampler use independent ports. Stream reads are taps and local injections may overwrite in flight data.",
   "canvas": {
     "width": 1000,
     "height": 612
@@ -37,7 +37,7 @@
     {
       "id": "imem",
       "label": "IMEM",
-      "sublabel": "Per-slice fetch",
+      "sublabel": "8-row fetch",
       "x": 470,
       "y": 106,
       "width": 148,
@@ -78,8 +78,8 @@
     },
     {
       "id": "arb",
-      "label": "Bank arbiter",
-      "sublabel": "W / E writes",
+      "label": "Bank claims",
+      "sublabel": "KV queue · DMA",
       "x": 470,
       "y": 183,
       "width": 148,

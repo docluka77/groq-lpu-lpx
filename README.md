@@ -3,11 +3,16 @@
 
 [简体中文](README.zh-CN.md)　·　[Architecture guide](docs/ARCHITECTURE.md)　·　[Five figures (PDF)](docs/figures/architecture.pdf)　·　[Quick start](#quick-start)　·　[Results](#verification-and-timing)　·　[MIT](LICENSE)
 
-> **Use [`rgsver/uvm-regression`](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) for the implementation shown here.** The default `main` checkout retains the [earlier source snapshot and guide](https://github.com/docluka77/groq-lpu-lpx/blob/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89/README.md). Design and measurement links below point to `e5565ee`. The clone command selects the development branch.
+> [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) · Architecture checked at [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a). Figure 3 records the earlier `e5565ee` global route.
+> The default `main` checkout keeps the [earlier source snapshot and guide](https://github.com/docluka77/groq-lpu-lpx/blob/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89/README.md). Use the clone command below for the illustrated implementation.
 
-[![Single-chip interfaces and the eight slices of one superlane, with sixteen registered streams in each direction](docs/figures/soc.svg)](docs/ARCHITECTURE.md#one-chip)
+[Text layout and evidence](docs/ARCHITECTURE.md#evidence-map) · [Open the five-page PDF](docs/figures/architecture.pdf)
 
-*Figure 1. The chip wrapper feeds a common instruction bundle to N superlanes. Each superlane moves 128-bit operands one slice per cycle. The stream rows show register positions, not a chain of dependent operations.*
+[![Single-chip interfaces and the eight slices of one superlane, with sixteen registered streams in each direction](docs/figures/soc.png)](docs/ARCHITECTURE.md#one-chip)
+
+*Figure 1. The optional AXI clock crossing is enabled here. Each superlane carries 16 streams in each direction. A read taps a 128-bit stream as it advances one position per clock.*
+
+**Slice order**　`0 NIM ⇄ 1 MEM_W ⇄ 2 SXM ⇄ 3 VXM ⇄ 4 MXM_W ⇄ 5 ICU ⇄ 6 MXM_E ⇄ 7 MEM_E`
 
 The project explores the functional slicing and static scheduling described in Groq’s [ISCA 2020 paper](https://groq.humain.ai/wp-content/uploads/2024/02/2020-Isca.pdf) and [ISCA 2022 paper](https://groq.humain.ai/wp-content/uploads/2023/05/GroqISCAPaper2022_ASoftwareDefinedTensorStreamingMultiprocessorForLargeScaleMachineLearning-1.pdf). [NVIDIA describes LPX](https://developer.nvidia.com/blog/inside-nvidia-groq-3-lpx-the-low-latency-inference-accelerator-for-the-nvidia-vera-rubin-platform/) at rack scale. **The 144-bit encoding, eight-position layout and RTL here are project designs.** No vendor binary compatibility or production silicon results are claimed.
 
@@ -15,17 +20,17 @@ The project explores the functional slicing and static scheduling described in G
 
 With weights already loaded, a west SRAM read issued at cycle 0 reaches the west MXM at cycle 4. The multiply takes two cycles to inject a result. One westbound hop puts it at the vector unit in cycle 7. The compiler must reserve that stream at the right time.
 
-[![A 144-bit slice word and a worked read at cycle 0, MAC at 4 and vector use at 7](docs/figures/schedule.svg)](docs/ARCHITECTURE.md#scheduling)
+[![A 144-bit slice word and a worked read at cycle 0, MAC at 4 and vector use at 7](docs/figures/schedule.png)](docs/ARCHITECTURE.md#scheduling)
 
 *Figure 2. Worked schedule using the project latency table. Each slice has its own 144-bit word and PC. The diagram illustrates the timing rule, independent of any benchmark trace.*
 
 | Trace the design | Start here | What to inspect |
 |---|---|---|
-| Program → instructions | [Model compiler](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/compiler/groq_model_compiler.py) · [Assembler](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/compiler/groq_assembler.py) · [GBIN](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/sw/groq_gbin.py) | Overlay allocation, instruction packing and checksums |
-| Instructions → streams | [ISA](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_pkg.sv) · [ICU](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_icu_slice.sv) · [Fabric](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_stream_fabric.sv) | Issue gating, stream direction, consumption and collision checks |
-| Streams → arithmetic | [INT8 datapath](docs/ARCHITECTURE.md#matrix-slice) · [MXM RTL](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_mxm_slice.sv) | Signed products, reduction and 32-bit wraparound |
-| Chip → host | [Chip top](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_lpu_chip_top.sv) · [CSR](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_csr_ctrl.sv) · [DMA](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/rtl/groq_pcie_c2c_dma.sv) | APB control, reset, bank arbitration and telemetry |
-| Cluster → readback | [Cluster diagram](docs/ARCHITECTURE.md#eight-chip-regression) · [Testbench](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/uvm_tb/vcs/prog_cluster/tb.sv) | Eight programmable cores, PCS links and the switch |
+| Program → instructions | [Model compiler](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/compiler/groq_model_compiler.py) · [Assembler](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/compiler/groq_assembler.py) · [GBIN](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/sw/groq_gbin.py) | Overlay allocation, instruction packing and checksums |
+| Instructions → streams | [ISA](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_pkg.sv) · [ICU](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_icu_slice.sv) · [Fabric](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_stream_fabric.sv) | Issue gating, stream direction, consumption and collision checks |
+| Streams → arithmetic | [INT8 datapath](docs/ARCHITECTURE.md#matrix-slice) · [MXM RTL](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_mxm_slice.sv) | Signed products, reduction and 32-bit wraparound |
+| Chip → host | [Chip top](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_lpu_chip_top.sv) · [CSR](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_csr_ctrl.sv) · [DMA](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_pcie_c2c_dma.sv) | APB control, reset, bank arbitration and telemetry |
+| Cluster → readback | [Cluster diagram](docs/ARCHITECTURE.md#eight-chip-regression) · [Testbench](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/uvm_tb/vcs/prog_cluster/tb.sv) | Eight programmable cores, PCS links and the switch |
 
 ## Quick start
 
@@ -55,7 +60,7 @@ done
 <details>
 <summary>Replay VCS/UVM, the service self-test and both cluster configurations</summary>
 
-Use a configured VCS/UVM 1.2 environment with Verilator, NumPy, SentencePiece, PyTorch and the Stories260K assets. Set `GROQ_RUNS` to your output directory and `STORIES_MODEL` to the directory containing `stories260K.bin` and `tok512.model`. See [environment setup](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/WSL_RECOVERY.md) and [the replay guide](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/MXM_CTRL_RETIME.md#replay).
+Use a configured VCS/UVM 1.2 environment with Verilator, NumPy, SentencePiece, PyTorch and the Stories260K assets. Set `GROQ_RUNS` to your output directory and `STORIES_MODEL` to the directory containing `stories260K.bin` and `tok512.model`. See [environment setup](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/docs/WSL_RECOVERY.md) and [the replay guide](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/docs/MXM_CTRL_RETIME.md#replay).
 
 ```bash
 set -euo pipefail
@@ -77,11 +82,13 @@ Recorded evidence through [`e5565ee`](https://github.com/docluka77/groq-lpu-lpx/
 | Scope | Recorded result | Evidence |
 |---|---|---|
 | Single-chip integration | 6/6 VCS/UVM cases, including concurrent RUN and MBIST on 1, 2 and 4 superlanes | [Functional checks](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/MXM_CTRL_RETIME.md) |
-| Programmable cluster | 6/6 cases in each of two builds. The Stories260K layer case with four-token attention took **569 cycles**, with three readbacks | [Programs and workload](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/MXM_CTRL_RETIME.md) |
+| Programmable cluster | 6/6 cases in each build. Seed 9106 used cropped Stories260K weights and synthetic KV history. **569 cycles**, three readbacks. This case does not establish model accuracy | [Programs and workload](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/MXM_CTRL_RETIME.md) |
 | Retimed INT8 MXM | 12,288 sampled edges comparing the old RTL, new RTL and a scalar model | [Test harness](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/synth/dc_fm_openroad/run_mxm_retime.sh) |
 | Block equivalence | Five DC comparisons, 14,228 points. Five ASAP7 comparisons, 13,956 points, including SAT-checked normalized references | [LEC scope and limits](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/MXM_CTRL_RETIME.md#cross-tool-equivalence-on-predictive-asap7) |
 
-### Single-chip physical results
+[Later pre-placement STA](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/docs/MEM_ADDRESS_PRESELECT.md) on the reduced `a5fd3c1` chip used ideal clocks and FF storage. Core setup was −955.0883 ps TT and −2048.9241 ps SS, from `csr_dot_mode[2]` to the low-precision DOT tree. The older global route below includes estimated wire delay. The two stages cannot measure a speedup.
+
+### Historical global route · e5565ee
 
 One superlane, four banks per memory slice, three address bits and eight IMEM entries per slice. Both INT8 MXMs, the pipelined VXM and sampler, LPX engines and AXI clock crossing are enabled. The **1,200 ps core target still fails setup**. Hold, maximum slew and maximum capacitance pass in both reported corners.
 
@@ -90,9 +97,9 @@ One superlane, four banks per memory slice, three address bits and eight IMEM en
 | TT · 0.70 V · 25 °C | −2,306.94 ps | +24.61 ps | +1,465.54 ps | +43.95 ps |
 | SS · 0.63 V · 100 °C | −3,702.11 ps | +32.08 ps | +1,076.30 ps | +63.61 ps |
 
-[![Core critical path and paired TT and SS setup slack, with the worst SS value of minus 3.702 nanoseconds](docs/figures/timing.svg)](docs/ARCHITECTURE.md#timing)
+[![Core critical path and paired TT and SS setup slack, with the worst SS value of minus 3.702 nanoseconds](docs/figures/timing.png)](docs/ARCHITECTURE.md#timing)
 
-*Figure 3. The longest path connects PC range checking to APB telemetry through MXM operand selection. The four directed searches overlap. Improving the reduction alone leaves the telemetry path open.*
+*Figure 3. The earlier path crossed PC range checking and east MXM operand selection before counting zeros for the APB read. Later INT8 RTL computes per-stream counts before selecting one.*
 
 [OpenROAD run](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) · [Measured JSON](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/synth/dc_fm_openroad/ppa_measured.json) · [Readiness audit](https://github.com/docluka77/groq-lpu-lpx/blob/e5565ee5e1851ae487cbaf5dc396ef1a470c6253/docs/COMMERCIAL_READINESS_AUDIT.md)
 
