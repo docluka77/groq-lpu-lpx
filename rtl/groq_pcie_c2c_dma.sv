@@ -190,14 +190,32 @@ module groq_pcie_c2c_dma #(
   assign imem_wr_addr_o      = addr_q;
   assign imem_wr_data_o      = {imem_upper_q, dma_payload_data_i};
 
-  // West SRAM Write Port (strictly gated off during VLIW SRAM busy window)
-  assign host_mem_w_wr_en_o  = beat_fire && target_is_west_sram && !west_window_blocked;
+  // Qualify each destination before the per-bank arbitration arrives.
+  // A broadcast may retire only when both hemispheres accept the beat.
+  wire sram_req = dma_active_q && dma_payload_valid_i && !payload_parity_err_o &&
+                  !vliw_sram_busy_i && !vliw_active_window_i;
+  wire req_w    = sram_req && (dma_target_q == DMA_TGT_SRAM_W);
+  wire req_e    = sram_req && (dma_target_q == DMA_TGT_SRAM_E);
+  wire req_both = sram_req && (dma_target_q == DMA_TGT_BCAST_BOTH);
+
+  always_comb begin
+    case (dma_target_q)
+      DMA_TGT_IMEM, DMA_TGT_SRAM_W, DMA_TGT_SRAM_E, DMA_TGT_BCAST_BOTH: begin
+        host_mem_w_wr_en_o = !vliw_sram_w_busy_i && (req_w || (req_both && !vliw_sram_e_busy_i));
+        host_mem_e_wr_en_o = !vliw_sram_e_busy_i && (req_e || (req_both && !vliw_sram_w_busy_i));
+      end
+      // For an X/Z target the original decoded window terms can also be X.
+      default: begin
+        host_mem_w_wr_en_o = beat_fire && target_is_west_sram && !west_window_blocked;
+        host_mem_e_wr_en_o = beat_fire && target_is_east_sram && !east_window_blocked;
+      end
+    endcase
+  end
+
   assign host_mem_w_bank_o   = dma_sel_q[P_BANK_ID_W-1:0];
   assign host_mem_w_addr_o   = addr_q[P_MEM_ADDR_W-1:0];
   assign host_mem_w_data_o   = dma_payload_data_i;
 
-  // East SRAM Write Port (strictly gated off during VLIW SRAM busy window)
-  assign host_mem_e_wr_en_o  = beat_fire && target_is_east_sram && !east_window_blocked;
   assign host_mem_e_bank_o   = dma_sel_q[P_BANK_ID_W-1:0];
   assign host_mem_e_addr_o   = addr_q[P_MEM_ADDR_W-1:0];
   assign host_mem_e_data_o   = dma_payload_data_i;

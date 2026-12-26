@@ -48,7 +48,9 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 [模式 5 尺度修复](docs/DOT_E4M3.md)同步更正了 DOT 硬件与两套 DPI 的 E4M3 非正规数指数。相同 262,144 个 VCS 向量从 22,428 个不符降至零。5 项有界 SAT、双 CDC 原始 -Wall、芯片 7/7 及两种程序集群各 6/6 均通过。硬件仍按 32 个乘积共享一对尺度。下列累计覆盖与时序数据各自对应修复前的版本。
 
-[修正版全芯片时序](docs/DOT_SCALE_TIMING.md)在 1200 ps 下的 TT、SS 最差 setup 裕量为 −986.5133、−2114.5181 ps，hold 为正。Formality 的 584,360 个比较点只覆盖插入的缓冲树。该结果使用预测型 ASAP7、布局前理想时钟和零线网 RC。
+[DMA 分侧写授权](docs/DMA_LOCAL_GRANTS.md)将 1200 ps 布局前核心 setup 最差裕量改善到 TT −963.3474 ps、SS −2066.3027 ps。两角总负裕量均有改善，违例端点分别减少 677、8 个。FIFO 读指针路径退化，整芯片 setup 仍未闭合。
+
+[DMA 改动前的修正版全芯片](docs/DOT_SCALE_TIMING.md)在 1200 ps 下的 TT、SS 最差 setup 裕量为 −986.5133、−2114.5181 ps，hold 为正。Formality 的 584,360 个比较点只覆盖插入的缓冲树。该结果使用预测型 ASAP7、布局前理想时钟和零线网 RC。
 
 [独立 16 路 DOT 门级复测](docs/DOT_GATE.md)逐拍核对全部 105 位输出，8,192 拍无差异，模式 5 的 262,144 个数值向量全部通过。Formality 匹配了全部 269 个比较点，验证阶段超时，直接等价仍待完成。
 

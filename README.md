@@ -84,7 +84,13 @@ program-cluster runs passed. The engine still uses one scale pair per
 32 terms. Earlier timing and cumulative regression results below apply
 to their original RTL snapshots.
 
-[Corrected chip timing](docs/DOT_SCALE_TIMING.md) at 1200 ps is
+[Local DMA write grants](docs/DMA_LOCAL_GRANTS.md) bring pre-placement
+1200 ps core setup WNS to −963.3474 ps TT and −2066.3027 ps SS.
+The aggregate negative slack improves at both corners, with 677 fewer
+failing TT endpoints and eight fewer at SS. Paths from the FIFO read
+pointer regress. Full-chip setup remains open.
+
+[Before the DMA change](docs/DOT_SCALE_TIMING.md) the corrected chip had
 −986.5133 ps TT and −2114.5181 ps SS setup WNS. Hold stays positive.
 The 584,360-point Formality comparison covers inserted buffer trees.
 Timing uses predictive ASAP7 before placement with ideal clocks and

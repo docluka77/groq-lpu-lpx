@@ -1,4 +1,366 @@
 {
+  "dma_local_grants": {
+    "base_rtl_commit": "a01898d408b7faa6fc0200f74cee675d8fc3b2da",
+    "dma_sha256": "4487ef711e6acd7f3c60f20bb8021af6bc0d4150b2b69cbe894e4672266d6a5c",
+    "production_dot_sha256": "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee",
+    "scope": "Local DMA write grants for unicast and atomic broadcasts. Predictive ASAP7 single-superlane reduced-memory top, unchanged SDC and tree policy. Pre-placement ideal clocks, zero wire RC.",
+    "period_ps": 1200,
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "baseline": "dot_scale_corrected.corrected",
+    "host": "HC-202609011030",
+    "logical_cpu": 16,
+    "flow": "Yosys 0.53+81 and OpenSTA 2.6.0",
+    "local_grants": {
+      "raw_map_sha256": "eae9c08a37b731bad3642959648b05cce9d167130b8b73bcdcdf9ca7523259df",
+      "buffered_map_sha256": "333cf04d482b8747c7043faf590d8647105324e64a77304d4068b0a9d47b973c",
+      "raw_instances": 784712,
+      "raw_area_um2": 103748.49522,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34694,
+          "BUFx12f": 416,
+          "BUFx4": 4775,
+          "BUFx5": 5659
+        },
+        "count": 45544,
+        "area_um2": 8338.31658
+      },
+      "sum_before_ties_um2": 112086.8118,
+      "endpoint_census": {
+        "dff_d": 87536,
+        "dot_sum_registers": 32,
+        "timed": 88242,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0
+      },
+      "tree_cut": {
+        "inputs": 4812,
+        "outputs": 584451,
+        "buffers": 45544,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "tt": {
+        "core_max": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -963.3474,
+          "endpoints": 87180,
+          "violating": 11822,
+          "negative_sum_ps": -910203.5971
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 42.3979,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0740207_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_max": {
+          "worst_ps": 23.1659,
+          "negative_sum_ps": 422764.2864,
+          "violating": -677
+        },
+        "selected_chip_paths_ps": {
+          "mbist": 315.73,
+          "icu": -70.4325,
+          "product": 53.9455,
+          "reduce": -68.1598,
+          "telemetry": 217.0385
+        },
+        "worst_recovery_ps": 958.8325,
+        "worst_removal_ps": 133.3149
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -2066.3027,
+          "endpoints": 87180,
+          "violating": 33938,
+          "negative_sum_ps": -14892403.5949
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 62.6402,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "_0741278_",
+          "end": "_0740207_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_max": {
+          "worst_ps": 48.2154,
+          "negative_sum_ps": 1100704.4901,
+          "violating": -8
+        },
+        "selected_chip_paths_ps": {
+          "mbist": -129.8349,
+          "icu": -716.0719,
+          "product": -529.9619,
+          "reduce": -712.1117,
+          "telemetry": -225.7277
+        },
+        "worst_recovery_ps": 845.9998,
+        "worst_removal_ps": 201.4131
+      }
+    },
+    "attribution": {
+      "GA": {
+        "tt_startpoint": "_0740210_/QN",
+        "tt_signal": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+        "sha256": "a149bb0440156ce9ec21cb6d520ab74f0713e1c7c82c648fcdef2dffd10526fa",
+        "tt": {
+          "endpoint_report_sha256": "9ff48cd30a87e9c5995007bc7acc7633c4ca4bd7f706df3ee834648f7166a478",
+          "cohort_same_start": 10849,
+          "cohort_endpoints": 10849,
+          "cohort_negative_sum_ps": -663118.5891,
+          "anonymous_cohort": 9719,
+          "unknown_capture_count": 33906,
+          "negative_sum_ps": {
+            "FWHT": -164258.4442,
+            "DOT": -45342.1626
+          },
+          "top100": {
+            "FWHT": 37,
+            "DOT": 63
+          }
+        },
+        "ss": {
+          "endpoint_report_sha256": "52c2dea46b9bcedbf5641c781b8a36e3933c23f8101600ab7bea3252b76c96e3",
+          "cohort_same_start": 10849,
+          "cohort_endpoints": 10849,
+          "cohort_negative_sum_ps": -7591823.1988,
+          "anonymous_cohort": 9719,
+          "unknown_capture_count": 33906,
+          "negative_sum_ps": {
+            "FWHT": -519201.4981,
+            "DOT": -129529.5887
+          },
+          "top100": {
+            "FWHT": 37,
+            "DOT": 63
+          }
+        }
+      }
+    },
+    "verification": {
+      "module_rtl_fm": {
+        "width3": 833,
+        "width16": 859
+      },
+      "grant_sat": 2,
+      "witnesses": 2,
+      "mutant_detected": 1,
+      "four_state_vectors": 262144,
+      "wall_cdc": [
+        0,
+        1
+      ],
+      "chip_commercial": 7,
+      "software_self_test": "PASS",
+      "arb_beats": 15,
+      "host_readbacks": 26,
+      "lpx_mxfp8_dma": {
+        "PASS": 1,
+        "EXPECTED_FAIL": 1
+      },
+      "prog_cluster": {
+        "PASS": 6
+      }
+    },
+    "launch_searches": {
+      "S": {
+        "tt_any": {
+          "corner": "tt",
+          "start": "_0914890_/QN",
+          "end": "_0935856_/D",
+          "launch": "INV:u_imem.gen_predecode.gen_fetch[1].row_hit [2]",
+          "slack_ps": -132.7473,
+          "endpoints": 43511,
+          "failing": 11644,
+          "negative_sum_ps": -1098474.0583,
+          "endpoint_report_sha256": "108df1fa6f1bc574dcd72ccba3cb6611e02a0ee5697bc2005b283db2ae998b2a",
+          "detail_sha256": "8b090ecb0b3cda5a8a82e40b66f2c65ed36b4b36dec4c84ee76123947468115d"
+        },
+        "tt_fifo_any": {
+          "corner": "tt",
+          "start": "_0740054_/QN",
+          "end": "_1424223_/D",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "slack_ps": 455.2315,
+          "endpoints": 281,
+          "failing": 0,
+          "negative_sum_ps": 0.0,
+          "endpoint_report_sha256": "108df1fa6f1bc574dcd72ccba3cb6611e02a0ee5697bc2005b283db2ae998b2a",
+          "detail_sha256": "cb49310737ba4a5175a2c5a415b268601f458f59916b58e96ba0ba097b97ae44"
+        },
+        "tt_from_fifo2": {
+          "corner": "tt",
+          "start": "_0740054_/QN",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "search": "fixed_launch",
+          "end": "_0935856_/D",
+          "slack_ps": -67.6312,
+          "endpoints": 21222,
+          "failing": 9789,
+          "negative_sum_ps": -310951.1297,
+          "endpoint_report_sha256": "225b9e1f66e6f022195cf080b8c5934730a95195a3efc899edbfbc7a8e79775a",
+          "detail_sha256": "78786ff5f1dbc39500ecb56e14debcb899ca6e6f93e4e7b743b0cf74f9a05a66"
+        },
+        "ss_any": {
+          "corner": "ss",
+          "start": "_0914760_/QN",
+          "end": "_0935856_/D",
+          "launch": "INV:u_imem.gen_predecode.gen_fetch[7].row_hit [1]",
+          "slack_ps": -790.9856,
+          "endpoints": 43511,
+          "failing": 30913,
+          "negative_sum_ps": -14459907.2228,
+          "endpoint_report_sha256": "8adc4e5efe82790cccdc23c3bcdf68ed6744faaa9a16e1e7afbcf370f67e0515",
+          "detail_sha256": "4464b9ed54040da8307e76d3afba5027546cffa4a97508e832e2cb6ea882f19d"
+        },
+        "ss_fifo_any": {
+          "corner": "ss",
+          "start": "_0740054_/QN",
+          "end": "_1424223_/D",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "slack_ps": 73.1858,
+          "endpoints": 281,
+          "failing": 0,
+          "negative_sum_ps": 0.0,
+          "endpoint_report_sha256": "8adc4e5efe82790cccdc23c3bcdf68ed6744faaa9a16e1e7afbcf370f67e0515",
+          "detail_sha256": "044c2bd2eed5733f4411b6bf7b01f041f42fdaa96370bc3b9ede9f7eeb451f32"
+        },
+        "ss_from_fifo2": {
+          "corner": "ss",
+          "start": "_0740054_/QN",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "search": "fixed_launch",
+          "end": "_0935856_/D",
+          "slack_ps": -708.794,
+          "endpoints": 21222,
+          "failing": 20862,
+          "negative_sum_ps": -9883871.9989,
+          "endpoint_report_sha256": "f7fa87caa3f150c320b255609806fad8346331ace6d715c08491b5f9c60958ec",
+          "detail_sha256": "53f341a65108fee2070fbfc70b34c0d39346e03ebfff38c03be9e98689cac7e0"
+        }
+      },
+      "GA": {
+        "tt_fifo_any": {
+          "corner": "tt",
+          "start": "_0740210_/QN",
+          "end": "_0957937_/D",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "slack_ps": -131.9094,
+          "endpoints": 21079,
+          "failing": 10849,
+          "negative_sum_ps": -663118.5891,
+          "endpoint_report_sha256": "9ff48cd30a87e9c5995007bc7acc7633c4ca4bd7f706df3ee834648f7166a478",
+          "detail_sha256": "37381437923c95854ed180811323343c7cefa04b9bd9a76b909da6ad156f04fc"
+        },
+        "tt_any": {
+          "corner": "tt",
+          "start": "_0915151_/QN",
+          "end": "_1389156_/D",
+          "launch": "INV:u_imem.gen_predecode.gen_fetch[3].row_hit [6]",
+          "slack_ps": -119.9201,
+          "endpoints": 22713,
+          "failing": 113,
+          "negative_sum_ps": -7061.1697,
+          "endpoint_report_sha256": "9ff48cd30a87e9c5995007bc7acc7633c4ca4bd7f706df3ee834648f7166a478",
+          "detail_sha256": "4479ea09241b9a0e289d3a350a4248f2f6f3b7f4b23d7f88810f1557d3a38816"
+        },
+        "tt_from_fifo2": {
+          "corner": "tt",
+          "start": "_0740210_/QN",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "search": "fixed_launch",
+          "end": "_0957937_/D",
+          "slack_ps": -131.9094,
+          "endpoints": 21222,
+          "failing": 10850,
+          "negative_sum_ps": -663141.4725,
+          "endpoint_report_sha256": "93144ce98cca9e17b151b6779f4fdb0a819aa059181e804bd90d352f6af4f590",
+          "detail_sha256": "37381437923c95854ed180811323343c7cefa04b9bd9a76b909da6ad156f04fc"
+        },
+        "ss_fifo_any": {
+          "corner": "ss",
+          "start": "_0740210_/QN",
+          "end": "_0957937_/D",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "slack_ps": -809.4681,
+          "endpoints": 21079,
+          "failing": 20798,
+          "negative_sum_ps": -10737360.4559,
+          "endpoint_report_sha256": "52c2dea46b9bcedbf5641c781b8a36e3933c23f8101600ab7bea3252b76c96e3",
+          "detail_sha256": "b14a81bdf96657757f63ac3534519ed4d3a002b0e111107b53db0d88ff7efe9e"
+        },
+        "ss_any": {
+          "corner": "ss",
+          "start": "_0915151_/QN",
+          "end": "_1389156_/D",
+          "launch": "INV:u_imem.gen_predecode.gen_fetch[3].row_hit [6]",
+          "slack_ps": -787.2678,
+          "endpoints": 22713,
+          "failing": 10099,
+          "negative_sum_ps": -2605099.6256,
+          "endpoint_report_sha256": "52c2dea46b9bcedbf5641c781b8a36e3933c23f8101600ab7bea3252b76c96e3",
+          "detail_sha256": "db37db609b8a7b74fb031f8863cc9a694eb9c82638c1afaf29325d5cc087beb9"
+        },
+        "ss_from_fifo2": {
+          "corner": "ss",
+          "start": "_0740210_/QN",
+          "launch": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]",
+          "search": "fixed_launch",
+          "end": "_0957937_/D",
+          "slack_ps": -809.4681,
+          "endpoints": 21222,
+          "failing": 20865,
+          "negative_sum_ps": -10750728.3765,
+          "endpoint_report_sha256": "1f38cd29e7da2d1e68289f81cbce9c94dbbc740a38b7b6cfde3f11a19a75dc68",
+          "detail_sha256": "b14a81bdf96657757f63ac3534519ed4d3a002b0e111107b53db0d88ff7efe9e"
+        }
+      }
+    }
+  },
   "dot_gate_standalone": {
     "host": "HC-202609011030",
     "cpu": 17,
