@@ -2,6 +2,10 @@
 
 ## Scope
 
+The [later mode 5 audit](DOT_E4M3.md) found that this snapshot's
+S1 sum tests missed the registered exponent error. The new tests check
+the next output as well. This page records the earlier recovery runs.
+
 The VCS suite [lpx_mxfp8_dma](../uvm_tb/vcs/lpx_mxfp8_dma)
 runs the existing UVM sequence and three independent DPI scoreboards.
 The new manifest uses the ordinary VCS launcher with seed 3611.

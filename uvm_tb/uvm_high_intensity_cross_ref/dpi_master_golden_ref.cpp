@@ -785,8 +785,13 @@ extern "C" void dpi_dot_step(
   g_dot.s1_valid_q           = static_cast<uint8_t>(valid_i & 1u);
   g_dot.s1_accum_en_q        = static_cast<uint8_t>(accum_en_i & 1u);
   g_dot.s1_accum_clear_q     = static_cast<uint8_t>(accum_clear_i & 1u);
-  g_dot.s1_act_scale_q       = (mode == 5u) ? static_cast<uint8_t>(120u + ((asc >> 3) & 0xFu)) : asc;
-  g_dot.s1_wt_scale_q        = (mode == 5u) ? static_cast<uint8_t>(120u + ((wsc >> 3) & 0xFu)) : wsc;
+  // E4M3 scale bytes are magnitudes. Fields 0 and 1 share exponent -6.
+  const auto scale_exp = [](uint8_t raw) {
+    const unsigned field = (raw >> 3) & 15u;
+    return static_cast<uint8_t>(120u + (field ? field : 1u));
+  };
+  g_dot.s1_act_scale_q       = (mode == 5u) ? scale_exp(asc) : asc;
+  g_dot.s1_wt_scale_q        = (mode == 5u) ? scale_exp(wsc) : wsc;
   g_dot.s1_tree_sum_q        = tree_sum_comb;
   g_dot.s1_zero_skip_lanes_q = zero_skip_lanes_comb;
   g_dot.s1_block_zero_skip_q = block_zero_skip_comb ? 1u : 0u;

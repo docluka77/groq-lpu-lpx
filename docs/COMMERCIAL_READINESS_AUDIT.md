@@ -1,5 +1,13 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Mode 5 correction](DOT_E4M3.md) closes the subnormal exponent
+> discrepancy on the measured DOT inputs. The 262,144-vector sweep,
+> five bounded SAT properties and five extra APB snapshots passed.
+> The engine's 32-term scale sharing and the E8M0 skip sentinel remain
+> format gaps. The corrected source has its own focused test record.
+> Historical proof counts, chip timing and aggregate UVM results below
+> do not establish coverage of this revision.
+
 > [DOT trial C](DOT_PRESELECT.md#trial-c-with-sign-before-left-alignment)
 > improved pre-placement WNS to −747.3164 ps TT and −1672.6255 ps SS.
 > The number of failing endpoints and the magnitude of total negative

@@ -291,12 +291,21 @@ During the Stage 31 line-by-line cross-verification of all 21 RTL/SRAM modules a
 - **Literature Requirement**: RoFormer (`[S46]`, Su et al. 2021) and Llama-3 (`[S45]`) define Rotary Position Embedding (`RoPE`) via orthogonal 2D rotation requiring adjacent-lane swap plus even-lane negation `[-x_odd, x_even]`. Under `INT8` symmetric quantization, two's-complement negation `-8'sd128` (`-8'h80`) overflows back to `-128` (`8'h80`), inverting the rotation sign and corrupting attention dot products.
 - **RTL Refinement**: Added saturating negation in `SXM_BUTTERFLY_SWAP` when `rope_neg_even_en_i == 1'b1`: `(in_lanes[2*pair+1] == 8'h80) ? 8'h7F : (-in_lanes[2*pair+1])`, clamping `-128` cleanly to `+127` (`8'h7F`) while preserving exact `[-x_odd, x_even]` negation across `[-127, +127]`. Proven via Yosys SAT (`formal/prove_sxm_slice.ys`).
 
-### `BUG-LIT-002`: Native NVIDIA `NVFP4` (`E2M1` + `FP8 E4M3` Fractional Block Scale `3'd5`) & OCP `E8M0` Zero-Block Gating (`[S33]`, `[S39]`, `[S40]`, `[S41]`)
-- **Modules**: `rtl/groq_mxfp8_nvfp4_dot_engine.sv` & `rtl/groq_c2c_kv_quant_rx_engine.sv`
-- **Literature Requirement**:
-  1. While OCP Microscaling v1.0 (`[S39]`, `[S40]`) specifies `MXFP4` (`E2M1`) with an 8-bit power-of-two `E8M0` shared exponent (`MODE_NVFP4_E2M1 = 3'd3`), NVIDIA's Blackwell/Vera Rubin & Groq 3 LPX architecture (`[S41]`) introduces native **`NVFP4`** using 16-element `E2M1` blocks scaled by an **8-bit `FP8 E4M3` fractional scale factor** (`1.mant3 * 2^(exp4-7)`).
-  2. OCP MX v1.0 (`[S39]`) mandates that an all-zero input vector block must emit shared scale `E8M0 = 8'd0` (`0x00`) rather than underflowing `max_exp - 2`.
-- **RTL Refinement**: Added `MODE_NVFP4_E4M3_SCALE = 3'd5` in `rtl/groq_mxfp8_nvfp4_dot_engine.sv` supporting fractional `E4M3` block scaling (`e4m3_scale_prod = (4'd8 | scale_a[2:0]) * (4'd8 | scale_b[2:0])`) and gated `computed_e8m0` in `rtl/groq_c2c_kv_quant_rx_engine.sv` to output `8'd0` when `max_exp_s4 == 8'd0`. Proven in `formal/prove_mxfp8_nvfp4_dot.ys` (`1,227,296` SAT vars, `Q.E.D.`) and `formal/prove_c2c_kv_quant_rx.ys` (`279K` SAT vars, `Q.E.D.`).
+### `BUG-LIT-002` E4M3 block scales and E8M0 zero-block handling
+
+The [NVIDIA NVFP4 recipe](https://docs.nvidia.com/deeplearning/transformer-engine/features/low_precision_training/nvfp4/nvfp4.html)
+uses 16 E2M1 values per E4M3 block scale and a global FP32 scale.
+Our mode 5 uses one scale pair for 32 terms. Its significand in eighths
+is F for E=0 and 8+F otherwise. The corrected unbiased exponent is
+max(E,1)−7 for finite scales. The [port-level audit](DOT_E4M3.md)
+records the observed subnormal failure and its correction. The earlier
+1,227,296-variable SAT run did not establish this numeric property.
+
+[OCP MX Table 7](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf/)
+has no E8M0 zero code. The KV quantizer emits byte 00 on zero blocks,
+and other DOT modes use it as a skip sentinel. That is a local interface
+convention. The historical 279K-variable KV proof concerns this RTL.
+Full format conformance remains open.
 
 ### `BUG-LIT-003`: Autonomous Plesiochronous `RealSync` Hardware-Aligned Counter (`HAC`) Drift Consensus (`[S02]`, `[S04]`, `[S23]`)
 - **Module**: `rtl/groq_nim_realsync.sv` & `formal/prove_nim_realsync.ys`
@@ -327,6 +336,6 @@ During the Stage 31 line-by-line cross-verification of all 21 RTL/SRAM modules a
 | 13 | `BUG-DFLY-001` | `rtl/groq_dragonfly_8chip_cluster.sv` | Registered reverse-NACK path breaking `UNOPTFLAT` | `formal/prove_dragonfly_8chip.ys` + Verilator | **CLOSED** |
 | 14 | `BUG-ASAP7-SIM-001` | `gate_sim/gen_asap7_sim_lib.py` | Active-low `SETN`/`RESETN` & `QN` polarity in DFF | `gate_sim/tb_gate_level_sim.sv` (`41,600` checks) | **CLOSED** |
 | 15 | `BUG-LIT-001` | `rtl/groq_sxm_slice.sv` | RoPE butterfly `-128` (`8'h80`) saturating negation | `formal/prove_sxm_slice.ys` + UVM Suite 2 | **CLOSED** |
-| 16 | `BUG-LIT-002` | `rtl/groq_mxfp8_nvfp4_dot_engine.sv` | Native `NVFP4_E4M3_SCALE` (`3'd5`) & `E8M0` zero gate | `formal/prove_mxfp8_nvfp4_dot.ys` + UVM Suite 6/9 | **CLOSED** |
+| 16 | `BUG-LIT-002` | `rtl/groq_mxfp8_nvfp4_dot_engine.sv` | Mode 5 effective exponent corrected, block-size and skip conventions remain | [Focused evidence](DOT_E4M3.md) | **PARTIAL** |
 | 17 | `BUG-LIT-003` | `rtl/groq_nim_realsync.sv` | Autonomous `RealSync` `HAC` + `(drift >>> 1)` consensus | `formal/prove_nim_realsync.ys` + UVM Suite 4 | **CLOSED** |
 | 18 | `BUG-LIT-004` | `model/sim_lpx_rack_256chip_spec_decode.py` | GTC 2026 Groq 3 LPX `500 MB`/`150 TB/s`/`640 TB/s` | `reports/STAGE22_LPX_RACK_AND_SPEC_DECODE_REPORT.md` | **CLOSED** |

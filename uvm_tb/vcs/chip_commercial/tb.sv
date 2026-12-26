@@ -1081,6 +1081,40 @@ class chip_commercial_test extends uvm_test;
     endcase
   endfunction
 
+  // 9507, mode 5. Each E2M1 lane contributes (+/-2) * 2, so the
+  // unscaled Q2 sum is +/-512. Scale codes 00..08 represent k/512.
+  task automatic check_dot_scale(virtual chip_comm_if v,
+      input logic [7:0] sa, sw, input logic negative,
+      input logic signed [31:0] expected_acc, input logic [31:0] expected_fp);
+    logic [31:0] result;
+    logic err;
+    @(negedge v.clk);
+    v.dot_valid_i = 1;
+    v.dot_accum_en = 1;
+    v.dot_accum_clear = 1;
+    v.dot_act_scale = sa;
+    v.dot_wt_scale = sw;
+    v.dot_act_stream = negative ? {32{4'hc}} : {32{4'h4}};
+    v.dot_wt_stream = {32{4'h4}};
+    @(negedge v.clk);
+    v.dot_valid_i = 0;
+    v.dot_accum_en = 0;
+    v.dot_accum_clear = 0;
+    v.dot_act_stream = '0;
+    v.dot_wt_stream = '0;
+    @(posedge v.clk);
+    #1;
+    if ({v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !== {1'b1,expected_fp,expected_acc})
+      `uvm_fatal("DOT_SCALE_PIPE", $sformatf("scales=%h/%h valid/fp/acc=%b/%h/%0d expected=1/%h/%0d",
+                 sa,sw,v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o,expected_fp,expected_acc))
+    // SETUP coincides with capture of the valid output. ACCESS must
+    // return that exact snapshot after the live output has become zero.
+    apb_read(v, REG_DOT_RESULT, result, err);
+    if (err !== 0 || result !== expected_fp || {v.dot_valid_o,v.dot_fp32_o,v.dot_accum_o} !== '0)
+      `uvm_fatal("DOT_SCALE_CSR", $sformatf("scales=%h/%h err=%b snapshot=%h expected=%h",
+                 sa,sw,err,result,expected_fp))
+  endtask
+
   task automatic run_dot_apb_flow(virtual chip_comm_if v);
     localparam logic [31:0] LPX_RESET = 32'h012d_832a;
     dot_apb_vec_t old_op, new_op, op;
@@ -1207,6 +1241,16 @@ class chip_commercial_test extends uvm_test;
     if (modes != '1 || cycles != 64 || outputs != 32 || bubbles != 32 ||
         writes != 8 || reads != 24 || holds != 8)
       `uvm_fatal("DOT_APB_COVERAGE", "incomplete APB/DOT schedule")
+    // The reset LPX_CFG selects mode 5 with zero skipping enabled.
+    // Test each scale port independently, then the pair. With 04/04,
+    // 512 * (4/512)^2 = 1/32. Only the integer path caps its right
+    // shift at 7 bits, so the intermediate 128 becomes integer 1.
+    check_dot_scale(v, 8'h01, 8'h38, 1'b0,  32'sd1, 32'h3f80_0000);
+    check_dot_scale(v, 8'h38, 8'h07, 1'b1, -32'sd7, 32'hc0e0_0000);
+    check_dot_scale(v, 8'h04, 8'h04, 1'b0,  32'sd1, 32'h3d00_0000);
+    check_dot_scale(v, 8'h08, 8'h38, 1'b0,  32'sd8, 32'h4100_0000);
+    check_dot_scale(v, 8'h00, 8'h38, 1'b0,  32'sd0, 32'h0000_0000);
+    $display("DOT_APB_SCALE_PASS mode=5 subnormal=3 min_normal=1 zero=1 csr_reads=5");
     $display("DOT_APB_PASS modes=8 cycles=%0d valid=%0d bubbles=%0d cfg_writes=%0d sweep_reads=%0d csr_holds=%0d soft_reset=1 hard_reset=1",cycles,outputs,bubbles,writes,reads,holds);
   endtask
 

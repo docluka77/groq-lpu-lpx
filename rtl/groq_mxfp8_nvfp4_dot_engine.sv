@@ -274,6 +274,12 @@ module groq_mxfp8_nvfp4_dot_engine #(
   // ---------------------------------------------------------------------------
   // 4. Pipeline Stage 1 Registers (Cycle 1)
   // ---------------------------------------------------------------------------
+  // E4M3 subnormals have no implicit one and share exponent -6 with
+  // the smallest normal. The mantissa path already handles +/-0.
+  function automatic logic [7:0] scale_e8_exponent(input logic [3:0] e);
+    scale_e8_exponent = (e == 4'd0) ? 8'd121 : (8'd120 + {4'd0, e});
+  endfunction
+
   logic               s1_valid_q;
   logic               s1_accum_en_q;
   logic               s1_accum_clear_q;
@@ -299,8 +305,8 @@ module groq_mxfp8_nvfp4_dot_engine #(
       s1_valid_q           <= valid_i;
       s1_accum_en_q        <= accum_en_i;
       s1_accum_clear_q     <= accum_clear_i;
-      s1_act_scale_q       <= (mode_i == MODE_NVFP4_E4M3_SCALE) ? (8'd120 + {4'd0, act_scale_e8m0_i[6:3]}) : act_scale_e8m0_i;
-      s1_wt_scale_q        <= (mode_i == MODE_NVFP4_E4M3_SCALE) ? (8'd120 + {4'd0, wt_scale_e8m0_i[6:3]})  : wt_scale_e8m0_i;
+      s1_act_scale_q       <= (mode_i == MODE_NVFP4_E4M3_SCALE) ? scale_e8_exponent(act_scale_e8m0_i[6:3]) : act_scale_e8m0_i;
+      s1_wt_scale_q        <= (mode_i == MODE_NVFP4_E4M3_SCALE) ? scale_e8_exponent(wt_scale_e8m0_i[6:3])  : wt_scale_e8m0_i;
       s1_tree_sum_q        <= tree_sum_comb;
       s1_zero_skip_lanes_q <= zero_skip_lanes_comb;
       s1_block_zero_skip_q <= block_zero_skip_comb;
@@ -562,7 +568,7 @@ module groq_mxfp8_nvfp4_dot_engine #(
         if (f_mode_d2 == MODE_MXFP8_E5M2) begin
           assert (nan_inf_flag_o == f_e5m2_nan_d2);
         end
-        if ((f_mode_d2 == MODE_NVFP4_E4M3_SCALE) && s1_nan_inf_q) begin
+        if ((f_mode_d1 == MODE_NVFP4_E4M3_SCALE) && s1_nan_inf_q) begin
           assert (s2_fp32_comb == 32'h7FC0_0000);
         end
         if (nan_inf_flag_o) begin

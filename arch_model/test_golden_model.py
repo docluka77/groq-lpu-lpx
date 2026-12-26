@@ -303,7 +303,7 @@ class TestGroqGoldenModel(unittest.TestCase):
         self.assertEqual(r_nan["dot_out"], 77)
 
     def test_13_mxfp8_nvfp4_dot_engine_native_nvfp4_e4m3_scale(self) -> None:
-        """Verify BUG-LIT-002: Native NVIDIA NVFP4 mode (MODE_NVFP4_E4M3_SCALE = 5) with FP8 E4M3 block scales."""
+        """Check project mode 5 with one E4M3 scale pair per 32 E2M1 lanes."""
         from groq_golden_model import GroqMXFP8NVFP4DotEngineModel as Dot
         # E4M3 scale 0x38 = exp4=7 (120+7=127), mant3=0 (m4=8 -> 8*8=64 >> 6 = 1x)
         r = Dot.compute_dot(Dot.MODE_NVFP4_E4M3_SCALE, [0b0010] * 32, [0b0010] * 32, act_scale=0x38, wt_scale=0x38, accum_in=5)
@@ -313,6 +313,17 @@ class TestGroqGoldenModel(unittest.TestCase):
         r_nan = Dot.compute_dot(Dot.MODE_NVFP4_E4M3_SCALE, [2] * 32, [2] * 32, act_scale=0x7F, wt_scale=0x38, accum_in=19)
         self.assertTrue(r_nan["nan_inf"])
         self.assertEqual(r_nan["dot_out"], 19)
+
+        # Magnitudes 0x01 and 0x81 each encode 1/512. With two 6.0
+        # operands per lane the project's Q2 dot is 32 * 144 / 512 = 9.
+        for a, w in ((0x01, 0x38), (0x38, 0x81)):
+            scaled = Dot.compute_dot(Dot.MODE_NVFP4_E4M3_SCALE, [7] * 32, [7] * 32,
+                                     act_scale=a, wt_scale=w, accum_in=0)
+            self.assertEqual((scaled["eff_exp"], scaled["dot_out"]), (248, 9))
+        tiny = Dot.compute_dot(Dot.MODE_NVFP4_E4M3_SCALE, [7] * 32, [7] * 32,
+                               act_scale=0x01, wt_scale=0x01, accum_in=0)
+        # Below the RTL integer shift limit the model uses a wider shift.
+        self.assertEqual(tiny["eff_exp"], 242)
 
     def test_14_c2c_kv_quant_rx_bf16_fp16_to_mxfp8_and_nvfp4(self) -> None:
         """Verify C2C KV-Cache ingress quantizer across BF16/FP16 -> MXFP8 (2x) and NVFP4 (4x)."""

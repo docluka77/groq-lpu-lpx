@@ -303,9 +303,10 @@ extern "C" void dpi_dot_engine_step(
   // |sum| <= 32 * 12 * 12 = 4608, so no signed narrowing is needed.
   // Keep both full E4M3 significands. The exponent is applied in stage 2.
   // The signed intermediate rounds toward negative infinity, even for -1/64.
-  const double scale_a = decode_fp8_magnitude(asc, false).significand;
-  const double scale_w = decode_fp8_magnitude(wsc, false).significand;
-  const int32_t nvfp4_e4m3_scaled_comb = static_cast<int32_t>(std::floor(nvfp4_sum * scale_a * scale_w));
+  const auto scale_a = decode_fp8_magnitude(asc, false);
+  const auto scale_w = decode_fp8_magnitude(wsc, false);
+  const int32_t nvfp4_e4m3_scaled_comb = static_cast<int32_t>(
+      std::floor(nvfp4_sum * scale_a.significand * scale_w.significand));
 
   uint8_t zero_skip_lanes_comb = (mode == 3u || mode == 5u) ? zero_cnt32 : zero_cnt16;
   uint8_t nan_inf_comb         = (mode == 3u || mode == 0u) ? 0u :
@@ -383,8 +384,9 @@ extern "C" void dpi_dot_engine_step(
   g_dot.s1_valid_q           = static_cast<uint8_t>(valid_i & 1u);
   g_dot.s1_accum_en_q        = static_cast<uint8_t>(accum_en_i & 1u);
   g_dot.s1_accum_clear_q     = static_cast<uint8_t>(accum_clear_i & 1u);
-  g_dot.s1_act_scale_q       = (mode == 5u) ? static_cast<uint8_t>(120u + ((asc >> 3) & 0xFu)) : asc;
-  g_dot.s1_wt_scale_q        = (mode == 5u) ? static_cast<uint8_t>(120u + ((wsc >> 3) & 0xFu)) : wsc;
+  // Re-bias the decoded exponent, including E4M3 subnormals at 2^-6.
+  g_dot.s1_act_scale_q       = (mode == 5u) ? static_cast<uint8_t>(127 + scale_a.exponent) : asc;
+  g_dot.s1_wt_scale_q        = (mode == 5u) ? static_cast<uint8_t>(127 + scale_w.exponent) : wsc;
   g_dot.s1_tree_sum_q        = tree_sum_comb;
   g_dot.s1_zero_skip_lanes_q = zero_skip_lanes_comb;
   g_dot.s1_block_zero_skip_q = block_zero_skip_comb ? 1u : 0u;

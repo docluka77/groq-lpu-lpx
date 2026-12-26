@@ -76,6 +76,14 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Mode 5 scale correction](docs/DOT_E4M3.md) fixed E4M3 subnormal
+exponents in the DOT engine and both DPI models. A port-level VCS sweep
+went from 22,428 failing vectors to zero in 262,144. Five bounded SAT
+checks, both CDC lint configurations, seven chip cases and both 6/6
+program-cluster runs passed. The engine still uses one scale pair per
+32 terms. Earlier timing and cumulative regression results below apply
+to their original RTL snapshots.
+
 [Stories260K prompt and feedback checks](docs/TURBO_POOL_INPUTS.md)
 bring production RTL coverage to 38/44 VCS suites with 114 passes
 and 18 expected failures. The three 64-slot cases retired 2,336 requests.

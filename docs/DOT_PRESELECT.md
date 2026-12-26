@@ -246,6 +246,11 @@ python3 -B uvm_tb/vcs/run.py --jobs 1 --out "$OUT/extra" \
 
 ## Replay
 
+Use commit `b7ebf9665c8937d0a3adac16570be2f9ce18ed1b` for A, B1
+and C. The [later numeric correction](DOT_E4M3.md) intentionally
+changes mode 5 outputs. The proof scripts here bind the earlier RTL
+and all six derived probes by digest.
+
 Use a fresh detached worktree with the configured EDA environment,
 a verified predictive ASAP7 library set and a new external output root.
 Set OR_CPUS to one permitted logical CPU, supply STORIES_MODEL and
