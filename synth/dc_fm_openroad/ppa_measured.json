@@ -1,4 +1,95 @@
 {
+  "mxm_bank_select_preplacement": {
+    "host": "HC-202609011030",
+    "cpu": 17,
+    "stage": "Unplaced full-chip netlists, no RC or fanout repair. Direct input pins only.",
+    "inputs": "TT and SS product setup searches for each map, predictive ASAP7, 1200 ps",
+    "runs": {
+      "e5565ee5e1851ae487cbaf5dc396ef1a470c6253": {
+        "banks": {
+          "e": {
+            "flop": "_0984639_",
+            "inverter": "_0962402_"
+          },
+          "w": {
+            "flop": "_1109762_",
+            "inverter": "_1088064_"
+          }
+        },
+        "mapped_sha256": "67ec732070c40eceb6f0848453ee984de2e40233b99e5bfa16ac783b142e1f93"
+      },
+      "97cd8bc2b611744ed9761f9e6897db4c01e7cc2b": {
+        "banks": {
+          "e": {
+            "flop": "_0998024_",
+            "inverter": "_0975809_"
+          },
+          "w": {
+            "flop": "_1123128_",
+            "inverter": "_1101430_"
+          }
+        },
+        "mapped_sha256": "7468cc2d201a8edd67eaa16a76022976cdebcd389b1486b44d97653f166dc4b2"
+      },
+      "164467dd8c56d53d5c665841adfaaf8c1544f906": {
+        "banks": {
+          "e": {
+            "flop": "_0984958_",
+            "inverter": "_0962753_"
+          },
+          "w": {
+            "flop": "_1110087_",
+            "inverter": "_1088391_"
+          }
+        },
+        "mapped_sha256": "357d6365acad4c3080b47a407a062abe59d646ee6192ec3cf7fb6a87b1491b58"
+      },
+      "c0a13982c7d7bb5343aff0c6d9b2a9bddaf2e535": {
+        "banks": {
+          "e": {
+            "flop": "_0974867_",
+            "inverter": "_0952662_"
+          },
+          "w": {
+            "flop": "_1099966_",
+            "inverter": "_1078288_"
+          }
+        },
+        "mapped_sha256": "7ceac0a473379551f69d9c8d85366cf9be8ac2c0d1723a40e0135cfe88f86843"
+      }
+    },
+    "negative": {
+      "by_cell": {
+        "AND2x2": 1,
+        "AND3x1": 132,
+        "INVx1": 1,
+        "NAND2x1": 1,
+        "OR2x2": 2048,
+        "XNOR2x2": 1
+      },
+      "pins": 2184
+    },
+    "positive": {
+      "by_cell": {
+        "AND3x1": 132,
+        "NAND2x1": 1,
+        "OAI21x1": 2048
+      },
+      "pins": 2181
+    },
+    "worst_product_launch": {
+      "ss": {
+        "inverter_ps": 30790.2832,
+        "qn_ps": 6671.5298,
+        "side": "e"
+      },
+      "tt": {
+        "inverter_ps": 74234.4062,
+        "qn_ps": 4386.5464,
+        "side": "e"
+      }
+    }
+  },
   "asap7_sram_byte_enables": {
     "base": "c0a13982c7d7bb5343aff0c6d9b2a9bddaf2e535",
     "host": "HC-202609011030",

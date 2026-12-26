@@ -214,3 +214,46 @@ and the same prepared `ASAP7_PDK`. Local evidence is in `acc01/`.
 ```bash
 bash synth/dc_fm_openroad/run_mxm_column_probe.sh "$run/column"
 ```
+
+## Weight-bank select loads before placement
+
+The worst product-input path in the two targeted corners starts at the
+east MXM weight-bank select in four successive full-chip maps. In the
+`c0a1398` map the launch flop is `_0974867_` and the first inverter is
+`_0952662_`. The latter drives `mxm_e_active_bank_unused`. Despite its
+name, the mapped net selects a bank for the parallel INT8 products.
+The RTL [weight mux](../rtl/groq_mxm_slice.sv) uses the same state for
+background preload and the visible active-bank indication.
+
+The [netlist check](../synth/dc_fm_openroad/chip_bank_select.py) finds
+both MXMs by connectivity. It verifies each map hash against its STA
+inputs, checks that the TT and SS launches traverse the identified
+flop and inverter, and counts input pins directly attached to each net.
+The maps have the recorded hashes for `e5565ee`, the zero-count revision,
+`164467d` and `c0a1398`. Instance names change. The counts are identical
+for east and west and for all four maps.
+
+| Select net per MXM | Dominant input pins | Other pins | Total |
+|---|---:|---:|---:|
+| Inverted DFF output | 2,048 OR2x2 | 136 including the inverter input | 2,184 |
+| Positive inverter output | 2,048 OAI21x1 | 133 | 2,181 |
+
+The dominant 2,048 pins per polarity match the 16 × 16 × 8 weight
+bits. In the SS product search the unbuffered flop and inverter account
+for 6,671.5298 and 30,790.2832 ps respectively. At TT their reported
+delays are 4,386.5464 and 74,234.4062 ps. These loads are far outside
+ordinary cell characterization. Do not infer silicon frequency or
+corner ordering from those extrapolated delays.
+
+A physical trial should distribute both polarities, keep load and swap
+semantics consistent with the selected read bank, and recheck every
+endpoint. A change to the registered product schedule would require a
+separate compiler and reference-model review. This audit makes no change
+to the netlist, cycle count or timing constraints.
+
+```bash
+python3 -B synth/dc_fm_openroad/chip_bank_select.py "$mapped" "$sta_dir"
+```
+
+The four reports are in `bank01` under the WSL recovery root. The compact
+record is [`mxm_bank_select_preplacement`](../synth/dc_fm_openroad/ppa_measured.json).

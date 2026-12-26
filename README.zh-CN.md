@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+四版布局前网表中，每个 [MXM 权重银行选择信号](docs/MXM_CTRL_RETIME.md#weight-bank-select-loads-before-placement)的反相和正相网络分别驱动 2,184 和 2,181 个引脚。两角最差乘积输入路径均从东侧选择寄存器发出。
+
 [ASAP7 SRAM 掩码修复](docs/ASAP7_SRAM_MASKS.md)后，通用 72 位接口的主行和备用行各通过 512 种掩码。芯片顶层固定全字写，每个子字继续使用两个宏。推断存储和外部模型各通过 18 个 VCS 用例。归档 SRAM 库只有 TT 时序表。
 
 [全芯片 March 对照](docs/SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement)中，`c0a1398` 的映射标准单元降至 768,238 个。布局前 SS 下，MBIST 建立裕量改善 3,470.1 ps 至 −6,126.8 ps，乘积输入没有改善，归约退化 10.4 ps。两角均未收敛。

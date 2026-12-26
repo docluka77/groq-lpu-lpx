@@ -72,6 +72,8 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+Across four unplaced maps the [MXM weight-bank selector](docs/MXM_CTRL_RETIME.md#weight-bank-select-loads-before-placement) drives 2,184 and 2,181 pins on its two polarities in each MXM. The east selector launches the worst directed product-input path in both corners.
+
 [ASAP7 SRAM masks](docs/ASAP7_SRAM_MASKS.md) now pass all 512 byte masks on each of the primary and spare rows. The two-macro chip binding uses whole words. Both inferred and external-model builds passed 18 targeted VCS cases each. The recovered RAM libraries only provide TT timing.
 
 [Full-chip March comparison](docs/SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) at `c0a1398` reduced the mapped count to 768,238 standard cells. Before placement, SS MBIST setup slack gained 3,470.1 ps to −6,126.8 ps. The product input was unchanged and the reduction lost 10.4 ps. Both corners still fail.
