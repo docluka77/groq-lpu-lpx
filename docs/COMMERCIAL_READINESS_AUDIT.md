@@ -12,6 +12,15 @@
 
 ## MEM concurrency audit
 
+[The NIM map](NIM_PRESELECT.md#chip-timing-after-nim-preselection)
+moves the SS ICU path to west SRAM. The address already arrives late
+at 1,398.3960 ps. Product and reduction remain open. The later
+[regression repairs](REGRESSION_REPAIRS.md) leave this RTL intact.
+The 32K integer handoff passed with a host relay. Its compiler-side
+cosine of 0.584197 against normalized FP64 attention limits claims
+about model fidelity. The 64-step sampler trace uses externally
+provided probabilities and eight-bit token fragments.
+
 The [KV ingress regression](KV_INGRESS.md) exercises backpressure, sleep,
 MBIST and broadcast drain on both SRAM models for one, two and four
 superlanes. The [preceding MEM timing experiment](MEM_CHIP_TIMING.md)

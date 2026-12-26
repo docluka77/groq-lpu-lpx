@@ -645,8 +645,8 @@ extern "C" void dpi_dot_step(
       nvfp4_sum   += (ps ? -prod : prod);
     }
   }
-  int32_t nvfp4_s14 = (nvfp4_sum << 18) >> 18;
-
+  // The exact sum fits in 14 signed bits: |sum| <= 32 * 12 * 12 = 4608.
+  // Keep it signed throughout, including for negative reductions.
   int32_t lane16_sum = 0;
   uint8_t zero_cnt16 = 0;
   bool    all16_zero = true;
@@ -679,20 +679,27 @@ extern "C" void dpi_dot_step(
         uint8_t ma = a_s ? static_cast<uint8_t>(-a_iso) : a_iso;
         uint8_t mw = w_s ? static_cast<uint8_t>(-w_iso) : w_iso;
         aligned_mag24 = static_cast<uint32_t>(ma) * static_cast<uint32_t>(mw);
-      } else if (mode == 1u) {
-        uint8_t a_e4  = (a_iso >> 3) & 0xFu, w_e4 = (w_iso >> 3) & 0xFu;
-        uint8_t a_ee4 = (a_e4 == 0u) ? 1u : a_e4, w_ee4 = (w_e4 == 0u) ? 1u : w_e4;
-        uint8_t a_sg4 = (a_e4 == 0u) ? (a_iso & 0x7u) : (0x8u | (a_iso & 0x7u));
-        uint8_t w_sg4 = (w_e4 == 0u) ? (w_iso & 0x7u) : (0x8u | (w_iso & 0x7u));
-        uint8_t sh4   = ((a_ee4 >> 1) + (w_ee4 >> 1) + ((a_ee4 & 1u) & (w_ee4 & 1u))) & 0xFu;
-        aligned_mag24 = (static_cast<uint32_t>(static_cast<uint8_t>(a_sg4 * w_sg4)) << sh4) & 0xFFFFFFu;
-      } else if (mode == 2u) {
-        uint8_t a_e5  = (a_iso >> 2) & 0x1Fu, w_e5 = (w_iso >> 2) & 0x1Fu;
-        uint8_t a_ee5 = (a_e5 == 0u) ? 1u : a_e5, w_ee5 = (w_e5 == 0u) ? 1u : w_e5;
-        uint8_t a_sg5 = (a_e5 == 0u) ? static_cast<uint8_t>((a_iso & 0x3u) << 1) : static_cast<uint8_t>(0x8u | ((a_iso & 0x3u) << 1));
-        uint8_t w_sg5 = (w_e5 == 0u) ? static_cast<uint8_t>((w_iso & 0x3u) << 1) : static_cast<uint8_t>(0x8u | ((w_iso & 0x3u) << 1));
-        uint8_t sh5   = ((a_ee5 >> 2) + (w_ee5 >> 2) + (((a_ee5 & 0x3u) & (w_ee5 & 0x3u)) ? 1u : 0u)) & 0xFu;
-        aligned_mag24 = (static_cast<uint32_t>(static_cast<uint8_t>(a_sg5 * w_sg5)) << sh5) & 0xFFFFFFu;
+      } else if (mode == 1u || mode == 2u) {
+        // Decode native E4M3/E5M2 significands, including subnormals.
+        // Each magnitude is sig * 2^(unbiased_exp - frac_bits).
+        const int frac_bits = mode == 1u ? 3 : 2;
+        const int bias = mode == 1u ? 7 : 15;
+        const uint32_t hidden = 1u << frac_bits;
+        const auto decode = [=](uint8_t raw, int& exp) -> uint32_t {
+          const int field = (raw & 0x7Fu) >> frac_bits;
+          exp = (field ? field : 1) - bias;
+          return (raw & (hidden - 1u)) + (field ? hidden : 0u);
+        };
+        int a_exp, w_exp;
+        const uint32_t a_sig = decode(a_iso, a_exp);
+        const uint32_t w_sig = decode(w_iso, w_exp);
+        // The hardware caps the combined unbiased exponent at +12.
+        // Quantize each magnitude to Q10 before the sign and reduction.
+        const int exponent = a_exp + w_exp;
+        const int shift = (exponent > 12 ? 12 : exponent) + 10 - 2 * frac_bits;
+        const uint32_t product = a_sig * w_sig;
+        // Shift range is [-22, 18]. Right shifts truncate toward zero.
+        aligned_mag24 = shift < 0 ? product >> (-shift) : product << shift;
       } else {
         uint8_t a_e4  = (a_iso >> 3) & 0xFu;
         uint8_t a_ee4 = (a_e4 == 0u) ? 1u : a_e4;
@@ -705,14 +712,17 @@ extern "C" void dpi_dot_step(
   }
   uint8_t act_m4 = (((asc >> 3) & 0xFu) == 0u) ? (asc & 0x7u) : (0x8u | (asc & 0x7u));
   uint8_t wt_m4  = (((wsc >> 3) & 0xFu) == 0u) ? (wsc & 0x7u) : (0x8u | (wsc & 0x7u));
-  int32_t nvfp4_e4m3_scaled_comb = (nvfp4_s14 * static_cast<int32_t>((act_m4 * wt_m4) & 0xFu)) >> 6;
+  // Both Q3 scale factors contribute all four bits. Arithmetic shift
+  // rounds a negative, non-integral result down, unlike signed division.
+  const int32_t scaled = nvfp4_sum * static_cast<int32_t>(act_m4) * static_cast<int32_t>(wt_m4);
+  const int32_t nvfp4_e4m3_scaled_comb = scaled / 64 - (scaled % 64 < 0 ? 1 : 0);
 
   uint8_t zero_skip_lanes_comb = (mode == 3u || mode == 5u) ? zero_cnt32 : zero_cnt16;
   uint8_t nan_inf_comb         = (mode == 3u || mode == 0u) ? 0u :
                                  ((mode == 5u) ? ((((asc & 0x7Fu) == 0x7Fu) || ((wsc & 0x7Fu) == 0x7Fu)) ? 1u : 0u) :
                                                  (any_nan_inf ? 1u : 0u));
   int32_t tree_sum_comb        = block_zero_skip_comb ? 0 :
-                                 ((mode == 3u) ? (all32_zero ? 0 : nvfp4_s14) :
+                                 ((mode == 3u) ? (all32_zero ? 0 : nvfp4_sum) :
                                  ((mode == 5u) ? (all32_zero ? 0 : nvfp4_e4m3_scaled_comb) :
                                                  (all16_zero ? 0 : lane16_sum)));
 
@@ -746,18 +756,23 @@ extern "C" void dpi_dot_step(
   else if (acc_ext < -2147483648LL) s2_accum = -2147483647;
   else                             s2_accum = static_cast<int32_t>(acc_ext);
 
-  uint32_t msb_idx = 0u;
-  for (int b = 0; b < 31; ++b) {
-    if ((s2_abs >> b) & 1u) msb_idx = static_cast<uint32_t>(b);
+  // FP32 uses the raw tree magnitude and the full scale exponent.
+  // Truncate excess fraction bits and flush subnormals to signed zero.
+  uint32_t s2_fp32 = 0u;
+  if (g_dot.s1_nan_inf_q) {
+    s2_fp32 = 0x7FC00000u;
+  } else if (!g_dot.s1_block_zero_skip_q && s2_abs != 0u) {
+    int msb = 0;
+    for (uint32_t n = s2_abs; n > 1u; n >>= 1) ++msb;
+    const int exp = static_cast<int>(scale_sum) + msb - 127;
+    s2_fp32 = s2_sign << 31;
+    if (exp >= 255) {
+      s2_fp32 |= 0x7F800000u;
+    } else if (exp > 0) {
+      const uint32_t sig = msb > 23 ? s2_abs >> (msb - 23) : s2_abs << (23 - msb);
+      s2_fp32 |= (static_cast<uint32_t>(exp) << 23) | (sig & 0x7FFFFFu);
+    }
   }
-  uint32_t norm_shift    = s2_abs << (31u - msb_idx);
-  uint32_t fp32_exp_wide = (scale_sum + msb_idx - 127u) & 0x3FFu;
-  uint32_t s2_fp32       = 0u;
-  if (g_dot.s1_nan_inf_q)                                      s2_fp32 = 0x7FC00000u;
-  else if (g_dot.s1_block_zero_skip_q || (s2_abs == 0u))       s2_fp32 = 0x00000000u;
-  else if (((fp32_exp_wide >> 9) & 1u) || (fp32_exp_wide == 0u)) s2_fp32 = (s2_sign << 31);
-  else if (fp32_exp_wide >= 255u)                              s2_fp32 = (s2_sign << 31) | 0x7F800000u;
-  else                                                         s2_fp32 = (s2_sign << 31) | ((fp32_exp_wide & 0xFFu) << 23) | ((norm_shift >> 8) & 0x7FFFFFu);
 
   g_dot.valid_q              = g_dot.s1_valid_q;
   g_dot.unaccum_dot_q        = s2_unaccum;
@@ -835,50 +850,57 @@ extern "C" void dpi_kvq_step(
     }
   }
 
-  uint8_t e_max_c = any_finite_nz ? max_finite_exp : 127u;
-  uint8_t scale_e8m0_c = 127u;
-  if (qmode == 0u || qmode == 1u) scale_e8m0_c = (e_max_c > 7u) ? static_cast<uint8_t>(e_max_c - 7u) : 0u;
-  else if (qmode == 2u)           scale_e8m0_c = (e_max_c > 2u) ? static_cast<uint8_t>(e_max_c - 2u) : 0u;
+  // The legacy one-cycle test ties MXINT8 and auto-promotion low (threshold 133).
+  // Map the largest finite exponent to the highest normal code, reserving
+  // exponent 15 in E4M3. An empty finite range uses biased exponent 127.
+  const bool nvfp4 = qmode == 2u;
+  const int peak = any_finite_nz ? max_finite_exp : 127;
+  const int normal_max = nvfp4 ? 3 : 14;
+  const int scale = qmode == 3u ? 127 : (peak > normal_max ? peak - normal_max : 0);
+  const int codes_per_bin = nvfp4 ? 2 : 8;
+  const int fraction_step = 128 / codes_per_bin;
+  const int max_code = (normal_max + 1) * codes_per_bin - 1;
 
-  uint8_t mxfp8_pack[16], nvfp4_pack[16];
-  std::memset(nvfp4_pack, 0, 16);
+  uint8_t packed[16] = {};
   uint8_t zero_cnt = 0u;
   for (int i = 0; i < 16; ++i) {
-    if (is_zero_c[i]) zero_cnt++;
-    uint8_t rel_exp = static_cast<uint8_t>(exp8_c[i] - scale_e8m0_c);
-    uint8_t mx = 0u;
-    if (is_zero_c[i] || (exp8_c[i] <= scale_e8m0_c)) mx = static_cast<uint8_t>(sign_c[i] << 7);
-    else if (is_nan_inf_c[i] || (rel_exp >= 14u))    mx = static_cast<uint8_t>((sign_c[i] << 7) | 0x77u);
-    else                                             mx = static_cast<uint8_t>((sign_c[i] << 7) | ((rel_exp & 0xFu) << 3) | ((frac7_c[i] >> 4) & 0x7u));
-    mxfp8_pack[i] = mx;
-
-    uint8_t nv = 0u;
-    if (is_zero_c[i] || (exp8_c[i] <= scale_e8m0_c)) nv = static_cast<uint8_t>(sign_c[i] << 3);
-    else if (is_nan_inf_c[i] || (rel_exp >= 3u))     nv = static_cast<uint8_t>((sign_c[i] << 3) | 0x7u);
-    else                                             nv = static_cast<uint8_t>((sign_c[i] << 3) | ((rel_exp & 0x3u) << 1) | ((frac7_c[i] >> 6) & 0x1u));
-    nvfp4_pack[i / 2] |= static_cast<uint8_t>((nv & 0xFu) << ((i & 1) * 4));
+    zero_cnt += is_zero_c[i];
+    const int relative = int(exp8_c[i]) - scale;
+    int magnitude = 0;
+    if (is_nan_inf_c[i]) {
+      magnitude = max_code;
+    } else if (!is_zero_c[i] && relative > 0) {
+      // Round the unsigned code in one step, including carries into the
+      // next exponent. Half-way values round away from zero.
+      const int code = relative * codes_per_bin +
+                       (frac7_c[i] + fraction_step / 2) / fraction_step;
+      magnitude = code > max_code ? max_code : code;
+    } else if (nvfp4 && !is_zero_c[i]) {
+      // E2M1 keeps a subnormal at relative -1 and rounds the relative-0
+      // bin to code 1 or 2. Smaller magnitudes retain their zero sign.
+      if (relative == -1) magnitude = 1;
+      if (relative == 0) magnitude = 1 + (frac7_c[i] >= 64);
+    }
+    if (nvfp4) {
+      const int nibble = (sign_c[i] << 3) | magnitude;
+      packed[i / 2] |= static_cast<uint8_t>(nibble << (4 * (i % 2)));
+    } else {
+      packed[i] = static_cast<uint8_t>((sign_c[i] << 7) | magnitude);
+    }
   }
-  for (int b = 0; b < 8; ++b) nvfp4_pack[b + 8] = nvfp4_pack[b];
+  if (nvfp4) std::memcpy(packed + 8, packed, 8);
 
+  // Even invalid beats update payload and telemetry. Only valid and the
+  // SRAM write strobe are suppressed. Raw bypass forwards the low half.
   g_kvq.valid_q          = static_cast<uint8_t>(valid_i & 1u);
-  g_kvq.scale_e8m0_q     = scale_e8m0_c;
+  g_kvq.scale_e8m0_q     = static_cast<uint8_t>(scale);
   g_kvq.sram_wr_en_q     = static_cast<uint8_t>(valid_i & 1u);
   g_kvq.sram_wr_bank_q   = static_cast<uint8_t>(target_sram_bank_i & 0x3u);
   g_kvq.sram_wr_addr_q   = static_cast<uint16_t>(target_sram_addr_i & 0xFFFFu);
   g_kvq.zero_lanes_cnt_q = zero_cnt;
-  if (qmode == 0u || qmode == 1u) {
-    std::memcpy(g_kvq.quant_vec_q, mxfp8_pack, 16);
-    g_kvq.nan_inf_clamped_q = any_nan_inf ? 1u : 0u;
-    g_kvq.comp_ratio_q      = 2u;
-  } else if (qmode == 2u) {
-    std::memcpy(g_kvq.quant_vec_q, nvfp4_pack, 16);
-    g_kvq.nan_inf_clamped_q = any_nan_inf ? 1u : 0u;
-    g_kvq.comp_ratio_q      = 3u;
-  } else {
-    std::memcpy(g_kvq.quant_vec_q, lo_b, 16);
-    g_kvq.nan_inf_clamped_q = 0u;
-    g_kvq.comp_ratio_q      = 1u;
-  }
+  std::memcpy(g_kvq.quant_vec_q, qmode == 3u ? lo_b : packed, 16);
+  g_kvq.nan_inf_clamped_q = (qmode != 3u && any_nan_inf) ? 1u : 0u;
+  g_kvq.comp_ratio_q      = qmode == 3u ? 1u : (nvfp4 ? 3u : 2u);
 
   *exp_valid_o                  = g_kvq.valid_q;
   pack_128(g_kvq.quant_vec_q, exp_quant_vec_o);
@@ -1004,7 +1026,7 @@ extern "C" void dpi_spec_step(
     if (loc_acc) node_local_accept |= static_cast<uint8_t>(1u << d);
 
     uint8_t p_idx   = static_cast<uint8_t>((tree_parent_idx_i >> (3 * d)) & 0x7u);
-    uint8_t p_depth = node_depth[p_idx];
+    uint8_t p_depth = p_idx < d ? node_depth[p_idx] : 0u;
     if ((p_idx < static_cast<uint8_t>(d)) && (p_depth < 4u)) {
       if (((node_path_valid >> p_idx) & 1u) && loc_acc) {
         node_path_valid |= static_cast<uint8_t>(1u << d);

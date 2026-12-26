@@ -824,6 +824,13 @@ package uvm_high_intensity_cross_ref_pkg;
           item.act_nim_measured_skew     = vif.nim_measured_skew_o;
           item.act_nim_crc_err           = vif.nim_crc_err_o;
 
+          // Check the four-state interface before copying into two-state DPI fields.
+          if ($isunknown({vif.dot_valid_o, vif.dot_unaccum_o, vif.dot_accum_o, vif.dot_fp32_o,
+                          vif.dot_zero_skip_lanes_o, vif.dot_block_zero_skipped_o, vif.dot_nan_inf_flag_o,
+                          vif.kvq_valid_o, vif.kvq_quant_vec_o, vif.kvq_scale_e8m0_o, vif.kvq_sram_wr_en_o,
+                          vif.kvq_sram_wr_bank_o, vif.kvq_sram_wr_addr_o, vif.kvq_zero_lanes_cnt_o,
+                          vif.kvq_nan_inf_clamped_o, vif.kvq_comp_ratio_o}))
+            `uvm_fatal("LOW_PRECISION_XZ", $sformatf("tx=%0d", item.tx_id))
           item.act_dot_valid             = vif.dot_valid_o;
           item.act_dot_unaccum           = vif.dot_unaccum_o;
           item.act_dot_accum             = vif.dot_accum_o;
@@ -1201,7 +1208,10 @@ package uvm_high_intensity_cross_ref_pkg;
         dot_mismatches++;
         mismatches++;
         if (dot_mismatches <= 5)
-          `uvm_error("DOT_MISMATCH", $sformatf("tx=%0d mode=%0d exp_u=%h act_u=%h", item.tx_id, item.dot_mode, exp_dot_unacc, item.act_dot_unaccum))
+          `uvm_error("DOT_MISMATCH", $sformatf(
+            "tx=%0d current_input_mode=%0d unacc=%h/%h accum=%h/%h fp32=%h/%h skipped=%0d/%0d",
+            item.tx_id, item.dot_mode, exp_dot_unacc, item.act_dot_unaccum, exp_dot_acc, item.act_dot_accum,
+            exp_dot_fp32, item.act_dot_fp32, exp_dot_zlanes, item.act_dot_zero_skip_lanes))
       end
 
       if ((item.act_kvq_valid          !== bit'(exp_kvq_v)) ||
@@ -1216,7 +1226,10 @@ package uvm_high_intensity_cross_ref_pkg;
         kvq_mismatches++;
         mismatches++;
         if (kvq_mismatches <= 5)
-          `uvm_error("KVQ_MISMATCH", $sformatf("tx=%0d mode=%0d exp=%h act=%h", item.tx_id, item.kvq_mode, exp_kvq_vec, item.act_kvq_quant_vec))
+          `uvm_error("KVQ_MISMATCH", $sformatf(
+            "tx=%0d mode=%0d scale=%0d/%0d quant=%h/%h zeros=%0d/%0d ratio=%0d/%0d",
+            item.tx_id, item.kvq_mode, exp_kvq_scale, item.act_kvq_scale_e8m0, exp_kvq_vec, item.act_kvq_quant_vec,
+            exp_kvq_zcnt, item.act_kvq_zero_lanes_cnt, exp_kvq_ratio, item.act_kvq_comp_ratio))
       end
 
       if ((item.act_spec_valid                !== bit'(exp_spec_v)) ||

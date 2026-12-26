@@ -408,7 +408,9 @@ def compile_splitkv_systolic_flash_attention(
     blk = 1
     while blk < blocks_per_chip:
         cur_bank = 3 if blk < 64 else 0
-        bank_end_blk = 64 if blk < 64 else blocks_per_chip
+        # An AGU segment must stop at both the populated extent and
+        # the 1024-row bank boundary, even in a partially filled bank.
+        bank_end_blk = min(blocks_per_chip, (blk // 64 + 1) * 64)
         n_seg = min(15, bank_end_blk - blk)
         if n_seg >= 2:
             t += 2  # 2 pure NOPs for MEM_STRIDE_CFG + outer Slot 1 LOOP_SET

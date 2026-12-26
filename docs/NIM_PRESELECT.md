@@ -91,6 +91,10 @@ The negative case also contained the same unintended arithmetic errors.
 These findings require separate compiler and reference-model fixes.
 The passing NIM checks above do not include the failed cases.
 
+[The follow-up regression](REGRESSION_REPAIRS.md) reproduces and
+resolves all five failures on the same chip RTL. The original failure
+logs are retained.
+
 ## Replay
 
 Use a fresh absolute output path and a configured [Linux tool shell](WSL_RECOVERY.md).
@@ -113,5 +117,46 @@ bash "$f/run_step0.sh" "$run/chip"
 
 The [KV checks](KV_INGRESS.md#replay) and
 [cluster replay](MXM_CTRL_RETIME.md#replay) describe the larger regressions.
-The preceding map is the baseline for this RTL change. Timing and
-physical signoff must be evaluated again on the new design.
+
+## Chip timing after NIM preselection
+
+The `426ed1b` map and [the previous map](KV_CHIP_TIMING.md) use the
+same 1,200 ps constraints, one Superlane, reduced FF storage and a
+buffer insertion threshold of 20. All 753 core output constraints are
+preserved. This is a directed OpenSTA 2.6.0 comparison on predictive
+ASAP7 with ideal clocks, before placement and wire RC.
+
+| Setup scope | TT before (ps) | TT after (ps) | SS before (ps) | SS after (ps) |
+|---|---:|---:|---:|---:|
+| Effective ICU enable | −141.3165 | −93.7944 | −834.7498 | −740.9033 |
+| MBIST enable | +230.0598 | +227.4186 | −258.9829 | −262.9944 |
+| APB telemetry | +203.3248 | +203.3248 | −244.2629 | −244.2629 |
+| Product inputs | +50.2978 | +49.1390 | −536.6497 | −538.0881 |
+| Reduction | −102.9704 | −91.3909 | −782.4235 | −766.6353 |
+| Row inputs | +342.6652 | +381.5783 | −106.5930 | −30.0324 |
+
+Reachability from the effective ICU enable into NIM stream data fell
+from 128 bits to zero. All eight TX CRC bits remain reachable through
+control. The slowest SS path through that enable now ends in west MEM.
+Arrival is 1,398.3960 ps at bank 2 address bit 0 and 1,911.1028 ps at
+the D pin after the March and repair logic. Even ideal downstream logic
+would leave late address generation. This needs a separate fix.
+
+SS row violations fell from 40 to 17 of 64. Product input violations
+remained at 6,157 of 8,192, with TNS −1,881,641.0399 ps. Both KV
+handshake outputs met max and min constraints at both corners. All
+61,162 core reset pins passed recovery and removal at both corners.
+These scoped checks give no routed chip WNS or signoff result.
+
+Yosys 0.53+81 reported 785,219 objects including 654 scope entries,
+784,565 emitted cells and 103,743.3193 µm² before explicit ties.
+The tree pass added 19,051 buffers. Structural reversal recovered
+the original netlist hash. Formality checked the tree cut with 1,528
+inputs and 247,838 outputs. This leaves full-chip RTL-to-gate LEC open.
+
+The WSL run directory is `nim01` under the original recovery root.
+CPU 17 ran the map in 17 min 23 s with a peak of 4,671,016 KiB.
+The [map replay](KV_CHIP_TIMING.md#provenance-and-replay) uses the new RTL with
+`kv01/rawD/map.sdc` for both STA runs. The artifacts are `mapE`,
+`rawES`, `treesET`, `proofET`, `dualET`, `pairedET.json` and
+`coneE1/report.json`. The previous reachability report is `coneD1/report.json`.

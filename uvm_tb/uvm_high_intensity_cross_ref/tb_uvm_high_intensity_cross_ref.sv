@@ -114,7 +114,12 @@ module tb_uvm_high_intensity_cross_ref;
   );
 
   // 5. groq_c2c_kv_quant_rx_engine
+  logic kv_auto_promoted;
   groq_c2c_kv_quant_rx_engine u_kvq (
+    .mxint8_en_i              (1'b0),
+    .outlier_auto_promote_en_i(1'b0),
+    .outlier_exp_thresh_i     (8'd133),
+    .auto_promoted_mxint8_o   (kv_auto_promoted),
     .clk                      (clk),
     .rst_n                    (rst_n),
     .valid_i                  (vif.kvq_valid_i),
@@ -133,6 +138,11 @@ module tb_uvm_high_intensity_cross_ref;
     .nan_inf_clamped_o        (vif.kvq_nan_inf_clamped_o),
     .compression_ratio_code_o (vif.kvq_comp_ratio_o)
   );
+
+  always @(negedge clk) begin
+    if (rst_n && (kv_auto_promoted !== 1'b0))
+      $fatal(1, "Unexpected auto-promotion with promotion disabled");
+  end
 
   // 6. groq_spec_decode_tree_sampler
   groq_spec_decode_tree_sampler u_spec (

@@ -72,6 +72,16 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[Regression repairs](docs/REGRESSION_REPAIRS.md) cover 24 of 43 VCS suites
+with 72 passes, 16 expected failures and no unexpected failures. Four
+short Split-KV programs now stop at the loaded boundary. A 32K replay
+uses actual RTL carry words through a host relay. The separate Qwen2.5
+sampler replay matched 384 fields from 64 archived steps.
+
+[Chip timing after NIM preselection](docs/NIM_PRESELECT.md#chip-timing-after-nim-preselection)
+improves the SS ICU path by 93.8465 ps to −740.9033 ps. SS product
+setup still fails on 6,157 of 8,192 inputs before placement.
+
 [NIM preselection](docs/NIM_PRESELECT.md) moves stream and route
 selection ahead of issue. Direct LPU RTL equivalence passed 100,681
 points in the pipelined INT8 configuration. The NIM block passed

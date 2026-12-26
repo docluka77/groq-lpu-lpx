@@ -42,6 +42,10 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[编译器与回归修复](docs/REGRESSION_REPAIRS.md)已覆盖当前 43 套 VCS 清单中的 24 套，72 项通过、16 项预期失败、0 项意外失败。修复了 4 个短上下文 Split-KV 程序的越界读取。32K 用例通过主机转交第一段 RTL 的实际输出，独立的 Qwen2.5 采样器归档重放通过 64 步、384 个字段的核对。
+
+[NIM 预选后的全芯片映射分析](docs/NIM_PRESELECT.md#chip-timing-after-nim-preselection)显示，SS 角 ICU 使能路径改善 93.8465 ps，仍为 −740.9033 ps。乘积输入仍有 6,157/8,192 个端点违反 setup。该结果使用布局前理想时钟。
+
 [NIM 操作数预选](docs/NIM_PRESELECT.md)把流选择和路由计算提前到指令发射前。
 INT8 流水配置的新旧 LPU RTL 直接等价通过 100,681 个比较点。
 NIM 模块在两套门级流程中各通过 1,209 点。[上一版 KV 全芯片映射](docs/KV_CHIP_TIMING.md)
