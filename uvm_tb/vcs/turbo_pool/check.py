@@ -12,6 +12,34 @@ def percentile(xs, p):
     return ys[idx]
 
 
+def fixed_window(order, eligible):
+    """Measure a common decode interval for fixed prompts without replacements."""
+    if not order or set(order) != set(eligible):
+        raise ValueError("expected one eligibility time per active user")
+    if any(len(v) < 16 or v[0] < eligible[u] or any(a >= b for a, b in zip(v, v[1:]))
+           for u, v in order.items()):
+        raise ValueError("short, premature or nonmonotonic retirement trace")
+
+    # Position 14 consumes the last prompt ID and produces the first generated
+    # token. Other users can already be generating when this straggler finishes.
+    barrier = max(v[14] for v in order.values())
+    end = max(v[-1] for v in order.values())
+    span = end - barrier
+    after = sum(t > barrier for v in order.values() for t in v[15:])
+    earlier = sum(len(v) - 15 for v in order.values()) - after
+    ttft = [v[14] - eligible[u] + 1 for u, v in order.items()]
+    return dict(
+        first_token_cycles=dict(count=len(ttft), p50=percentile(ttft, 50),
+                                p99=percentile(ttft, 99), worst=max(ttft)),
+        last_prompt_cycle=barrier,
+        last_retirement_cycle=end,
+        feedback_through_barrier=earlier,
+        aligned_decode_tokens=after,
+        aligned_decode_cycles=span,
+        aligned_tok_per_mcycle=round(after * 1e6 / span, 2),
+    )
+
+
 def audit_log(sim_log: Path) -> dict:
     text = sim_log.read_text(errors="replace")
     for lvl in ("ERROR", "FATAL"):
@@ -20,6 +48,7 @@ def audit_log(sim_log: Path) -> dict:
     assert summary_m, f"Missing NEW_UVM_PASS in {sim_log}"
     totals = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", summary_m.group(1))}
 
+    eligible = {}
     admits = {}
     live = {}
     order = {}
@@ -27,7 +56,13 @@ def audit_log(sim_log: Path) -> dict:
     gaps = []
     distinct_masks = set()
     for line in text.splitlines():
-        if line.startswith("ADMIT "):
+        if line.startswith("USER "):
+            f = dict(p.split("=") for p in line.split()[1:])
+            u = int(f["u"])
+            if u in eligible:
+                raise ValueError(f"duplicate eligibility for user {u}")
+            eligible[u] = int(f["first"])
+        elif line.startswith("ADMIT "):
             f = dict(p.split("=") for p in line.split()[1:])
             mask = int(f["mask"], 16)
             t = int(f["cycle"])
@@ -47,13 +82,14 @@ def audit_log(sim_log: Path) -> dict:
             start = live.pop(u)
             latencies.append(t - start + 1)
             prev = order.setdefault(u, [])
+            if totals["replacements"] == 0 and pos != len(prev):
+                raise ValueError(f"out-of-order position {pos} for user {u}")
             if pos >= 15 and prev:
                 gaps.append(t - prev[-1])
             prev.append(t)
 
     assert not live and not admits, "leaked in-flight users"
     assert len(latencies) == totals["retired"]
-    first_t = min(v[0] for v in order.values())
     last_t = max(v[-1] for v in order.values())
     span_all = last_t - 28526 + 1
     out = dict(
@@ -80,11 +116,9 @@ def audit_log(sim_log: Path) -> dict:
             worst=max(gaps),
         )
         if min_len >= 16 and totals["replacements"] == 0:
-            t14 = max(v[14] for v in order.values())
-            decode_span = last_t - t14
-            fb_tokens = sum(len(v) - 15 for v in order.values())
-            out["aligned_decode_cycles"] = decode_span
-            out["aligned_tok_per_mcycle"] = round(fb_tokens * 1e6 / decode_span, 2)
+            if len(order) != totals["users"]:
+                raise ValueError("missing active users in fixed decode window")
+            out.update(fixed_window(order, eligible))
     return out
 
 

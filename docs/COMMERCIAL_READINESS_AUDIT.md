@@ -1,7 +1,13 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Stories260K timing and input checks](TURBO_POOL_INPUTS.md) cover
+> all three 64-slot cases. The cumulative production snapshot reaches
+> 38/44 VCS suites with 114 passes and 18 expected failures. Sparse
+> schedules 9202 and 9261 now count only the feedback predictions
+> within the common measurement interval.
+
 > [DOT preselection trial and APB regression](DOT_PRESELECT.md)
-> adds chip seed 9507. The production RTL snapshot now covers 37/44 VCS
+> adds chip seed 9507. That earlier RTL snapshot covered 37/44 VCS
 > suites with 111 passes and 18 expected failures. The experimental patch
 > lost 87.8634 ps TT and 85.7444 ps SS of chip setup margin before placement.
 > The second trial gained 229.5813 ps at SS in isolation and lost 171.3030 ps

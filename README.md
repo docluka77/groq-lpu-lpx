@@ -76,15 +76,17 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
-[Stories260K input and feedback audit](docs/TURBO_POOL_INPUTS.md)
-checks the program image, ordered vectors, per-user argmax and simulation
-logs. It verified 968 retirements across the four 16-slot cases and 640
-in the first 64-slot case with 32 active users. The 64 prompt texts
-produce 55 distinct initial token sequences. This is a decode-pool
-result. The partial 64-slot suite remains outside the completed total.
+[Stories260K prompt and feedback checks](docs/TURBO_POOL_INPUTS.md)
+bring production RTL coverage to 38/44 VCS suites with 114 passes
+and 18 expected failures. The three 64-slot cases retired 2,336 requests.
+With 64 active users, seed 9262 measured 500,858 cycles to the first
+token at p50 and 1,914.57 feedback tokens per million cycles in the
+common decode interval. The corrected counter excludes predictions
+that precede the end of prefill for the last user. These are decode-pool
+simulation results.
 
 [DOT preselection trial and APB regression](docs/DOT_PRESELECT.md)
-adds chip seed 9507. The production RTL snapshot now covers 37/44 VCS
+adds chip seed 9507. That earlier RTL snapshot covered 37/44 VCS
 suites with 111 passes and 18 expected failures. The experimental patch
 lost 87.8634 ps TT and 85.7444 ps SS of chip setup margin before placement.
 A second trial improved standalone DOT timing but lost 171.3030 ps of

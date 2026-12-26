@@ -44,17 +44,59 @@ testbench summary, including its own initialization and stalls.
 | 9203 | 16 | 16 | 512 | 272 | 0 | 396,168 |
 | 9204 | 16 | 16 | 296 | 26 | 16 | 281,087 |
 | 9261 | 64 | 32 | 640 | 160 | 0 | 409,137 |
+| 9262 | 64 | 64 | 1,280 | 320 | 0 | 696,629 |
+| 9263 | 64 | 64 | 416 | 0 | 64 | 269,195 |
 
-All four `turbo_pool` cases passed. Seed 9261 is a partial
-`turbo_pool64` result. Its 32 initial users have 31 distinct token
-prefixes. The full manifest also requires 9262 and 9263. Its partial
-result adds no suite to the [37-suite snapshot](DOT_PRESELECT.md).
-The auditor also checked all 1,280 prepared 64-user reference steps
-independently of simulation completion. The [JSON receipt](../uvm_tb/vcs/turbo_pool/input_audit.json)
-records the image and vector hashes, case scope and simulation log
-digests. The image and reference hashes were taken from retained
-artifacts after generation. They are reproducibility checks and do
-not establish authenticated provenance of earlier simulator inputs.
+All seven cases passed. The three 64-slot cases retired 2,336 requests
+and checked 12,904,064 intermediate values, 1,196,032 logits and
+7,344,384 transfers. Seed 9261 used the first 32 prompts, representing
+31 different 15-token rows. Seed 9263 consumed only short contexts
+before and after replacement. It generated no feedback positions.
+
+Adding the complete 64-slot manifest to the
+[37-suite snapshot](DOT_PRESELECT.md) brings the production-RTL count
+to 38 of 44, with 114 passes, 18 expected failures and no unexpected
+failures in those completed suites. At this cutoff the remaining suites
+were decode_steady, decode_rolling, scheduled_pool, tail_pool, tail_long
+and stories_decode_stream. This count spans test revisions on equivalent
+RTL inputs. It excludes the experimental DOT patches.
+
+The [JSON receipt](../uvm_tb/vcs/turbo_pool/input_audit.json)
+records fixture and log hashes, case scope and timing measurements.
+The program and reference digests were taken from retained artifacts
+after generation. They allow reproducibility checks. They cannot
+authenticate earlier simulator inputs.
+
+## First token and common decode interval
+
+Time to first token (TTFT) counts from the first eligible cycle in
+the USER event to retirement at position 14, inclusive. It includes
+queueing for the 15-token prompt. The 28,525 initial image loads precede this interval. Host software
+and network serving overhead are outside the test.
+Percentiles use nearest rank over active users.
+
+The common decode interval starts immediately after the last user's
+position-14 prediction and ends with the last retirement, inclusive.
+The numerator counts only feedback predictions in that interval.
+Earlier feedback remains part of total retirements. No common-window
+or TTFT metric is reported for the two context replacement cases.
+
+| Seed | TTFT p50 (cycles) | TTFT p99 (cycles) | Early feedback | In window | Window cycles | Tokens / million cycles |
+|---|---:|---:|---:|---:|---:|---:|
+| 9201 | 79,368 | 79,368 | 0 | 17 | 90,652 | 187.53 |
+| 9202 | 89,699 | 93,221 | 1 | 67 | 102,500 | 653.66 |
+| 9203 | 171,993 | 172,004 | 0 | 272 | 195,599 | 1,390.60 |
+| 9261 | 274,788 | 291,135 | 15 | 145 | 86,937 | 1,667.87 |
+| 9262 | 500,858 | 500,925 | 0 | 320 | 167,139 | 1,914.57 |
+
+The old numerator counted early feedback for sparse starts. On the
+unchanged logs it overstated 9202 as 663.41 and 9261 as 1,840.41
+tokens per million cycles. The corrected values are 653.66 and
+1,667.87. The other three fixed-prompt measurements are unchanged.
+All seven cases retain their original retirement counts, cycle spans,
+per-token gap distributions where present, and simulation verdicts.
+These rates describe testbench cycles. Conversion to tokens per second
+would require an implemented clock for this exact pool configuration.
 
 ## Inputs and replay
 
@@ -75,13 +117,14 @@ are included in the repository.
 
 From a configured checkout, set STORIES_MODEL, VIEWS and a fresh
 external OUT. Use a single allocated CPU with nested threads bounded.
-The audit command takes the inner suite directory.
+The audit command takes the inner suite directory. The standard VCS
+launcher writes the timing report to turbo_audit.json inside it.
 
 ```bash
 set -euo pipefail
 : "${OUT:?new output root}" "${STORIES_MODEL:?assets}" "${VIEWS:?SG13 views}"
 v=uvm_tb/vcs
-python3 -B "$v/turbo_pool/test_audit_vectors.py" -v
+python3 -B -m unittest discover -s "$v/turbo_pool" -p 'test_*.py' -v
 for s in turbo_pool turbo_pool64; do
   python3 -B "$v/run.py" --jobs 1 --out "$OUT/$s" "$s"
   python3 -B "$v/turbo_pool/audit_vectors.py" "$OUT/$s/$s" "$STORIES_MODEL"

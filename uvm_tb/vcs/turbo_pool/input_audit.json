@@ -1,5 +1,4 @@
 {
-  "checkout": "6100bc141723185f0d3dcd4d0590a266401ecfb6",
   "host": "HC-202609011030",
   "vcs": "X-2025.06-SP1",
   "cpu_affinity": 17,
@@ -8,7 +7,9 @@
     "uvm_tb/vcs/turbo_pool/prepare.py": "ba8c62bc31d7dc7277a85f6d1069da99acbe116bbc16bcd7c317457715d2166e",
     "uvm_tb/vcs/turbo_pool/tb.sv": "48f889c2ce06622ff7d5a447d397f4b5fa20b2fcb091fb397ab2fb286e3663b1",
     "uvm_tb/vcs/turbo_pool/tests.tsv": "fba20b774f936029320152c5614e5e01cff8ef80e01d3a12ef5aa8c125d35fab",
-    "uvm_tb/vcs/turbo_pool64/tests.tsv": "1b4582a770676780929f035444264fab904b9a4849977150c361f5355ca2fa3b"
+    "uvm_tb/vcs/turbo_pool64/tests.tsv": "1b4582a770676780929f035444264fab904b9a4849977150c361f5355ca2fa3b",
+    "uvm_tb/vcs/turbo_pool/check.py": "6ac051d00ff9be6104c07a39b936f65fe17be40d3a3352b228d6eeb5029ddcee",
+    "uvm_tb/vcs/turbo_pool64/check.py": "b61495d3c61a4631d2ec572ce1971532b2e618d95c743431147cf261dff012ca"
   },
   "assets_sha256": {
     "TinyStories-valid.txt": "94e431816c4cce81ff71e4408ff8d3bda9a42e8d2663986697c3954288cb38b4",
@@ -42,7 +43,22 @@
           "singles": 32,
           "step_limit": 32,
           "sim_sha256": "f0a10ac5eaa2bfc55d5ab6f78c80d6cd7179e56dc89d456f72f43bf932a9c9a6",
-          "unique_initial_prompt_rows": 1
+          "unique_initial_prompt_rows": 1,
+          "fixed_prompt_timing": {
+            "first_token_cycles": {
+              "count": 1,
+              "p50": 79368,
+              "p99": 79368,
+              "worst": 79368
+            },
+            "last_prompt_cycle": 107893,
+            "last_retirement_cycle": 198545,
+            "feedback_through_barrier": 0,
+            "aligned_decode_tokens": 17,
+            "aligned_decode_cycles": 90652,
+            "aligned_tok_per_mcycle": 187.53
+          },
+          "transfers": 100608
         },
         "9202": {
           "retired": 128,
@@ -56,7 +72,23 @@
           "singles": 0,
           "step_limit": 32,
           "sim_sha256": "7cd9d58cdbfe4e31216e708b5f79e47db5dacc206d86bded8e2756d003ad0a44",
-          "unique_initial_prompt_rows": 4
+          "unique_initial_prompt_rows": 4,
+          "fixed_prompt_timing": {
+            "first_token_cycles": {
+              "count": 4,
+              "p50": 89699,
+              "p99": 93221,
+              "worst": 93221
+            },
+            "last_prompt_cycle": 124246,
+            "last_retirement_cycle": 226746,
+            "feedback_through_barrier": 1,
+            "aligned_decode_tokens": 67,
+            "aligned_decode_cycles": 102500,
+            "aligned_tok_per_mcycle": 653.66
+          },
+          "superseded_rate_including_early_tokens": 663.41,
+          "transfers": 402432
         },
         "9203": {
           "retired": 512,
@@ -70,7 +102,22 @@
           "singles": 0,
           "step_limit": 32,
           "sim_sha256": "ceb755d87fad7b14e1670bc70167e9bf3ff68b1229c03d436ab926e072457ece",
-          "unique_initial_prompt_rows": 16
+          "unique_initial_prompt_rows": 16,
+          "fixed_prompt_timing": {
+            "first_token_cycles": {
+              "count": 16,
+              "p50": 171993,
+              "p99": 172004,
+              "worst": 172004
+            },
+            "last_prompt_cycle": 200529,
+            "last_retirement_cycle": 396128,
+            "feedback_through_barrier": 0,
+            "aligned_decode_tokens": 272,
+            "aligned_decode_cycles": 195599,
+            "aligned_tok_per_mcycle": 1390.6
+          },
+          "transfers": 1609728
         },
         "9204": {
           "retired": 296,
@@ -84,7 +131,8 @@
           "singles": 1,
           "step_limit": 20,
           "sim_sha256": "1707ca1c1f82de92acb2d9f0ef118b6ff896912a2b1c8dcb08b21cd9413e32db",
-          "unique_initial_prompt_rows": 16
+          "unique_initial_prompt_rows": 16,
+          "transfers": 930624
         }
       }
     },
@@ -100,7 +148,7 @@
       },
       "vector_steps": 1280,
       "reference_sha256": "d600801b758c1878bbf812ecc063dccf893b13825883076ecb14fdc24b4cbb79",
-      "scope": "one case only",
+      "scope": "vectors and retired predictions",
       "cases": {
         "9261": {
           "retired": 640,
@@ -114,9 +162,76 @@
           "singles": 0,
           "step_limit": 20,
           "sim_sha256": "c58948650730572f022786269f8539f95ed3071c0e167fb2be6394cfc5d0f27d",
-          "unique_initial_prompt_rows": 31
+          "unique_initial_prompt_rows": 31,
+          "fixed_prompt_timing": {
+            "first_token_cycles": {
+              "count": 32,
+              "p50": 274788,
+              "p99": 291135,
+              "worst": 291135
+            },
+            "last_prompt_cycle": 322160,
+            "last_retirement_cycle": 409097,
+            "feedback_through_barrier": 15,
+            "aligned_decode_tokens": 145,
+            "aligned_decode_cycles": 86937,
+            "aligned_tok_per_mcycle": 1667.87
+          },
+          "superseded_rate_including_early_tokens": 1840.41,
+          "transfers": 2012160
+        },
+        "9262": {
+          "retired": 1280,
+          "feedback": 320,
+          "replacements": 0,
+          "users": 64,
+          "stage_values": 7070720,
+          "implied_logits": 655360,
+          "cycles": 696629,
+          "batches": 20,
+          "singles": 0,
+          "step_limit": 20,
+          "sim_sha256": "54a57f2c118015685c235abde997e840cf5521e729bf8a3ec1c91995df3d712b",
+          "unique_initial_prompt_rows": 55,
+          "fixed_prompt_timing": {
+            "first_token_cycles": {
+              "count": 64,
+              "p50": 500858,
+              "p99": 500925,
+              "worst": 500925
+            },
+            "last_prompt_cycle": 529450,
+            "last_retirement_cycle": 696589,
+            "feedback_through_barrier": 0,
+            "aligned_decode_tokens": 320,
+            "aligned_decode_cycles": 167139,
+            "aligned_tok_per_mcycle": 1914.57
+          },
+          "transfers": 4024320
+        },
+        "9263": {
+          "retired": 416,
+          "feedback": 0,
+          "replacements": 64,
+          "users": 64,
+          "stage_values": 2297984,
+          "implied_logits": 212992,
+          "cycles": 269195,
+          "batches": 12,
+          "singles": 1,
+          "step_limit": 8,
+          "sim_sha256": "4b303708d2ad8ac307fead7edcee83a7d61a98150ebe54438986f70f5f9cdc86",
+          "unique_initial_prompt_rows": 55,
+          "transfers": 1307904
         }
       }
     }
-  ]
+  ],
+  "timing_note": "Recomputed on original sim.log files. The common interval excludes the last position-14 retirement and includes the last feedback retirement. TTFT includes the first eligible cycle.",
+  "simulation_sources": {
+    "turbo_pool": "MEM-preselected working tree, same RTL and suite sources as e814578",
+    "turbo_pool64": "e8145786375322e40d6320ca93dbc0385de10b1a"
+  },
+  "audit_parent": "2207d7f406741776357db9c3b84cb689f6fc7012",
+  "input_audit_base": "6100bc141723185f0d3dcd4d0590a266401ecfb6"
 }
