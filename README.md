@@ -72,6 +72,8 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+In a [full-chip comparison before placement](docs/MXM_ZERO_TELEMETRY.md#full-chip-comparison-before-placement), PC101 to APB setup slack at SS improved from −3,103.1 to −1,016.2 ps. The mapped cell count grew 0.84%. The wider PC search still fails and MBIST regressed 125.1 ps at TT. The candidate awaits physical routing.
+
 [INT8 telemetry](docs/MXM_ZERO_TELEMETRY.md) now counts each candidate stream before selecting the five-bit result. The original and revised RTL both returned 7 active and 32 idle on the directed APB test. Direct DC and ASAP7 equivalence passed for the new selector. The routed figures below still refer to the earlier design.
 
 [WSL replay of the e5565ee baseline](docs/WSL_RECOVERY.md) passed strict lint, all 18 targeted VCS cases, the service self-test, CSR and ICU properties, MXM reference checks and five hierarchical DC comparisons. See the [source-by-source architecture comparison](docs/GROQ_PPA_AND_GAP_ANALYSIS.md#4-architecture-gaps-by-generation).

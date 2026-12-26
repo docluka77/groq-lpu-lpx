@@ -299,7 +299,9 @@ if {$tech eq "sg13"} {
     # The chip is mapped with literal constants. Give each such load
     # a physical driver before computing area, placing cells and timing.
     if {$top eq "groq_lpu_chip_top"} {
-        source /repo/synth/dc_fm_openroad/asap7_literal_ties.tcl
+        set flow_dir /repo/synth/dc_fm_openroad
+        if {[info exists ::env(OR_FLOW_DIR)]} {set flow_dir $::env(OR_FLOW_DIR)}
+        source $flow_dir/asap7_literal_ties.tcl
         materialize_asap7_ties 0
     }
     set block [ord::get_db_block]
@@ -427,6 +429,23 @@ if {$tech eq "sg13"} {
     if {[llength [get_ports -quiet scan_mode_i]] > 0} {
         set_false_path -from [get_ports scan_mode_i]
         set_case_analysis 0 [get_ports scan_mode_i]
+    }
+    if {$top eq "groq_lpu_chip_top" && [info exists ::env(OR_CHIP_MAP_STA)] && $::env(OR_CHIP_MAP_STA) eq "1"} {
+        # Same libraries, clocks and port constraints as the physical flow.
+        # No placement, parasitics, CTS, resizing or fanout ECOs at this point.
+        source $work/targets.tcl
+        set telem [get_ports {csr_prdata_o[24] csr_prdata_o[25] csr_prdata_o[26] csr_prdata_o[27] csr_prdata_o[28] csr_prdata_o[29]}]
+        if {[llength $mxm_pc] != 32 || [llength $pc101] != 1 || [llength $telem] != 6} {
+            error "Incomplete PC or telemetry target set"
+        }
+        foreach corner {tt ss} {
+            report_checks -corner $corner -path_delay max -through $pc101 -to $telem -digits 4 > $work/${corner}_pc101.rpt
+            report_checks -corner $corner -path_delay max -through $mxm_pc -to $telem -digits 4 > $work/${corner}_pc.rpt
+            report_checks -corner $corner -path_delay max -to $telem -digits 4 > $work/${corner}_telemetry.rpt
+        }
+        write_sdc $work/map.sdc
+        puts "ASAP7_MAP_STA_DONE area_um2=$cell_area"
+        exit
     }
     if {$top ne "groq_lpu_chip_top"} {
         repair_tie_fanout -separation 0.5 TIEHIx1_ASAP7_75t_R/H

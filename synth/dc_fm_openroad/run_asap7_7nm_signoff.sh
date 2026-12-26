@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Silicon-True ASAP7 7nm FinFET Physical Implementation (OpenROAD 2.0 TT 0.70V/25C + SS 0.63V/100C),
+# Predictive ASAP7 7nm FinFET Physical Implementation (OpenROAD 2.0 TT 0.70V/25C + SS 0.63V/100C),
 # 7nm Hard-SRAM Macro P&R (fakeram7_2048x39), and Cross-Tool Synopsys Formality 7nm LEC.
 # Uses synth/dc_fm_openroad/asap7_dff_map_R.v to avoid Yosys 0.53+81 dfflibmap RESETN/SETN inversion bug.
 set -euo pipefail
@@ -23,7 +23,7 @@ run_asap7_block() {
   local period_ps
   period_ps=$(awk "BEGIN{printf \"%d\", $period_ns * 1000}")
   echo ""
-  echo "=== [ASAP7 7nm Silicon-True Yosys+OpenROAD] $tag ($top, T=${period_ns}ns=${period_ps}ps, sram=$sram_mac) ==="
+  echo "=== [ASAP7 7nm Predictive Yosys+OpenROAD] $tag ($top, T=${period_ns}ns=${period_ps}ps, sram=$sram_mac) ==="
   local extra_read=""
   local extra_def="-DSYNTHESIS"
   local bb_arg=""
@@ -58,6 +58,13 @@ BBEOF
     write_verilog -noattr $work/${top}_mapped.v
   "
   grep -E 'Chip area|Number of cells' "$work/yosys.log" | tail -n 3 || true
+  # Reuse the full-chip mapping with native STA or an external backend.
+  # Stop before any physical checks. Never report GRT on a netlist-only run.
+  if [[ $MODE == chip_map ]]; then
+    test -s "$work/${top}_mapped.v"
+    sha256sum "$SEQ_LIB" "$COMB_LIB" "$DFF_MAP" "$work/${top}_mapped.v" > "$work/map.sha256"
+    return 0
+  fi
   docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="$mem_gb" --memory-swap="$mem_gb" \
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
@@ -78,7 +85,7 @@ BBEOF
 run_fm_asap7() {
   local tag="$1" top="$2" rtl="$3" params="$4" merge_dup="${5:-0}"
   if [ ! -f "$OUT_ROOT/$tag/${top}_mapped.v" ]; then return 0; fi
-  echo "=== [Formality Cross-Tool 7nm LEC] $tag ($top vs Silicon-True ASAP7 7nm Netlist, merge_dup=$merge_dup) ==="
+  echo "=== [Formality Cross-Tool 7nm LEC] $tag ($top vs Predictive ASAP7 7nm Netlist, merge_dup=$merge_dup) ==="
   rm -rf "$OUT_ROOT/fm_asap7/${tag}_work" "$OUT_ROOT/fm_asap7/$tag"
   FM_TOP="$top" FM_RTL_FILES="$rtl" \
     FM_GATE_NETLIST="$OUT_ROOT/$tag/${top}_mapped.v" \
@@ -142,12 +149,16 @@ if [ "$MODE" = "fm" ] || [ "$MODE" = "all" ]; then
   run_fm_asap7 "vxm_slice_pipe2"   "groq_vxm_slice"              "rtl/groq_pkg.sv rtl/groq_vxm_slice.sv" "P_PIPE_STAGE=1" "0"
 fi
 
-if [ "$MODE" = "fullchip" ] || [ "$MODE" = "all" ]; then
+if [ "$MODE" = "chip_map" ] || [ "$MODE" = "fullchip" ] || [ "$MODE" = "all" ]; then
   CHIP_FILES="rtl/groq_pkg.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_mem_slice.sv rtl/groq_icu_slice.sv rtl/groq_stream_fabric.sv rtl/groq_nim_realsync.sv rtl/groq_sxm_slice.sv rtl/groq_vxm_slice.sv rtl/groq_mxm_slice.sv rtl/groq_lpu_top.sv rtl/groq_lpu_imem.sv rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv rtl/groq_axis_dma_bridge.sv rtl/groq_pcie_c2c_dma.sv rtl/groq_power_droop_controller.sv rtl/groq_c2c_serdes_pcs.sv rtl/groq_fwht16_bf16_rotator.sv rtl/groq_c2c_kv_quant_rx_engine.sv rtl/groq_mxfp8_nvfp4_dot_engine.sv rtl/groq_spec_decode_tree_sampler.sv rtl/groq_spec_sampler_pipe.sv rtl/groq_csr_ctrl.sv rtl/groq_lpu_chip_top.sv"
   run_asap7_block "chip_top_v2_lpx_7nm" "groq_lpu_chip_top" \
     "-G P_NUM_SUPERLANES=1 -G P_MEM_BANKS=4 -G P_MEM_BANK_ID_W=2 -G P_MEM_ADDR_W=3 -G P_IMEM_DEPTH=8 -G P_MXM_ENABLE_FP8=0 -G P_MXM_ENABLE_FP16=0 -G P_VXM_PIPE_STAGE=1 -G P_ENABLE_LPX_ENGINES=1 -G P_ENABLE_AXIS_CDC=1 -G P_SPEC_PIPELINE=1 $CHIP_FILES" \
     "1.20" "0.45" "0" "0" "0" "${OR_CHIP_MEMORY:-12g}"
   chip="$OUT_ROOT/chip_top_v2_lpx_7nm"
+  if [[ $MODE == chip_map ]]; then
+    echo "ASAP7_CHIP_MAP_DONE $chip"
+    exit 0
+  fi
   timing_rc=0
   python3 -B "$REPO/synth/dc_fm_openroad/check_chip_grt.py" "$chip/openroad.log" "$chip/global.sdc" \
     > "$chip/metrics.json" || timing_rc=$?

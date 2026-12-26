@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[全芯片布局前对照](docs/MXM_ZERO_TELEMETRY.md#full-chip-comparison-before-placement)显示，SS 下 PC[101] 到 APB 的建立时间裕量从 −3103.1 ps 改善到 −1016.2 ps。映射标准单元增加 0.84%。覆盖全部 MXM PC 位的检查仍未通过，TT 下 MBIST 裕量下降 125.1 ps。新版尚未布线。
+
 [INT8 遥测](docs/MXM_ZERO_TELEMETRY.md)现在先统计各候选流的零字节，再选择 5 位结果。新旧 RTL 的 APB 定向测试均读到运行时 7、停发时 32，新增模块通过 DC 和 ASAP7 两套直接等价检查。下方布线数据仍对应旧设计。
 
 [WSL 复跑记录](docs/WSL_RECOVERY.md)覆盖双 CDC 严格 lint、18 项 VCS 专项、软件自测、CSR 与 ICU 属性、MXM 对拍和 5 项 DC 分层等价检查。均已通过。另见[按公开资料核对的架构差距](docs/GROQ_PPA_AND_GAP_ANALYSIS.md#4-architecture-gaps-by-generation)。

@@ -1,5 +1,7 @@
 # Pipelined LPX top level on predictive ASAP7
 
+For the latest global route on the earlier RTL, see [PC and activation fanout](#pc-and-activation-fanout). The [new telemetry comparison](MXM_ZERO_TELEMETRY.md#full-chip-comparison-before-placement) uses unplaced maps. Its directed setup results have a different scope from the routed WNS below.
+
 The full `groq_lpu_chip_top` in run `chip02` completed placement, two-clock CTS
 and global routing on rgsver (node02, 2026-12-23). **Timing and electrical
 checks fail.** Global routing estimates wire RC. This run provides no detailed
