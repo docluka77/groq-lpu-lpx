@@ -42,3 +42,9 @@ python3 -B docs/figures/export_png.py --check
 ```
 
 The byte comparison uses the local fonts and rendering libraries. Output may vary across machines. Review the images at README width when changing the rendering environment.
+
+### Delivery and versioning
+
+The GitHub pages embed the public PNGs from [asset revision 1434931](https://github.com/docluka77/groq-lpu-lpx/commit/14349315f8f464a122587445eba8a2fff5743ffd) via jsDelivr. GitHub can proxy those URLs independently of the repository raw-file service. The table above uses repository-relative links so the sources remain usable in a checkout.
+
+To publish a change, commit the generated assets first. Verify the public PNG and PDF bytes against the repository. Update the pinned asset commit in both READMEs and `docs/ARCHITECTURE.md` together. Keep the RTL revision and the physical measurement revision separate from this asset identifier.

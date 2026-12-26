@@ -6,9 +6,9 @@
 > [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) · 架构核对至 [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a)。图 3 单独展示 `e5565ee` 的历史全局布线。
 > `main` 保留[较早的源码与说明](https://github.com/docluka77/groq-lpu-lpx/blob/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89/README.md)。复现请按下方命令克隆开发分支。
 
-[无图阅读与证据核对](docs/ARCHITECTURE.md#evidence-map) · [打开五页 PDF](docs/figures/architecture.pdf)
+[无图阅读与证据核对](docs/ARCHITECTURE.md#evidence-map) · [仓库原图](docs/figures/README.md) · [PDF 备用地址](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/architecture.pdf)
 
-[![单芯片接口、八个切片和方向相反的两组流寄存器](docs/figures/soc.png)](docs/ARCHITECTURE.md#one-chip)
+[![单芯片接口、八个切片和方向相反的两组流寄存器](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/soc.png)](docs/ARCHITECTURE.md#one-chip)
 
 *图 1　图中打开了可选的 AXI 跨时钟桥。每条 superlane 在两个方向各有 16 条 128 位流，每拍前进一站。切片读取后，数据仍可继续转发。*
 
@@ -20,7 +20,7 @@
 
 假设权重已装好，西侧存储切片在第 0 拍发出读操作，第 1 拍向东注入数据。操作数走过三跳，第 4 拍抵达西侧矩阵单元。MXM 用两拍完成乘加并注入结果，再向西走一跳，第 7 拍向量单元即可使用。
 
-[![单切片 144 位指令的字段划分，以及第 0 拍读、第 4 拍乘加、第 7 拍消费的调度示例](docs/figures/schedule.png)](docs/ARCHITECTURE.md#scheduling)
+[![单切片 144 位指令的字段划分，以及第 0 拍读、第 4 拍乘加、第 7 拍消费的调度示例](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/schedule.png)](docs/ARCHITECTURE.md#scheduling)
 
 *图 2　每个切片有自己的 PC 和 144 位指令字。这是按编译器延迟表推演的例子，未使用仿真波形，横轴表示时间，纵轴表示切片位置。*
 
@@ -67,7 +67,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | TT · 0.70 V · 25 °C | −2,306.94 ps | +24.61 ps | +1,465.54 ps | +43.95 ps |
 | SS · 0.63 V · 100 °C | −3,702.11 ps | +32.08 ps | +1,076.30 ps | +63.61 ps |
 
-[![PC 检查经 MXM 输入选择和零值计数到 APB 读数据的最差路径，以及四组定向时序检查](docs/figures/timing.png)](docs/ARCHITECTURE.md#timing)
+[![PC 检查经 MXM 输入选择和零值计数到 APB 读数据的最差路径，以及四组定向时序检查](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/timing.png)](docs/ARCHITECTURE.md#timing)
 
 *图 3　旧版本的最差路径经过 PC 范围检查、东侧 MXM 操作数选择和零值计数，终点是 APB 读数据。后续 INT8 实现改成先对候选流计数，再选择计数结果。*
 

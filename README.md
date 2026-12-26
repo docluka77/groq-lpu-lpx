@@ -6,9 +6,9 @@
 > [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) · Architecture checked at [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a). Figure 3 records the earlier `e5565ee` global route.
 > The default `main` checkout keeps the [earlier source snapshot and guide](https://github.com/docluka77/groq-lpu-lpx/blob/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89/README.md). Use the clone command below for the illustrated implementation.
 
-[Text layout and evidence](docs/ARCHITECTURE.md#evidence-map) · [Open the five-page PDF](docs/figures/architecture.pdf)
+[Text layout and evidence](docs/ARCHITECTURE.md#evidence-map) · [Repository images](docs/figures/README.md) · [PDF mirror](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/architecture.pdf)
 
-[![Single-chip interfaces and the eight slices of one superlane, with sixteen registered streams in each direction](docs/figures/soc.png)](docs/ARCHITECTURE.md#one-chip)
+[![Single-chip interfaces and the eight slices of one superlane, with sixteen registered streams in each direction](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/soc.png)](docs/ARCHITECTURE.md#one-chip)
 
 *Figure 1. The optional AXI clock crossing is enabled here. Each superlane carries 16 streams in each direction. A read taps a 128-bit stream as it advances one position per clock.*
 
@@ -20,7 +20,7 @@ The project explores the functional slicing and static scheduling described in G
 
 With weights already loaded, a west SRAM read issued at cycle 0 reaches the west MXM at cycle 4. The multiply takes two cycles to inject a result. One westbound hop puts it at the vector unit in cycle 7. The compiler must reserve that stream at the right time.
 
-[![A 144-bit slice word and a worked read at cycle 0, MAC at 4 and vector use at 7](docs/figures/schedule.png)](docs/ARCHITECTURE.md#scheduling)
+[![A 144-bit slice word and a worked read at cycle 0, MAC at 4 and vector use at 7](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/schedule.png)](docs/ARCHITECTURE.md#scheduling)
 
 *Figure 2. Worked schedule using the project latency table. Each slice has its own 144-bit word and PC. The diagram illustrates the timing rule, independent of any benchmark trace.*
 
@@ -97,7 +97,7 @@ One superlane, four banks per memory slice, three address bits and eight IMEM en
 | TT · 0.70 V · 25 °C | −2,306.94 ps | +24.61 ps | +1,465.54 ps | +43.95 ps |
 | SS · 0.63 V · 100 °C | −3,702.11 ps | +32.08 ps | +1,076.30 ps | +63.61 ps |
 
-[![Core critical path and paired TT and SS setup slack, with the worst SS value of minus 3.702 nanoseconds](docs/figures/timing.png)](docs/ARCHITECTURE.md#timing)
+[![Core critical path and paired TT and SS setup slack, with the worst SS value of minus 3.702 nanoseconds](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/timing.png)](docs/ARCHITECTURE.md#timing)
 
 *Figure 3. The earlier path crossed PC range checking and east MXM operand selection before counting zeros for the APB read. Later INT8 RTL computes per-stream counts before selecting one.*
 

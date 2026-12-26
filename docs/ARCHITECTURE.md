@@ -1,6 +1,6 @@
 # Architecture guide
 
-[Project home](../README.md) · [中文主页](../README.zh-CN.md) · [All five plates as a PDF](figures/architecture.pdf) · [Editable sources](figures/README.md)
+[Project home](../README.md) · [中文主页](../README.zh-CN.md) · [All five plates as a PDF](figures/architecture.pdf) · [Local PNG and SVG copies](figures/README.md) · [PDF mirror](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/architecture.pdf)
 
 The chip diagrams follow [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a). The archived cluster and global-route results are labeled separately. Use the text map below if the image host is unreachable.
 
@@ -29,7 +29,7 @@ The [ISCA 2022 network](https://groq.humain.ai/groq-at-isca-2022/) and [NVIDIA's
 
 ## One chip
 
-![Control and data ports above the eight functional positions and counter-propagating register chains](figures/soc.png)
+![Control and data ports above the eight functional positions and counter-propagating register chains](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/soc.png)
 
 **Figure 1.** The upper panel selects paths through [`groq_lpu_chip_top`](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_lpu_chip_top.sv). The lower panel expands one [`groq_lpu_top`](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_lpu_top.sv). Slice indices represent logical positions in the stream network. Their spacing conveys latency, not distance on the die.
 
@@ -47,7 +47,7 @@ The [ISCA 2022 network](https://groq.humain.ai/groq-at-isca-2022/) and [NVIDIA's
 
 ## Scheduling
 
-![Five groups of instruction fields above an eight-cycle space-time diagram](figures/schedule.png)
+![Five groups of instruction fields above an eight-cycle space-time diagram](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/schedule.png)
 
 **Figure 2.** The width of each group is proportional to its bit count. The [packed struct](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_pkg.sv) defines **20 fields in one 144-bit word**. The shared IMEM presents eight such words. The [assembler](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/compiler/groq_assembler.py) and [binary packer](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/sw/groq_gbin.py) operate on this project format.
 
@@ -69,7 +69,7 @@ The example assumes a preloaded weight bank and free stream slots. A read at pos
 
 ## Matrix slice
 
-![One highlighted weight column expands to sixteen registered products and the 8, 4, 2, 1 reduction tree. Three consecutive operations overlap.](figures/mxm.png)
+![One highlighted weight column expands to sixteen registered products and the 8, 4, 2, 1 reduction tree. Three consecutive operations overlap.](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/mxm.png)
 
 **Figure 3.** The [INT8-only specialization](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_mxm_slice.sv) broadcasts sixteen signed activations across sixteen output columns. The diagram expands one column. For column `c`, the selected weight bank supplies the sixteen weights `w[r,c]`.
 
@@ -81,7 +81,7 @@ The multi-precision branch registers a reduced delta. The [retiming record](http
 
 ## Eight-chip regression
 
-![Program generation splits into package checking and simulation input files. Eight instruction stores and eight compute cores share a switch through PCS endpoints.](figures/cluster.png)
+![Program generation splits into package checking and simulation input files. Eight instruction stores and eight compute cores share a switch through PCS endpoints.](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/cluster.png)
 
 **Figure 4.** The [programmable wrapper](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_programmable_cluster.sv) adds per-chip IMEM to an [eight-core cluster](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/rtl/groq_dragonfly_8chip_cluster.sv). The cluster instantiates eight `groq_lpu_top` cores. The physical experiment in Figure 5 instantiates a single `groq_lpu_chip_top` with its control and I/O logic.
 
@@ -106,7 +106,7 @@ The layer case and the package are different units of measurement. The recorded 
 
 ## Timing
 
-![The worst timing path and paired TT and SS slack for core, ICU, MBIST, product capture and product launch](figures/timing.png)
+![The worst timing path and paired TT and SS slack for core, ICU, MBIST, product capture and product launch](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/timing.png)
 
 **Figure 5 · historical e5565ee.** The [selected global route](https://github.com/docluka77/groq-lpu-lpx/blob/e8145786375322e40d6320ca93dbc0385de10b1a/docs/CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) uses one superlane with reduced memory depth. The critical path starts at a high PC bit, crosses the IMEM bounds check, selects the east MXM operand and counts zero lanes before reaching the APB read mux. The SS endpoint is `csr_prdata_o[25]`. TT ends at bit 27.
 
