@@ -90,6 +90,13 @@ The 584,360-point Formality comparison covers inserted buffer trees.
 Timing uses predictive ASAP7 before placement with ideal clocks and
 zero wire RC.
 
+[Barrier and rolling decode replay](docs/DECODE_REPLAY.md) adds six
+passes and 9,810,624 intermediate checks. The pre-correction snapshot
+now covers 40/44 suites with 120 passes and 18 expected failures.
+For the paired 16-user workload, the barrier and dense rolling schedules
+delivered 445.185 and 735.730 feedback tokens per million simulated
+cycles in the retirement window.
+
 [Stories260K prompt and feedback checks](docs/TURBO_POOL_INPUTS.md)
 bring production RTL coverage to 38/44 VCS suites with 114 passes
 and 18 expected failures. The three 64-slot cases retired 2,336 requests.

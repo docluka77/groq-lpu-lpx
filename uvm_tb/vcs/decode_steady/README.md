@@ -1,5 +1,7 @@
 # Resident eight-chip decode under a continuous workload
 
+[WSL replay and log validation](../../../docs/DECODE_REPLAY.md) covers both schedules, the two measurement windows and grant timing.
+
 Run from the repository root with VCS/UVM, STORIES_MODEL and the SG13
 VIEWS described in ../decode_pool/README.md. Provide a new output path.
 

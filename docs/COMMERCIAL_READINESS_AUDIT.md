@@ -18,6 +18,12 @@
 > slack increased in both corners. The signed-left trial stays outside
 > production. The 269-point comparison uses two sum cuts.
 
+> [Decode log replay](DECODE_REPLAY.md) advances the pre-correction
+> snapshot to 40/44 suites, with 120 passes and 18 expected failures.
+> All six logs independently passed the revised event checks. The
+> rolling 8941 count of 496 busy-time grants includes 31 admissions
+> at launch after the old batch drained.
+
 > [Stories260K timing and input checks](TURBO_POOL_INPUTS.md) cover
 > all three 64-slot cases. The cumulative production snapshot reaches
 > 38/44 VCS suites with 114 passes and 18 expected failures. Sparse

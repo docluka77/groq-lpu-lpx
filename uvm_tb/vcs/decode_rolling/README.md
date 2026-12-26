@@ -1,5 +1,7 @@
 # Rolling admission for the resident eight-chip model
 
+[WSL replay and log validation](../../../docs/DECODE_REPLAY.md) covers both schedules, the two measurement windows and grant timing.
+
 ## Architectural cross-check
 
 | Source | Implementation | Limit |
