@@ -87,7 +87,8 @@ result. The partial 64-slot suite remains outside the completed total.
 adds chip seed 9507. The production RTL snapshot now covers 37/44 VCS
 suites with 111 passes and 18 expected failures. The experimental patch
 lost 87.8634 ps TT and 85.7444 ps SS of chip setup margin before placement.
-Production retains the MEM baseline. The trial's proof uses SAT and
+A second trial improved standalone DOT timing but lost 171.3030 ps of
+SS margin in the chip. Production retains the MEM baseline. The trial's proof uses SAT and
 Formality cuts. Direct uncut RTL comparison timed out.
 
 [LPX verification](docs/LPX_DPI_RECOVERY.md) adds a VCS manifest for

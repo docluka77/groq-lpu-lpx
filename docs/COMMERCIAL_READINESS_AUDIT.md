@@ -4,7 +4,8 @@
 > adds chip seed 9507. The production RTL snapshot now covers 37/44 VCS
 > suites with 111 passes and 18 expected failures. The experimental patch
 > lost 87.8634 ps TT and 85.7444 ps SS of chip setup margin before placement.
-> Production retains the MEM baseline. The trial's proof uses SAT and
+> The second trial gained 229.5813 ps at SS in isolation and lost 171.3030 ps
+> in the paired chip run. Production retains the MEM baseline. The trial's proof uses SAT and
 > Formality cuts. Direct uncut RTL comparison timed out.
 
 > [LPX DPI and PCS recovery](LPX_DPI_RECOVERY.md) brought measured VCS

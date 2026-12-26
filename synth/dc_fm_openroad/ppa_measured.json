@@ -1,4 +1,196 @@
 {
+  "dot_exponent_trial": {
+    "decision": "Rejected. Opposite setup trends in module and chip.",
+    "base": "63d8fa42b11eb863078d8ac1b25ee519b4e8be84",
+    "patch_order": [
+      "dot_preselect_trial.patch",
+      "dot_exponent_trial.patch"
+    ],
+    "scope": "Predictive ASAP7 single-superlane reduced-memory top. Same ideal clock, tree policy, pre-placement, zero wire RC. Probe data are separate.",
+    "period_ps": 1200,
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "baseline": "mem_address_preselect.preselected",
+    "verification": {
+      "vcs_differential_cycles": 39575,
+      "composition": {
+        "candidate": "2bbbc582698c74061c866ef0e37e7090b079566b1a72a6dea2a8b183db0a18ef",
+        "cut_manifest": "4ced076a411d15cba993f3bad6bd4dff167f273349ef28d84233acfe355b2fa7",
+        "fm_sum_cut": 269,
+        "inputs": 345,
+        "loop_sat": 1,
+        "reference": "a5b16679f75cb836fa6fa4a593533fa899a23257d51fc1b285c8e62f33b9de56",
+        "stage_manifest": "2a8ec55cce0a5ae5b2d0c8a861fbeac56c5f557c37d4a3929a6714c827573d46",
+        "stage_sat": 19,
+        "status": "DOT_COMPOSITION_PASS",
+        "unmatched": 0
+      },
+      "chip_commercial": 7
+    },
+    "trial": {
+      "raw_map_sha256": "72b255cfeb5a6baaeb3c09364bf0dc65c6ebefc1a707ffbf15b8be1ba629cd58",
+      "buffered_map_sha256": "1f47ff693035d029dbfd8d9191352a1dade4fa270701cacddab32bc8b73e3dc6",
+      "raw_instances": 784302,
+      "raw_area_um2": 103691.61864,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34845,
+          "BUFx12f": 416,
+          "BUFx4": 4750,
+          "BUFx5": 5619
+        },
+        "count": 45630,
+        "area_um2": 8361.9216
+      },
+      "sum_before_ties_um2": 112053.54024,
+      "tt": {
+        "core_max": {
+          "start": "dot_act_scale_i[6]",
+          "end": "_0784351_",
+          "worst_ps": -1101.9359,
+          "endpoints": 87177,
+          "violating": 12498,
+          "negative_sum_ps": -1471446.9557
+        },
+        "core_min": {
+          "start": "_0802767_",
+          "end": "_0803093_",
+          "worst_ps": 42.3979,
+          "endpoints": 87177,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0739800_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0739792_",
+          "end": "_0739796_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_setup_ps": -146.8476,
+        "chip_path_ps": {
+          "trace": "a218a48c37191deef976083bedf40474527007feae1eed7d88f13c91802eb9b6",
+          "block_marker": 364.4228,
+          "after_marker_levels": 60,
+          "after_marker_ps": 1918.1065,
+          "arrival": 2282.5293,
+          "required": 1180.5934,
+          "slack": -1101.9359
+        },
+        "probe_path_ps": {
+          "trace": "2be2945acfa4226c365c38aa17b730404ae3dc8eac2d95a26d37caab324f433d",
+          "block_marker": 383.5936,
+          "after_marker_levels": 51,
+          "after_marker_ps": 1598.9092,
+          "arrival": 1982.5028,
+          "required": 1173.0239,
+          "slack": -809.4789
+        },
+        "delta_probe_setup_ps": 152.8621,
+        "selected_chip_deltas_ps": {
+          "mbist": -6.2016,
+          "icu": -24.0015,
+          "product": -4.2791,
+          "reduce": 13.6547,
+          "telemetry": -2.2862
+        },
+        "worst_recovery_ps": 960.3944,
+        "worst_removal_ps": 133.3149
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1424103_",
+          "end": "_0784351_",
+          "worst_ps": -2220.2271,
+          "endpoints": 87177,
+          "violating": 33934,
+          "negative_sum_ps": -16248224.355
+        },
+        "core_min": {
+          "start": "_0802767_",
+          "end": "_0803093_",
+          "worst_ps": 62.6402,
+          "endpoints": 87177,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_max": {
+          "start": "_0740871_",
+          "end": "_0739800_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "host_clk_min": {
+          "start": "_0739792_",
+          "end": "_0739796_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "delta_core_setup_ps": -171.303,
+        "chip_path_ps": {
+          "trace": "5020934517036815b7193383787d46097c1622806c5df9946d1f4442eb5676a5",
+          "block_marker": 507.534,
+          "after_marker_levels": 60,
+          "after_marker_ps": 2877.7223,
+          "arrival": 3385.2563,
+          "required": 1165.0293,
+          "slack": -2220.2271
+        },
+        "probe_path_ps": {
+          "trace": "62c47866a2831f226d81588aab10397c0db26378d47357ae360ea5b9190ed599",
+          "block_marker": 514.6534,
+          "after_marker_levels": 51,
+          "after_marker_ps": 2402.0932,
+          "arrival": 2916.7466,
+          "required": 1158.8862,
+          "slack": -1757.8605
+        },
+        "delta_probe_setup_ps": 229.5813,
+        "selected_chip_deltas_ps": {
+          "mbist": -11.0799,
+          "icu": -39.0527,
+          "product": -7.3221,
+          "reduce": 6.5696,
+          "telemetry": -6.5029
+        },
+        "worst_recovery_ps": 848.6581,
+        "worst_removal_ps": 201.4131
+      },
+      "endpoint_census": {
+        "dff_d": 87533,
+        "dot_sum_registers": 29,
+        "timed": 88239,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0
+      },
+      "tree_cut": {
+        "inputs": 4963,
+        "outputs": 584686,
+        "buffers": 45630,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      }
+    },
+    "probe_buffered_area_um2": 3029.81148,
+    "probe_raw_area_um2": 2855.37636
+  },
   "dot_preselect_trial": {
     "decision": "Rejected. Stock DOT and MEM-preselected chip retained.",
     "source_base": "e8145786375322e40d6320ca93dbc0385de10b1a",

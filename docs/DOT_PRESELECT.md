@@ -118,6 +118,67 @@ two-state composition at P_LANES=16 with unrestricted mode.
 There is no direct chip RTL-to-gates LEC claim. The SAT results do not
 prove four-state behavior, other lane counts or IEEE numerical accuracy.
 
+## Trial B1 with parallel exponent decode
+
+The [incremental B1 patch](../synth/dc_fm_openroad/dot_exponent_trial.patch)
+launches exponent alignment from the raw inputs. It keeps isolation
+on the multiplier mantissas and retains final lane zeroing. Unknown
+isolation controls use the original four-state bit merge. It changes
+neither the pipeline length nor the host interface.
+
+The paired buffered chip runs used the same libraries and byte-identical
+SDC. The two module probe SDCs match after removing timestamp comments.
+The probe has its own clocked input ports and buffer placement in the
+netlist. Its apparent improvement did not survive the full-chip map.
+
+| Setup metric at 1200 ps | Production | Trial B1 | Change |
+|---|---:|---:|---:|
+| DOT probe TT (ps) | −962.3410 | −809.4789 | +152.8621 |
+| DOT probe SS (ps) | −1987.4418 | −1757.8605 | +229.5813 |
+| Chip core TT (ps) | −955.0883 | −1101.9359 | −146.8476 |
+| Chip core SS (ps) | −2048.9241 | −2220.2271 | −171.3030 |
+| Chip TT failing endpoints | 12,482 | 12,498 | +16 |
+| Chip SS failing endpoints | 33,866 | 33,934 | +68 |
+
+At SS the probe launches at activation scale bit 6. The chip launches
+from the CSR zero-skip enable register. Both paths go through
+`block_zero_skip_comb` and end at sum bit 31. The output of the cell
+driving that net arrives at 514.6534 ps in the probe and 507.5340 ps
+in the chip. Downstream delay is 2402.0932 ps through 51 reported cell
+outputs in the probe and 2877.7223 ps through 60 in the chip. The gap
+of 475.6291 ps occurs after the common signal. The traces have different
+gate types and depths. This observation does not isolate one synthesis
+or buffering choice as the cause. Future adoption decisions require a
+paired chip comparison.
+
+The B1 chip has 784,302 mapped instances excluding 654 scope markers.
+The 45,630 inserted buffers bring cell area before ties to
+112,053.54024 µm². Both host checks passed, core hold remained at
++42.3979/+62.6402 ps and both corners reported zero slew or capacitance
+violations. The SS product reduction path gained 6.5696 ps while the
+ICU, MBIST and product inputs lost 39.0527, 11.0799 and 7.3221 ps.
+The setup regression rules out B1. See `dot_exponent_trial` in
+[ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json).
+
+The same two-CDC lint, seven chip tests, server self-test and 39,575-cycle
+DOT differential check passed. The 19 local SAT proofs, the source-loop
+step proof and the two-cut Formality comparison passed separately
+against the same reference. The inserted buffer comparison covered
+584,686 outputs. The endpoint census left no unaccounted endpoint.
+The A trial's uncut timeout belongs only to A. No uncut equivalence
+or routed timing claim is made for B1.
+
+To replay B1 from a clean checkout containing this document, use the
+commands below with fresh output paths. Immediately after applying
+the A patch, run these additional commands in order before launching
+any trial job. This updates the RTL and the pinned proof probes for
+this specific trial. The reference remains the stock DOT.
+
+```bash
+git apply --check "$f/dot_exponent_trial.patch"
+git apply "$f/dot_exponent_trial.patch"
+```
+
 ## Replay
 
 Use a fresh detached worktree with the configured EDA environment,

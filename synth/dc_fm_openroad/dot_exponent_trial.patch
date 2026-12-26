@@ -1,0 +1,129 @@
+diff --git a/rtl/groq_mxfp8_nvfp4_dot_engine.sv b/rtl/groq_mxfp8_nvfp4_dot_engine.sv
+index 5266a5e..6d8b760 100644
+--- a/rtl/groq_mxfp8_nvfp4_dot_engine.sv
++++ b/rtl/groq_mxfp8_nvfp4_dot_engine.sv
+@@ -126,15 +126,26 @@ module groq_mxfp8_nvfp4_dot_engine #(
+   end
+
+   // 3B. Decode the two FP8 formats in parallel, before mode selection.
++  // Launch exponent alignment directly from the streams. The multiplier
++  // still sees isolated mantissas. A definite skip clears the lane at the
++  // output. An unknown enable keeps the original bitwise merge in simulation.
++  function automatic logic [6:2] exponent_input(
++      input logic [6:2] raw, input logic isolate);
++    case (isolate)
++      1'b0, 1'b1: exponent_input = raw;
++      default:    exponent_input = isolate ? 5'd0 : raw;
++    endcase
++  endfunction
++
+   function automatic logic [23:0] fp8_magnitude(
+-      input logic [6:0] a, w, input logic e5);
++      input logic [6:0] a, w, input logic [6:2] xa, xw, input logic e5);
+     logic [5:0] ea, ew, sum, bias, shift;
+     logic [3:0] sa, sw;
+     logic [7:0] product;
+-    ea = e5 ? {1'b0, a[6:2]} : {2'b0, a[6:3]};
+-    ew = e5 ? {1'b0, w[6:2]} : {2'b0, w[6:3]};
+-    sa = {|ea, e5 ? {a[1:0], 1'b0} : a[2:0]};
+-    sw = {|ew, e5 ? {w[1:0], 1'b0} : w[2:0]};
++    ea = e5 ? {1'b0, xa[6:2]} : {2'b0, xa[6:3]};
++    ew = e5 ? {1'b0, xw[6:2]} : {2'b0, xw[6:3]};
++    sa = {e5 ? (|a[6:2]) : (|a[6:3]), e5 ? {a[1:0], 1'b0} : a[2:0]};
++    sw = {e5 ? (|w[6:2]) : (|w[6:3]), e5 ? {w[1:0], 1'b0} : w[2:0]};
+     product = sa * sw;
+     sum = ((ea == 0) ? 6'd1 : ea) + ((ew == 0) ? 6'd1 : ew);
+     bias = e5 ? 6'd26 : 6'd10;
+@@ -148,11 +159,11 @@ module groq_mxfp8_nvfp4_dot_engine #(
+   endfunction
+
+   function automatic logic [23:0] mixed_magnitude(
+-      input logic [6:0] a, input logic [2:0] w);
++      input logic [6:0] a, input logic [6:3] xa, input logic [2:0] w);
+     logic [7:0] product;
+     logic [3:0] exponent;
+     product = {|a[6:3], a[2:0]} * fn_nvfp4_mag_2x(w);
+-    exponent = (a[6:3] == 0) ? 4'd1 : a[6:3];
++    exponent = (xa[6:3] == 0) ? 4'd1 : xa[6:3];
+     mixed_magnitude = {16'd0, product} << exponent;
+   endfunction
+
+@@ -174,6 +185,8 @@ module groq_mxfp8_nvfp4_dot_engine #(
+     for (int i = 0; i < P_LANES; i++) begin
+       logic [7:0] a, w, ai, wi, af, wf, am;
+       logic [3:0] nib;
++      logic [6:2] xa, xw;
++      logic [6:3] xm;
+       logic zi, zf, zm, iso_i, iso_f, iso_m;
+       logic signed [15:0] product;
+       logic signed [24:0] e4, e5, mixed;
+@@ -197,12 +210,15 @@ module groq_mxfp8_nvfp4_dot_engine #(
+       af = iso_f ? 8'd0 : a;
+       wf = iso_f ? 8'd0 : w;
+       am = iso_m ? 8'd0 : a;
++      xa = exponent_input(a[6:2], iso_f);
++      xw = exponent_input(w[6:2], iso_f);
++      xm = 4'(exponent_input({1'b0, a[6:3]}, iso_m));
+
+       product = $signed(ai) * $signed(wi);
+       sign_mix = am[7] ^ ((mode_i == MODE_W4A8_MIXED) ? nib[3] : (iso_m ? 1'b0 : w[7]));
+-      e4 = signed_lane(af[7] ^ wf[7], fp8_magnitude(af[6:0], wf[6:0], 1'b0));
+-      e5 = signed_lane(af[7] ^ wf[7], fp8_magnitude(af[6:0], wf[6:0], 1'b1));
+-      mixed = signed_lane(sign_mix, mixed_magnitude(am[6:0], nib[2:0]));
++      e4 = signed_lane(af[7] ^ wf[7], fp8_magnitude(af[6:0], wf[6:0], xa, xw, 1'b0));
++      e5 = signed_lane(af[7] ^ wf[7], fp8_magnitude(af[6:0], wf[6:0], xa, xw, 1'b1));
++      mixed = signed_lane(sign_mix, mixed_magnitude(am[6:0], xm, nib[2:0]));
+
+       case (mode_i)
+         MODE_INT8_SYM: begin
+diff --git a/synth/dc_fm_openroad/check_dot_composition.py b/synth/dc_fm_openroad/check_dot_composition.py
+index 67feca3..27ffc57 100644
+--- a/synth/dc_fm_openroad/check_dot_composition.py
++++ b/synth/dc_fm_openroad/check_dot_composition.py
+@@ -13,16 +13,16 @@ TOP = "groq_mxfp8_nvfp4_dot_engine"
+ RTL = f"rtl/{TOP}.sv"
+ BASE = "a5fd3c1d23679b5728b1e99b92f8a27234837577"
+ REF = "a5b16679f75cb836fa6fa4a593533fa899a23257d51fc1b285c8e62f33b9de56"
+-IMPL = "3f9ddfe6fc8cd40bf6a15d53d1651c8d274df6a6ec283ad808748856cc0d98cb"
++IMPL = "2bbbc582698c74061c866ef0e37e7090b079566b1a72a6dea2a8b183db0a18ef"
+
+ # Fixed outputs of the reviewed instrumentation, independent of checkout path.
+ PROBES = {
+     "dot_ref.sv": "23b8fcb0d8ca73bbdebb63f0416094b3595d0caa25f62535483ce86b2e4b1aa7",
+-    "dot_impl.sv": "dded9029967f49b22e34e960d6dc465ecada2a2eb1bdda89a6608010f9c88143",
++    "dot_impl.sv": "da65693c471bcc39aae949d4088c51ea9373940ea49db9daff9173abff7ae406",
+     "dot_step_ref.sv": "796879621b3f6a4a2b60187da62834b3a3a21853c2e38b78d7dc65d91a7189d7",
+-    "dot_step_impl.sv": "651a8a0302d6336e8897d76218531ba67478b4d990e3fa5a3057aff4aaac8dec",
++    "dot_step_impl.sv": "1d09187b193ead4fbdcd397a342241faa3d5f399ee56150fcd20eb62b8d113d0",
+     "ref/" + RTL: "4f1efd22cde3430c2c78dda8ec3f6ae6aa3f0066461c0370b0bb0f4f314c7766",
+-    "impl/" + RTL: "39d5b6b99ae4f263df11009fc31965cf6b35e31101241334eb7fd09ea29730f1",
++    "impl/" + RTL: "910f87896124ec3b712700111b4431c91bc32ed97b82cb4706b78e24ddb75604",
+ }
+
+
+diff --git a/synth/dc_fm_openroad/dot_sum_cut.py b/synth/dc_fm_openroad/dot_sum_cut.py
+index 1f76aaa..89b00e1 100644
+--- a/synth/dc_fm_openroad/dot_sum_cut.py
++++ b/synth/dc_fm_openroad/dot_sum_cut.py
+@@ -14,7 +14,7 @@ PORTS = """  input logic [3:0] lemma_k,
+   output logic signed [31:0] lemma_next,
+ """
+ REF = "a5b16679f75cb836fa6fa4a593533fa899a23257d51fc1b285c8e62f33b9de56"
+-IMPL = "3f9ddfe6fc8cd40bf6a15d53d1651c8d274df6a6ec283ad808748856cc0d98cb"
++IMPL = "2bbbc582698c74061c866ef0e37e7090b079566b1a72a6dea2a8b183db0a18ef"
+
+
+ def once(text, before, after):
+diff --git a/synth/dc_fm_openroad/prove_dot_stage.sh b/synth/dc_fm_openroad/prove_dot_stage.sh
+index a538a51..17bb145 100755
+--- a/synth/dc_fm_openroad/prove_dot_stage.sh
++++ b/synth/dc_fm_openroad/prove_dot_stage.sh
+@@ -17,7 +17,7 @@ git -C "$REPO" show "$base:$rtl" >reference.sv
+ cp "$REPO/$rtl" candidate.sv
+ cat >reviewed.sha256 <<'HASHES'
+ a5b16679f75cb836fa6fa4a593533fa899a23257d51fc1b285c8e62f33b9de56  reference.sv
+-3f9ddfe6fc8cd40bf6a15d53d1651c8d274df6a6ec283ad808748856cc0d98cb  candidate.sv
++2bbbc582698c74061c866ef0e37e7090b079566b1a72a6dea2a8b183db0a18ef  candidate.sv
+ HASHES
+ sha256sum --quiet -c reviewed.sha256
+ python3 -B "$flow/probe_dot_stage.py"
