@@ -1,16 +1,16 @@
-# Groq LPU / TSP / LPX Reproduction — Real 3-Node Silicon PPA (`130nm → 45nm → 7nm FinFET`), Formality LEC & Gap Analysis
+# Groq LPU / TSP / LPX reproduction — physical estimates, module equivalence and architecture gaps
 
 > [Standalone sampler](SAMPLER_PIPELINE.md) meets setup, hold, max slew and capacitance at 1200 ps on predictive ASAP7. TT setup/hold +337.9862/+33.4796 ps, SS +7.2703/+20.0795 ps.
 >
 > [PC and activation fanout](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) on predictive ASAP7 M2–M9 has zero global-route overflow, hold, slew and capacitance violations at both corners. Core hold +24.6089/+32.0837 ps TT/SS. **Core setup remains open** at −2306.9355/−3702.1133 ps for 1200 ps. Host timing passes at 2400 ps. Older chip measurements below use different physical configurations.
 
-> **Scope**: All numbers below are measured directly on the commercially hardened RTL (`rgsver/uvm-regression`, December 2026) using real EDA toolchains on `rgsver` (`node02`):
+> **Scope**. Sections 1–3 summarize historical tool runs and projections for several RTL configurations. Section 4 compares the reduced `e5565ee` top with published designs. Module proofs and frequency estimates do not establish chip-level equivalence or timing closure. The historical runs used the following tools on `rgsver` (`node02`).
 > - **Synopsys Design Compiler (`dc_shell` X-2025.06-SP4)** (`class.db` reference library)
-> - **Synopsys Formality (`fm_shell` X-2025.06)**: **`20 / 20` DC production configurations (`45,886 / 45,886` compare points, `0` fail)** **+** **`13 / 13` Cross-Tool ASAP7 7nm silicon-true gate netlists (`12,984 / 12,984` compare points, `0` fail)** + **VCS official unmodified ASAP7 UDP Gate-Level Sim PASS**
-> - **Yosys `0.53+81` + `slang` + OpenROAD `2.0` + OpenSTA `2.6.0`** across **3 complete silicon process generations**:
+> - **Synopsys Formality (`fm_shell` X-2025.06)**: **`20 / 20` DC module configurations (`45,886 / 45,886` compare points, `0` fail)** **+** **`13 / 13` Cross-Tool ASAP7 predictive gate netlists (`12,984 / 12,984` compare points, `0` fail)** + **VCS official unmodified ASAP7 UDP Gate-Level Sim PASS**
+> - **Yosys `0.53+81` + `slang` + OpenROAD `2.0` + OpenSTA `2.6.0`** with **three library platforms**:
 >   1. **IHP SG13G2 130nm** (`typ_1p20V_25C` + `slow_1p08V_125C`, incl. **8 foundry hard-SRAM macros** wired through `groq_mem_slice`)
 >   2. **Nangate45 45nm** (`typical`, incl. full unified commercial single-die `groq_lpu_chip_top` v2.0, `794,701` cells, `0/0/0` GRT overflow)
->   3. **ASAP7 7nm FinFET RVT** *(open-source predictive 7nm academic PDK — NOT a foundry-NDA manufacturing PDK)* (`TT 0.70V 25°C` + `SS 0.63V 100°C`, incl. **14/14 zero-overflow blocks**: **16× `fakeram7_2048x39` hard-SRAM `groq_mem_slice`**, **16×16 `groq_mxm_slice`**, and **full single-die `groq_lpu_chip_top` v2.0** `770,143` cells, `0.1219 mm²`)
+>   3. **ASAP7 7nm FinFET RVT** *(open-source predictive 7nm academic PDK — NOT a foundry-NDA manufacturing PDK)* (`TT 0.70V 25°C` + `SS 0.63V 100°C`, incl. **14/14 zero-overflow blocks**: **16× `fakeram7_2048x39` modeled macros in `groq_mem_slice`**, **16×16 `groq_mxm_slice`**, and **full single-die `groq_lpu_chip_top` v2.0** `770,143` cells, `0.1219 mm²`)
 > - **Synopsys VCS `X-2025.06-SP1` + UVM 1.2 + URG Coverage** & **Yosys/Bitwuzla Formal (`15/15` SBY + `21` Yosys proofs + `50/50` mutants)**
 > - See [COMMERCIAL_READINESS_AUDIT.md](COMMERCIAL_READINESS_AUDIT.md) for the complete v1.0 + v2.0 + ASAP7 7nm closure matrix.
 
@@ -42,18 +42,18 @@ All **10/10** upgraded core modules were synthesized in `dc_shell X-2025.06-SP4`
 
 ## 2. Physical Implementation (OpenROAD 2.0: IHP SG13G2 130nm & Nangate45 45nm)
 
-Every single core slice—including the **full 16×16 systolic MXM**—now closes the complete physical OpenROAD 2.0 flow (`synth/dc_fm_openroad/openroad_pr.tcl`): Yosys `slang` → `dfflibmap` → `abc` → floorplan → pin placement → timing-driven global placement → buffer/slew repair → legalization → **CTS** → setup/hold repair → **Global Route** → parasitic extraction → **Post-Route STA & Power** (including **SG13G2 SS 1.08V 125°C** slow-corner signoff).
+The [OpenROAD script](../synth/dc_fm_openroad/openroad_pr.tcl) runs placement, CTS and global routing, then issues `estimate_parasitics -global_routing`. Wire delay and power in these reports are estimates. Detailed routing, extracted SPEF and foundry signoff remain outside this evidence.
 
-### 2.1 P0 Physical Bottleneck Elimination (Before vs. After Measured Silicon Results)
+### 2.1 Historical block optimizations
 
-All three physical bottlenecks identified in the baseline prototype were fixed directly in RTL and re-verified on real silicon libraries:
+Three RTL changes improved the following block estimates.
 1. **GF(2) Parallel XOR-Tree CRC-8 / CRC-16 + LFSR Scrambler (`groq_nim_realsync`, `groq_c2c_serdes_pcs`)**: Replaced 144-stage bit-serial CRC and 128-stage serial LFSR loops with depth-≤7 GF(2) XOR trees and applied GF(2) linearity to break the RX descrambler→CRC-16 serial path. **Unlocked 2.51×–2.84× Fmax on 130nm and 3.11×–4.25× Fmax on 45nm** (`PCS` reaches **140.9 MHz TT / 133.7 MHz SS** on 130nm and **593.3 MHz** on 45nm!).
-2. **MXM Shared-Multiplier PE + Balanced 4-Level Adder Tree + Configurable INT8 Deployment (`groq_mxm_slice`)**: Shared one 8×8 signed multiplier across INT8/FP8, replaced 256× 32-bit dynamic FP8 shifters with exact 22-bit constant shifts, replaced 16-stage serial adder chains with 4-level balanced trees, and added `P_ENABLE_FP8/16`. **Slashed 16×16 MXM cell area by -60.9% (`4.60 → 1.80 mm²` core on 130nm; `0.512 → 0.200 mm²` core on 45nm)**, enabling **full CTS (5,445 sinks) + Global Route + Post-Route STA closure at 67.6 MHz TT / 64.9 MHz SS (130nm) and 332.0 MHz (`+0.988 ns` slack, 45nm)**!
+2. **MXM Shared-Multiplier PE + Balanced 4-Level Adder Tree + Configurable INT8 Deployment (`groq_mxm_slice`)**: Shared one 8×8 signed multiplier across INT8/FP8, replaced 256× 32-bit dynamic FP8 shifters with exact 22-bit constant shifts, replaced 16-stage serial adder chains with 4-level balanced trees, and added `P_ENABLE_FP8/16`. **Slashed 16×16 MXM cell area by -60.9% (`4.60 → 1.80 mm²` core on 130nm; `0.512 → 0.200 mm²` core on 45nm)**, enabling **full CTS (5,445 sinks) + Global Route + global-route timing estimates at 67.6 MHz TT / 64.9 MHz SS (130nm) and 332.0 MHz (`+0.988 ns` slack, 45nm)**!
 3. **VXM Shared LUT + Constant-Shift RNE Quantizer & HeadReduce 26-bit Narrowing (`groq_vxm_slice`, `groq_head_reduce`)**: Eliminated 33-bit dynamic barrel shifters, halved nonlinear LUT tables, and narrowed HeadReduce internal datapath from 32b to exact overflow-free 26b signed, reducing DC area by **-21.1% / -24.7%** and lifting SG13G2 TT Fmax to **59.1 MHz** (`VXM`) and **43.9 MHz** (`HeadReduce`).
 
-### 2.2 IHP SG13G2 130nm Post-Route Physical Signoff Table
+### 2.2 IHP SG13G2 130nm global-route estimates by block
 
-| Module | Flow Stage | Mapped Cells | Routed Silicon Area ($\text{mm}^2$) | Die Side / Util | TT Fmax (1.20V 25°C) | SS Fmax (1.08V 125°C) | Hold Slack (TT) | Total Power (TT) |
+| Module | Flow Stage | Mapped Cells | Reported Area ($\text{mm}^2$) | Die Side / Util | TT Fmax (1.20V 25°C) | SS Fmax (1.08V 125°C) | Hold Slack (TT) | Total Power (TT) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `groq_retire_port` (`LG_DEPTH=5`) | Post-Global-Route + CTS | 5,239 | **0.1296** | 520 um / 54% | **160.3 MHz** | **135.5 MHz** | +0.298 ns | 12.92 mW |
 | `groq_sxm_slice` | Post-Global-Route + CTS | 8,790 | **0.2862** | 720 um / 60% | **182.8 MHz** | **180.1 MHz** | +0.305 ns | 30.75 mW |
@@ -65,12 +65,12 @@ All three physical bottlenecks identified in the baseline prototype were fixed d
 | `groq_head_reduce` *(P0 26b)* | Post-Global-Route + CTS | 27,130 | **0.5147** | 970 um / 58% | **43.9 MHz** | **40.6 MHz** | +0.291 ns | 25.68 mW |
 | `groq_weight_store` (18 SRAM macros) | Routed SG13G2 Macros | 18× `2048x64` | **8.8907** | 288 KiB SRAM | **174.5 MHz** | **105.0 MHz** | MET | — |
 
-**Upgraded 1-Chip SG13G2 130nm Aggregate (Dual-16×16 INT8 MXM `W+E`, 288 KiB Resident SRAM)**:
-- **Routed Logic Silicon Area**: `2 × 2.4437 + 0.5516 + 0.5147 + 0.2862 + 0.1634 + 0.1525 + 0.1339 + 0.1296` = **`6.82 mm²`** (down from **`11.14 mm²`**, **-38.8%** even after adding full CTS + routing area!).
-- **Total 1-Chip Die Area (130nm)**: **`15.71 mm²`** (`6.82 mm²` logic + `8.89 mm²` SRAM, down from `20.03 mm²`).
-- **8-Slice On-Chip Limiting Fmax (130nm)**: **`53.7 MHz SS / 59.1 MHz TT`** (up from `36.1 MHz SS / 42.9 MHz TT`, **+48.7% SS / +37.8% TT**), with interconnect/MXM cleared to `64.9–133.7 MHz SS`.
+**Historical SG13G2 130nm block sums (Dual-16×16 INT8 MXM `W+E`, 288 KiB Resident SRAM)**:
+- **Logic area sum**: `2 × 2.4437 + 0.5516 + 0.5147 + 0.2862 + 0.1634 + 0.1525 + 0.1339 + 0.1296` = **`6.82 mm²`** (down from **`11.14 mm²`**, **-38.8%** even after adding full CTS + routing area!).
+- **Logic and SRAM area sum (130nm)**: **`15.71 mm²`** (`6.82 mm²` logic + `8.89 mm²` SRAM, down from `20.03 mm²`).
+- **Standalone VXM estimates (130nm)**: **`53.7 MHz SS / 59.1 MHz TT`** (up from `36.1 MHz SS / 42.9 MHz TT`, **+48.7% SS / +37.8% TT**), with interconnect/MXM cleared to `64.9–133.7 MHz SS`.
 
-### 2.3 Measured 130nm (SG13G2) → 45nm (Nangate45) Silicon Scaling Table
+### 2.3 Block estimates for SG13G2 and Nangate45
 
 | Module | SG13G2 (130nm) Area | Nangate45 (45nm) Area | **Area Shrink** | SG13G2 TT Fmax | Nangate45 TT Fmax | **Fmax Gain** | Nangate45 Power (TT) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -86,11 +86,11 @@ All three physical bottlenecks identified in the baseline prototype were fixed d
 | `groq_mem_slice` *(8 real SG13G2 SRAM macros)* | **2.7477 mm²** | — | — | **81.5 MHz** *(+0.007ns hold)* | — | — | 36.74 mW |
 | **Commercial Single-Die `groq_lpu_chip_top`** *(CSR+DMA+Droop+8-Slice+Pipe2 VXM+IMEM+PCS)* | — | **1.3781 mm²** *(605,732 cells, 61% util)* | — | — | **`0/0/0` GRT overflow, 69,259-sink CTS, 33.37% usage, async rst MET @ 312.5 MHz** | — | **585.8 mW** |
 
-**Whole-Chip Measured 45nm Logic Aggregate**: **`0.793 mm²`** routed across all 8 slices + CSR + PCS + pipelined HeadReduce (**8.8× shrink vs. 130nm**), with **core 8-slice LPU Fmax = `332.0 MHz`** (now limited solely by 16×16 MXM, up **+52.9%** from `217.1 MHz`) and **end-to-end Fmax including pipelined `HeadReduce` = `322.6 MHz`** (up **+52.8%** from `211.1 MHz`!). On 130nm SG13G2, pipelining lifts VXM (`87.8 MHz TT / 58.0 MHz SS`) and HeadReduce (`82.2 MHz TT / 54.4 MHz SS`) past 16×16 MXM (`67.6 MHz TT`), raising whole-chip 130nm TT clock by **+54.0%** (`43.9 → 67.6 MHz`).
+The historical Nangate45 block-area sum was **0.793 mm²**. Its standalone MXM and pipelined HeadReduce estimates were 332.0 and 322.6 MHz TT. SG13G2 TT estimates for the MXM, pipelined VXM and pipelined HeadReduce were 67.6, 87.8 and 82.2 MHz, respectively. Integrated timing also depends on inter-block paths.
 
-### 2.4 Silicon-True ASAP7 7nm FinFET Dual-Corner (`TT` + `SS`) Physical Closure & 3-Generation Scaling
+### 2.4 Predictive ASAP7 RVT estimates at TT and SS
 
-> **Critical EDA Bug Caught & Fixed**: Cross-tool Synopsys Formality 7nm LEC discovered that `Yosys 0.53+81 dfflibmap` swaps `.RESETN` and `.SETN` on `DFFASRHQNx1_ASAP7_75t_R` (which would cause active-low reset-to-0 flip-flops to reset to `1` on ASAP7 silicon). We permanently fixed this with structural [`synth/dc_fm_openroad/asap7_dff_map_R.v`](../synth/dc_fm_openroad/asap7_dff_map_R.v) (`0` behavioral `assign ~`), proven 100% bit-exact in **Synopsys VCS against unmodified official ASAP7 UDP `asap7sc7p5t_SEQ_RVT_TT_220101.v` (`altos_dff_sr_0`)** and **13/13 Cross-Tool Synopsys Formality 7nm LEC blocks (`12,984 / 12,984` points, `0` fail)**.
+> **Critical EDA Bug Caught & Fixed**: Cross-tool Synopsys Formality 7nm LEC discovered that `Yosys 0.53+81 dfflibmap` swaps `.RESETN` and `.SETN` on `DFFASRHQNx1_ASAP7_75t_R` (which would cause active-low reset-to-0 flip-flops to reset to `1` in the mapped design). We permanently fixed this with structural [`synth/dc_fm_openroad/asap7_dff_map_R.v`](../synth/dc_fm_openroad/asap7_dff_map_R.v) (`0` behavioral `assign ~`), proven 100% bit-exact in **Synopsys VCS against unmodified official ASAP7 UDP `asap7sc7p5t_SEQ_RVT_TT_220101.v` (`altos_dff_sr_0`)** and **13/13 Cross-Tool Synopsys Formality 7nm LEC blocks (`12,984 / 12,984` points, `0` fail)**.
 > **Honest PDK Boundary**: ASAP7 is an open-source predictive 7nm FinFET RVT academic PDK (7.5-track RVT only, no LVT/SLVT cells, no foundry DRC/LVS signoff decks) — not a commercial TSMC/GF foundry NDA PDK.
 
 | Module / Configuration (`ASAP7 7nm RVT`) | Cells / Macros | 45nm Area | **7nm Area (`mm²`)** | **45→7nm Shrink** | **7nm TT Fmax (0.70V 25°C)** | **7nm SS Fmax (0.63V 100°C)** | **7nm Power (TT)** | **7nm Leakage** | GRT Ovf |
@@ -110,19 +110,19 @@ All three physical bottlenecks identified in the baseline prototype were fixed d
 | `groq_head_reduce` (`P_PIPE_ARGMAX=1`) | 24,138 | 0.0559 mm² | **0.004052** (`4,052 µm²`) | **13.8×** | **479.5 MHz** | **325.5 MHz** | 12.16 mW | **2.84 µW** | `0/0/0` |
 | **`groq_lpu_chip_top` v2.0** *(Unified LPX Die)* | **770,143** *(71,718+1,066 CTS)* | **1.8374 mm²** | **0.121919** (`480.6×480.6 µm`, 54%) | **15.1×** *(3.89× shorter WL)* | **`emerg_throttle_o +119.1 ps MET`** `@833 MHz`; `host_clk 1.18 GHz` | `host_clk 821 MHz` *(+70ps hold)* | **277.89 mW** | **90.83 µW** *(547× lower!)* | `0/0/0` |
 
-**7nm FinFET System-Level Scaling Summary**:
-- **Aggregated 1-Chip Core Logic Area**: **`6.82 mm²` (130nm) → `0.793 mm²` (45nm) → `0.0521 mm²` (7nm ASAP7)** (**`15.2×`** shrink vs. 45nm, **`130.9×`** vs. 130nm!).
-- **Whole-Chip 8-Slice LPU Core Fmax (ASAP7 7nm TT)**: **`511.5 MHz`** (limited cleanly by 16×16 MXM; all 11 other slices including 16-macro 7nm Hard-SRAM `581.6 MHz` and `VXM Pipe2` `531.8 MHz` exceed `511.5 MHz`), **`479.5 MHz` TT / `325.5 MHz` SS** end-to-end with `HeadReduce Pipe2`.
-- **1-Chip Peak Compute @ `511.5 MHz` 7nm TT**: **`523.7 GOPS`** (`4.19 TOPS` for 8-chip cluster), collapsing the gap vs. official 14nm Groq v1 TSP (`250 TOPS`) to **`477.3×`** (`271.3×` 20-vs-1 superlanes × `1.76×` open ASAP7 RVT→foundry 14nm custom multi-Vt × `1.00×` microarchitecture).
-- **8-Chip Stories260K End-to-End Throughput @ `479.5 MHz` 7nm TT**: **`142,566 tok/s`** single-user (`7.01 µs/tok`), **`756,491 tok/s`** (16u dense), **`918,751 tok/s`** (64u dense; **`979,947 tok/s`** at `511.5 MHz` core).
+**How to interpret these estimates**
+- The historical block-area sums were 6.82 mm² (SG13G2), 0.793 mm² (Nangate45) and 0.0521 mm² (ASAP7). The configurations and libraries differ, so these sums cannot isolate the effect of process scaling.
+- **511.5 MHz TT** applies to the standalone INT8 MXM. The pipelined HeadReduce block reached an estimated 479.5 MHz TT and 325.5 MHz SS. The older 770,143-cell top row reports a selected endpoint and the host clock. For core setup and hold on the 779,215-cell mapping, see [the PC and activation fanout run](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout).
+- **Illustrative arithmetic ceiling**. If both 16 × 16 INT8 arrays accept a full vector every cycle, counting a multiply and an add separately gives 2 × 16 × 16 × 2 = 1,024 operations/cycle. At a hypothetical 511.5 MHz this would be 523.776 GOPS. Actual throughput depends on the integrated clock, instruction schedule and data supply.
+- The decode table below keeps simulated work per cycle separate from wall-clock projections. No hardware token rate follows from the isolated MXM or HeadReduce alone.
 
 ---
 
-## 3. Measured End-to-End Decode Latency & Throughput (1–64 Users on 8-Chip Cluster)
+## 3. Historical Stories260K simulation cycles and projected decode rates
 
 In P1.5 (`lowlat_pool`), combining **`WEST_EJECT=1`** (ejects results at Hop 1 instead of traversing 7 hops to MEM_E, cutting round-trip from 27 → 18 cycles), **`FAST_LAUNCH=1`** (eliminates 1-cycle FSM bubble per tile), **`KV_UNROLL=8`**, and **`LOOKAHEAD2=1`** (3-bank zero-conflict concurrent prefetch splitting even weights on Bank 0, activations on Bank 1, and odd weights on Bank 2 to overlap 18c compute || 16c `tail_load` || 17c `tile+2` fetch) broke the single-user latency wall by **-36.7% vs. `turbo_pool` (-43.3% vs. `tail_pool`)**:
 
-| Workload (8-Chip Stories260K Cluster) | Cycles / Batch | Cycles / Token | Throughput (`tok/Mcycle`) | Gain vs. Baseline | @ Measured 130nm SS (`53.7 MHz`) | @ Measured 45nm TT (`211.1 MHz`) | @ Target 45nm Pipe-VXM (`332.0 MHz`) |
+| Workload (8-Chip Stories260K Cluster) | Cycles / Batch | Cycles / Token | Throughput (`tok/Mcycle`) | Gain vs. Baseline | Projected @ 130nm SS (`53.7 MHz`) | Projected @ 45nm TT (`211.1 MHz`) | Projected @ 45nm Pipe-VXM (`332.0 MHz`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Legacy `tail_pool` 1u | 5,930 | 5,930.0 | 168.63 | 1.00× | 9,054 tok/s | 35,605 tok/s | 55,983 tok/s |
 | `turbo_pool` 1u (`9201`) | 5,313 | 5,313.1 | 188.21 | 1.12× | 10,105 tok/s | 39,739 tok/s | 62,482 tok/s |
@@ -141,21 +141,31 @@ In P1.5 (`lowlat_pool`), combining **`WEST_EJECT=1`** (ejects results at Hop 1 i
 
 ---
 
-## 4. Itemized Gap Breakdown vs. Official Groq Silicon
+## 4. Architecture gaps by generation
 
-| Dimension | Our 1-Chip RTL (SG13G2 130nm, Post-P0) | Our 1-Chip RTL (Nangate45 45nm, Post-P0) | **Groq v1 TSP (14nm GF, ISCA 2020/2022)** | **NVIDIA Groq 3 LPX (4nm, 2026)** | Exact Gap Factor vs. Groq v1 (1-Chip) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Process Node** | IHP 130nm (5 metal) | FreePDK 45nm (8 metal) | GlobalFoundries 14nm FinFET | TSMC 4nm | 130→45nm measured **8.8× area, 3.7–4.9× Fmax**; 45→14nm adds ~6× area, ~2.7× Fmax |
-| **Superlanes / Vector Width** | **1 superlane** (16 lanes, 128b) | **1 superlane** (16 lanes, 128b) | **20 superlanes** (320 lanes, 2,560b) | **32 superlanes** (512 lanes, 4,096b) | **20×** vector width → **271.3×** ops/cycle per chip |
-| **Matrix Compute per Chip** | 2 × `16×16` MXM (1,024 INT8 ops/cyc) | 2 × `16×16` MXM (1,024 ops/cyc) | 2 × `320×320` MXM (~277.8K ops/cyc) | 2 × `512×512` MXM (~800K ops/cyc) | **271.3×** structural superlane scaling |
-| **Measured Whole-Chip $F_{\max}$** | **53.7 MHz SS / 59.1 MHz TT** *(MXM 67.6)* | **217.1 MHz** *(MXM **332.0 MHz**, PCS **593.3 MHz**)* | **900 MHz** | **1,500 MHz** | **16.8×** (130nm SS) → **4.15×** (45nm VXM-lim) → **2.71×** (45nm MXM-lim) |
-| **Peak Compute (1 Chip)** | **55.0 GOPS** SS *(69.2 GOPS @ MXM)* | **222.3 GOPS** *(**340.0 GOPS** @ MXM)* | **250 TOPS (INT8)** | **1.2 POPS (FP8/INT8)** | `271.3× (superlanes) × 4.15× (Fmax) = 1,125×` (**735×** at MXM 332 MHz!) |
-| **Peak Compute (8-Chip Cluster)** | **440 GOPS** SS *(554 GOPS @ MXM)* | **1.78 TOPS** *(**2.72 TOPS** @ MXM)* | **2.0 POPS** (8× v1 TSP) | **9.6 POPS** (8× Groq 3) | Exact closure: `2,000,000 / 1,778 = 1,125×` |
-| **On-Chip SRAM Capacity / Chip** | **288 KiB** (18× `2048×64` macros) | 288 KiB | **230 MiB** (44 MEM slices × 20 SL) | **500 MiB** | **817.8×** capacity gap (bridged in SW by `WeightPagedOverlayCompiler`) |
-| **Routed Logic + SRAM Die Area** | **15.71 mm²** (6.82 logic + 8.89 SRAM) | **0.78 mm² logic** (`1.034 mm²` full-chip core) | **725 mm²** (14nm reticle-scale) | ~800 mm² (4nm) | Full 20-superlane 230 MiB v1 chip scales to reticle area at 14nm |
-| **Pipeline / Software Efficiency** | **75.3%** of `II=1` peak @ 64u (`521.9` vs `393` cyc/tok); **1.76×** faster 1u | **75.3%** @ 64u; **1.76×** faster 1u | ~70–85% compiled deterministic util | ~75–85% | **~1.0× (ARCHITECTURAL PARITY!)** |
+The comparison uses the single-superlane `fullchip` configuration at `e5565ee`. A Groq 3 LPU (LP30) is one device. LPX is the 256-device rack. The source labels below refer to the references in §4.3. An unspecified detail means the cited material does not establish it.
 
-### Key Engineering Takeaway
-Across all three measured open PDKs (`130nm SG13G2 → 45nm Nangate45 → 7nm FinFET ASAP7`), the **measured post-route compute gap vs. official 14nm Groq v1 TSP (`250 TOPS` @ `900 MHz`)** collapsed from **`6,757×` (130nm baseline)** → **`735.4×` (45nm)** → **`477.3×` (7nm ASAP7 RVT @ `511.5 MHz`)** with **zero microarchitectural Fmax residual (`1.00×`)**:
-$$477.3\times \;=\; \underbrace{271.3\times}_{\text{20 superlanes vs. 1 superlane}} \;\times\; \underbrace{1.00\times}_{\text{all 11 core/LPX/SRAM slices }>511.5\text{ MHz}} \;\times\; \underbrace{1.76\times}_{\text{open ASAP7 RVT (511.5 MHz)}\to\text{foundry 14nm custom multi-}V_t\text{ (900 MHz)}}$$
-Every remaining factor is purely commercial foundry PDK / custom multi-$V_t$ datapath + 20× superlane replication; architectural determinism, full-layer pure 144b VLIW compilation & `.gbin` packaging, APB3 CSR/DMA/Droop/CDC unification, real hard-SRAM macro P&R (both 130nm SG13G2 & 7nm ASAP7), `20/20` DC + `13/13` cross-tool 7nm Formality LEC, `15/15` SBY Formal proofs, TinyStories validation PPL (`+0.112%`), and multi-user decode efficiency are **all verified end-to-end on real EDA toolchains**.
+### 4.1 Published designs and project implementation
+
+| Dimension | First-generation TSP (T) | NVIDIA Groq 3 LPU (N, Q) | Project implementation at `e5565ee` |
+| --- | --- | --- | --- |
+| Scheduling and instruction supply | The compiler schedules 144 independent instruction queues with explicit Ifetch, NOP, Sync and Notify. | The compiler assigns operations and transfers to cycles. The cited sources leave the instruction encoding unspecified. | [Eight slices](../rtl/groq_pkg.sv) each have a project-defined 144-bit bundle. [ICU](../rtl/groq_icu_slice.sv) fetches by per-slice PC. The TSP's 144 counts queues and gives no basis for binary compatibility. |
+| Vector execution | 20 superlanes of 16 elements. Instructions advance one tile per cycle and successive superlanes see a one-cycle offset. | Compute, memory and C2C use 320-byte vectors. The physical superlane count is unspecified here. | One 16-byte superlane in the physical run. The [chip top](../rtl/groq_lpu_chip_top.sv) broadcasts the IMEM output addressed by SL0 to every instantiated superlane in lockstep. |
+| Streams and matrix units | 32 eastbound and 32 westbound streams per lane. Four 320 × 320 byte planes for INT8, paired for FP16. | NVIDIA describes MXM, VXM and SXM functions. These sources give no MXM array dimensions. | 16 streams per direction. [Two 16 × 16 MXMs](../rtl/groq_lpu_top.sv) in the single-superlane INT8 build. [The retimed path](MXM_CTRL_RETIME.md) accepts a vector every cycle with two cycles of latency. |
+| On-chip storage | 220 MiB shared across 88 MEM slices. The compiler schedules bank accesses and instruction fetches. | NVIDIA specifies 500 MB per LPU (also reported as 480 MiB in Q) and 150 TB/s per LPU. The published rack totals are 128 GB and 40 PB/s. | Two [MEM slices](../sram_ip/groq_mem_slice.sv) with four banks each. The [reduced build](CHIP_ASAP7_DUAL_CORNER.md#configuration-and-provenance) uses synthesized storage. The 16-macro ASAP7 slice and 288 KiB SG13G2 store above are separate block experiments. |
+| Interconnect | Send and Receive move 320-byte vectors between devices. | 96 links at 112 Gb/s each per LPU. The compiler schedules C2C transfers and the protocol compensates for clock drift. | [PCS](../rtl/groq_c2c_serdes_pcs.sv) and [eight-chip cluster](../rtl/groq_dragonfly_8chip_cluster.sv) RTL exercise protocol behavior. A physical link rate and 256-device timing remain unverified. |
+| Timing evidence | Nominal 900 MHz on a 14 nm device. | Q reports 1.5 GHz per LPU. | [Predictive ASAP7 global routing](CHIP_ASAP7_DUAL_CORNER.md#pc-and-activation-fanout) at 1,200 ps gives TT/SS core setup WNS of −2,306.9355/−3,702.1133 ps. Both corners fail setup. |
+
+### 4.2 Derived limits and verification targets
+
+- **Memory capacity.** For the reduced top, two sides × four banks × eight addresses × 16 bytes = **1 KiB of logical MEM payload** per superlane, excluding ECC, repair storage and IMEM. This follows from `P_MEM_ADDR_W=3`, `P_MEM_BANKS=4` and the 128-bit data word. IMEM has eight entries per slice. Software paging incurs transfer costs and leaves resident capacity unchanged.
+- **Scaling to 20 superlanes.** Replicating the current datapath 20 times would match the first TSP's vector byte count. The DMA selector `dma_superlane_mask_i[sl % 8]` groups SL0, SL8 and SL16 under one bit. Independent addressing needs a wider or banked selector. A staggered implementation also needs cycle-accurate checks for instruction arrival, stream alignment, bank conflicts and barrier release across superlanes. The package constant `FULL_CHIP_SUPERLANES` alone provides none of these checks.
+- **Telemetry.** At this baseline [the CSR block](../rtl/groq_csr_ctrl.sv) reads SL0's west + east zero-skip count and VXM maximum and sum at `0x060`. The active-cycle total at `0x07C` also covers SL0. The droop controller instead takes the minimum skip count across superlanes. The TSP paper describes CSR reporting of corrected errors, but the APB layout and zero-skip sampling cycle are project decisions. Verify any snapshot change against a cycle-indexed reference, including consecutive reads, reset, clear, the last active cycle and overflow.
+- **Comparability.** A width ratio alone cannot predict utilization, throughput or timing. Compare identical numerical formats and workloads, document the actual clock and separate compiler stalls, paging and communication from useful matrix work. The Stories260K projections above do not establish product parity.
+
+### 4.3 Primary sources and limits
+
+- **T** — Abts et al., [Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads](https://groq.com/wp-content/uploads/2024/02/2020-Isca.pdf), ISCA 2020. See the abstract for process and clock, [p. 148](https://groq.com/wp-content/uploads/2024/02/2020-Isca.pdf#page=3) for queues and streams, [pp. 150–151](https://groq.com/wp-content/uploads/2024/02/2020-Isca.pdf#page=5) for ECC and staggered execution, and [pp. 152–153](https://groq.com/wp-content/uploads/2024/02/2020-Isca.pdf#page=7) for fetch, memory and MXM planes.
+- **N** — NVIDIA, [Inside NVIDIA Groq 3 LPX](https://developer.nvidia.com/blog/inside-nvidia-groq-3-lpx-the-low-latency-inference-accelerator-for-the-nvidia-vera-rubin-platform/), Table 1 for rack figures and the discussion following Figure 3 for vector size, MEM, C2C and compiler scheduling.
+- **Q** — NVIDIA, [Run Low-Latency Quantum Workloads on NVIDIA Groq 3 LPX](https://developer.nvidia.com/blog/run-low-latency-quantum-workloads-on-nvidia-groq-3-lpx/), “Introducing NVIDIA Groq 3 LPX,” Figure 2 and the following paragraphs for single-device clock and capacity. NVIDIA's two capacity labels are rounded specifications.
+- **Design reference** — Groq, [Processor architecture, US20260368089A1](https://patents.google.com/patent/US20260368089A1/en), Figures 7 and 11 and “Instruction Dispatch and Instruction-Level Parallelism.” The application describes buffering, grouping, decoding, address generation and dispatch. It motivates modeling queue occupancy and fetch latency, without establishing the physical cycle count or binary format of a shipping device.

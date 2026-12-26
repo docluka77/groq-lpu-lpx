@@ -42,6 +42,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[WSL 复跑记录](docs/WSL_RECOVERY.md)覆盖双 CDC 严格 lint、18 项 VCS 专项、软件自测、CSR 与 ICU 属性、MXM 对拍和 5 项 DC 分层等价检查。均已通过。另见[按公开资料核对的架构差距](docs/GROQ_PPA_AND_GAP_ANALYSIS.md#4-architecture-gaps-by-generation)。
+
 以下结果归档至 [`e5565ee`](https://github.com/docluka77/groq-lpu-lpx/commit/e5565ee5e1851ae487cbaf5dc396ef1a470c6253)。各行对应不同测试平台和硬件范围。
 
 | 验证对象 | 归档结果 | 证据 |

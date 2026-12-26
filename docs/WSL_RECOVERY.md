@@ -1,4 +1,86 @@
-# WSL recovery from dc648c2
+# WSL recovery and regression evidence
+
+## Engineering branch at e5565ee
+
+The 2026-12-26 UTC replay on `HC-202609011030` used Ubuntu 24.04 under
+WSL 2. The two subsequent documentation commits through `ec65957` have
+the same RTL, tests, compiler and synthesis scripts. The local run root
+was `~/groq_runs/recovery_e5565ee`. The earlier Windows and WSL working
+trees had pending files and were left intact. See
+[`wsl_recovery_e5565ee`](../synth/dc_fm_openroad/ppa_measured.json)
+for input hashes and scope.
+
+| Check | Result | Local log under the run root |
+|---|---|---|
+| Verilator 5.054, unfiltered `-Wall` | AXIS CDC off and on passed | `baseline/chip/lint{0,1}.log` |
+| VCS X-2025.06-SP1, UVM 1.2 | Chip seeds 9501–9506 passed with zero UVM errors and fatals | `baseline/chip/vcs.log` |
+| Stories260K service | Self-test passed, 12 SSE chunks and reset recovery | `baseline/chip/server.json` |
+| Eight-chip programmable cluster | 6/6 default and 6/6 INT8. 21 identical program/input/readback hashes. Full layer 569 cycles, three readbacks | `baseline_v2/summary.log` |
+| MXM RTL vs 6616bd0 and integer model | 12,288 edges, 4,186 issues, 1,445 adjacent pairs, 521 collisions, 18 resets | `baseline_v2/retime/` |
+| CSR BMC and ICU assertions | Bitwuzla 20 steps and Yosys 8 steps passed | `p0formal/{csr,icu}.log` |
+| ICU and MXM column equivalence | 2,482 ICU points and the column capture SAT check passed | `p0formal/proof/` |
+| DC X-2025.06-SP4 and Formality X-2025.06 | CSR, ICU, multiplier, INT8 column and slice passed. 14,228 points across scopes | `p0lec.log` |
+| Python architecture model | 22/22 tests. Tests 19–22 consume checked-in calibration or telemetry records | `golden02/golden.log` |
+
+The DC checks use `class.db` and include proven module boundaries. They
+establish block equivalence only. The model tests did not measure energy
+or repeat the historical calibration. The cluster uses Stories260K with a
+four-token attention case. No new Qwen or complete 44-suite run is implied.
+
+The first cluster preparation failed on missing PyTorch. The first isolated
+golden-model copy omitted the benchmark records. Replay used the existing
+PyTorch environment and restored the original benchmark inputs. The initial
+logs remain under `baseline/summary.log` and `golden/golden.log`.
+
+### Environment and replay
+
+Use an existing licensed shell and absolute paths for the site installations.
+Run on one available logical CPU per command. The recorded jobs used 6 and
+7, at most two pinned jobs at once, one VCS job and one thread per numerical
+library. The machine had 20 logical CPUs and 15 GiB RAM. Other local work ran
+concurrently. CUDA was disabled for these checks. The VCS launcher warned
+about the WSL kernel version. No tool installation or license was changed.
+
+```bash
+set -euo pipefail
+export GROQ_RUNS="${GROQ_RUNS:-$HOME/groq_runs}"
+export STORIES_MODEL="${STORIES_MODEL:-$GROQ_RUNS/models/stories260k}"
+export GROQ_SYN_ROOT="${GROQ_SYN_ROOT:-$SYNOPSYS}"
+export OR_CPUS="${OR_CPUS:-$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')}"
+export MAKEFLAGS=-j1 CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+# Site-specific Python environment and the oss-cad-suite bin directory.
+export PATH="$PYTORCH_VENV/bin:$PATH:$OSS_CAD_BIN"
+export PYTHONPATH="$GROQ_RUNS/py312${PYTHONPATH:+:$PYTHONPATH}"
+run=$(mktemp -d "$GROQ_RUNS/checkpoint.XXXXXXXX")
+export TMPDIR="$run/tmp" XDG_CACHE_HOME="$run/cache" TORCH_HOME="$run/torch"
+mkdir "$TMPDIR" "$XDG_CACHE_HOME" "$TORCH_HOME"
+taskset -pc "$OR_CPUS" $$
+python3 -B -c 'import torch,numpy,sentencepiece; print(torch.__version__,numpy.__version__,sentencepiece.__version__)'
+flow=synth/dc_fm_openroad
+bash "$flow/run_step0.sh" "$run/chip"
+python3 -B uvm_tb/vcs/run.py --out "$run/int8" --jobs 1 --mxm-int8-only prog_cluster
+python3 -B uvm_tb/vcs/run.py --out "$run/orig" --jobs 1 prog_cluster
+python3 -B "$flow/check_mxm_programs.py" "$run/orig/prog_cluster" "$run/int8/prog_cluster" >"$run/programs.json"
+bash "$flow/run_mxm_retime.sh" "$run/retime"
+sby -d "$run/csr" formal/csr_ctrl/proof.sby
+yosys -s formal/prove_icu_slice.ys >"$run/icu.log"
+bash "$flow/prove_mxm_ctrl.sh" "$run/proof"
+bash "$flow/run_mxm_ctrl_lec.sh" "$run/lec"
+git archive HEAD arch_model benchmarks | tar -xmf - -C "$run"
+(cd "$run" && python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v)
+```
+
+On this host the Python environment was `~/.venvs/pytorch-cu132`. NumPy
+and SentencePiece came from `$GROQ_RUNS/py312`. Yosys 0.53+81 with slang,
+SBY v0.53-1-gb47d282 and Bitwuzla 1.0-prerelease came from an existing
+OSS CAD Suite. The native OpenROAD binary reported v2.0-17598-ga008522d8.
+No `verdi`, `lc_shell`, `pt_shell`, `StarRC`, `spyglass` or `vc_static` was
+found on this shell's PATH. The bundled ICC2 and FC launchers stopped at
+a missing `libsasl2.so.3`. These results do not establish commercial
+physical signoff capability.
+
+## Earlier recovery from dc648c2
 
 The source was checked against `dc648c242fb09e8d98d6cbf545756e1aea7a25d0` on
 `rgsver/uvm-regression`. The baseline contained 42 SystemVerilog files and 14,437

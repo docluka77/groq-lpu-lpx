@@ -1,4 +1,89 @@
 {
+  "wsl_recovery_e5565ee": {
+    "rtl": "e5565ee5e1851ae487cbaf5dc396ef1a470c6253",
+    "host": "HC-202609011030",
+    "platform": "WSL 2 Ubuntu 24.04",
+    "utc_day": "2026-12-26",
+    "tools": {
+      "verilator": "5.054",
+      "vcs": "X-2025.06-SP1",
+      "uvm": "1.2",
+      "dc": "X-2025.06-SP4",
+      "formality": "X-2025.06",
+      "yosys": "0.53+81 86282027c",
+      "sby": "v0.53-1-gb47d282",
+      "bitwuzla": "1.0-prerelease",
+      "python": "3.12.3",
+      "torch": "2.15.0+cu132",
+      "numpy": "1.26.4",
+      "sentencepiece": "0.2.1"
+    },
+    "resources": {
+      "cpu_ids": [
+        6,
+        7
+      ],
+      "threads_per_job": 1,
+      "cuda_visible_devices": "",
+      "logical_cpus": 20,
+      "ram_gib": 15
+    },
+    "model_sha256": {
+      "stories260K.bin": "b0a507e7ad0f626624f17112325e66691f9076d622e1d3274d103d00299f2696",
+      "tok512.model": "dfff07d929db979913f166ec94a6f5ecad4c70cfed8eb5c9cbe7e464455e46f5"
+    },
+    "lint_wall_cdc_pass": [
+      0,
+      1
+    ],
+    "chip_commercial_seeds_pass": [
+      9501,
+      9502,
+      9503,
+      9504,
+      9505,
+      9506
+    ],
+    "prog_cluster_seeds_pass_per_build": [
+      9101,
+      9102,
+      9103,
+      9104,
+      9105,
+      9106
+    ],
+    "prog_cluster_builds": [
+      "default",
+      "mxm-int8-only"
+    ],
+    "matching_program_files": 21,
+    "full_layer_gbin_sha256": "8fd2177d95352e0a59c2dd3f8f1b561282937e29fe455d862b3f78a2cd5f695c",
+    "full_layer_cycles": 569,
+    "full_layer_readbacks": 3,
+    "server_self_test": "PASS",
+    "sse_chunks": 12,
+    "mxm_vs_6616bd0_and_scalar": {
+      "edges": 12288,
+      "issues": 4186,
+      "adjacent": 1445,
+      "collisions": 521,
+      "resets": 18
+    },
+    "csr_bmc_steps": 20,
+    "icu_sat_steps": 8,
+    "icu_equiv_points": 2482,
+    "mxm_column_capture_sat": "PASS",
+    "dc_class_db_points": {
+      "csr": 1218,
+      "icu": 2562,
+      "multiplier": 16,
+      "column": 532,
+      "slice": 9900
+    },
+    "dc_scopes_total": 14228,
+    "golden_unittests_pass": 22,
+    "scope": "Targeted replay. Four Python tests read archived benchmark results. No new full-chip LEC, route, Qwen run or silicon signoff."
+  },
   "dc_class_db": {
     "groq_retire_port": {
       "total_cell_area_units": 13328.0,
