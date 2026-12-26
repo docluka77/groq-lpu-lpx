@@ -169,6 +169,7 @@ module dual_bank_mem_contract (
         .wr_agu_count0       (3'd0),
         .wr_agu_count1       (3'd0),
         .wr_agu_use          (1'b0),
+        .stream_in_offer(1'b0),
         .stream_in_valid     (we_i),
         .stream_in_bank      (w_bank),
         .stream_in_addr      (addr_i),

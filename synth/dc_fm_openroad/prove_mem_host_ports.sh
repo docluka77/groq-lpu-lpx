@@ -10,20 +10,21 @@ sha256sum "${src[@]}" "$REPO/formal/sram_mask_check.sv" >inputs.sha256
 hostname
 date -u
 echo "PID $$ CPUs $OR_CPUS"
-for mode in stream dual masked compact; do
-  host=1 compact=0 extra=() binding=""
+for mode in stream dual masked compact early early_masked early_compact; do
+  host=1 compact=0 early=0 extra=() binding=""
+  if [[ $mode == early* ]]; then early=1; fi
   case "$mode" in
     stream) host=0 ;;
-    masked|compact)
+    masked|compact|early_masked|early_compact)
       binding=-DSYNTH_ASAP7_SRAM
-      [[ "$mode" == masked ]] || compact=1
+      [[ "$mode" == *masked ]] || compact=1
       # The wrapper requires a bound memory during elaboration. Its outputs
       # do not feed the properties at the input pins.
       sed -n '/^module fakeram7_2048x39 /,/^endmodule/p' "$REPO/formal/sram_mask_check.sv" >"$mode.ram.sv"
       extra=("$mode.ram.sv") ;;
   esac
   cat >"$mode.ys" <<YS
-read_slang --single-unit -DSYNTHESIS $binding --top mem_host_ports_check -G HOST_PORT=$host -G COMPACT=$compact ${extra[*]} ${src[*]}
+read_slang --single-unit -DSYNTHESIS $binding --top mem_host_ports_check -G HOST_PORT=$host -G COMPACT=$compact -G EARLY=$early ${extra[*]} ${src[*]}
 prep -top mem_host_ports_check -flatten
 memory_map
 async2sync

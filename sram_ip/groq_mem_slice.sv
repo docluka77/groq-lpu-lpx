@@ -34,6 +34,7 @@ module groq_mem_slice #(
     ,parameter bit ASAP7_FULL_WORD_ONLY = 1'b0
 `endif
     ,parameter bit HOST_WRITE_PORT = 1'b0
+    ,parameter bit EARLY_WRITE_ADDR = 1'b0
 ) (
     input  wire                        clk,
     input  wire                        rst_n,
@@ -96,7 +97,11 @@ module groq_mem_slice #(
     input  wire                        host_wr_en,
     input  wire [BANK_ID_W-1:0]        host_wr_bank,
     input  wire [BANK_ADDR_W-1:0]      host_wr_addr,
-    input  wire [DATA_W-1:0]           host_wr_data
+    input  wire [DATA_W-1:0]           host_wr_data,
+
+    // Address lookahead only. When enabled this must agree with
+    // stream_in_valid whenever a stream write or read is issued.
+    input  wire                        stream_in_offer
 );
 
     // -------------------------------------------------------------------------
@@ -132,6 +137,7 @@ module groq_mem_slice #(
     );
 
     wire host_valid = HOST_WRITE_PORT && host_wr_en;
+    wire select_write_addr = EARLY_WRITE_ADDR ? stream_in_offer : stream_in_valid;
     wire write_collision = host_valid && stream_in_valid && (host_wr_bank == stream_in_bank);
     wire read_collision = rd_req_valid &&
                           ((stream_in_valid && (rd_req_bank == stream_in_bank)) ||
@@ -276,7 +282,9 @@ module groq_mem_slice #(
     genvar b, w;
     generate
         for (b = 0; b < NUM_BANKS; b++) begin : gen_banks
-            wire stream_hit = stream_in_valid && (stream_in_bank == BANK_ID_W'(b));
+            wire stream_bank_match = (stream_in_bank == BANK_ID_W'(b));
+            wire stream_hit = stream_in_valid && stream_bank_match;
+            wire addr_from_stream = select_write_addr && stream_bank_match;
             wire host_hit = host_valid && (host_wr_bank == BANK_ID_W'(b));
             wire is_wr_bank = stream_hit || host_hit;
             wire is_rd_bank = rd_req_valid    && (rd_req_bank    == BANK_ID_W'(b)) && !is_wr_bank;
@@ -289,7 +297,7 @@ module groq_mem_slice #(
             // Host takes priority only on a same-bank conflict. Its address
             // never passes through the stream AGU, even during stride setup.
             wire [BANK_ADDR_W-1:0] bank_addr = host_hit ? host_wr_addr :
-                                               stream_hit ? eff_wr_addr : eff_rd_addr;
+                                               addr_from_stream ? eff_wr_addr : eff_rd_addr;
             wire [CODE_W-1:0] bank_wdata = host_hit ? host_codeword : wr_codeword;
 
             logic [SUBWORDS-1:0] sub_bist_done;

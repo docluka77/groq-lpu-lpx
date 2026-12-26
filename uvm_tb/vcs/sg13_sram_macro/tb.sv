@@ -172,6 +172,7 @@ module sg13_sram_macro_tb;
     .rd_agu_stride0      ('0), .rd_agu_stride1('0), .rd_agu_count0('0), .rd_agu_count1('0), .rd_agu_use(1'b0),
     .wr_agu_cfg_load     (1'b0), .wr_agu_mode(2'd0), .wr_agu_base('0),
     .wr_agu_stride0      ('0), .wr_agu_stride1('0), .wr_agu_count0('0), .wr_agu_count1('0), .wr_agu_use(1'b0),
+    .stream_in_offer(1'b0),
     .stream_in_valid     (mif.stream_in_valid),
     .stream_in_bank      (mif.stream_in_bank),
     .stream_in_addr      (mif.stream_in_addr),

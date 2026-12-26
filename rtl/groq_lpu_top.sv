@@ -320,6 +320,23 @@ module groq_lpu_top #(
   // ---------------------------------------------------------------------------
   // Hop 1 (SLICE_MEM_W) & Hop 7 (SLICE_MEM_E): West & East SRAM Slices
   // ---------------------------------------------------------------------------
+  // A known issue bit qualifies commands, never the speculative address.
+  // Preserve the ICU's ternary merge for an unknown issue bit in simulation.
+  typedef struct packed {
+    logic [3:0] op;
+    logic [4:0] sid;
+    logic [P_MEM_BANK_ID_W-1:0] bank;
+    logic [P_MEM_ADDR_W-1:0] primary_addr, dual_addr;
+    logic wr_agu, rd_agu;
+  } mem_fields_t;
+
+  function automatic mem_fields_t mem_preview(input logic issue, input mem_fields_t raw);
+    case (issue)
+      1'b0, 1'b1: mem_preview = raw;
+      default:    mem_preview = issue ? raw : '0;
+    endcase
+  endfunction
+
   logic                      mem_w_wr_valid, mem_w_rd_valid, mem_w_out_valid;
   logic [P_MEM_BANK_ID_W-1:0] mem_w_wr_bank, mem_w_rd_bank;
   logic [P_MEM_ADDR_W-1:0]   mem_w_wr_addr, mem_w_rd_addr;
@@ -340,20 +357,31 @@ module groq_lpu_top #(
                            mem_w_is_dual);
   assign mem_w_rd_bank  = mem_w_is_dual ? slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][48 +: P_MEM_BANK_ID_W] :
                           slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_w_rd_addr  = mem_w_is_dual ? P_MEM_ADDR_W'({slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][51:50], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][47:40]}) :
-                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
-
-  assign mem_w_wr_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] &
-                           ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_EAST) ||
-                            (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][135:132] == groq_pkg::MEM_WRITE_WEST) ||
-                            mem_w_is_dual) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_W], stream_valid_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]);
-  assign mem_w_wr_bank  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_w_wr_addr  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W];
+  // Select both address operands ahead of ICU issue. A dual-bank
+  // instruction with an empty input stream can still perform its read.
+  // Keep the read bank register on the issued bundle for idle cycles.
+  wire mem_fields_t mem_w_pre = mem_preview(slice_vliw_valid_o[groq_pkg::SLICE_MEM_W], {
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][135:132],
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][111:107],
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W],
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][56 +: P_MEM_ADDR_W],
+      P_MEM_ADDR_W'({imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][51:50], imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][47:40]}),
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_W][19:18]
+  });
+  wire mem_w_dual_pre = (mem_w_pre.op == groq_pkg::MEM_RW_DUAL_BANK);
+  wire mem_w_offer = ((mem_w_pre.op == groq_pkg::MEM_WRITE_EAST) ||
+                      (mem_w_pre.op == groq_pkg::MEM_WRITE_WEST) || mem_w_dual_pre) &&
+                     select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_W],
+                                         stream_valid_west_o[groq_pkg::SLICE_MEM_W], mem_w_pre.sid);
+  assign mem_w_wr_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_W] & mem_w_offer;
+  assign mem_w_wr_bank  = mem_w_pre.bank;
+  assign mem_w_wr_addr  = mem_w_pre.primary_addr;
+  assign mem_w_rd_addr  = mem_w_dual_pre ? mem_w_pre.dual_addr : mem_w_pre.primary_addr;
   assign mem_w_wr_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_W], stream_data_west_o[groq_pkg::SLICE_MEM_W], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][111:107]);
 
   groq_mem_slice #(
     .HOST_WRITE_PORT (1'b1),
+    .EARLY_WRITE_ADDR (1'b1),
 `ifdef SYNTH_ASAP7_SRAM
     .ASAP7_FULL_WORD_ONLY (1'b1),  // stream_in_bwe_n tied low below
 `endif
@@ -371,7 +399,7 @@ module groq_lpu_top #(
     .rd_agu_stride1      (P_MEM_ADDR_W'(1)),
     .rd_agu_count0       (P_MEM_ADDR_W'(slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][47:40])),
     .rd_agu_count1       (P_MEM_ADDR_W'(1)),
-    .rd_agu_use          (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][18]),
+    .rd_agu_use          (mem_w_pre.rd_agu),
     .wr_agu_cfg_load     (mem_w_agu_cfg),
     .wr_agu_mode         (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][17:16]),
     .wr_agu_base         (mem_w_wr_addr),
@@ -379,12 +407,13 @@ module groq_lpu_top #(
     .wr_agu_stride1      (P_MEM_ADDR_W'(1)),
     .wr_agu_count0       (P_MEM_ADDR_W'(slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][47:40])),
     .wr_agu_count1       (P_MEM_ADDR_W'(1)),
-    .wr_agu_use          (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_W][19]),
+    .wr_agu_use          (mem_w_pre.wr_agu),
     .host_wr_en          (host_mem_w_wr_en_i),
     .host_wr_bank        (host_mem_w_bank_i),
     .host_wr_addr        (host_mem_w_addr_i),
     .host_wr_data        (host_mem_w_data_i),
     .stream_in_valid     (mem_w_wr_valid),
+    .stream_in_offer     (mem_w_offer),
     .stream_in_bank      (mem_w_wr_bank),
     .stream_in_addr      (mem_w_wr_addr),
     .stream_in_data      (mem_w_wr_data),
@@ -432,20 +461,31 @@ module groq_lpu_top #(
                            mem_e_is_dual);
   assign mem_e_rd_bank  = mem_e_is_dual ? slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][48 +: P_MEM_BANK_ID_W] :
                           slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_e_rd_addr  = mem_e_is_dual ? P_MEM_ADDR_W'({slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][51:50], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][47:40]}) :
-                          slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
-
-  assign mem_e_wr_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] &
-                           ((slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_EAST) ||
-                            (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][135:132] == groq_pkg::MEM_WRITE_WEST) ||
-                            mem_e_is_dual) &
-                           select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_E], stream_valid_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]);
-  assign mem_e_wr_bank  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W];
-  assign mem_e_wr_addr  = slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W];
+  // Select both address operands ahead of ICU issue. A dual-bank
+  // instruction with an empty input stream can still perform its read.
+  // Keep the read bank register on the issued bundle for idle cycles.
+  wire mem_fields_t mem_e_pre = mem_preview(slice_vliw_valid_o[groq_pkg::SLICE_MEM_E], {
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][135:132],
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][111:107],
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][56 + P_MEM_ADDR_W +: P_MEM_BANK_ID_W],
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][56 +: P_MEM_ADDR_W],
+      P_MEM_ADDR_W'({imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][51:50], imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][47:40]}),
+      imem_vliw_bundle_i[groq_pkg::SLICE_MEM_E][19:18]
+  });
+  wire mem_e_dual_pre = (mem_e_pre.op == groq_pkg::MEM_RW_DUAL_BANK);
+  wire mem_e_offer = ((mem_e_pre.op == groq_pkg::MEM_WRITE_EAST) ||
+                      (mem_e_pre.op == groq_pkg::MEM_WRITE_WEST) || mem_e_dual_pre) &&
+                     select_stream_valid(stream_valid_east_o[groq_pkg::SLICE_MEM_E],
+                                         stream_valid_west_o[groq_pkg::SLICE_MEM_E], mem_e_pre.sid);
+  assign mem_e_wr_valid = slice_vliw_valid_o[groq_pkg::SLICE_MEM_E] & mem_e_offer;
+  assign mem_e_wr_bank  = mem_e_pre.bank;
+  assign mem_e_wr_addr  = mem_e_pre.primary_addr;
+  assign mem_e_rd_addr  = mem_e_dual_pre ? mem_e_pre.dual_addr : mem_e_pre.primary_addr;
   assign mem_e_wr_data  = select_stream_data(stream_data_east_o[groq_pkg::SLICE_MEM_E], stream_data_west_o[groq_pkg::SLICE_MEM_E], slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][111:107]);
 
   groq_mem_slice #(
     .HOST_WRITE_PORT (1'b1),
+    .EARLY_WRITE_ADDR (1'b1),
 `ifdef SYNTH_ASAP7_SRAM
     .ASAP7_FULL_WORD_ONLY (1'b1),  // stream_in_bwe_n tied low below
 `endif
@@ -463,7 +503,7 @@ module groq_lpu_top #(
     .rd_agu_stride1      (P_MEM_ADDR_W'(1)),
     .rd_agu_count0       (P_MEM_ADDR_W'(slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][47:40])),
     .rd_agu_count1       (P_MEM_ADDR_W'(1)),
-    .rd_agu_use          (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][18]),
+    .rd_agu_use          (mem_e_pre.rd_agu),
     .wr_agu_cfg_load     (mem_e_agu_cfg),
     .wr_agu_mode         (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][17:16]),
     .wr_agu_base         (mem_e_wr_addr),
@@ -471,12 +511,13 @@ module groq_lpu_top #(
     .wr_agu_stride1      (P_MEM_ADDR_W'(1)),
     .wr_agu_count0       (P_MEM_ADDR_W'(slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][47:40])),
     .wr_agu_count1       (P_MEM_ADDR_W'(1)),
-    .wr_agu_use          (slice_vliw_bundle_o[groq_pkg::SLICE_MEM_E][19]),
+    .wr_agu_use          (mem_e_pre.wr_agu),
     .host_wr_en          (host_mem_e_wr_en_i),
     .host_wr_bank        (host_mem_e_bank_i),
     .host_wr_addr        (host_mem_e_addr_i),
     .host_wr_data        (host_mem_e_data_i),
     .stream_in_valid     (mem_e_wr_valid),
+    .stream_in_offer     (mem_e_offer),
     .stream_in_bank      (mem_e_wr_bank),
     .stream_in_addr      (mem_e_wr_addr),
     .stream_in_data      (mem_e_wr_data),

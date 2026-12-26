@@ -15,7 +15,11 @@ from chip_bank_select import CELL, PIN, BANK
 PREFIX = b"lpx_eco_"
 HEAD = b"  wire _0000000_;\n"
 INPUT = re.compile(rb"(?:A|B|C|D|E|S)\d*")
-NET = re.compile(rb"(?:_\d+_|[a-zA-Z][a-zA-Z0-9_]*|\\[\w.\[\]$]+ (?:\[\d+\])?)")
+NET = re.compile(rb"(?:_\d+_(?:\[\d+\])?|[a-zA-Z][a-zA-Z0-9_]*(?:\[\d+\])?|\\[\w.\[\]$]+ (?:\[\d+\])?)")
+
+
+SYNC_RESETS = {b"core_rst_n": "core_reset", b"aon_rst_n": "aon_reset",
+               b"\\gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.wr_rst_n ": "axis_reset"}
 
 
 def bank_roots(data):
@@ -35,7 +39,8 @@ def bank_roots(data):
 
 def collect(data, roots):
     loads = defaultdict(list)
-    sources = {}
+    from chip_control_cones import data_inputs
+    sources = {net: "input:" + net.decode() for net in data_inputs(data) & roots.keys()}
     for match in CELL.finditer(data):
         for pin in PIN.finditer(data, match.start(3), match.end(3)):
             port, net = pin.groups()
@@ -45,13 +50,13 @@ def collect(data, roots):
                 if net in sources:
                     raise ValueError("Multiple drivers")
                 sources[net] = match[2].decode() + "/" + port.decode()
-            elif not (INPUT.fullmatch(port) or (net == b"core_rst_n" and port in (b"RESETN", b"SETN"))):
+            elif not (INPUT.fullmatch(port) or (net in SYNC_RESETS and port in (b"RESETN", b"SETN"))):
                 raise ValueError("Unsupported control, clock or reset pin " + str(pin[0]))
             elif (match[2], port) != (roots[net][1], b"A"):
                 loads[net].append(pin.span(2))
     for net, (tag, _) in roots.items():
         if net not in sources or not loads[net] or not NET.fullmatch(net):
-            raise ValueError("Invalid, missing or unloaded root " + tag)
+            raise ValueError("Invalid, missing or unloaded root " + tag + " " + repr(net))
     return sources, loads
 
 
@@ -134,12 +139,16 @@ if __name__ == "__main__":
     ap.add_argument("--branch", type=int, default=6)
     ap.add_argument("--row-inputs", action="store_true", help="Also cover the 64 registered fetch feedback cones")
     ap.add_argument("--cone-limit", type=int, help="Also buffer high-load product and control nets")
+    ap.add_argument("--all-data", action="store_true",
+                    help="Also cover loaded input, combinational and QN data nets and all three synced resets")
     ap.add_argument("--bank-taper", action="store_true", help="Fixed three-stage drive sizing on the four bank trees")
     ap.add_argument("--control-taper", action="store_true", help="Use higher drive for the auxiliary data trees")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--core-reset", action="store_true", help="Also distribute core_rst_n")
     mode.add_argument("--reset-only", action="store_true", help="Core reset tree alone as a control")
     args = ap.parse_args()
+    if args.all_data and (not args.core_reset or args.cone_limit is None):
+        ap.error("All-data coverage requires --core-reset and --cone-limit")
     if args.row_inputs and args.cone_limit is None:
         ap.error("Row coverage requires a cone limit")
     if args.reset_only and (args.cone_limit is not None or args.bank_taper):
@@ -152,6 +161,8 @@ if __name__ == "__main__":
     targets = {} if args.reset_only else bank_roots(data)
     if args.reset_only or args.core_reset:
         targets[b"core_rst_n"] = ("core_reset", None)
+    if args.all_data:
+        targets.update({net: (name, None) for net, name in SYNC_RESETS.items()})
     if args.cone_limit is not None:
         if args.cone_limit <= args.leaf:
             ap.error("Additional roots must exceed leaf width")
@@ -160,7 +171,7 @@ if __name__ == "__main__":
         if args.row_inputs:
             from chip_fetch_paths import locate
             row_cells = locate(args.mapped)["row"]
-        selected = select(data, args.cone_limit, row_cells)
+        selected = select(data, args.cone_limit, row_cells, all_data=args.all_data)
         for n, net in enumerate(sorted(selected)):
             targets.setdefault(net, ("control_%04d" % n, None))
     edits, roots = plan(data, targets, args.leaf, args.branch, args.bank_taper, args.control_taper)
@@ -179,6 +190,8 @@ if __name__ == "__main__":
                   control_taper=args.control_taper, roots=roots)
     if args.row_inputs:
         result["row_inputs"] = True
+    if args.all_data:
+        result["all_data"] = True
     (args.out / "trees.json").write_text(json.dumps(result, indent=2) + "\n")
     print("CHIP_TREE_INSERTED", len(roots), sum(s["pins"] for s in roots.values()),
           sum(s["buffers"] for s in roots.values()), result["mapped_sha256"])

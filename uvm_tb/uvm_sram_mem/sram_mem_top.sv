@@ -42,6 +42,7 @@ module sram_mem_top;
         .wr_agu_count0       (vif.wr_agu_count0),
         .wr_agu_count1       (vif.wr_agu_count1),
         .wr_agu_use          (vif.wr_agu_use),
+        .stream_in_offer(1'b0),
         .stream_in_valid     (vif.stream_in_valid),
         .stream_in_bank      (vif.stream_in_bank),
         .stream_in_addr      (vif.stream_in_addr),

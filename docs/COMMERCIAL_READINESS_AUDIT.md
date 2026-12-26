@@ -1,5 +1,14 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [MEM address preselection](MEM_ADDRESS_PRESELECT.md) is the latest mapped
+> baseline. The direct reduced LPU RTL comparison passed 100,681 points.
+> The latest VCS snapshot covers 28/43 suites with 84 passes and 17 expected
+> failures. Both corners account for all 88,290 data endpoints, including
+> 40 constants and eight FIFO synchronizer first stages. The DOT engine
+> limits setup at −955.0883 ps TT and −2048.9241 ps SS before placement.
+> Full-chip gate equivalence, routed timing, CDC and signoff remain open.
+> Earlier results below describe their own revisions.
+
 > [Mapped fanout trials](CHIP_FANOUT.md) verify a buffer ECO on the fixed FF chip. The final cut passed 230,991 Formality points. Both corners pass pre-placement core reset recovery and removal across 61,092 pins. Product setup, reduction, ICU and telemetry still fail. Whole-chip RTL-to-gate LEC and a physical rerun remain open.
 
 > [ASAP7 RAM audit](ASAP7_SRAM_MASKS.md) found identical TT and nominally slow SRAM tables. The [reduced full-chip map](SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) uses FF storage. All seven of its directed setup searches still fail in both corners.
@@ -22,7 +31,7 @@ generation and serving metrics require further evidence.
 The [per-row decode trial](SRAM_WRITE_DECODE.md) is excluded from the
 production file lists. Its own standalone mapping gained 107.5281 ps
 on SS MBIST. The buffered chip map lost 35.1974 ps on that search.
-The production baseline remains the NIM map below.
+The NIM map below supplied the reference for MEM address preselection.
 
 [The NIM map](NIM_PRESELECT.md#chip-timing-after-nim-preselection)
 moves the SS ICU path to west SRAM. The address already arrives late

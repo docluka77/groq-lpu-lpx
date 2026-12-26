@@ -72,6 +72,15 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Verification and timing
 
+[MEM address preselection and clock-group coverage](docs/MEM_ADDRESS_PRESELECT.md)
+improve SS ICU and MBIST slack by 26.1583 and 70.1517 ps. At 1200 ps
+the reduced pre-placement chip still fails setup at −955.0883 ps TT
+and −2048.9241 ps SS. Both worst paths reach the low-precision DOT
+engine. TT WNS lost 0.8869 ps. The direct reduced LPU comparison passed
+100,681 points. The new RTL snapshot covers 28/43 VCS suites with 84
+passes and 17 expected failures. Older coverage and routing results
+below apply to their recorded RTL revisions.
+
 [Wide Split-KV rescaling](docs/SPLIT_KV_WIDE.md) uses existing 144-bit
 instructions. On the fixed 32K fixture the observed cosine against FP64
 rose from 0.584197 to 0.792598 and execution fell from 34,898 to 34,094

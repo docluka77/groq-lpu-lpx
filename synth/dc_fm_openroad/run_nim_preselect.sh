@@ -24,7 +24,7 @@ for f in "${paths[@]}" "$extra"; do
   mkdir -p "$out/ref/${f%/*}" "$out/impl/${f%/*}"
   git show "$base:$f" >"$out/ref/$f"
   cp "$f" "$out/impl/$f"
-  if [[ $f != rtl/groq_nim_realsync.sv && $f != rtl/groq_lpu_top.sv ]]; then
+  if [[ $f != rtl/groq_nim_realsync.sv && $f != rtl/groq_lpu_top.sv && $f != sram_ip/groq_mem_slice.sv ]]; then
     cmp "$out/ref/$f" "$f"
   fi
 done
@@ -40,14 +40,19 @@ if [[ $mode == vcs || $mode == vcs-pipe ]]; then
   fi
   sed -e 's/GROQ_NIM_REALSYNC_SV/GROQ_NIM_REALSYNC_REF_SV/g' \
       -e 's/\bgroq_nim_realsync\b/groq_nim_realsync_ref/g' ref/rtl/groq_nim_realsync.sv >nim_ref.sv
-  sed -e 's/GROQ_LPU_TOP_SV/GROQ_LPU_TOP_REF_SV/g' \
+  # The current LPU also carries the MEM lookahead. Compile the archived
+  # memory slice separately so the reference always sees its own decoder.
+  sed -e 's/\bgroq_mem_slice\b/groq_mem_slice_ref/g' ref/sram_ip/groq_mem_slice.sv >mem_ref.sv
+  sed -e 's/\bgroq_mem_slice\b/groq_mem_slice_ref/g' \
+      -e 's/GROQ_LPU_TOP_SV/GROQ_LPU_TOP_REF_SV/g' \
       -e 's/\bgroq_nim_realsync\b/groq_nim_realsync_ref/g' \
       -e 's/\bgroq_lpu_top\b/groq_lpu_top_ref/g' ref/rtl/groq_lpu_top.sv >lpu_ref.sv
   grep -q '^module groq_lpu_top_ref #' lpu_ref.sv
   grep -q '^  groq_nim_realsync_ref #' lpu_ref.sv
-  sha256sum nim_ref.sv lpu_ref.sv >> inputs.sha256
+  test "$(grep -c '^  groq_mem_slice_ref #' lpu_ref.sv)" = 2
+  sha256sum nim_ref.sv mem_ref.sv lpu_ref.sv >> inputs.sha256
   taskset -c "$OR_CPUS" vcs "${opts[@]}" -full64 -sverilog -timescale=1ns/1ps +incdir+impl/rtl +incdir+impl/sram_ip \
-    "${paths[@]/#/impl/}" nim_ref.sv lpu_ref.sv "$REPO/$tb" -top nim_preselect_tb -o simv >build.log 2>&1
+    "${paths[@]/#/impl/}" nim_ref.sv mem_ref.sv lpu_ref.sv "$REPO/$tb" -top nim_preselect_tb -o simv >build.log 2>&1
   taskset -c "$OR_CPUS" ./simv >run.log 2>&1
   grep -Fx "NIM_PRESELECT_CONFIG $config" run.log
   grep '^NIM_PRESELECT_PASS ' run.log

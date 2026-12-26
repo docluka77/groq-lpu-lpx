@@ -46,12 +46,14 @@ def check(before, after, out=None):
     edges = []
     loads = Counter(parent.values())
     offset = 0
+    reset_roots = {b"core_rst_n", b"aon_rst_n",
+                   b"\\gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.wr_rst_n "}
     for match in LEAF.finditer(stripped):
         wire = match[1]
         if wire not in parent:
             raise ValueError("Unknown leaf driver")
         root, depth = resolved[wire]
-        if match[0].startswith((b"    .SETN(", b"    .RESETN(")) and root != b"core_rst_n":
+        if match[0].startswith((b"    .SETN(", b"    .RESETN(")) and root not in reset_roots:
             raise ValueError("Unexpected reset source")
         addr = match.start(1) + offset
         if before[addr:addr+len(root)] != root or before[addr+len(root):addr+len(root)+1] != b")":

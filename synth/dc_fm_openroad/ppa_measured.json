@@ -1,4 +1,327 @@
 {
+  "mem_address_preselect": {
+    "reference_commit": "a99c70dc3afbce48620afcc4483bac32554bf2f7",
+    "report": "docs/MEM_ADDRESS_PRESELECT.md",
+    "host": "HC-202609011030",
+    "receipt": "recovery_e5565ee/memaddr01",
+    "scope": "Reduced single-Superlane FF chip, pre-placement, ideal clocks, no interconnect RC. Both maps use the same explicit data and reset buffer policy. Setup remains open.",
+    "technology": "ASAP7 predictive RVT, TT 0.70 V 25 C and SS 0.63 V 100 C",
+    "tools": {
+      "yosys": "0.53+81",
+      "opensta": "2.6.0",
+      "vcs": "X-2025.06-SP1",
+      "formality": "X-2025.06",
+      "verilator": "5.054"
+    },
+    "clocks_ps": {
+      "core": 1200,
+      "host_clk": 2400
+    },
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "invbuf_lib_sha256": "a4ceb32e418e1aac8667e28fbd8e9e46baf520180be4db075598a4d7c681a56e",
+    "tree_flags": "--bank-taper --core-reset --cone-limit 18 --control-taper --row-inputs --all-data",
+    "worst_core_path": "csr_dot_mode[2] to gen_lpx_engines.u_lpx_dot.tree_sum_comb[28]",
+    "endpoint_census": {
+      "flop_d": 87536,
+      "outputs": 754,
+      "timed": 88242,
+      "constant_d": 37,
+      "constant_ports": 3,
+      "fifo_sync_first": 8,
+      "unexplained": 0,
+      "reset_checks_per_type_per_corner": 63069
+    },
+    "validation": {
+      "vcs_manifest": {
+        "suites": 28,
+        "manifest_suites": 43,
+        "PASS": 84,
+        "EXPECTED_FAIL": 17,
+        "unexpected": 0
+      },
+      "replayed_fwht_vectors": 160,
+      "programs_per_mxm": 10,
+      "readback_words_per_mxm": 26880,
+      "partial_dots_per_mxm": 143360,
+      "mem_issue_cycles": 273,
+      "macro_pin_checks": 8672,
+      "mem_sat": 35,
+      "mutants_detected": 5,
+      "checker_tests": 37,
+      "lpu_rtl_formality": {
+        "passing": 100681,
+        "unmatched": 0,
+        "constant": 4148,
+        "unread": 56,
+        "scope": "INT8 only, VXM_PIPE_STAGE=1, PC_ROW=1, MEM_ADDR_W=3"
+      },
+      "full_chip_direct_rtl_to_gate": "open"
+    },
+    "prior": {
+      "raw_map_sha256": "cd433313700afdc0cd6e5d3e2e4add0b072001f597dca531b1bc7eeb844e2c40",
+      "buffered_map_sha256": "0508f5e051d6d7971dc8ddb83b92e2d1710e861607ffa48e61be4d0f749198cf",
+      "raw_instances": 784565,
+      "raw_area_um2": 103743.31932,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34601,
+          "BUFx12f": 416,
+          "BUFx4": 4759,
+          "BUFx5": 5631
+        },
+        "count": 45407,
+        "area_um2": 8314.43454
+      },
+      "sum_before_ties_um2": 112057.75386,
+      "tree_cut": {
+        "inputs": 4787,
+        "outputs": 582176,
+        "buffers": 45407,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "address_bits_from_icu": 24,
+      "excluding_host_write_on_graph_only": 24,
+      "tt": {
+        "groups": {
+          "core_max": {
+            "worst_ps": -954.2014,
+            "endpoints": 87180,
+            "violating": 12492,
+            "negative_sum_ps": -1440033.6009
+          },
+          "core_min": {
+            "worst_ps": 42.3979,
+            "endpoints": 87180,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_max": {
+            "worst_ps": 1922.5621,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_min": {
+            "worst_ps": 46.6328,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0
+        },
+        "reset_slack_ps": {
+          "recovery": 959.9679,
+          "removal": 133.3149
+        },
+        "directed_setup_ps": {
+          "mbist": 231.1986,
+          "icu": -83.7044,
+          "product": 49.139,
+          "reduce": -67.0662,
+          "telemetry": 203.3228
+        },
+        "row_inputs": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 382.8229,
+          "tns_ps": 0
+        },
+        "product_inputs": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 49.139,
+          "tns_ps": 0
+        }
+      },
+      "ss": {
+        "groups": {
+          "core_max": {
+            "worst_ps": -2051.9915,
+            "endpoints": 87180,
+            "violating": 33994,
+            "negative_sum_ps": -16309699.4043
+          },
+          "core_min": {
+            "worst_ps": 62.6402,
+            "endpoints": 87180,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_max": {
+            "worst_ps": 1758.4227,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_min": {
+            "worst_ps": 67.2266,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0
+        },
+        "reset_slack_ps": {
+          "recovery": 847.7304,
+          "removal": 201.4131
+        },
+        "directed_setup_ps": {
+          "mbist": -257.0027,
+          "icu": -719.5244,
+          "product": -538.0881,
+          "reduce": -710.2568,
+          "telemetry": -244.2458
+        },
+        "row_inputs": {
+          "endpoints": 64,
+          "violating": 9,
+          "worst_ps": -28.3858,
+          "tns_ps": -152.9868
+        },
+        "product_inputs": {
+          "endpoints": 8192,
+          "violating": 6157,
+          "worst_ps": -538.0881,
+          "tns_ps": -1881641.0399
+        }
+      }
+    },
+    "preselected": {
+      "raw_map_sha256": "500d6646aadf1befdb78f37dc7c5e182d349e52037f56976495afc8bf74eab82",
+      "buffered_map_sha256": "522e132e795a59ac81d58eb10a0f65359b1bb16a0e6a9b76298237e3579de072",
+      "raw_instances": 784575,
+      "raw_area_um2": 103724.91936,
+      "inserted_buffers": {
+        "masters": {
+          "BUFx10": 34730,
+          "BUFx12f": 416,
+          "BUFx4": 4765,
+          "BUFx5": 5652
+        },
+        "count": 45563,
+        "area_um2": 8343.82782
+      },
+      "sum_before_ties_um2": 112068.74718,
+      "tree_cut": {
+        "inputs": 4841,
+        "outputs": 584751,
+        "buffers": 45563,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "address_bits_from_icu": 24,
+      "excluding_host_write_on_graph_only": 0,
+      "tt": {
+        "groups": {
+          "core_max": {
+            "worst_ps": -955.0883,
+            "endpoints": 87180,
+            "violating": 12482,
+            "negative_sum_ps": -1330152.7013
+          },
+          "core_min": {
+            "worst_ps": 42.3979,
+            "endpoints": 87180,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_max": {
+            "worst_ps": 1922.5621,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_min": {
+            "worst_ps": 46.6328,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0
+        },
+        "reset_slack_ps": {
+          "recovery": 959.9679,
+          "removal": 133.3149
+        },
+        "directed_setup_ps": {
+          "mbist": 277.6266,
+          "icu": -57.5061,
+          "product": 51.2353,
+          "reduce": -68.8633,
+          "telemetry": 217.0385
+        },
+        "row_inputs": {
+          "endpoints": 64,
+          "violating": 0,
+          "worst_ps": 398.8184,
+          "tns_ps": 0
+        },
+        "product_inputs": {
+          "endpoints": 8192,
+          "violating": 0,
+          "worst_ps": 51.2353,
+          "tns_ps": 0
+        }
+      },
+      "ss": {
+        "groups": {
+          "core_max": {
+            "worst_ps": -2048.9241,
+            "endpoints": 87180,
+            "violating": 33866,
+            "negative_sum_ps": -15998486.002
+          },
+          "core_min": {
+            "worst_ps": 62.6402,
+            "endpoints": 87180,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_max": {
+            "worst_ps": 1758.4227,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_min": {
+            "worst_ps": 67.2266,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0
+        },
+        "reset_slack_ps": {
+          "recovery": 847.7304,
+          "removal": 201.4131
+        },
+        "directed_setup_ps": {
+          "mbist": -186.851,
+          "icu": -693.3661,
+          "product": -535.8034,
+          "reduce": -712.8649,
+          "telemetry": -225.7277
+        },
+        "row_inputs": {
+          "endpoints": 64,
+          "violating": 3,
+          "worst_ps": -13.0774,
+          "tns_ps": -36.5949
+        },
+        "product_inputs": {
+          "endpoints": 8192,
+          "violating": 6080,
+          "worst_ps": -535.8034,
+          "tns_ps": -1898869.9474
+        }
+      }
+    }
+  },
   "split_kv_wide_and_layer0": {
     "rtl": "426ed1b unchanged, compiler and verification changes only",
     "host": "HC-202609011030 WSL Ubuntu-24.04, VCS X-2025.06-SP1",

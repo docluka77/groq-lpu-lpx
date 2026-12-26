@@ -99,6 +99,18 @@ foreach c {tt ss} {
 }
 TCL
 fi
+if [[ ${OR_ALL_SYNC_RESETS:-0} == 1 ]]; then
+  cat >>targets.tcl <<'TCL'
+# Check every recovery/removal endpoint, including the AXI and AON domains.
+foreach c {tt ss} {
+    foreach delay {max min} {
+        set prefix "$work/${c}_${delay}"
+        report_checks -corner $c -path_delay $delay -path_group asynchronous -group_count 131072 -endpoint_count 1 -no_line_splits -format summary -digits 4 > ${prefix}_sync.rpt
+        report_checks -corner $c -path_delay $delay -path_group asynchronous -fields {slew capacitance input_pin net} -digits 4 -no_line_splits > ${prefix}_sync_detail.rpt
+    }
+}
+TCL
+fi
 sha256sum "$flow"/{run_chip_map_sta.sh,compare_chip_map_sta.py,compare_chip_trees.py,chip_pc_paths.py,chip_fetch_paths.py,chip_bank_select.py,chip_control_cones.py,chip_io.py,check_chip_grt.py} targets.tcl targets.json >checks.sha256
 if [[ -n ${OR_REPLAY_SDC:-} ]]; then
   sha256sum "$flow/chip_standalone_sta.tcl" map.sdc >>checks.sha256
