@@ -14,6 +14,7 @@ if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_mul8s groq_mxm
 for top in "$@"; do (
   params= slang=
   case "$top" in
+    groq_lpu_imem) file=$top; params=P_DEPTH=8; slang='-G P_DEPTH=8' ;;
     groq_csr_ctrl|groq_icu_slice|groq_mxm_zero_select) file=$top ;;
     groq_mxm_mul8s|groq_mxm_col_int8) file=groq_mxm_slice ;;
     groq_mxm_slice)
@@ -29,6 +30,10 @@ for top in "$@"; do (
   export FM_TOP="$top" FM_RTL_FILES="rtl/groq_pkg.sv rtl/$file.sv" FM_GATE_NETLIST="$out/${top}_mapped.v"
   export FM_OUT="$out/fm" FM_LIB_MODE=asap7_v FM_PARAMS="$params" FM_HIER_LEAF="" FM_SVF="" FM_MERGE_DUP_REGS=0
   sha256sum rtl/groq_pkg.sv "rtl/$file.sv" "$flow/asap7_dff_map_R.v" "$flow/fm_equiv.tcl" "$lib" $FM_ASAP7_STD_V > inputs.sha256
+  if [[ $top == groq_lpu_imem ]]; then
+    bash "$flow/prove_imem_rows.sh" "$out/row_proof"
+    sha256sum "$flow/prove_imem_rows.sh" "$REPO/formal/imem_row_check.sv" >> inputs.sha256
+  fi
   echo "Mapping $top $params"
   taskset -c "$OR_CPUS" yosys -m slang -q -l yosys.log -p "
     read_slang --single-unit --keep-hierarchy -DSYNTHESIS -Irtl --top $top $slang $FM_RTL_FILES;

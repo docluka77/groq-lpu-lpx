@@ -11,6 +11,7 @@ if (($# == 0)); then set -- groq_csr_ctrl groq_icu_slice groq_mxm_slice; fi
 for top in "$@"; do (
   params= leaves= svf=0
   case "$top" in
+    groq_lpu_imem) params=P_DEPTH=8; svf=1 ;;
     groq_csr_ctrl|groq_icu_slice) ;;
     groq_mxm_zero_select) svf=1 ;;
     groq_mxm_slice)

@@ -26,6 +26,23 @@ set hdlin_auto_top false
 set verification_failing_point_limit 20
 set verification_inversion_push true
 set sv_files [split $::env(FM_RTL_FILES) " "]
+if {$top eq "groq_lpu_imem" && $lib_mode eq "asap7_v"} {
+    # Scope this front-end diagnostic to the proven eight-row implementation.
+    # Keep the normal priority interpretation. Do not add assumptions on PC
+    # or on storage. The row proof uses the real enables for all eight slices.
+    if {$::env(FM_PARAMS) ne "P_DEPTH=8" || ![file isfile row_proof/result]} {
+        puts stderr "Missing IMEM row exclusivity proof"
+        exit 1
+    }
+    set fd [open row_proof/result r]
+    set row_status [gets $fd]
+    close $fd
+    if {$row_status ne "IMEM_ROWS_PROVEN slices=8 depth=8"} {exit 1}
+    puts $row_status
+    set hdlin_ignore_parallel_case true
+    set_mismatch_message_filter -warn FMR_ELAB-116
+}
+
 
 # Reference container (RTL) — optional DC SVF guidance for DesignWare multipliers
 if {[info exists ::env(FM_SVF)] && $::env(FM_SVF) ne ""} {
@@ -131,6 +148,16 @@ if {$top eq "groq_mxm_zero_select" && $lib_mode eq "asap7_v"} {
         for {set s 0} {$s < 16} {incr s} {
             for {set b 0} {$b < 128} {incr b} {
                 set idx [expr {$s * 128 + $b}]
+                set_user_match -type port "${ref_path}/${bus}\[$s\]\[$b\]" "${impl_path}/${bus}\[$idx\]"
+            }
+        }
+    }
+} elseif {$top eq "groq_lpu_imem" && $lib_mode eq "asap7_v"} {
+    # Same 8-slice packed interfaces as the ICU. The write port is 1-D.
+    foreach {bus width} {pc_slice_i 16 bundle_o 144} {
+        for {set s 0} {$s < 8} {incr s} {
+            for {set b 0} {$b < $width} {incr b} {
+                set idx [expr {$s * $width + $b}]
                 set_user_match -type port "${ref_path}/${bus}\[$s\]\[$b\]" "${impl_path}/${bus}\[$idx\]"
             }
         }

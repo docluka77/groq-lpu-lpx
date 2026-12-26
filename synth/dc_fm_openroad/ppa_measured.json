@@ -1,4 +1,127 @@
 {
+  "imem_8row_predecode": {
+    "host": "HC-202609011030",
+    "cpu": "16 and 17 individually, single worker per job",
+    "run": "recovery_e5565ee/imem01",
+    "base_commit": "85e3894b28442aef0f9022a5306a313621afb894",
+    "base_rtl_sha256": "28b8fe78cef0aa6e07dca8df67ee500b4a9d5df2b981d73ba31152b79a6f91ca",
+    "new_rtl_sha256": "14c9afef8f50344cfa02aa17e3e64a3ac1184511c33f9b5b90fcd3551b9e6a31",
+    "vcs": "X-2025.06-SP1",
+    "verilator": "5.054",
+    "yosys": "0.53+81",
+    "sta": "2.6.0",
+    "dc": "X-2025.06-SP4",
+    "fm": "X-2025.06",
+    "checked_fetches_each_revision": {
+      "1": 527184,
+      "7": 528816,
+      "8": 529088,
+      "256": 596544
+    },
+    "lint_cdc": [
+      0,
+      1
+    ],
+    "chip_commercial_pass": 6,
+    "cluster_pass_each": 6,
+    "program_files_equal": 21,
+    "full_layer_cycles": 569,
+    "full_layer_readbacks": 3,
+    "self_test": "PASS",
+    "yosys_equiv_points": 10376,
+    "dc_class_db_points": 10376,
+    "asap7_direct_fm_points": 10376,
+    "unmatched_points": 0,
+    "matched_inputs": 281,
+    "dc_svf_sha256": "4d2008bba6216fa5d42399b7a49fcf9389c3f033e2ff615b7b70468a08a7f56f",
+    "row_sat": "PASS, eight slices with all PC bits free. Duplicate-row mutant rejected.",
+    "first_cross_attempt": "FMR_ELAB-116 on possible case overlap. Retained as a warning only after the independent SAT proof.",
+    "timing_scope": "Standalone 8x8x144 IMEM, PC to instruction only. No wire RC or physical fanout repair.",
+    "pdk": "predictive ASAP7 RVT",
+    "period_ps": 1200,
+    "input_delay_ps": 120,
+    "output_delay_ps": 120,
+    "load_ff": 5,
+    "driver": "INVx1_ASAP7_75t_R",
+    "original": {
+      "mapped_sha256": "0b78d9f9000fd1c66707ffdc785daf73aaf3bbfe01a16d5a2274c3cc9553f082",
+      "area_um2": 6594.92766,
+      "flops": 9216,
+      "tt": {
+        "all": {
+          "pc": 2,
+          "bundle": 0,
+          "slack_ps": -12155.082
+        },
+        "pc98": {
+          "pc": 98,
+          "bundle": 1000,
+          "slack_ps": -10169.8135
+        },
+        "pc101": {
+          "pc": 101,
+          "bundle": 1001,
+          "slack_ps": 536.369
+        }
+      },
+      "ss": {
+        "all": {
+          "pc": 2,
+          "bundle": 0,
+          "slack_ps": -9913.3145
+        },
+        "pc98": {
+          "pc": 98,
+          "bundle": 1000,
+          "slack_ps": -9505.792
+        },
+        "pc101": {
+          "pc": 101,
+          "bundle": 1001,
+          "slack_ps": 283.2663
+        }
+      }
+    },
+    "candidate": {
+      "mapped_sha256": "95f389e5857eb44e594ea41a94d0f1013494ef8c2f9a6e11a9ab1ca3e0a5204a",
+      "area_um2": 5902.75674,
+      "flops": 9216,
+      "tt": {
+        "all": {
+          "pc": 119,
+          "bundle": 1150,
+          "slack_ps": 362.7164
+        },
+        "pc98": {
+          "pc": 98,
+          "bundle": 887,
+          "slack_ps": 408.8063
+        },
+        "pc101": {
+          "pc": 101,
+          "bundle": 1000,
+          "slack_ps": 379.3112
+        }
+      },
+      "ss": {
+        "all": {
+          "pc": 119,
+          "bundle": 1150,
+          "slack_ps": 21.8465
+        },
+        "pc98": {
+          "pc": 98,
+          "bundle": 887,
+          "slack_ps": 98.3327
+        },
+        "pc101": {
+          "pc": 101,
+          "bundle": 1000,
+          "slack_ps": 43.1829
+        }
+      }
+    }
+  },
   "chip_int8_zero_select_mapped_comparison": {
     "baseline_rtl": "e5565ee5e1851ae487cbaf5dc396ef1a470c6253",
     "candidate_rtl": "97cd8bc2b611744ed9761f9e6897db4c01e7cc2b",

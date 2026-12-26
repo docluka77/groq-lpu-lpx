@@ -57,14 +57,43 @@ module groq_lpu_imem #(
     end
   end
 
-  always_comb begin
-    for (int s = 0; s < P_NUM_SLICES; s++) begin
-      if (pc_slice_i[s] < 16'(P_DEPTH)) begin
+  // The eight-entry LPX store shares a full PC row decode across the
+  // instruction bits. A one-hot parallel mux also preserves the selected
+  // four-state word. No hit, including an unknown PC, selects slice HALT.
+  if (P_DEPTH == 8 && P_ADDR_W == 3) begin : gen_predecode
+    for (genvar s = 0; s < P_NUM_SLICES; s++) begin : gen_fetch
+      (* keep = "true" *) logic [7:0] row_hit;
+      always_comb begin
+        for (int a = 0; a < 8; a++) begin
+          row_hit[a] = (pc_slice_i[s] == 16'(a));
+        end
         pc_oob_o[s] = 1'b0;
-        bundle_o[s] = mem[s][pc_slice_i[s][P_ADDR_W-1:0]];
-      end else begin
-        pc_oob_o[s] = 1'b1;
-        bundle_o[s] = make_halt_instr(4'(s));
+        unique case (1'b1)
+          row_hit[0]: bundle_o[s] = mem[s][0];
+          row_hit[1]: bundle_o[s] = mem[s][1];
+          row_hit[2]: bundle_o[s] = mem[s][2];
+          row_hit[3]: bundle_o[s] = mem[s][3];
+          row_hit[4]: bundle_o[s] = mem[s][4];
+          row_hit[5]: bundle_o[s] = mem[s][5];
+          row_hit[6]: bundle_o[s] = mem[s][6];
+          row_hit[7]: bundle_o[s] = mem[s][7];
+          default: begin
+            bundle_o[s] = make_halt_instr(4'(s));
+            pc_oob_o[s] = 1'b1;
+          end
+        endcase
+      end
+    end
+  end else begin : gen_indexed
+    always_comb begin
+      for (int s = 0; s < P_NUM_SLICES; s++) begin
+        if (pc_slice_i[s] < 16'(P_DEPTH)) begin
+          pc_oob_o[s] = 1'b0;
+          bundle_o[s] = mem[s][pc_slice_i[s][P_ADDR_W-1:0]];
+        end else begin
+          pc_oob_o[s] = 1'b1;
+          bundle_o[s] = make_halt_instr(4'(s));
+        end
       end
     end
   end
