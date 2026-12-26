@@ -3,7 +3,7 @@
 
 [English](README.md)　·　[架构图解](docs/ARCHITECTURE.md)　·　[五页矢量图册](docs/figures/architecture.pdf)　·　[快速开始](#快速开始)　·　[验证与时序](#验证与时序)　·　[MIT](LICENSE)
 
-> 当前是 [`rgsver/uvm-regression` 开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)。图表和实测结果对应 `e5565ee`，源码链接跟随当前分支。
+> 当前是 [`rgsver/uvm-regression` 开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)。示意图和布线结果对应 `e5565ee`，后续实验单列所测版本，源码链接跟随当前分支。
 
 [![单芯片接口、八个切片和方向相反的两组流寄存器](docs/figures/soc.svg)](docs/ARCHITECTURE.md#one-chip)
 
@@ -41,6 +41,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 - [重跑两套集群配置与 Formality](docs/MXM_CTRL_RETIME.md#replay)。对比默认精度与 INT8 专用配置下生成的程序、初始化文件和读回结果。
 
 ## 验证与时序
+
+[全芯片 IMEM 对照](docs/IMEM_PREDECODE.md#full-chip-comparison-before-placement)中，`164467d` 映射单元减少 11,873 个。布局前 SS 下，MXM 所有 PC 位到 APB 的最差建立裕量从 −10,765.5 ps 改善到 −1,253.2 ps。单看 PC[101] 则退化 237.1 ps，成为新的最差位。两角的七组定向检查都仍有违例。
 
 [八行 IMEM 预译码](docs/IMEM_PREDECODE.md)使该模块的映射面积降低 10.50%。独立取指路径的 SS 建立时间裕量为 +21.85 ps。新旧 RTL、DC 原生 SVF 和 ASAP7 跨工具等价检查各通过 10,376 个比较点。
 

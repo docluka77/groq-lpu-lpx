@@ -1,4 +1,287 @@
 {
+  "chip_imem_8row_mapped_comparison": {
+    "baseline_rtl": "85e3894b28442aef0f9022a5306a313621afb894",
+    "candidate_rtl": "164467dd8c56d53d5c665841adfaaf8c1544f906",
+    "host": "HC-202609011030",
+    "top": "groq_lpu_chip_top",
+    "preset": "chip_top_v2_lpx_7nm",
+    "pdk": "predictive ASAP7 RVT",
+    "core_ps": 1200,
+    "host_ps": 2400,
+    "yosys": "0.53+81",
+    "setup_searches_only": true,
+    "global_route_performed": false,
+    "runs": [
+      "map01",
+      "sta_new01",
+      "imem01/map",
+      "imem01/sta"
+    ],
+    "candidate_map": {
+      "cpu": 16,
+      "elapsed_s": 1213.31,
+      "max_rss_kib": 4637744
+    },
+    "candidate_sta": {
+      "cpu": 16,
+      "threads": 1,
+      "elapsed_s": 101.51,
+      "max_rss_kib": 3695128
+    },
+    "load_scope": "Direct cell input pins on positive named PC nets, excluding downstream inversion and decoding.",
+    "stage": "unplaced, ideal clocks, no interconnect RC or fanout repair",
+    "inputs": {
+      "openroad": "v2.0-17598-ga008522d8",
+      "flow_and_libs": {
+        "chip_mxm_paths.py": "bd30d2b540ef90de16d5d7f8781402a0cf0539d7747e863b1c8547d218422fb2",
+        "openroad_pr.tcl": "971b2fc1bec8768017131d8c2aaec07c0cabade5ff3a08cae471d4a8ef5ea156",
+        "asap7_literal_ties.tcl": "e13fd2d325217f5c77eddf41c457cef07f708e6f61e3e248432d7ff7ac2cb364",
+        "asap7sc7p5t_AO_RVT_TT_nldm_211120.lib": "b1ece108c0a2acd8d01c05cee6daee2834425037b1d9aad625d6f1dd640f1940",
+        "asap7sc7p5t_INVBUF_RVT_TT_nldm_220122.lib": "a4ceb32e418e1aac8667e28fbd8e9e46baf520180be4db075598a4d7c681a56e",
+        "asap7sc7p5t_OA_RVT_TT_nldm_211120.lib": "6529c6c72465cd133dfbfb03952327ab2774bb6aa4be866d78fd7bc6c58c9f6f",
+        "asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib": "d7645ec4770eb270530bfb853b079e0ba4e4ab1d71c9a4e21dac68d34215b089",
+        "asap7sc7p5t_SIMPLE_RVT_TT_nldm_211120.lib": "fa92e6ab1481810602811b1eea54bc016a341f11fb5188d7512c026599adf038",
+        "asap7sc7p5t_AO_RVT_SS_nldm_211120.lib": "55584f8ac4910eefdbaf0183b021681cd87b3b9d62a62d6f802a601e79002df9",
+        "asap7sc7p5t_INVBUF_RVT_SS_nldm_220122.lib": "971247fdbb98c969300444c440ce5a5f3bc64a17c402e2025cf09c87908e97c0",
+        "asap7sc7p5t_OA_RVT_SS_nldm_211120.lib": "bf962aaa931b8bfeb8133719db6f6da0dde86fb373dd03629bf492f33f75c649",
+        "asap7sc7p5t_SEQ_RVT_SS_nldm_220123.lib": "ad7e63d10310a85b37d8e55cde79cad9710c76ea1aaeebe40105c32ba1f72410",
+        "asap7sc7p5t_SIMPLE_RVT_SS_nldm_211120.lib": "29f2d9c5153299a3907df523633bb84fda8f291d90b3b0058d22ed5d67e719ee"
+      },
+      "sdc_sha256_no_comments": "2db3e21bfb9370c9005a9ffcf19fc69f57fada1b3c700378fd5a129571e118fa"
+    },
+    "baseline": {
+      "mapped_sha256": "7468cc2d201a8edd67eaa16a76022976cdebcd389b1486b44d97653f166dc4b2",
+      "area_with_ties_um2": 108775.4022,
+      "paths": {
+        "tt": {
+          "mbist": {
+            "start": "_1427937_",
+            "end": "_0937557_",
+            "slack_ps": -11090.8584,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1430420_",
+            "end": "_0937557_",
+            "slack_ps": -9253.957,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0998024_",
+            "end": "_0999479_",
+            "slack_ps": -78037.7734,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1221584_",
+            "end": "_1123160_",
+            "slack_ps": -90.7785,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": "_0915852_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -269.7178,
+            "status": "VIOLATED"
+          },
+          "pc": {
+            "start": "_0915849_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -10954.1367,
+            "status": "VIOLATED"
+          },
+          "telemetry": {
+            "start": "_0915849_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -10954.1367,
+            "status": "VIOLATED"
+          }
+        },
+        "ss": {
+          "mbist": {
+            "start": "_1427937_",
+            "end": "_1464673_",
+            "slack_ps": -10772.8779,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1430420_",
+            "end": "_1464673_",
+            "slack_ps": -8822.5664,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0998024_",
+            "end": "_0999527_",
+            "slack_ps": -37199.9883,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1221584_",
+            "end": "_1123160_",
+            "slack_ps": -758.6248,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": "_0915852_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -1016.1977,
+            "status": "VIOLATED"
+          },
+          "pc": {
+            "start": "_0915849_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -10765.4941,
+            "status": "VIOLATED"
+          },
+          "telemetry": {
+            "start": "_0915849_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -10765.4941,
+            "status": "VIOLATED"
+          }
+        }
+      },
+      "standard_cells": 785122,
+      "activation_bits_in_apb_fanin": {
+        "w": 0,
+        "e": 0
+      },
+      "yosys_area_um2": 103749.2388,
+      "scope_markers": 647,
+      "worst_mxm_pc_bit": 98,
+      "fanout_anchors": 280,
+      "row_hit_bits": 0,
+      "max_named_pc_load_pins": 841,
+      "pc98_load_pins": 706
+    },
+    "candidate": {
+      "mapped_sha256": "357d6365acad4c3080b47a407a062abe59d646ee6192ec3cf7fb6a87b1491b58",
+      "area_with_ties_um2": 107972.4524,
+      "paths": {
+        "tt": {
+          "mbist": {
+            "start": "_1414786_",
+            "end": "_0921824_",
+            "slack_ps": -10633.5049,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1417269_",
+            "end": "_0921824_",
+            "slack_ps": -9196.4141,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0984958_",
+            "end": "_0986413_",
+            "slack_ps": -78037.7734,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1131360_",
+            "end": "_1111050_",
+            "slack_ps": -94.4796,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": "_0903784_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -420.7726,
+            "status": "VIOLATED"
+          },
+          "pc": {
+            "start": "_0903784_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -420.7726,
+            "status": "VIOLATED"
+          },
+          "telemetry": {
+            "start": "_0903784_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -420.7726,
+            "status": "VIOLATED"
+          }
+        },
+        "ss": {
+          "mbist": {
+            "start": "_1414786_",
+            "end": "_0918356_",
+            "slack_ps": -9596.9121,
+            "status": "VIOLATED"
+          },
+          "icu": {
+            "start": "_1417269_",
+            "end": "_0918356_",
+            "slack_ps": -7049.6865,
+            "status": "VIOLATED"
+          },
+          "product": {
+            "start": "_0984958_",
+            "end": "_0986413_",
+            "slack_ps": -37199.9922,
+            "status": "VIOLATED"
+          },
+          "reduce": {
+            "start": "_1012307_",
+            "end": "_0985341_",
+            "slack_ps": -763.5652,
+            "status": "VIOLATED"
+          },
+          "pc101": {
+            "start": "_0903784_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -1253.2489,
+            "status": "VIOLATED"
+          },
+          "pc": {
+            "start": "_0903784_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -1253.2489,
+            "status": "VIOLATED"
+          },
+          "telemetry": {
+            "start": "_0903784_",
+            "end": "csr_prdata_o[29]",
+            "slack_ps": -1253.2489,
+            "status": "VIOLATED"
+          }
+        }
+      },
+      "standard_cells": 773249,
+      "activation_bits_in_apb_fanin": {
+        "w": 0,
+        "e": 0
+      },
+      "yosys_area_um2": 102943.27098,
+      "scope_markers": 647,
+      "worst_mxm_pc_bit": 101,
+      "fanout_anchors": 280,
+      "row_hit_bits": 64,
+      "max_named_pc_load_pins": 6,
+      "pc98_load_pins": 3
+    },
+    "delta_slack_ps": {
+      "tt": {
+        "mbist": 457.3535,
+        "icu": 57.5429,
+        "product": 0.0,
+        "reduce": -3.7011,
+        "pc101": -151.0548,
+        "pc": 10533.3641,
+        "telemetry": 10533.3641
+      },
+      "ss": {
+        "mbist": 1175.9658,
+        "icu": 1772.8799,
+        "product": -0.0039,
+        "reduce": -4.9404,
+        "pc101": -237.0512,
+        "pc": 9512.2452,
+        "telemetry": 9512.2452
+      }
+    }
+  },
   "imem_8row_predecode": {
     "host": "HC-202609011030",
     "cpu": "16 and 17 individually, single worker per job",

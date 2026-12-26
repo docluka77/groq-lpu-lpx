@@ -3,7 +3,7 @@
 
 [简体中文](README.zh-CN.md)　·　[Architecture guide](docs/ARCHITECTURE.md)　·　[Five figures (PDF)](docs/figures/architecture.pdf)　·　[Quick start](#quick-start)　·　[Results](#verification-and-timing)　·　[MIT](LICENSE)
 
-> You are viewing the [engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression). Figures and measurements refer to `e5565ee`. Source links follow this branch.
+> You are viewing the [engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression). Figures and routed measurements refer to `e5565ee`. Later experiments identify the tested RTL below. Source links follow this branch.
 
 [![Single-chip interfaces and the eight slices of one superlane, with sixteen registered streams in each direction](docs/figures/soc.svg)](docs/ARCHITECTURE.md#one-chip)
 
@@ -71,6 +71,8 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 </details>
 
 ## Verification and timing
+
+[Full-chip IMEM results](docs/IMEM_PREDECODE.md#full-chip-comparison-before-placement) at `164467d` show 11,873 fewer mapped cells. Before placement, worst MXM PC to APB setup slack at SS improved from −10,765.5 to −1,253.2 ps. PC101 lost 237.1 ps and became the limiting bit. All seven directed checks still fail in both corners.
 
 [Eight-row IMEM predecode](docs/IMEM_PREDECODE.md) reduced the mapped block area by 10.50%. The standalone SS fetch probe has +21.85 ps of setup slack. RTL equivalence, DC with native SVF and ASAP7 cross-tool LEC each passed 10,376 points.
 
