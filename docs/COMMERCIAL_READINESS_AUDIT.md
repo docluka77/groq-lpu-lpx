@@ -17,6 +17,11 @@
 > DC example-library build. The older build retains 31 unverified bits.
 > Both ASAP7 RTL-to-gates equivalence and chip setup closure remain open.
 
+> [Critical DOT loads](CHIP_DOT_LOADS.md) improved setup on the reduced
+> `4ab2e8c` chip at 1200 ps. Pre-placement TT/SS still fail at
+> −943.3392/−2025.0275 ps. Structural recovery covers nine direct pins,
+> and a buffer-only cut checks 584,442 remaining sinks.
+
 > [Corrected map](DOT_SCALE_TIMING.md) still fails 12,499 TT and
 > 33,946 SS core setup endpoints. The timing search and the tree
 > equivalence check are separate from the numerical tests below.

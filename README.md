@@ -107,6 +107,11 @@ program-cluster runs passed. The engine still uses one scale pair per
 32 terms. Earlier timing and cumulative regression results below apply
 to their original RTL snapshots.
 
+[Critical DOT loads](docs/CHIP_DOT_LOADS.md) improved 1200 ps pre-placement
+setup WNS by 20.0082 ps TT and 41.2752 ps SS on a fresh `4ab2e8c` map.
+The nine-pin candidate still fails at −943.3392/−2025.0275 ps. Hold and
+electrical checks pass. All 11,822/33,938 failing endpoints remain.
+
 [Local DMA write grants](docs/DMA_LOCAL_GRANTS.md) bring pre-placement
 1200 ps core setup WNS to −963.3474 ps TT and −2066.3027 ps SS.
 The aggregate negative slack improves at both corners, with 677 fewer

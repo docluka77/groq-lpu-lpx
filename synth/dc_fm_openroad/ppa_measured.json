@@ -1,4 +1,667 @@
 {
+  "chip_critical_bypass": {
+    "rtl_commit": "4ab2e8c660627424202231090e330106511dfe7d",
+    "host": "HC-202609011030",
+    "cpu": 16,
+    "scope": "Single superlane, reduced FF memories, predictive ASAP7 RVT, ideal clocks and zero wire RC before placement. LEC covers only buffer trees.",
+    "core_period_ps": 1200,
+    "yosys": "0.53+81",
+    "opensta": "2.6.0",
+    "formality": "X-2025.06",
+    "raw_sha256": "eae9c08a37b731bad3642959648b05cce9d167130b8b73bcdcdf9ca7523259df",
+    "raw_cells": 785366,
+    "raw_area_um2": 103748.49522,
+    "steps": "B is the freshly mapped baseline. C and D each list pins changed since the preceding map. Deltas use B throughout.",
+    "chipB": {
+      "mapped_sha256": "333cf04d482b8747c7043faf590d8647105324e64a77304d4068b0a9d47b973c",
+      "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+      "tt": {
+        "core_max": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -963.3474,
+          "endpoints": 87180,
+          "violating": 11822,
+          "negative_sum_ps": -910203.5971,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0,
+          "delta_wns_ps": 0.0,
+          "delta_sum_ps": 0.0
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 42.3979,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0740207_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "recovery": {
+          "endpoints": 63069,
+          "worst_ps": 958.8325,
+          "violating": 0
+        },
+        "removal": {
+          "endpoints": 63069,
+          "worst_ps": 133.3149,
+          "violating": 0
+        },
+        "directed_ps": {
+          "telemetry": 217.0385,
+          "mbist": 315.73,
+          "icu": -70.4325,
+          "product": 53.9455,
+          "reduce": -68.1598
+        }
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -2066.3027,
+          "endpoints": 87180,
+          "violating": 33938,
+          "negative_sum_ps": -14892403.5949,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0,
+          "delta_wns_ps": 0.0,
+          "delta_sum_ps": 0.0
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 62.6402,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_max": {
+          "start": "_0741278_",
+          "end": "_0740207_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "recovery": {
+          "endpoints": 63069,
+          "worst_ps": 845.9998,
+          "violating": 0
+        },
+        "removal": {
+          "endpoints": 63069,
+          "worst_ps": 201.4131,
+          "violating": 0
+        },
+        "directed_ps": {
+          "telemetry": -225.7277,
+          "mbist": -129.8349,
+          "icu": -716.0719,
+          "product": -529.9619,
+          "reduce": -712.1117
+        }
+      },
+      "dff_d": 87536,
+      "outputs": 754,
+      "constant_count": 40,
+      "gray_cdc_count": 8,
+      "unaccounted": 0,
+      "dot_sum_registers": 32,
+      "timed_by_group": {
+        "core": 87180,
+        "host_clk": 1062
+      },
+      "buffer_lec": {
+        "inputs": 4812,
+        "outputs": 584451,
+        "buffers": 45544,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "report_sha256": {
+        "groups/groups.json": "ead4bb8fb76382142b68f13f275272f38ea04d8da756389abee8b833d7ab224f",
+        "census.log": "630d1a99da7efebcad8162eaa14f3318d84b57b50ef3354689a6b6d27ddf1b12",
+        "resets.log": "cdfced3192d6a7bd49015c9f6b8e79e561c6617e34b1df2b08f4cb627557bee0",
+        "dual.log": "edc6c2875b6aedaab4b1a588f49832c43134f08db34471ff7336463bf0c4c68e",
+        "buffers/fm.log": "4fcbee2522824ca06f0b3b025b52ea576faf51b8dc2ebe545c55cc47221aea29"
+      }
+    },
+    "chipC": {
+      "mapped_sha256": "0c53efe48744906006f8af1850288ae4746c2b901f01476866656bdea99542ac",
+      "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+      "tt": {
+        "core_max": {
+          "start": "dot_act_stream_i[60]",
+          "end": "_0785235_",
+          "worst_ps": -960.3438,
+          "endpoints": 87180,
+          "violating": 11822,
+          "negative_sum_ps": -910189.1996,
+          "gained": 38,
+          "lost": 16,
+          "min_delta_ps": -3.0621,
+          "max_delta_ps": 14.5416,
+          "new_failures": 0,
+          "fixed": 0,
+          "delta_wns_ps": 3.0036,
+          "delta_sum_ps": 14.3975
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 42.3979,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 28,
+          "lost": 3,
+          "min_delta_ps": -17.9946,
+          "max_delta_ps": 3.0573,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0740207_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "recovery": {
+          "endpoints": 63069,
+          "worst_ps": 958.8325,
+          "violating": 0
+        },
+        "removal": {
+          "endpoints": 63069,
+          "worst_ps": 133.3149,
+          "violating": 0
+        },
+        "directed_ps": {
+          "telemetry": 217.0385,
+          "mbist": 315.73,
+          "icu": -70.4325,
+          "product": 53.9455,
+          "reduce": -68.1598
+        }
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -2057.531,
+          "endpoints": 87180,
+          "violating": 33938,
+          "negative_sum_ps": -14891155.9096,
+          "gained": 53,
+          "lost": 3,
+          "min_delta_ps": -4.0628,
+          "max_delta_ps": 62.1992,
+          "new_failures": 0,
+          "fixed": 0,
+          "delta_wns_ps": 8.7717,
+          "delta_sum_ps": 1247.6853
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 62.6402,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 34,
+          "lost": 3,
+          "min_delta_ps": -0.0015,
+          "max_delta_ps": 4.274,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_max": {
+          "start": "_0741278_",
+          "end": "_0740207_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "recovery": {
+          "endpoints": 63069,
+          "worst_ps": 845.9998,
+          "violating": 0
+        },
+        "removal": {
+          "endpoints": 63069,
+          "worst_ps": 201.4131,
+          "violating": 0
+        },
+        "directed_ps": {
+          "telemetry": -225.7277,
+          "mbist": -129.8349,
+          "icu": -716.0719,
+          "product": -529.9619,
+          "reduce": -712.1117
+        }
+      },
+      "dff_d": 87536,
+      "outputs": 754,
+      "constant_count": 40,
+      "gray_cdc_count": 8,
+      "unaccounted": 0,
+      "dot_sum_registers": 32,
+      "timed_by_group": {
+        "core": 87180,
+        "host_clk": 1062
+      },
+      "buffer_lec": {
+        "inputs": 4812,
+        "outputs": 584446,
+        "buffers": 45544,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "report_sha256": {
+        "groups/groups.json": "41b5faff304a5e7209bbc2453af85db14f058cec493b09a1872d7040296a1694",
+        "census.log": "a240049af676046bf057c891f74391558af75982f3dccc6b711362f03f797a1d",
+        "resets.log": "a269129a75cf2885787d1e6cdd5cdd3f7faffe4a568562297e9f61859daafec2",
+        "dual.log": "edc6c2875b6aedaab4b1a588f49832c43134f08db34471ff7336463bf0c4c68e",
+        "buffers/fm.log": "96804462abc06922af1b57b87012516ecd080e9ff19d4dddff6debac7532c01d"
+      },
+      "pins": [
+        {
+          "sink": "_0759907_/B",
+          "root": "_0069886_",
+          "leaf": "lpx_eco_n17097",
+          "depth": 1,
+          "corners": [
+            "ss",
+            "tt"
+          ]
+        },
+        {
+          "sink": "_0759912_/A",
+          "root": "_0069985_",
+          "leaf": "lpx_eco_n17099",
+          "depth": 1,
+          "corners": [
+            "ss",
+            "tt"
+          ]
+        },
+        {
+          "sink": "_0760119_/A",
+          "root": "_0070040_",
+          "leaf": "lpx_eco_n17103",
+          "depth": 1,
+          "corners": [
+            "ss",
+            "tt"
+          ]
+        },
+        {
+          "sink": "_0766749_/B",
+          "root": "_0089654_",
+          "leaf": "lpx_eco_n17458",
+          "depth": 2,
+          "corners": [
+            "ss"
+          ]
+        },
+        {
+          "sink": "_0759577_/A",
+          "root": "csr_dot_mode[2]",
+          "leaf": "lpx_eco_n42125",
+          "depth": 1,
+          "corners": [
+            "ss",
+            "tt"
+          ]
+        }
+      ]
+    },
+    "chipD": {
+      "mapped_sha256": "9a953d0fbd1203aa4d7540b70a6a251b6d919e09a60304c8dffdc071e0859e4f",
+      "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+      "tt": {
+        "core_max": {
+          "start": "dot_act_stream_i[40]",
+          "end": "_0785235_",
+          "worst_ps": -943.3392,
+          "endpoints": 87180,
+          "violating": 11822,
+          "negative_sum_ps": -909934.2268,
+          "gained": 38,
+          "lost": 16,
+          "min_delta_ps": -5.9753,
+          "max_delta_ps": 20.0087,
+          "new_failures": 0,
+          "fixed": 0,
+          "delta_wns_ps": 20.0082,
+          "delta_sum_ps": 269.3703
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 42.3979,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 28,
+          "lost": 3,
+          "min_delta_ps": -17.9946,
+          "max_delta_ps": 4.4339,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_max": {
+          "start": "s_axis_tvalid",
+          "end": "_0740207_",
+          "worst_ps": 1922.5621,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 46.6328,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "recovery": {
+          "endpoints": 63069,
+          "worst_ps": 958.8325,
+          "violating": 0
+        },
+        "removal": {
+          "endpoints": 63069,
+          "worst_ps": 133.3149,
+          "violating": 0
+        },
+        "directed_ps": {
+          "telemetry": 217.0385,
+          "mbist": 315.73,
+          "icu": -70.4325,
+          "product": 53.9455,
+          "reduce": -68.1598
+        }
+      },
+      "ss": {
+        "core_max": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -2025.0275,
+          "endpoints": 87180,
+          "violating": 33938,
+          "negative_sum_ps": -14890717.5703,
+          "gained": 49,
+          "lost": 7,
+          "min_delta_ps": -7.9156,
+          "max_delta_ps": 62.1924,
+          "new_failures": 0,
+          "fixed": 0,
+          "delta_wns_ps": 41.2752,
+          "delta_sum_ps": 1686.0246
+        },
+        "core_min": {
+          "start": "_0803649_",
+          "end": "_0803975_",
+          "worst_ps": 62.6402,
+          "endpoints": 87180,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 34,
+          "lost": 3,
+          "min_delta_ps": -0.0026,
+          "max_delta_ps": 4.274,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_max": {
+          "start": "_0741278_",
+          "end": "_0740207_",
+          "worst_ps": 1758.4227,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "host_clk_min": {
+          "start": "_0740199_",
+          "end": "_0740203_",
+          "worst_ps": 67.2266,
+          "endpoints": 1062,
+          "violating": 0,
+          "negative_sum_ps": 0,
+          "gained": 0,
+          "lost": 0,
+          "min_delta_ps": 0.0,
+          "max_delta_ps": 0.0,
+          "new_failures": 0,
+          "fixed": 0
+        },
+        "max_slew_violations": 0,
+        "max_capacitance_violations": 0,
+        "recovery": {
+          "endpoints": 63069,
+          "worst_ps": 845.9998,
+          "violating": 0
+        },
+        "removal": {
+          "endpoints": 63069,
+          "worst_ps": 201.4131,
+          "violating": 0
+        },
+        "directed_ps": {
+          "telemetry": -225.7277,
+          "mbist": -129.8349,
+          "icu": -716.0719,
+          "product": -529.9619,
+          "reduce": -712.1117
+        }
+      },
+      "dff_d": 87536,
+      "outputs": 754,
+      "constant_count": 40,
+      "gray_cdc_count": 8,
+      "unaccounted": 0,
+      "dot_sum_registers": 32,
+      "timed_by_group": {
+        "core": 87180,
+        "host_clk": 1062
+      },
+      "buffer_lec": {
+        "inputs": 4812,
+        "outputs": 584442,
+        "buffers": 45544,
+        "max_buffer_pins": 21,
+        "max_depth": 5
+      },
+      "report_sha256": {
+        "groups/groups.json": "c27dad3defcc82bb06cf4cea1d70f0b1afcefe4296cef0651a8222df9fbe2deb",
+        "census.log": "41e511e7ea0b2f107977093d3d3e8eecdc86660863e0cf65a16c3ce00e017149",
+        "resets.log": "85c6df71a341c9a3e02f42794f8ba47895f5b317618c78d789343dbefe99dd9f",
+        "dual.log": "edc6c2875b6aedaab4b1a588f49832c43134f08db34471ff7336463bf0c4c68e",
+        "buffers/fm.log": "3dde6698aeb9292933fc26b17936b95213f8941893490f7f175c217b2f74d220"
+      },
+      "pins": [
+        {
+          "sink": "_0760115_/C",
+          "root": "_0070226_",
+          "leaf": "lpx_eco_n17242",
+          "depth": 1,
+          "corners": [
+            "ss"
+          ]
+        },
+        {
+          "sink": "_0760121_/B",
+          "root": "_0072325_",
+          "leaf": "lpx_eco_n17309",
+          "depth": 1,
+          "corners": [
+            "ss",
+            "tt"
+          ]
+        },
+        {
+          "sink": "_0765442_/B",
+          "root": "_0089654_",
+          "leaf": "lpx_eco_n17452",
+          "depth": 2,
+          "corners": [
+            "ss",
+            "tt"
+          ]
+        },
+        {
+          "sink": "_0759929_/A",
+          "root": "csr_dot_mode[2]",
+          "leaf": "lpx_eco_n42125",
+          "depth": 1,
+          "corners": [
+            "ss"
+          ]
+        }
+      ]
+    }
+  },
   "dot_dc_svp": {
     "rtl_commit": "4ab2e8c660627424202231090e330106511dfe7d",
     "host": "HC-202609011030",

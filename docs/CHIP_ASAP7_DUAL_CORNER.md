@@ -1,5 +1,9 @@
 # Pipelined LPX top level on predictive ASAP7
 
+The [nine-pin DOT candidate](CHIP_DOT_LOADS.md) measures the `4ab2e8c`
+pre-placement map at 1200 ps. Its TT/SS setup WNS remains negative. All
+global-route measurements below belong to earlier builds.
+
 The [new buffer-tree comparison](CHIP_FANOUT.md) uses the unplaced FF map and separate reset checks. The global-route results below retain their original netlists and constraints.
 
 The [March retention comparison](SRAM_MARCH_RETENTION.md#full-chip-comparison-before-placement) uses the `c0a1398` reduced FF-storage map. All seven unplaced setup searches still fail at both corners.
