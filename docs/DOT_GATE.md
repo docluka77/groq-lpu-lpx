@@ -73,6 +73,54 @@ status 124 and the tool logged SIGTERM. There was no final proof
 or counterexample. None of the matched points are counted as a new
 LEC pass. The failed attempt and its input digests remain available.
 
+## Separate DC Ultra comparison with native SVF
+
+The [DC launcher](../synth/dc_fm_openroad/run_dot_dc.sh) synthesized the same
+16-lane RTL with DC X-2025.06-SP4, DesignWare and the example `class.db`
+library. It wrote a Verilog netlist, DDC, SDC and native SVF. The standalone
+`compile_ultra` result has 39,965 leaf instances including 164 sequential
+cells. The example library reported setup slack −33.36 and worst hold
+−0.28 at period 1.20 in its own time units. These values have no ASAP7
+timing interpretation. No mode was fixed and no explicit sum cut, timing
+exception or retiming was used.
+
+The first combined launch reached an external 1,200 s limit after matching
+269 points (exit 124). The repeat DC Verilog differs only in the date
+comment. Using the new SVF, Formality X-2025.06 accepted 996 of 1,002
+guidance commands. Six were rejected, including two datapath commands
+dependent on the rejected merge operation 200. This dependency alone
+does not establish the cause of the remaining proof difficulty. Both DC
+and FM logged signedness conversions. FM also reported a missing SVF
+checksum file. Netlist and SVF file hashes were verified separately.
+
+| Strategy | Verify limit | Passing | Failing | Aborted | Unverified | Exit |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 42 min | 238 | 0 | 0 | 31 | 1 |
+| s6 on the same netlist and SVF | 5 min | 238 | 0 | 0 | 31 | 1 |
+
+Both results are **INCONCLUSIVE**. Exactly 133 register and 105 output
+points passed. The 31 outstanding points are `s1_tree_sum_q[31:1]`.
+Only bit 0 in that register passed. Neither run contributes to completed
+LEC totals. The two efforts cover the same comparison. Both reported the
+tool time limit. The hardware paths through this sum also warrant timing
+work, but timing slack and formal convergence are independent measurements.
+
+Use a fresh directory in the existing licensed environment. The optional
+limit lets the tool return point reports before an outer watchdog expires.
+
+```bash
+: "${GROQ_SYN_ROOT:?DC installation}" "${OR_CPUS:?one CPU}" "${OUT:?fresh output path}"
+export GROQ_SYN_ROOT OR_CPUS GROQ_FM_VERIFY_LIMIT=0:42:00
+timeout -k 90s 3400s bash synth/dc_fm_openroad/run_dot_dc.sh "$OUT"
+```
+
+The s6 diagnostic set `verification_alternate_strategy` to `s6` in setup
+before sourcing `fm_equiv.tcl` and passed `GROQ_FM_VERIFY_LIMIT=0:05:00`.
+The `dot_dc_ultra_diagnostic` entry in [ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json)
+records the hashes and per-run status. WSL logs in `dot01/dcDot1`,
+`dot01/dcDot2` and `dot01/dcDot2_s6` distinguish the three attempts.
+The repeat and alternate run used logical CPU 16 on HC-202609011030.
+
 ## Why the previous archive is insufficient
 
 The [historical script](../formal/prove_mxfp8_nvfp4_gate_equiv.ys)

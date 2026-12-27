@@ -12,6 +12,11 @@
 > eight-LPU cluster. Numerical results end at the fifth block residual.
 > The new suite is outside historical coverage, LEC and PPA totals.
 
+> [Direct DOT comparison](DOT_GATE.md#separate-dc-ultra-comparison-with-native-svf)
+> reached 238 passing points with 31 unverified sum bits on the DC
+> example library. Both strategies returned INCONCLUSIVE. The separate
+> ASAP7 gate simulation and buffer-tree proofs keep their own scopes.
+
 > [Corrected map](DOT_SCALE_TIMING.md) still fails 12,499 TT and
 > 33,946 SS core setup endpoints. The timing search and the tree
 > equivalence check are separate from the numerical tests below.

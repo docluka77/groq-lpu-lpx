@@ -133,6 +133,10 @@ pre-placement setup path by 332.8950 ps TT and 580.8194 ps SS. Both
 corners gained failing endpoints and lost aggregate slack. The two
 replay patches stay outside production RTL.
 
+The [native-SVF DOT diagnostic](docs/DOT_GATE.md#separate-dc-ultra-comparison-with-native-svf)
+passed 238 of 269 points on a separate DC example-library netlist.
+Both strategies timed out on `s1_tree_sum_q[31:1]`. Direct LEC remains open.
+
 [Decode schedule replay](docs/DECODE_REPLAY.md) accounts for 2,842,176
 transfers across eight chips. All 904 predictions agree with the paired
 rolling runs. Tail preload preserved all 456 predictions across four
