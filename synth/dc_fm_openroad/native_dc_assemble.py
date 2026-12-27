@@ -12,6 +12,9 @@ def check(cond, why):
         raise ValueError(why)
 
 
+ADAPTER = "groq_native_lpu_link"
+
+
 def read_manifest(root, work, subtree=None):
     order = (root/"plan.txt").read_text().splitlines()
     check(len(order)==len(set(order))==42 and order[-1]=="groq_native_cluster", "plan mismatch")
@@ -20,6 +23,12 @@ def read_manifest(root, work, subtree=None):
         log = (base/"dc.log").read_text()
         check(not re.search(r"^(Error:|Out of memory|Warning: .*\(LINK-[0-9]+\))", log,re.M),
               "link or compile errors in " + str(base))
+        links = re.findall(r"^ADAPTER_EXPORTED (\S+) (\d+) (\d+)$",log,re.M)
+        if links:
+            check(links==[(order[17],"1810","1827")] and ADAPTER not in order,
+                  f"invalid link wrapper {links}")
+            order.insert(20, ADAPTER)
+            done[ADAPTER]=base
         for name in re.findall(r"^SHARD_DONE (\S+)$",log,re.M):
             check(name in order and name not in done, f"duplicate or unknown export {name}")
             done[name]=base
@@ -44,7 +53,7 @@ def read_manifest(root, work, subtree=None):
 
 def collect(root,work,final=None,subtree=None):
     order,done = read_manifest(root,work,subtree)
-    expected={"groq_native_cluster":944, "groq_lpu_top":32, "groq_dragonfly_8chip_cluster":256,
+    expected={ADAPTER:32, "groq_native_cluster":944, "groq_lpu_top":32, "groq_dragonfly_8chip_cluster":256,
               "groq_native_imem":512, "groq_native_kv":64, "groq_native_params":80,
               "groq_matvec_cluster":288, "groq_linear32":288}
     macro="fakeram7_2048x39"
@@ -75,6 +84,14 @@ def collect(root,work,final=None,subtree=None):
             match, = re.findall(r"^"+re.escape(ref)+r"\s+[.\dEe+-]+\s+(\d+)\s+[.\dEe+-]+\s+([a-z, ]+)$", report,re.M)
             check("d" in match[1].replace(" ","").split(","), f"unlocked {ref}")
             rows[ref]=int(match[0])
+        if design==ADAPTER:
+            from native_dc_link_audit import inspect
+            core=(root/'plan.txt').read_text().splitlines()[17]
+            inspect(file,core)
+            check(len(mods)==1 and len(rows)==1 and sum(rows.values())==1 and
+                  next(iter(rows))==core, "invalid LPU wiring")
+        if design.startswith("groq_dragonfly_8chip_cluster") and ADAPTER in order:
+            check(rows.get(ADAPTER)==8, "expected eight links")
         check(refs==rows, f"{design} gates {refs} vs DC {rows}")
         check(all(ref in count for ref in refs), f"unresolved design {design}")
         count[design] = sum(count[k]*n for k,n in refs.items())

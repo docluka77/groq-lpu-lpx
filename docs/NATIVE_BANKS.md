@@ -442,3 +442,40 @@ ABC delay. Use a fresh output directory. Both synthesis attempts
 used one worker with a 14 GiB address-space cap. The initial worker
 was moved from CPU 61 to 63 and paused for 56 seconds during shared
 host paging. The retry used CPU 63 at reduced priority.
+
+## Formality on the memory partitions
+
+[Three RTL-to-gate comparisons](native_partition_lec.json) passed on
+rgsver with Formality X-2025.06. Each implementation was rebuilt from
+the complete assembly's partition exports and compared byte for byte
+with its [previously audited subtree](native_dc_memory_subtrees.json).
+The standalone DC results above overlap these checks and cannot be
+added to this total.
+
+| Root | Macros on each side | Passing | Unmatched compare points | Unmatched unread (ref / impl) |
+|---|---:|---:|---:|---:|
+| KV | 64 | 8,558 | 0 | 0 / 0 |
+| Parameters | 80 | 5,784 | 0 | 0 / 0 |
+| IMEM | 512 | 29,235 | 0 | 72 / 0 |
+| Total | 656 | 43,577 | 0 | 72 / 0 |
+
+Only instantiated SRAMs were black boxes. These checks cover the
+surrounding logic and SRAM pins. They assume a common memory contract.
+The VCS macro runs cover memory behavior separately. Formality reported
+missing SVF file metadata in these partition sessions and 11 KV and 10
+IMEM undriven implementation nets. The initial run left packed LUT and
+slot ports unmatched. The passing flow maps every port bit to the
+flattened index `row * width + bit` and requires zero unmatched compare
+points and the exact black-box census for both designs.
+
+Run after the partition export, with one new directory per comparison.
+The recorded run used one worker on CPU 20 and an 8 GiB address-space
+limit. The first two arguments following the destination identify the
+original elaboration and the directory containing the partition plan.
+
+```bash
+for part in kv params imem; do
+    FM_TOP=groq_native_$part bash synth/dc_fm_openroad/run_native_partition_fm.sh \
+        "$RUN/lec_$part" "$elab" "$partitions" mapped0 mapped2 || exit 1
+done
+```

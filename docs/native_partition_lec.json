@@ -1,0 +1,69 @@
+{
+  "host": "rgsver (node02)",
+  "tool": "Formality X-2025.06",
+  "implementation": "DC X-2025.06-SP4 class.db partition exports",
+  "memory_contract": "fakeram7_2048x39 shared black boxes",
+  "run": "lec12",
+  "cpu": 20,
+  "virtual_memory_limit_GiB": 8,
+  "subtrees": {
+    "groq_native_kv": {
+      "netlist_sha256": "2c37ea348597341d79dcc4408f7825a40dc78e56f8c28b1f9bca6a1539861d1a",
+      "passing": 8558,
+      "unmatched_compare_ref_impl": [
+        0,
+        0
+      ],
+      "unmatched_unread_ref_impl": [
+        0,
+        0
+      ],
+      "undriven_nets_ref_impl": [
+        0,
+        11
+      ],
+      "srams_per_side": 64,
+      "svf_files": 4,
+      "missing_guide_file_info": 6
+    },
+    "groq_native_params": {
+      "netlist_sha256": "e6f4f1ab0a46a90ee51d7d76e6c9f23f5af686a4b0a233d6aad5cfc04f729442",
+      "passing": 5784,
+      "unmatched_compare_ref_impl": [
+        0,
+        0
+      ],
+      "unmatched_unread_ref_impl": [
+        0,
+        0
+      ],
+      "undriven_nets_ref_impl": [
+        0,
+        0
+      ],
+      "srams_per_side": 80,
+      "svf_files": 3,
+      "missing_guide_file_info": 3
+    },
+    "groq_native_imem": {
+      "netlist_sha256": "6f0c1d114177a95b366a5cdeac2c1ba6ee5be2fbdbba3397a8a7a63ea3a48a7e",
+      "passing": 29235,
+      "unmatched_compare_ref_impl": [
+        0,
+        0
+      ],
+      "unmatched_unread_ref_impl": [
+        72,
+        0
+      ],
+      "undriven_nets_ref_impl": [
+        0,
+        10
+      ],
+      "srams_per_side": 512,
+      "svf_files": 3,
+      "missing_guide_file_info": 5
+    }
+  },
+  "passing": 43577
+}
