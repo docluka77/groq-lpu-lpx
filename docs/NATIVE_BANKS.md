@@ -479,3 +479,57 @@ for part in kv params imem; do
         "$RUN/lec_$part" "$elab" "$partitions" mapped0 mapped2 || exit 1
 done
 ```
+
+## Complete hierarchical DC export
+
+The [assembly receipt](native_dc_cluster_mapped.json) records a
+147,860,162-byte gate netlist for `groq_native_cluster` on rgsver.
+DC X-2025.06-SP4 exported all 42 planned specializations. A wiring
+adapter brings the total to 43 partition roots and 1,634 Verilog
+definitions. Two assemblies, including the input to the cluster
+Formality run, matched byte for byte.
+
+| Expanded hierarchy | Count |
+|---|---:|
+| LPU / MXM slices / signed 8-bit multipliers | 8 / 16 / 4,096 |
+| Native scratch register groups / Q12 lanes | 62 / 16 |
+| Outer IMEM / parameters / KV macros | 512 / 80 / 64 |
+| Matrix IMEM / LPU memory macros | 32 / 256 |
+| Total external 2048 × 39 SRAM instances | 944 |
+
+The original memory-limited attempts are documented above. The recovery
+uses the first 20 completed exports, 21 separately mapped partitions
+including the top, and one new interconnect compile. The last stage
+targets only the existing native configuration with local fill,
+snapshot and west eject disabled. It keeps each full LPU as `u_core`.
+The adapter ties its 33,024 unused injection bits to zero. Its 130
+observed stream bits include the east sink valid at [7][0] and west
+readback valid and data at [6][15]. The generated sources were regenerated
+and compared with the measured inputs. The independent gate auditor
+checked all 72 port bindings and rejected seven mutations covering
+constants, names, packed order, taps, extra logic and width.
+
+The temporary DC interface used while mapping the parent retained one
+disconnected DC constant source. Only the previously exported adapter
+with the full LPU binding enters the final assembly. The assembler
+checks reference counts, locked children, dependency order, reachability
+and expanded counts. These checks do not establish functional equivalence.
+Only SRAMs are external to the assembled design and the standard cell
+library. The 100 ns class.db mapping uses temporary partition boundaries
+and disables design-rule optimization. See the receipt for high-fanout,
+Verilog writer, conversion and elaboration warnings. No physical timing
+or area is inferred from this synthesis.
+
+The 21-partition session used a single worker on CPU 61, then 62 and
+20, with 11,693 MB reported by DC over 11,622 seconds. The final
+interconnect session used CPU 20, 1,073 MB and 337 seconds. These are
+individual session statistics. The consolidated script below has been
+syntax-checked. The measurement used individual stages with retained
+checkpoints and the same generated sources.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_native_dc_partitions.sh" "$partitions" "$elab" "$prior" cluster
+FM_TOP=groq_native_cluster bash "$flow/run_native_partition_fm.sh" \
+    "$RUN/cluster_lec" "$elab" "$partitions" mapped0 mapped1 mapped2
+```

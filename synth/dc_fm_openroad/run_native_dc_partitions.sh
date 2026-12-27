@@ -7,6 +7,8 @@ out=$(realpath -m "${1:?new output directory}")
 elab=$(realpath "${2:?full elaboration directory}")
 prior=$(realpath "${3:?bottom-up checkpoint directory}")
 test ! -e "$out"
+mode=${4:-memory}
+[[ "$mode" == memory || "$mode" == cluster ]] || exit 2
 export OR_CPUS=${OR_CPUS%%,*} OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 export NATIVE_DDC="$elab/dc/elaborated.ddc" NATIVE_BLOCKS="$prior/dc/blocks"
 test -s "$NATIVE_DDC"
@@ -54,7 +56,24 @@ run_partition() {
     sha256sum --quiet -c ports/if.sha256
 }
 run_partition mapped0 0 19
-run_partition mapped2 21 33
+if [[ "$mode" == cluster ]]; then
+    export SHARD_OUT=mapped1 NATIVE_SRC="$elab"
+    mkdir "$SHARD_OUT" tap
+    python3 -B "$flow/native_dc_link.py" "$NATIVE_SRC" tap
+    sha256sum "$flow"/native_dc_{link.py,interconnect.tcl,link_audit.py,assemble.py} tap/*.sv >> sources.sha256
+    run_partition mapped2 21 41
+    export SHARD_OUT=mapped1
+    run_dc_stage interconnect mapped1/dc.log
+    grep '^SHARDS_COMPLETE' mapped1/dc.log
+    grep -q '^SHARD_DONE groq_dragonfly_8chip_cluster_0_0_0$' mapped1/dc.log
+    sha256sum --quiet -c sources.sha256
+    sha256sum --quiet -c orig.sha256
+    sha256sum --quiet -c ports/if.sha256
+    python3 -B "$flow/native_dc_assemble.py" groq_native_cluster_dc.v mapped0 mapped1 mapped2 > assembled.json
+    echo NATIVE_CLUSTER_EXPORTED
+else
+    run_partition mapped2 21 33
+fi
 for top in groq_native_kv groq_native_params groq_native_imem; do
     python3 -B "$flow/native_dc_assemble.py" --subtree "$top" "$top.v" mapped0 mapped2 > "$top.json"
 done

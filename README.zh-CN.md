@@ -54,6 +54,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | 两段文本 | 每次 124,864 个定点值与独立 PyTorch 逐项相同。第五层残差与 FP32 的余弦相似度分别为 0.999582 和 0.999491 | [逐层误差](docs/STORIES_FULL_VLIW.md) |
 | 历史 KV | 先输入 15 个 token，再只输入第 16 个。与一次性输入 16 个 token 的 1,856 条记录逐项相同 | [原生实测数据](docs/native_layer_measured.json) |
 | 原生集群结构检查 | 原参数表的 105 个逻辑读口已拆为 8 个同步分银行和 16 份查找表。两级指令存储都按 8 槽分银行 | [端口统计与复测](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
+| 完整集群 DC 分层综合 | class.db 门级网表含 8 个 LPU、16 个 MXM 和 944 个 SRAM 接口。三个存储子树的 43,577 个 Formality 比较点全部通过 | [网表组装与验证范围](docs/NATIVE_BANKS.md#complete-hierarchical-dc-export) |
 | 集群映射前清单 | DC 和 Yosys 均确认 944 个 SRAM 实例，另有 218 个逻辑数组。首轮映射触及进程内存上限 | [逐实例检查与原始告警](docs/NATIVE_BANKS.md#full-pre-map-inventory) |
 | 参数与取指存储 | DC 保留 80 个参数宏和 512 个外层指令宏。Formality 分别通过 5,784 和 29,235 个比对点。宏内部行为另用 VCS 模型验证 | [地址映射、实测与边界](docs/NATIVE_BANKS.md) |
 | 分银行回归 | 共 18 次仿真。两组四套回归各通过 8 个正例和 5 个指定故障用例，兼容性测试共用同一次运行 | [逐例结果与哈希](docs/NATIVE_Q12.md#banked-replay-and-compatibility-tests) |

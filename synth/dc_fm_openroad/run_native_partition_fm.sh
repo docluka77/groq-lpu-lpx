@@ -21,7 +21,6 @@ done
 cmp "$flow/native_fakeram_bb.sv" "$elab/native_fakeram_bb.sv"
 cp "$flow/native_fakeram_bb.sv" "$out/"
 export FM_RTL_FILES="native_fakeram_bb.sv $files" FM_TOP=${FM_TOP:-groq_native_cluster}
-options=()
 case "$FM_TOP" in
     groq_native_cluster) count=944 ;;
     groq_native_imem) count=512 ;;
@@ -29,12 +28,15 @@ case "$FM_TOP" in
     groq_native_kv) count=64 ;;
     *) exit 2 ;;
 esac
-if [[ "$FM_TOP" != groq_native_cluster ]]; then options=(--subtree "$FM_TOP"); fi
 export FM_GATE_NETLIST="$out/${FM_TOP}_dc.v" FM_SCRIPT="$flow/native_partition_fm.tcl"
 cd "$root"
 # Always reassemble and audit the exact DDC exports being consumed.
-python3 -B "$flow/native_dc_assemble.py" "${options[@]}" "$FM_GATE_NETLIST" "$@" > "$out/assembled.json"
-if [[ "$FM_TOP" == groq_native_cluster ]]; then cmp "$FM_GATE_NETLIST" groq_native_cluster_dc.v; fi
+if [[ "$FM_TOP" == groq_native_cluster ]]; then
+    python3 -B "$flow/native_dc_assemble.py" "$FM_GATE_NETLIST" "$@" > "$out/assembled.json"
+    cmp "$FM_GATE_NETLIST" groq_native_cluster_dc.v
+else
+    python3 -B "$flow/native_dc_assemble.py" --subtree "$FM_TOP" "$FM_GATE_NETLIST" "$@" > "$out/assembled.json"
+fi
 python3 -B - "$out/assembled.json" "$count" > "$out/implementation.txt" <<'PY'
 from pathlib import Path
 import json
