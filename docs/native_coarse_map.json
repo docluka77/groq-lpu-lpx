@@ -1,0 +1,68 @@
+{
+  "host": "rgsver (node02)",
+  "cpu": 63,
+  "nice": 15,
+  "workers": 1,
+  "virtual_memory_limit_GiB": 14,
+  "tool": "Yosys 0.53+81",
+  "stage": "groq_native_cluster, synth -top groq_native_cluster -noabc -run :fine",
+  "rejected_attempt": [
+    "ERROR: Conflicting init values for signal 1'0 ($175.$2.c [10] = 1'x != 1'0)."
+  ],
+  "checkpoints": {
+    "cleaned.il": {
+      "bytes": 65570851,
+      "sha256": "574c6e38c30a61b6ad7e74a02baf0216ba30be5c1b5081dae44faf885aa5c9c4",
+      "definitions": 192,
+      "instances_below_top": 5845
+    },
+    "comb.il": {
+      "bytes": 65570831,
+      "sha256": "578c0c9b1608139708571f5b2dbff615148c0e2082801537a256fd32cb910590",
+      "definitions": 192,
+      "instances_below_top": 5845
+    },
+    "coarse.il": {
+      "bytes": 49748966,
+      "sha256": "3bdea31e64d1956c3459bf10230a098b5e0353ced4689f7b2b02455b325e9bc3",
+      "definitions": 192,
+      "instances_below_top": 5845
+    }
+  },
+  "expanded_each": {
+    "fakeram7_2048x39": 944,
+    "groq_banked_sram": 40,
+    "groq_c2c_serdes_pcs": 8,
+    "groq_dragonfly_8chip_cluster": 1,
+    "groq_head_reduce": 1,
+    "groq_icu_slice": 9,
+    "groq_linear32": 1,
+    "groq_lpu_top": 8,
+    "groq_matvec_cluster": 1,
+    "groq_mem_agu": 40,
+    "groq_mem_slice": 20,
+    "groq_mxm_mul8s": 4096,
+    "groq_mxm_slice": 16,
+    "groq_native_cluster": 1,
+    "groq_native_imem": 1,
+    "groq_native_kv": 1,
+    "groq_native_params": 1,
+    "groq_native_rows": 62,
+    "groq_nim_realsync": 8,
+    "groq_pcie_c2c_dma": 1,
+    "groq_q12_div": 16,
+    "groq_q12_exp": 16,
+    "groq_q12_root": 1,
+    "groq_retire_port": 8,
+    "groq_sram_ecc_secded": 72,
+    "groq_sram_macro_sp": 160,
+    "groq_stream_fabric": 8,
+    "groq_switch_elastic": 8,
+    "groq_sxm_slice": 9,
+    "groq_vxm_lane": 128,
+    "groq_vxm_mul8s": 128,
+    "groq_vxm_q12_lane": 16,
+    "groq_vxm_reduce16": 8,
+    "groq_vxm_slice": 8
+  }
+}

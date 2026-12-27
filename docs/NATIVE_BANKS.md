@@ -533,3 +533,27 @@ bash "$flow/run_native_dc_partitions.sh" "$partitions" "$elab" "$prior" cluster
 FM_TOP=groq_native_cluster bash "$flow/run_native_partition_fm.sh" \
     "$RUN/cluster_lec" "$elab" "$partitions" mapped0 mapped1 mapped2
 ```
+
+## Native coarse synthesis checkpoint
+
+The [Yosys 0.53+81 checkpoint](native_coarse_map.json) preserves the
+same 5,845 instances below the root, including 944 SRAMs and 4,096
+signed multipliers. The first attempt with the shared hierarchy
+stopped in constant folding. Slang emitted an init attribute for
+the loop-local `int c` in the combinational lane selector. Every
+iteration unconditionally assigns `c = 16*idx + j` before use.
+
+The [index check](../synth/dc_fm_openroad/native_index_init.py)
+requires the expected source lines, containing module, exact wire
+declaration and full combinational adder driver. It removes just
+that one 20-byte attribute in the physical synthesis input and
+verifies that restoring it reproduces the original file. There is
+no global stripping of register, memory or wire initializers.
+The DC, Formality and VCS reference sources remain unchanged.
+
+The retry reproduced the prior cleaned RTLIL byte for byte. It passed
+the original failure and wrote a 49,748,966-byte `coarse.il` at the
+boundary between the coarse and fine synthesis passes. All three
+hierarchy counts were expanded independently from the saved RTLIL.
+This is a structural checkpoint before standard-cell mapping. Run
+`run_native_shared_map.sh` in `map` mode as above to reproduce it.
