@@ -113,7 +113,7 @@ both digests, the new program hashes and the unchanged output trace hashes.
 | Parameters | 80 | 64 stripes/pages/slices plus 16 table copies |
 | LPU SRAM | 256 | 8 LPUs × 2 slices × 4 banks × 2 subwords × 2 macros |
 | KV | 64 | 4 slices × 4 banks × 2 subwords × 2 macros |
-| Total before mapping | 944 | Observed by DC after elaboration and link |
+| Total before mapping | 944 | Observed independently in DC and Yosys |
 
 The matrix image broadcasts eight slot outputs to all LPUs. Its read
 address follows the scheduled PC including rearm, alignment wait and
@@ -135,6 +135,56 @@ The design is specialized for the compiled issue classes and legal
 operand indices in this profile. Arbitrary multi-writer programs are
 outside the tested schedule. The local register groups still have
 combinational reads. The macro count excludes those groups.
+
+## Full pre-map inventory
+
+The [inventory](native_cluster_premap.json) checks the exact expected
+instance path of each of the 944 predictive macros, down to the page
+and column or the two 39-bit halves. The counts above agree between
+the Yosys RTLIL hierarchy and the DC elaborated design. The input hashes
+match for each RTL source. These counts precede technology mapping.
+
+| Remaining logical storage | Arrays | Bits |
+|---|---:|---:|
+| Local operand registers | 62 | 434,176 |
+| VXM lane tables | 128 | 327,680 |
+| Retire ports | 8 | 10,432 |
+| Native cluster | 10 | 9,469 |
+| Elastic switches | 8 | 6,048 |
+| Head reduction | 2 | 560 |
+| Total | 218 | 788,365 |
+
+The separate logical array count comes from Yosys 0.53+81 before
+memory mapping. It includes ROMs and temporary arrays. Adding this
+number directly to the SRAM capacity would mix two different measures.
+
+* The first Yosys synthesis check reported 0 problems after opt_clean
+  removed 94,774 unused cells and 641,460 wires. A diagnostic on an
+  unoptimized copy of the hierarchy with repeated module definitions
+  shared reported 6,208 undriven bits of the local CRC variable
+  `crc8_byte_step.c`. The clean check is from the original hierarchy
+  after optimization.
+* DC X-2025.06-SP4 check_design reported 565,607 warnings. These include
+  289,840 unloaded nets, 268,729 connections to power or ground, and
+  7,038 other warnings, including 897 shorted output reports. The
+  separate LINT-55 information message identifies the SRAM black box.
+  The detailed counts remain in the inventory.
+* The first integrated mapping attempt with these sources reached
+  the top in pass 1 and exhausted its 17 GiB address-space cap.
+  DC reported 15,171,464 KB allocated. Its 65,904,640-byte checkpoint
+  precedes mapping. This run yielded no full gate netlist or LEC.
+  All jobs ran on node02 with single-thread libraries and one CPU
+  per process. The DC run started on CPU 61 and moved to 20 after
+  the other workload on that core ended.
+
+To audit the complete pre-map results, pass the directory containing
+`initial.il` and `initial.stat`, followed by the DC directory containing
+`dc.log` and `dc/elaborated.ddc`. Both launchers record their inputs.
+The script reads only through the first Yosys structural check.
+
+```bash
+python3 -B synth/dc_fm_openroad/native_cluster_inventory.py "$pr/native_cluster" "$dc"
+```
 
 ## Parameter block physical diagnostic
 

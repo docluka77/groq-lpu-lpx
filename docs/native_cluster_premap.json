@@ -1,0 +1,93 @@
+{
+  "cells_before_clean": 662829,
+  "dc": {
+    "check_design_warnings": {
+      "LINT-1": 902,
+      "LINT-2": 289840,
+      "LINT-28": 4370,
+      "LINT-29": 465,
+      "LINT-31": 897,
+      "LINT-32": 268729,
+      "LINT-33": 275,
+      "LINT-52": 129
+    },
+    "elaborated_ddc_sha256": "0cc598b71a20414feee0fd783fc71f6f2766176ad9594d1099cecb0ac2e4bac5",
+    "informational_black_boxes": 1,
+    "macros_pre": 944,
+    "potential_problems": 565607,
+    "version": "X-2025.06-SP4"
+  },
+  "definitions_including_ram": 4903,
+  "first_check_problems": 0,
+  "initial_rtlil_sha256": "1604cb539da2e298353ae77a2d40c76aa20a8c8cfb31151fe5b352202652a4d7",
+  "logical_arrays": {
+    "groq_head_reduce": {
+      "arrays": 2,
+      "bits": 560
+    },
+    "groq_native_cluster": {
+      "arrays": 10,
+      "bits": 9469
+    },
+    "groq_native_rows": {
+      "arrays": 62,
+      "bits": 434176
+    },
+    "groq_retire_port": {
+      "arrays": 8,
+      "bits": 10432
+    },
+    "groq_switch_elastic": {
+      "arrays": 8,
+      "bits": 6048
+    },
+    "groq_vxm_lane": {
+      "arrays": 128,
+      "bits": 327680
+    }
+  },
+  "rtl_sha256": {
+    "rtl/groq_banked_sram.sv": "21a01dc244d6ba994565c44af449275d6dddb42658e58d102b86bea6d640a420",
+    "rtl/groq_c2c_serdes_pcs.sv": "da3cf1aca8a9124e952fb88d6e2e919bed748a968dee6b90f58a8ebaa7c7863e",
+    "rtl/groq_dragonfly_8chip_cluster.sv": "0f96e0e6b675dd4c842e8ea29232e3e91ec093fe02ecddd1dcf04dc9967dcd01",
+    "rtl/groq_head_reduce.sv": "f6f158ddf09608978831757b684074c66377459b75e89aeab469ef1b53eb65cb",
+    "rtl/groq_icu_slice.sv": "d98c64aea223f73515a3592a6186a751f0b396e34639ac806d5885eb371e8f91",
+    "rtl/groq_linear32.sv": "c59a3fd4e066faa910570d1df9c30421b10125c0921f60d75ac32bb98a7261ec",
+    "rtl/groq_lpu_top.sv": "8081213606ab1c6ef095dcbaa357ae2b7f4662205b74e101e89272e10378a96c",
+    "rtl/groq_matvec_cluster.sv": "ff753fa83c35638084afa64134e40aabb1d303b1c28e8dd46c12eff6dacc8d1d",
+    "rtl/groq_mxm_slice.sv": "a62a8f470f2a8ec1e22f46320a805633603f69b0376d333fab1901cc09e4fe3e",
+    "rtl/groq_mxm_zero_select.sv": "75e8c957956b134bea90a0c72580a004ac6f622326c062758de008b56b613771",
+    "rtl/groq_native_cluster.sv": "890aa3725cf62c6f6cf2b1038b62a15b2ac4fb32da12e4836e5dc4f4f82b0df9",
+    "rtl/groq_native_imem.sv": "e5fb3b10ddd9d69e6e3bcc3f644c4365943e27a4e7fa5abafafbcdc765dde4ab",
+    "rtl/groq_native_kv.sv": "cc49e22bf31544bc555ee6c0fea86a1abd41ff843b4b80e1011a78ff89466b7b",
+    "rtl/groq_native_params.sv": "5fa23fe5cbac49440bccbc3d7083dc443bcac65a5d2a597c86886a95458299f2",
+    "rtl/groq_native_rows.sv": "56127174dfd12dcf4f1af7c9623ae92445188273be186e1b1ae8c0a37023f617",
+    "rtl/groq_nim_realsync.sv": "08a09e6d801e20f63865d10005ff8e11330ad7139678527f3973ca2fdc95f0bb",
+    "rtl/groq_pcie_c2c_dma.sv": "4487ef711e6acd7f3c60f20bb8021af6bc0d4150b2b69cbe894e4672266d6a5c",
+    "rtl/groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+    "rtl/groq_q12_div.sv": "037f02cf7ac0f37b0f53c13085fbeccd575ca335130c24f9162303ae21f58a30",
+    "rtl/groq_q12_exp.sv": "8696f485543ffecdef018ee75e261e2e6f08218d7889cd502e207a5389bf8cd8",
+    "rtl/groq_q12_root.sv": "727d6f0dc25a4ce12536477f61cbb6ba872382ec2df4e60769336d6e994b91be",
+    "rtl/groq_retire_port.sv": "2093df86986c43656fd627d53e58a10d612cc20c73b1c62f056aa481ef374a86",
+    "rtl/groq_stream_fabric.sv": "cdfd8b4b2efcafdde009d657b944ae9f5d26517ab21197c31084f716e71df867",
+    "rtl/groq_switch_elastic.sv": "ccc0b0e8f8784febbb30729561c231e3bcd62124ed3613be47725750314fccfb",
+    "rtl/groq_sxm_slice.sv": "0d7322f56285fa57d27e46a03e2e4625c44519d3e8054a47395a9c574fa5db7c",
+    "rtl/groq_vxm_q12_lane.sv": "1c1380484030599924f9286b2432a59aa1a7d319595b5f36d0844412352186c8",
+    "rtl/groq_vxm_slice.sv": "2facf0e334671b53624d2394dad57bc8305d61587e9d182ea24b620b84e630cb",
+    "sram_ip/groq_mem_agu.sv": "50708dc5f7f06dc053f9cfb5c65d41e41fed25abefdf2cb2fa7d42838f595fe5",
+    "sram_ip/groq_mem_slice.sv": "775d2ba607de731dee7f692c99c44de6a61cd6c280975253ae8b86ecad2de246",
+    "sram_ip/groq_sram_ecc_secded.sv": "1ad80d8bcbdd2fe56f30af23676acecb5d7f163c278f70f9caa29038bc8f23ff",
+    "sram_ip/groq_sram_macro_sp.sv": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d"
+  },
+  "sram_by_role": {
+    "cfg": 64,
+    "kv": 64,
+    "lpu": 256,
+    "matrix_imem": 32,
+    "outer_imem": 512,
+    "table": 16
+  },
+  "stage": "full pre-map hierarchy",
+  "top": "groq_native_cluster",
+  "yosys": "0.53+81"
+}
