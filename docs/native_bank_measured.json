@@ -1,0 +1,51 @@
+{
+  "simulation": {
+    "ihp": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "sha256": {
+        "RM_IHPSG13_1P_core_behavioral_bm_bist.v": "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12",
+        "RM_IHPSG13_1P_2048x64_c2_bm_bist.v": "298a0f8f7e4417b0c2db1c4b6e21351a3d561d6222a6099e70f733c23b4fb179",
+        "groq_banked_sram.sv": "21a01dc244d6ba994565c44af449275d6dddb42658e58d102b86bea6d640a420",
+        "groq_native_params.sv": "5fa23fe5cbac49440bccbc3d7083dc443bcac65a5d2a597c86886a95458299f2",
+        "tb.sv": "31b64a6abb635104031d957bf88b5c66a079201fb0d49c1f028d900f523cc8ec"
+      },
+      "reads": {
+        "imem": 32768,
+        "lines": 3072,
+        "lut": 16400,
+        "dma": 17480
+      }
+    },
+    "asap7": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "sha256": {
+        "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+        "groq_banked_sram.sv": "21a01dc244d6ba994565c44af449275d6dddb42658e58d102b86bea6d640a420",
+        "groq_native_params.sv": "5fa23fe5cbac49440bccbc3d7083dc443bcac65a5d2a597c86886a95458299f2",
+        "tb.sv": "31b64a6abb635104031d957bf88b5c66a079201fb0d49c1f028d900f523cc8ec"
+      },
+      "reads": {
+        "imem": 32768,
+        "lines": 3072,
+        "lut": 16400,
+        "dma": 17480
+      }
+    }
+  },
+  "logic_equivalence": {
+    "top": "groq_native_params",
+    "dc": "X-2025.06-SP4",
+    "formality": "X-2025.06",
+    "library": "class.db",
+    "fakeram7_2048x39": 80,
+    "passing": 5784,
+    "unmatched": 0,
+    "sha256": {
+      "native_fakeram_bb.sv": "5a0fd2eb7d25d30f18c7771e59c7c8c46818a5a61eac5da51c9e4cffd1e2f7ca",
+      "groq_native_params.sv": "5fa23fe5cbac49440bccbc3d7083dc443bcac65a5d2a597c86886a95458299f2",
+      "groq_banked_sram.sv": "21a01dc244d6ba994565c44af449275d6dddb42658e58d102b86bea6d640a420",
+      "groq_native_params_dc.v": "18f63bac19a0dcb972e9aadf3b089fee47d094ce4041b2ac52fd29c676e2d85c",
+      "groq_native_params.svf": "2a8db776adcd7c1c13cfebbe162a53d1750da5955296bfc81ecc6ef0643211ea"
+    }
+  }
+}

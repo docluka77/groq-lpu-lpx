@@ -19,7 +19,10 @@ if {[info exists ::env(DC_SVF)] && $::env(DC_SVF) eq "1"} {
     set_svf -off
 }
 set sv_files [split $::env(DC_FILES) " "]
-analyze -format sverilog -define {SYNTHESIS} $sv_files
+set native_mem [expr {[info exists ::env(DC_NATIVE_SRAM)] && $::env(DC_NATIVE_SRAM) eq "1"}]
+set defines {SYNTHESIS}
+if {$native_mem} {lappend defines SYNTH_ASAP7_SRAM}
+if {![analyze -format sverilog -define $defines $sv_files]} {exit 1}
 
 if {[info exists ::env(DC_PARAMS)] && $::env(DC_PARAMS) ne ""} {
     elaborate $top -parameters $::env(DC_PARAMS)
@@ -33,6 +36,14 @@ if {[info exists ::env(DC_PARAMS)] && $::env(DC_PARAMS) ne ""} {
 
 current_design $top
 link
+if {$native_mem} {
+    set_dont_touch [get_designs fakeram7_2048x39]
+    set blocks [get_cells -hierarchical -filter "ref_name == fakeram7_2048x39"]
+    if {![sizeof_collection $blocks]} {error "missing macro pins"}
+    puts "NATIVE_MACROS_PRE [sizeof_collection $blocks]"
+    set_dont_touch $blocks
+    write -format ddc -hierarchy -output "$out_dir/elaborated.ddc"
+}
 check_design > "$out_dir/check_design.rpt"
 
 # Clock & IO constraints (supports single-clock clk or multi-clock CDC ports)
@@ -91,11 +102,21 @@ if {[info exists ::env(DC_KEEP_HIER)] && $::env(DC_KEEP_HIER) ne ""} {
 if {[info exists ::env(DC_FAST_MAP)] && $::env(DC_FAST_MAP) eq "1"} {
     # Fast structural + DesignWare mapping without 1990s class.db fanout/DRC buffering loops
     set_dont_touch_network [all_inputs]
-    compile -map_effort low -area_effort none -no_design_rule
+    if {$native_mem} {
+        compile -map_effort medium -area_effort none -no_design_rule
+    } else {
+        compile -map_effort low -area_effort none -no_design_rule
+    }
 } else {
     compile -map_effort low -area_effort none
 }
 
+if {$native_mem} {
+    set mapped [get_cells -hierarchical -filter "ref_name == fakeram7_2048x39"]
+    puts "NATIVE_MACROS_POST [sizeof_collection $mapped]"
+    if {![sizeof_collection $mapped]} {error "no macros after compile"}
+    report_reference -hierarchy > "$out_dir/tree.rpt"
+}
 report_qor > "$out_dir/qor.rpt"
 report_area -hierarchy > "$out_dir/area.rpt"
 report_timing -max_paths 5 -transition_time -nets -capacitance > "$out_dir/timing.rpt"
