@@ -79,8 +79,8 @@ module groq_dragonfly_8chip_cluster #(
  input logic [15:0] expected_flight_cycles_i,
  input logic [P_NUM_CHIPS-1:0] pcs_err_inject_en_i,
  input logic [15:0] pcs_err_inject_mask_i,
- input logic [P_NUM_CHIPS-1:0] mem_err_inject_en_i = '0,
- input logic [143:0] mem_err_inject_mask_i = '0,
+ input logic [P_NUM_CHIPS-1:0] mem_err_inject_en_i `ifndef SYNTHESIS = '0 `endif,
+ input logic [143:0] mem_err_inject_mask_i `ifndef SYNTHESIS = '0 `endif,
 
  // 5. Cluster-Wide Hardware Sync, Stream Observation & Fault Telemetry
  output logic cluster_all_halted_o,
@@ -102,7 +102,7 @@ module groq_dragonfly_8chip_cluster #(
  input logic local_write_i,output logic local_ready_o,
  input logic [5:0] local_row_i,
  input logic [P_NUM_CHIPS-1:0][P_STREAM_WIDTH-1:0] local_data_i,
- input logic [P_MEM_BANK_ID_W-1:0] local_bank_i = '0
+ input logic [P_MEM_BANK_ID_W-1:0] local_bank_i `ifndef SYNTHESIS = '0 `endif
 );
 
   // ---------------------------------------------------------------------------

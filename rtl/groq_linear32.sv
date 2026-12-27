@@ -10,9 +10,9 @@ module groq_linear32 #(parameter bit P_PROGRAM=0) (
     output logic [6:0] row_o,
     output logic [31:0][31:0] dots_o,
     output logic [7:0] fired_o,commit_o,crc_o,
-    input logic imem_we_i = 1'b0,
-    input logic [10:0] imem_addr_i = '0,
-    input logic [143:0] imem_data_i = '0
+    input logic imem_we_i `ifndef SYNTHESIS = 1'b0 `endif,
+    input logic [10:0] imem_addr_i `ifndef SYNTHESIS = '0 `endif,
+    input logic [143:0] imem_data_i `ifndef SYNTHESIS = '0 `endif
 );
     typedef enum logic [2:0] {IDLE,DESC,DATA,WAIT_DMA,START,RUN,DRAIN} state_t;
     state_t state;

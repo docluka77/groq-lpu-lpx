@@ -262,6 +262,7 @@ module groq_native_cluster(
     wire invalid_prefix=set_range && |{(kv_len[0]!={1'b0,idx[3:0]}),
         (kv_len[1]!={1'b0,idx[3:0]}),(kv_len[2]!={1'b0,idx[3:0]}),
         (kv_len[3]!={1'b0,idx[3:0]}),(kv_len[4]!={1'b0,idx[3:0]})} && idx!=0;
+    wire return_row=returning && dstrow>={3'b0,first} && dstrow<{2'b0,stop_pos};
     // Purely local reservation state. A mismatch traps before publishing data.
     always_ff @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
@@ -276,7 +277,7 @@ module groq_native_cluster(
             end
             if(start_i) begin
                 if(!idle_o || cfg_valid_i) err<=1;
-                running<=1;tokens<=tokens_i;mass_ready<=0;score_count<=0;
+                running<=1;mass_ready<=0;score_count<=0;
             end
             if(halt) begin
                 running<=0;
@@ -307,16 +308,48 @@ module groq_native_cluster(
             end
             if(fetch_kv && (idx>{1'b0,r} || kv_len[layer]<=idx)) err<=1;
             if(kv_valid!=(sx_valid && tag[1].dest.file_id==SCORES)) err<=1;
-            if(kv_valid) for(int j=0;j<8;j++)
-                values[tag[1].dest.vec[3:0]][j]<=fx'(kv_out[256+32*j+:32]);
             if(launch) begin
                 if(src.file_id!=PACKED || src.row!=0 || idx>=23 || stride>2 ||
                    slots[4][111:107]!=2 || slots[4][101:97]!=4 ||
                    !(dst.file_id==QKV || dst.file_id==A || dst.file_id==FF || dst.file_id==DOWN)) err<=1;
-                mat_layer<=src.layer;mat_tile<=src.vec;mat_column<=dst.vec[3:0];mat_file<=dst.file_id;part<=stride[1:0];busy<=1;
+                busy<=1;
             end
             if(complete) busy<=0;
-            if(returning && dstrow>={3'b0,first} && dstrow<{2'b0,stop_pos}) begin
+            if(return_row && !(mat_file==QKV || mat_file==A || mat_file==FF || mat_file==DOWN))
+                err<=1;
+            if(vx_valid) begin
+                if(!(&lane_live)) err<=1;
+                case(wfile)
+                    SCORES: begin
+                        if(widx==0) mass_ready<=0;
+                        else if(key_write!=score_key || score_count!=widx) err<=1;
+                        score_count<=widx+1'b1;
+                    end
+                    MASS: begin
+                        if(!(&exp_live) || key_write!=score_key || sum_mass==0 ||
+                           score_count!={1'b0,wr}+1'b1) err<=1;
+                        mass_ready<=1;
+                    end
+                    SUM,PEAK,X,QKV,A,CTX,PACKED: ;
+                    default: err<=1;
+                endcase
+            end
+            if(div_live[0] && (dfile!=CTX && (!(&div_live) || (dfile!=A && dfile!=PACKED)))) err<=1;
+        end
+    end
+
+    // Control and pipeline valid bits reset asynchronously. The payload
+    // registers use only accepted transactions as their clock enables.
+    always_ff @(posedge clk) begin
+        if(!error_o) begin
+            if(start_i && idle_o) tokens<=tokens_i;
+            if(kv_valid) for(int j=0;j<8;j++)
+                values[tag[1].dest.vec[3:0]][j]<=fx'(kv_out[256+32*j+:32]);
+            if(launch) begin
+                mat_layer<=src.layer;mat_tile<=src.vec;mat_column<=dst.vec[3:0];
+                mat_file<=dst.file_id;part<=stride[1:0];
+            end
+            if(return_row) begin
                 for(int j=0;j<32;j++) begin
                     logic [8:0] col;
                     fx raw,y;
@@ -329,41 +362,36 @@ module groq_native_cluster(
                         A: a[dstrow[3:0]][col[7:0]]<=y;
                         FF: ff[dstrow[3:0]][col]<=y;
                         DOWN: down[dstrow[3:0]][col[5:0]]<=part==2 ? y : raw;
-                        default: err<=1;
+                        default: ;
                     endcase
                 end
             end
             if(vx_valid) begin
-                if(!(&lane_live)) err<=1;
                 case(wfile)
                     SUM: sumsq[wr]<=wide'(norm_sum);
                     PEAK: if(widx==0 || peak16>$unsigned(peak[wr])) peak[wr]<=fx'(peak16);
                     SCORES: begin
                         if(widx==0) begin
-                            score_key<=key_write;mass_ready<=0;
+                            score_key<=key_write;
                             for(int j=1;j<16;j++) scores[j]<=0;
-                        end else if(key_write!=score_key || score_count!=widx) err<=1;
-                        score_count<=widx+1'b1;
+                        end
                         scores[widx[3:0]]<=total;
                         if(widx==0 || total>best) best<=total;
                     end
                     MASS: begin
-                        if(!(&exp_live) || key_write!=score_key || sum_mass==0 ||
-                           score_count!={1'b0,wr}+1'b1) err<=1;
                         for(int j=0;j<16;j++) factor[j]<=mass[j];
-                        den<=sum_mass;mass_key<=key_write;mass_ready<=1;
+                        den<=sum_mass;mass_key<=key_write;
                     end
                     X: for(int j=0;j<16;j++) x[wr][widx*16+j]<=fx'(product[j]);
                     QKV: for(int j=0;j<16;j++) qkv[wr][widx*16+j]<=fx'(product[j]);
                     A: if(tag[3].op!=VXM_RMSNORM_RED)
                         for(int j=0;j<16;j++) a[wr][widx*16+j]<=fx'(product[j]);
                     CTX,PACKED: ;
-                    default: err<=1;
+                    default: ;
                 endcase
             end
             if(root_valid) rms[dr]<=root;
             if(div_live[0]) begin
-                if(dfile!=CTX && !(&div_live)) err<=1;
                 case(dfile)
                     A: for(int j=0;j<16;j++) a[dr][16*dvec+j]<=quotient[j];
                     PACKED: begin
@@ -371,7 +399,7 @@ module groq_native_cluster(
                         if(dvec==10) for(int j=176;j<192;j++) packed_a[dr][j]<=0;
                     end
                     CTX: a[dr][8*tag[11].head+int'(dvec)]<=quotient[0];
-                    default: err<=1;
+                    default: ;
                 endcase
             end
         end

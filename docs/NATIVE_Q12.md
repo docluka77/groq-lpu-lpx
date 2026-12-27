@@ -137,6 +137,10 @@ and cycle alignment against Python integer arithmetic, including 656
 expected exception flags. The burst tests the arithmetic units in isolation.
 The layer program still uses explicit drain delays.
 
+[DC and Formality](NATIVE_Q12_LEC.md) passed 94,629 points across nine
+standalone blocks. See the separate pre-map warnings, FM-399 audit and
+scope limits before interpreting this as synthesis evidence.
+
 ## Replay
 
 Set `STORIES_MODEL` to the checkpoint and tokenizer directory described in

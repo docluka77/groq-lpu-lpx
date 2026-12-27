@@ -3,7 +3,8 @@
 > [Native eight-slot execution](NATIVE_Q12.md) now runs the five Stories260K
 > blocks without the earlier layer interpreter. All three traces match
 > b13fb09. Read the [native measurements](native_layer_measured.json) for
-> the new cycle counts and KV transfers.
+> the new cycle counts and KV transfers. The [nine-block DC and FM run](NATIVE_Q12_LEC.md)
+> passed 94,629 points. Whole-cluster equivalence is still open.
 
 > [Stories260K five-block correction](STORIES_FULL_VLIW.md) separates the
 > cropped seed 9106 from measured full-width execution. The latter uses

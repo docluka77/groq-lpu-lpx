@@ -30,10 +30,10 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     input logic local_write_i,output logic local_ready_o,
     input logic [5:0] local_row_i,
     input logic [7:0][127:0] local_data_i, input logic ping_i,tail_load_i,
-    input logic [1:0] local_bank_i = 2'd0,
-    input logic imem_we_i = 1'b0,
-    input logic [10:0] imem_addr_i = '0,
-    input logic [143:0] imem_data_i = '0
+    input logic [1:0] local_bank_i `ifndef SYNTHESIS = 2'd0 `endif,
+    input logic imem_we_i `ifndef SYNTHESIS = 1'b0 `endif,
+    input logic [10:0] imem_addr_i `ifndef SYNTHESIS = '0 `endif,
+    input logic [143:0] imem_data_i `ifndef SYNTHESIS = '0 `endif
 );
     import groq_pkg::*;
     // BEGIN generated matrix schedule

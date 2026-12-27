@@ -1,0 +1,362 @@
+{
+  "library": "class.db",
+  "period_ns": 100,
+  "design_rule_fixing": false,
+  "passing": 94629,
+  "blocks": {
+    "groq_head_reduce": {
+      "reference": "groq_head_reduce",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 3676,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 1054,
+      "dffs": 2622,
+      "latches": 0,
+      "leaf_cells": 36308,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "TIM-134": 1,
+        "UCN-1": 33,
+        "VER-329": 1,
+        "VO-4": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 2,
+        "LINT-28": 1,
+        "LINT-31": 192
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_head_reduce.sv": "f6f158ddf09608978831757b684074c66377459b75e89aeab469ef1b53eb65cb",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_head_reduce_dc.v": "1aebc99a10f5df1f9993cfc5593eef9e9eaeade90f752a91b24e3a83bbce8823",
+        "groq_head_reduce.svf": "6e311a520cd45dd9bd7c39abf8c48083dee481e15d3febee0f65f5584808e698"
+      },
+      "undriven_output_audit": {
+        "nets": 128,
+        "omitted": 128
+      }
+    },
+    "groq_icu_slice": {
+      "reference": "groq_icu_slice",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 2626,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 1674,
+      "dffs": 952,
+      "latches": 0,
+      "leaf_cells": 7389,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "UCN-1": 2,
+        "VER-318": 4,
+        "VER-329": 1,
+        "VO-4": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 66,
+        "LINT-31": 63,
+        "LINT-52": 64
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "FMR_VLOG-063": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_icu_slice.sv": "d98c64aea223f73515a3592a6186a751f0b396e34639ac806d5885eb371e8f91",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_icu_slice_dc.v": "51ffca1e488e2c517eed6272d0e67a76263da7a3c1840f13cb037d029ad4becd",
+        "groq_icu_slice.svf": "d3d393698f7480874f7ce98bb3c5f2054119c729e8bf635c30b323dc5e5f7347"
+      },
+      "undriven_output_audit": {
+        "nets": 2,
+        "omitted": 2
+      }
+    },
+    "groq_mem_slice": {
+      "reference": "groq_mem_slice_BANK_ADDR_W7_BANK_DEPTH128",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 75295,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 152,
+      "dffs": 75143,
+      "latches": 0,
+      "leaf_cells": 236846,
+      "dc_warnings": {
+        "ELAB-311": 1,
+        "OPT-1303": 1,
+        "TIM-134": 1,
+        "UCN-1": 148,
+        "UCN-4": 1,
+        "VER-318": 7,
+        "VO-4": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 13,
+        "LINT-2": 84,
+        "LINT-28": 132,
+        "LINT-29": 65,
+        "LINT-31": 9
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "FMR_VLOG-063": 2,
+        "FMR_VLOG-954": 4,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_sram_macro_sp.sv": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+        "groq_sram_ecc_secded.sv": "1ad80d8bcbdd2fe56f30af23676acecb5d7f163c278f70f9caa29038bc8f23ff",
+        "groq_mem_agu.sv": "50708dc5f7f06dc053f9cfb5c65d41e41fed25abefdf2cb2fa7d42838f595fe5",
+        "groq_mem_slice.sv": "775d2ba607de731dee7f692c99c44de6a61cd6c280975253ae8b86ecad2de246",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_mem_slice_dc.v": "0aab1fd038cb540e3d1bef705e11d987bb9ede37251b65c17ea6a26be527d284",
+        "groq_mem_slice.svf": "eab8631356b92d1b0b78f7a849d48db91a103d259985a681a0fa89b4f8070967"
+      },
+      "undriven_output_audit": {
+        "nets": 52,
+        "omitted": 52
+      }
+    },
+    "groq_q12_div": {
+      "reference": "groq_q12_div",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 762,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 34,
+      "dffs": 728,
+      "latches": 0,
+      "leaf_cells": 17861,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "UCN-1": 2,
+        "UCN-4": 1,
+        "VER-329": 1,
+        "VO-4": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 11
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_q12_div.sv": "037f02cf7ac0f37b0f53c13085fbeccd575ca335130c24f9162303ae21f58a30",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_q12_div_dc.v": "b195c9f291d124c4dc7d728998dcc3c4b522ca15e299c5c1e140e3fda51b63ae",
+        "groq_q12_div.svf": "8e13abc5bd192ab311829fc4a01dda85ac12be2c0645ecb525cf64cfe1056dce"
+      },
+      "undriven_output_audit": {
+        "nets": 68,
+        "omitted": 36,
+        "unused_wire": 32
+      }
+    },
+    "groq_q12_exp": {
+      "reference": "groq_q12_exp",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 54,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 11,
+      "dffs": 43,
+      "latches": 0,
+      "leaf_cells": 1582,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "UCN-4": 1,
+        "VER-318": 1,
+        "VER-329": 1
+      },
+      "pre_map_check_design": {},
+      "fm_warnings": {
+        "FM-399": 1,
+        "FMR_VLOG-063": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_q12_exp.sv": "b1bd0e4ee599401ba482f408bba5e490d2e243e7dd49a97208f4ce1c0edde1e0",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_q12_exp_dc.v": "db8ea032f8ac29e70732dd99dde7bbee160e3dd3229a53c575818ac3612e9bb6",
+        "groq_q12_exp.svf": "9b4ef1f31d8c07eef36eb05cdeab03e4f82ff1b243edf92855645d382980b49d"
+      },
+      "undriven_output_audit": {
+        "nets": 66,
+        "omitted": 2,
+        "unused_wire": 64
+      }
+    },
+    "groq_q12_root": {
+      "reference": "groq_q12_root",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 633,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 33,
+      "dffs": 600,
+      "latches": 0,
+      "leaf_cells": 11593,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "UCN-4": 1,
+        "VER-329": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 31
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_q12_root.sv": "727d6f0dc25a4ce12536477f61cbb6ba872382ec2df4e60769336d6e994b91be",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_q12_root_dc.v": "a639247a3b7039cb6e4f839c03e99f7eb064fb0a378903d5f7e38fbab45ed2de",
+        "groq_q12_root.svf": "220597a59b950d66e8ad60ea4897be4a5cb81eb94941f6d196bc6f8a960d3496"
+      },
+      "undriven_output_audit": {
+        "nets": 43,
+        "omitted": 43
+      }
+    },
+    "groq_retire_port": {
+      "reference": "groq_retire_port",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 1494,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 173,
+      "dffs": 1321,
+      "latches": 0,
+      "leaf_cells": 4146,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "TIM-134": 1,
+        "VER-318": 4,
+        "VER-329": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 9
+      },
+      "fm_warnings": {
+        "FMR_VLOG-063": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_retire_port.sv": "2093df86986c43656fd627d53e58a10d612cc20c73b1c62f056aa481ef374a86",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_retire_port_dc.v": "104b8f80d5da656206feac2230144eeeb8ed7967d6b267a9d16ef9f7fa352e98",
+        "groq_retire_port.svf": "e2aaeff6fcc252fa33c457b46e0b0e046c1fddf89ee5a01c7a7e5544cae9a2fa"
+      },
+      "undriven_output_audit": {}
+    },
+    "groq_sxm_slice": {
+      "reference": "groq_sxm_slice_P_ELEM_BITS32_P_STREAM_WIDTH512",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 9730,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 1025,
+      "dffs": 8705,
+      "latches": 0,
+      "leaf_cells": 56274,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "TIM-134": 1,
+        "UCN-1": 8,
+        "UCN-4": 1,
+        "VER-318": 3,
+        "VER-329": 1,
+        "VO-4": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 8
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_sxm_slice.sv": "0d7322f56285fa57d27e46a03e2e4625c44519d3e8054a47395a9c574fa5db7c",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_sxm_slice_dc.v": "4e19e615a8d3739fbdce7608b7457baa2b2939e5da73e2cb57e9629760b42b96",
+        "groq_sxm_slice.svf": "34a5ebc0aa973cede61403328d2bb4d749d7bf33bea5e30ae8744ff1a639c495"
+      },
+      "undriven_output_audit": {
+        "nets": 8,
+        "omitted": 8
+      }
+    },
+    "groq_vxm_q12_lane": {
+      "reference": "groq_vxm_q12_lane",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "passing": 359,
+      "failing": 0,
+      "unmatched": 0,
+      "ports": 65,
+      "dffs": 294,
+      "latches": 0,
+      "leaf_cells": 26204,
+      "dc_warnings": {
+        "OPT-1303": 1,
+        "UCN-1": 90,
+        "UCN-4": 1,
+        "VER-329": 1,
+        "VO-4": 1
+      },
+      "pre_map_check_design": {
+        "LINT-1": 7
+      },
+      "fm_warnings": {
+        "FM-399": 1,
+        "uncoded": 2
+      },
+      "sha256": {
+        "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+        "groq_vxm_q12_lane.sv": "1c1380484030599924f9286b2432a59aa1a7d319595b5f36d0844412352186c8",
+        "dc_synth.tcl": "57d0fe65a5a1578208a6355e8cac7e3a300d0867b142f4db56e61f2301e63caf",
+        "fm_equiv.tcl": "3f476d1857c888bf63d9445ab190584f5111011b40fb86f6a5edf96c8fd579c2",
+        "groq_vxm_q12_lane_dc.v": "959da904d3246c49d7173227f616b11752ae61a1585d8cf322e18eef1012b835",
+        "groq_vxm_q12_lane.svf": "23adfa84e4d9625732190adb94e91f8e735030ec11f4faeda1456e271aeef825"
+      },
+      "undriven_output_audit": {
+        "nets": 100,
+        "omitted": 14,
+        "unused_wire": 86
+      }
+    }
+  }
+}

@@ -39,7 +39,7 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
     always_comb begin
         mismatch=0;
         for(int s=0;s<8;s++)
-            if(valid_i[(s+1)%8] && (src_i[(s+1)%8]!=3'(s) || tag_i[(s+1)%8]!=expected_tag))
+            if(valid_i[(s+1)%8] && (src_i[(s+1)%8]!=s[2:0] || tag_i[(s+1)%8]!=expected_tag))
                 mismatch=1;
     end
     wire complete=(&valid_i) && !fault_o && !mismatch;
@@ -48,10 +48,17 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
         logic signed [25:0] partial[4];
         for(genvar k=0;k<4;k++) begin : shard
             localparam int D=(4*(i/16)+1+k)%8, B=8*(i%16);
-            wire signed [23:0] raw={data_i[D][B+:8],middle[D][B+:8],low[D][B+:8]};
-            assign partial[k]={{2{raw[23]}},raw};
+            wire signed [23:0] raw=$signed({data_i[D][B+:8],middle[D][B+:8],low[D][B+:8]});
+            assign partial[k]=$signed({{2{raw[23]}},raw});
         end
         assign sum26[i]=(partial[0]+partial[1])+(partial[2]+partial[3]);
+    end
+
+    // The plane counter discards an incomplete tuple on reset. Data
+    // needs only the same clock enable in both reducer configurations.
+    always_ff @(posedge clk) if (&ready_o) begin
+        if (plane==0) low<=data_i;
+        if (plane==1) middle<=data_i;
     end
 
     if (!P_PIPE_ARGMAX) begin : gen_comb_argmax
@@ -69,7 +76,7 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
         logic [4:0] column0[0:31];
         for(genvar j=0;j<32;j++) begin : level0
             assign score0[j]=sum26[j];
-            assign column0[j]=5'(j);
+            assign column0[j]=$unsigned(5'(j));
         end
         logic signed [25:0] score1[0:15];
         logic [4:0] column1[0:15];
@@ -118,13 +125,13 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
                 if(mismatch) fault_o<=1;
                 if(&ready_o) begin
                     case(plane)
-                        0:begin low<=data_i;plane<=1;end
-                        1:begin middle<=data_i;plane<=2;end
+                        0: plane<=1;
+                        1: plane<=2;
                         default:begin
                             plane<=0;
                             best[row_idx]<=next_best;
                             id[row_idx]<=top1_o;
-                            if((DYNAMIC && single_i) || stg_row_q==7'(ROWS-1)) begin stg_row_q<=0;stg_tile_q<=stg_tile_q+1'b1;end
+                            if((DYNAMIC && single_i) || stg_row_q==$unsigned(7'(ROWS-1))) begin stg_row_q<=0;stg_tile_q<=stg_tile_q+1'b1;end
                             else stg_row_q<=stg_row_q+1'b1;
                         end
                     endcase
@@ -217,11 +224,11 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
 
                 if (stage1_fire) begin
                     case(plane)
-                        0: begin low <= data_i; plane <= 1; end
-                        1: begin middle <= data_i; plane <= 2; end
+                        0: plane <= 1;
+                        1: plane <= 2;
                         default: begin
                             plane <= 0;
-                            if((DYNAMIC && single_i) || stg_row_q==7'(ROWS-1)) begin stg_row_q<=0;stg_tile_q<=stg_tile_q+1'b1;end
+                            if((DYNAMIC && single_i) || stg_row_q==$unsigned(7'(ROWS-1))) begin stg_row_q<=0;stg_tile_q<=stg_tile_q+1'b1;end
                             else stg_row_q<=stg_row_q+1'b1;
                         end
                     endcase
