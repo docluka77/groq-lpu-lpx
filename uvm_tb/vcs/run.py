@@ -99,6 +99,8 @@ def main():
                         help="exercise registered INT8 products on programmable-cluster workloads")
     parser.add_argument("--asap7-sram", type=Path, metavar="MODEL",
                         help="use an external fakeram7_2048x39.v for chip and cluster SRAM")
+    parser.add_argument("--native-ihp", type=Path, metavar="MODEL",
+                        help="use IHP 2048x64 1P model for native CFG and both IMEMs")
     parser.add_argument("--fwht-vectors", type=Path, metavar="DIR",
                         help="stage checksummed FWHT inputs prepared on a model host")
     parser.add_argument("--wide-product", action="store_true",
@@ -108,9 +110,16 @@ def main():
         parser.error("--wide-product is only valid for Split-KV attention suites")
     if args.fwht_vectors and "fwht_kv_commercial" not in args.suites:
         parser.error("--fwht-vectors requires fwht_kv_commercial")
+    if args.native_ihp is not None:
+        if set(args.suites) != {"native_layer"} or args.asap7_sram or not args.native_ihp.is_file():
+            parser.error("--native-ihp needs native_layer only and an IHP SRAM model")
+        args.native_ihp = args.native_ihp.resolve(strict=True)
+        core = args.native_ihp.with_name("RM_IHPSG13_1P_core_behavioral_bm_bist.v")
+        if not core.is_file():
+            parser.error(f"missing companion IHP core {core}")
     if args.asap7_sram is not None:
-        if set(args.suites) - {"chip_commercial", "prog_cluster"}:
-            parser.error("--asap7-sram supports chip_commercial and prog_cluster")
+        if set(args.suites) - {"chip_commercial", "prog_cluster", "native_layer", "linear_vliw"}:
+            parser.error("--asap7-sram supports chip_commercial, prog_cluster, native_layer and linear_vliw")
         if not args.asap7_sram.is_file():
             parser.error("missing ASAP7 SRAM Verilog model")
         args.asap7_sram = args.asap7_sram.resolve(strict=True)
@@ -141,6 +150,8 @@ def main():
                        "-top", top, "-o", str(build / "simv")]
             if args.asap7_sram is not None:
                 command.extend(["+define+SYNTH_ASAP7_SRAM", str(args.asap7_sram)])
+            if args.native_ihp is not None:
+                command.extend(["+define+FUNCTIONAL", "+define+GROQ_NATIVE_IHP", str(core), str(args.native_ihp)])
             if args.mxm_int8_only:
                 command.append("+define+GROQ_TEST_INT8_PRODUCT_REG")
             if (suite / "compile.args").exists():

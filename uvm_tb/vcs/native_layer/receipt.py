@@ -4,11 +4,35 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from full_layer_vliw.receipt import collect
+from full_layer_vliw.receipt import collect, digest
+
+
+def unpack_banks(image):
+    """Recover the old checkpoint stream from physical bus writes, without the compiler."""
+    if len(image) != 25601 or any(len(w) != 32 or not 0 <= int(w,16) < 2**128 for w in image):
+        raise ValueError("malformed physical image")
+    if any(int(w,16) for w in image[24152:24576]) or any(int(w,16) >> 32 for w in image[24576:]):
+        raise ValueError("nonzero reserved bits")
+    entries = [w[-8:] for w in image[24576:]] + ["00000000"]*3
+    tables = ["".join(entries[i:i+4][::-1]) for i in range(0,1028,4)]
+    words = []
+    for layer in range(5):
+        for base, count in [(0,2944),(14720,184),(15640,32),(15800,32)]:
+            start = base + layer*count
+            words.extend(image[start:start+count])
+        words.extend(tables)
+    return words + image[15960:24152]
 
 
 def receipt(root):
     result = collect(root, "native_layer")
+    physical = digest(root/"story"/"banked.hex")
+    for prompt in ("story","alternate"):
+        path = root/prompt/"banked.hex"
+        if digest(path) != physical or unpack_banks(path.read_text().splitlines()) != (
+                root/prompt/"parameters.hex").read_text().splitlines():
+            raise ValueError(f"banked CFG reconstruction failed for {prompt}")
+    result["image_sha256"]["banked.hex"] = physical
     previous = Path(__file__).resolve().parents[3] / "docs/full_layer_measured.json"
     base = json.loads(previous.read_text())
     for name in ("parameters.hex", "linear.hex"):

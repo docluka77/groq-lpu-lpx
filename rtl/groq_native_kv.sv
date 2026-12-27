@@ -16,7 +16,12 @@ module groq_native_kv(
     for(genvar i=0;i<4;i++) begin : stripe
         wire unused_rd_done,unused_wr_done,unused_bist,unused_fail;
         wire [15:0] unused_syndrome;
-        groq_mem_slice #(.BANK_ADDR_W(7),.BANK_DEPTH(128)) mem(
+        groq_mem_slice #(.BANK_ADDR_W(7),.BANK_DEPTH(128)
+`ifdef SYNTH_ASAP7_SRAM
+            // Host/MBIST disabled, all 16 byte strobes always active.
+            ,.ASAP7_FULL_WORD_ONLY(1'b1)
+`endif
+        ) mem(
             .clk(clk),.rst_n(rst_n),
             .rd_agu_cfg_load(1'b0),.rd_agu_mode('0),.rd_agu_base('0),.rd_agu_stride0('0),
             .rd_agu_stride1('0),.rd_agu_count0('0),.rd_agu_count1('0),.rd_agu_use(1'b0),

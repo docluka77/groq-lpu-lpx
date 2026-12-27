@@ -77,12 +77,32 @@ five-block compiler and a two-level tile execution path.
   128-row banks with SECDED. The physical bank selects the head pair.
   Layer and absolute position address the row. An append resets the ICU
   while retaining KV. Replacing weights or the matrix kernel invalidates it.
-* The wide parameter image and scratch arrays are still RTL storage.
-  The full eight-slot instruction capacity is 4.5 MiB, before the separate
-  36 KiB matrix program. Sparse programming reduces host writes. The physical capacity stays fixed.
-  Physical mapping of these large arrays and the complete cluster remains open.
+* CFG space 0 now takes **banked.hex** (25,601 × 128-bit writes).
+  The baseline parameters.hex remains an audit artifact. Do not load it
+  into the new RTL. The binary addresses changed. Recompile the program
+  and parameter image together. Spaces 1 and 2 keep their original layout.
 
 ## Storage visible after RTL lowering
+
+[Bank map, memory tests and DC/Formality](NATIVE_BANKS.md)
+
+The native ASAP7 build uses synchronous 1RW banks for the 4.5 MiB outer
+program, 36 KiB linear kernel, weights, gains, embeddings and nonlinear
+tables. The kernel reserves 256 live rows per slot out of each 2K page.
+On a wait at row 32 the kernel fetch address also holds. Registered SRAM
+outputs arrive alongside SXM. The exponential lookup takes its address
+from the first exponent stage, keeping its original result latency.
+There is no asynchronous CFG or instruction array in this profile.
+
+The 62 local [operand register groups](../rtl/groq_native_rows.sv) retain
+combinational reads and synchronous writes. Each group stores 16 tokens
+by 16 lanes. Fifty groups are 32 bits wide per lane and twelve use 8 bits,
+for 434,176 data bits. This reduces the scope of each write decoder. These
+are not SRAM macro instances. Matrix returns update both halves of a
+32-column tile in one cycle. The UVM observer reads the same storage
+hierarchically and has no separate expected-value memory in the datapath.
+
+### Historical port census at `5f0cd8c`
 
 [Port counts and RTLIL digest](native_memory_ports.json) · [Extractor](../synth/dc_fm_openroad/native_memory_ports.py)
 
@@ -97,30 +117,23 @@ technology mapping. They are unsuitable for estimating die area.
 | Matrix program · compiled.code | 2,048 | 144 | 8 | 1 |
 | Parameters and lookups · cfg | 25,437 | 128 | 105 | 1 |
 
-Each outer row contains eight logical slots. Yosys still sees one wide
-array, with separate row-clear and partial-update writes. The 105
-parameter reads include address sites for embeddings, coefficients,
-scales and nonlinear lookup tables. This counts logical ports before
-banking. Some reads are mutually exclusive. Mapping the parameter
-storage requires separating concurrently accessed tables and scheduling
-or replicating their reads. The KV proof covers a different array.
-Numerical simulation alone does not establish an SRAM implementation.
+The old port counts above were measured before the split into banks.
+They are preserved to make the design change auditable.
 
 ## Measured verification
 
-Tests ran on rgsver (node02), VCS X-2025.06-SP1 with UVM 1.2 and CPU
-PyTorch 2.4.1. The initial overlapped schedule ran with two workers on
-CPUs 44–45 at 91% host idle and 41 GiB available. The final four-suite
-replay began on CPUs 44–45 at 92% idle and 42 GiB available. As shared
-load changed, the remaining work moved to CPU 46 alongside the static
-checks. Nested library threads were limited to one. No GPU was used.
-Numbers below are simulated cycles. No wall-time speedup is claimed.
+VCS X-2025.06-SP1 and UVM 1.2 ran the complete native cluster against
+the ASAP7 functional memory model on node02, CPU 61, one job, one nested
+library thread and no GPU. The compiler issued the same tile and attention
+counts. The receipt reconstructs all 25,437 original parameter records
+from the physical image before comparing their digest with the baseline.
+Trace hashes for all three seeds matched the previous implementation.
 
 | Seed | Input | Issued rows | MXM tiles | Transfers committed | KV reads / writes | Busy cycles | b13fb09 cycles |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 9710 | A, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 84,093 | 64,318 |
-| 9711 | A, 15 + 1 | 20,606 | 230 | 88,320 | 5,440 / 320 | 146,161 | 125,521 |
-| 9712 | B, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 84,093 | 64,318 |
+| 9710 | A, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 83,946 | 64,318 |
+| 9711 | A, 15 + 1 | 20,606 | 230 | 88,320 | 5,440 / 320 | 145,856 | 125,521 |
+| 9712 | B, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 83,946 | 64,318 |
 
 The [first native schedule](https://github.com/docluka77/groq-lpu-lpx/blob/d17c114/docs/native_layer_measured.json)
 waited for all eight context quotients to retire before starting the next
@@ -136,8 +149,13 @@ checks these dependencies and 635 overlapping head transitions per full run.
 | Overlap | 84,093 | 146,161 | 104,110 |
 | Reduction | 11,460 cycles (11.99%) | 11,360 cycles (7.21%) | 5,080 |
 
-Busy time excludes host loading. It includes 64 blocked output cycles on
-each full pass and 63 on the split pass. Explicit vector issue and drain
+The overlap row above is the `5f0cd8c` baseline. The banked schedule
+tightens the remaining fixed fences from 4/12 to 2/10 delay ticks. A
+producer at cycle t commits at t+3 or t+11. The delay word itself costs
+one clock, so the earliest consumers issue at t+4 or t+12. The resulting
+busy-cycle savings are 147 for full and 305 for split. Each full pass
+includes 63 blocked output cycles and split includes 64. Host loading
+is excluded and now takes 164 additional parameter writes. Explicit vector issue and drain
 fences cost additional cycles. The 15 + 1 run still reserves two complete
 sets of matrix tiles. No hardware clock rate is inferred from simulation.
 
@@ -149,7 +167,21 @@ SRAM outputs with observed writes. It counts one 512-bit KV entry per read
 or write. Two prompts and a repeated split are the extent of the data set.
 
 Seed 9713 rejected a cold append. Seed 9714 removed the VXM exponential
-slot and the first consumer faulted. Verilator 5.037 development revision
+slot and the first consumer faulted. The additional deterministic compiler
+tests check the inverse physical layout, lane order, reserved fields and
+rejection of divergent per-layer tables. This banked replay covers the
+five native cases. The broader suite below belongs to the earlier revision.
+
+[Banked replay evidence](native_replay_banked.json) records the actual
+ASAP7 model and CFG hashes. VCS compiled the native manifest without
+warnings. Verilator 5.037 checked the 39-module build with `-Wall`.
+Yosys 0.53+81 with slang reported zero errors and zero warnings during
+AST compilation. Neither result implies a clean DC log or completion of
+the historical RTLIL connectivity check on this revision.
+
+### Prior checks at `5f0cd8c`
+
+Verilator 5.037 development revision
 `v5.036-117-gcfbcfd913` reported zero warnings and errors on the 36-module
 hierarchy with the command below. VCS compilation also reported zero warnings.
 Yosys 0.53+81 (86282027c) with the slang frontend also reported zero
@@ -168,7 +200,7 @@ The layer program still uses explicit drain delays.
 standalone blocks. See the separate pre-map warnings, FM-399 audit and
 scope limits before interpreting this as synthesis evidence.
 
-### Final four-suite replay
+### Historical four-suite replay at `5f0cd8c`
 
 The [regression verifier](../uvm_tb/vcs/native_layer/verify_regression.py)
 compares the complete measurement files and traces. It requires the
@@ -186,7 +218,7 @@ The two layer suites cover the same 374,592 comparisons. Each of the
 three native traces was byte-identical to its compatibility trace. Each
 suite also matched its own saved program hashes and busy-cycle counts.
 
-### Full structural check
+### Historical full structural check at `5f0cd8c`
 
 The [frontend runner](../synth/dc_fm_openroad/run_native_front.sh) checked
 the complete native manifest on logical CPU 46. DC analyzed 26 files with
@@ -236,7 +268,20 @@ PATH. Preserve the logs and RTLIL together for offline verification.
 flow=synth/dc_fm_openroad
 bash "$flow/run_native_front.sh" "$FRONT"
 bash "$flow/run_native_front.sh" --verify "$FRONT"
-python3 -B "$flow/native_memory_ports.py" "$FRONT/native.il" > "$FRONT/memory.json"
+# The legacy port census extractor is specific to 5f0cd8c.
+```
+
+For the native SRAM regression use a new `BANKED_RUN` and the external
+platform model. The two memory modes are mutually exclusive.
+
+```bash
+python3 -B uvm_tb/vcs/run.py --out "$BANKED_RUN" --jobs 1 \
+  --asap7-sram "$ASAP7_PDK/verilog/fakeram7_2048x39.v" native_layer
+python3 -B uvm_tb/vcs/native_layer/receipt.py "$BANKED_RUN/native_layer"
+verilator --lint-only -Wall -j 1 --top-module groq_native_cluster -f uvm_tb/vcs/native_layer/dut.f >"$BANKED_RUN/lint.log" 2>&1
+yosys -m slang -p "read_slang --single-unit -j 1 --top groq_native_cluster --ast-compilation-only $(xargs < uvm_tb/vcs/native_layer/dut.f)" >"$BANKED_RUN/slang.log" 2>&1
+python3 -B synth/dc_fm_openroad/native_replay_audit.py "$BANKED_RUN" \
+  "$ASAP7_PDK/verilog/fakeram7_2048x39.v" "$BANKED_RUN/lint.log" "$BANKED_RUN/slang.log"
 ```
 
 The Python API is `compiler.groq_model_compiler.compile_native_stories260k`.

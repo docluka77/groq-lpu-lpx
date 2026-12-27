@@ -35,7 +35,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_TH
 date; hostname; ps -p $$ -o pid,pgid,lstart,comm
 f=uvm_tb/vcs/native_layer/dut.f
 mapfile -t rtl < <(grep -E '^[a-z].*\.sv$' "$f")
-sha256sum "${rtl[@]}" rtl/groq_switch_elastic.sv "$f" > "$d/rtl.sha256"
+sha256sum "${rtl[@]}" rtl/groq_switch_elastic.sv rtl/groq_mxm_zero_select.sv rtl/groq_banked_sram.sv "$f" > "$d/rtl.sha256"
 export DC_FULL_FILES="$(realpath "${rtl[@]}" | xargs)"
 cat > "$d/analyze.tcl" <<'TCL'
 set_host_options -max_cores 1

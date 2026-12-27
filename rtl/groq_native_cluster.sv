@@ -29,10 +29,13 @@ module groq_native_cluster(
     localparam logic [3:0] X=0,A=1,QKV=2,KV=3,FF=4,DOWN=5,EMB=6,PEAK=8,
         PACKED=9,SCORES=10,MASS=11,CTX=12,SUM=15;
     localparam logic [3:0] Q12=8;
-    logic [127:0] cfg[0:25436];
     logic [15:0][8:0] tokens;
-    fx x[16][64],a[16][192],qkv[16][128],ff[16][352],down[16][64],peak[16];
-    logic signed [7:0] packed_a[16][192];
+    fx peak[16];
+    wire [2047:0] x_data,down_data;
+    wire [6143:0] a_data;
+    wire [4095:0] qkv_data;
+    wire [11263:0] ff_data;
+    wire [1535:0] packed_data;
     logic [3:0] first;
     logic [4:0] stop_pos,kv_len[5];
     logic [1:0] kv_next[5];
@@ -47,15 +50,13 @@ module groq_native_cluster(
     assign token_o=out_addr.row;
     assign word_o=out_addr.vec[3:0];
     for(genvar k=0;k<4;k++) begin : host_lane
-        assign data_o[32*k+:32]=x[token_o][4*word_o+k];
+        assign data_o[32*k+:32]=x_data[128*word_o+32*k+:32];
     end
     groq_native_imem imem(.clk(clk),.rst_n(rst_n && running),
         .enable_i(running && !busy && !error_o && (!drain || ready_i)),
         .we_i(cfg_valid_i && idle_o && cfg_space_i==2),.address_i(cfg_addr_i),
         .data_i(cfg_data_i),.slots_o(slots),.valid_o(fire),.pc_o(pc_o),
         .drain_o(drain),.drain_addr_o(out_addr),.halt_o(halt),.fault_o(imem_fault));
-    always_ff @(posedge clk) if(cfg_valid_i && idle_o && cfg_space_i==0 && cfg_addr_i<25437)
-        cfg[cfg_addr_i[14:0]]<=cfg_data_i[127:0];
 
     // Slot fields are consumed in their own slices. The slot-5 tag has no
     // fanout to data or control logic, including on a zero-tag program.
@@ -76,9 +77,6 @@ module groq_native_cluster(
     wire store_kv=fire[7] && wr_op==MEM_WRITE_EAST && dst.file_id==KV;
     wire fetch_kv=vector_issue && src.file_id==KV;
     wire output_fire=fire[7] && wr_op==MEM_READ_WEST;
-    function automatic fx param32(input logic [2:0] l,input int offset,index);
-        return cfg[3449*l+offset+index/4][(index%4)*32+:32];
-    endfunction
     function automatic wide rounded_shift(input wide v,input int n);
         wide bias;
         bias=64'sd1<<(n-1);
@@ -100,10 +98,43 @@ module groq_native_cluster(
     wire active_beat=beat[3:0]>=first && {1'b0,beat[3:0]}<stop_pos;
     wire [127:0] activation;
     for(genvar j=0;j<16;j++) begin : pack_lane
-        assign activation[8*j+:8]=active_beat ? packed_a[beat[3:0]][bank*16+j] : 8'd0;
+        assign activation[8*j+:8]=active_beat ? packed_data[128*bank+8*j+:8] : 8'd0;
     end
-    wire [127:0] dma_word=beat[4] ? activation :
-        cfg[3449*mat_layer+mat_tile*128+chip*16+int'(beat[3:0])];
+    wire [1023:0] line_q;
+    logic [1023:0] scales;
+    wire [127:0] dma_word=beat[4] ? activation : line_q[128*beat[2:0]+:128];
+    wire [6:0] tile_id=7'(mat_layer)*7'd23+7'(mat_tile);
+    wire [6:0] launch_id=7'(layer)*7'd23+7'(idx);
+    logic [11:0] line;
+    always_comb begin
+        line=0;
+        if(busy) line={1'b0,tile_id,chip,1'b0};
+        else if(launch) line=12'd1840+12'(launch_id);
+        else if(vector_issue) case(src.file_id)
+            X:   line=12'd1955+{7'd0,layer,stride[0],idx[1]};
+            QKV: line=12'd1975+{7'd0,layer,r[3:2]};
+            EMB: line=12'd1995+{2'b0,tokens[r],idx[1]};
+            default: ;
+        endcase
+    end
+    wire [15:0][31:0] lut_q;
+    logic [15:0][10:0] sigmoid_index;
+    wire [15:0][10:0] lut_index;
+    wire [15:0] exp_read;
+    wire sigmoid_read=vector_issue && src.file_id==FF;
+    wire param_read=vector_issue && (src.file_id==EMB || src.file_id==QKV ||
+                    (src.file_id==X && vx_op==VXM_RMSNORM_RED));
+    groq_native_params params(.clk(clk),
+        .we_i(cfg_valid_i && idle_o && cfg_space_i==0 && cfg_addr_i<25601),
+        .addr_i(cfg_addr_i[14:0]),.data_i(cfg_data_i[127:0]),
+        .rd_i(param_read || launch || (busy && !beat[4])),.line_i(line),
+        .dma_i(busy),.beat_i(beat[3:0]),.line_o(line_q),
+        .lut_i(sigmoid_read || exp_read[0]),.index_i(lut_index),.lut_o(lut_q));
+    logic scale_read;
+    always_ff @(posedge clk or negedge rst_n)
+        if(!rst_n) scale_read<=0;
+        else scale_read<=launch;
+    always_ff @(posedge clk) if(scale_read) scales<=line_q;
     groq_linear32 #(.P_PROGRAM(1)) mac(
         .clk(clk),.rst_n(rst_n),.go_i(launch),.inject_i(1'b0),
         .imem_we_i(cfg_valid_i && idle_o && cfg_space_i==1 && cfg_addr_i<2048),
@@ -121,8 +152,8 @@ module groq_native_cluster(
     wire [511:0] kv_in,kv_out;
     wire kv_valid;
     for(genvar j=0;j<8;j++) begin : kv_lane
-        assign kv_in[32*j+:32]=qkv[r][64+8*idx[1:0]+j];
-        assign kv_in[256+32*j+:32]=qkv[r][96+8*idx[1:0]+j];
+        assign kv_in[32*j+:32]=qkv_data[2048+256*idx[1:0]+32*j+:32];
+        assign kv_in[256+32*j+:32]=qkv_data[3072+256*idx[1:0]+32*j+:32];
     end
     groq_native_kv cache(.clk(clk),.rst_n(rst_n),.read_i(fetch_kv),.write_i(store_kv),
         .layer_i(layer),.pos_i(fetch_kv ? idx[3:0]:r),.group_i(fetch_kv ? h[2:1]:idx[1:0]),
@@ -130,7 +161,8 @@ module groq_native_cluster(
 
     // MEM operand ports. Heads are packed at stride eight. The 172-channel
     // Up matrix starts twelve lanes into the last Gate vector.
-    fx plain[16],rhs[16],third[16],coeff[16];
+    fx plain[16],rhs[16],third[16];
+    logic [15:0] below,above,below_q,above_q;
     wide scores[16],best;
     logic [31:0] factor[16],den;
     fx values[16][8];
@@ -142,37 +174,34 @@ module groq_native_cluster(
             wide bin_id;
             bin_id=0;
             c=16*idx+j;
-            plain[j]=0;rhs[j]=0;third[j]=0;coeff[j]=0;
+            plain[j]=0;rhs[j]=0;third[j]=0;
+            below[j]=0;above[j]=0;sigmoid_index[j]=0;
             if(vector_issue && j<span) case(src.file_id)
-                EMB: plain[j]=fx'(cfg[17245+tokens[r]*16+c/4][32*(j%4)+:32]);
+                EMB: ; // embedding arrives from SRAM alongside SXM
                 X: begin
-                    plain[j]=x[r][c];
-                    rhs[j]=(vx_op==VXM_REDUCE_SUM) ? plain[j] : param32(layer,stride[0]?3144:3128,c);
+                    plain[j]=fx'(x_data[32*c+:32]);
+                    if(vx_op==VXM_REDUCE_SUM) rhs[j]=plain[j];
                 end
                 A: begin
-                    plain[j]=a[r][c];
-                    if(vx_op==VXM_VADD) rhs[j]=x[r][c];
+                    plain[j]=fx'(a_data[32*c+:32]);
+                    if(vx_op==VXM_VADD) rhs[j]=fx'(x_data[32*c+:32]);
                     else if(vx_op==VXM_QUANT_CLIP) rhs[j]=127;
                     else rhs[j]=plain[j]<0 ? -plain[j] : plain[j];
                 end
-                QKV: begin
-                    plain[j]=qkv[r][c];
-                    rhs[j]=param32(layer,3160,r*8+(j%8)/2*2);
-                    coeff[j]=param32(layer,3160,r*8+(j%8)/2*2+1);
-                    if(j%2==0) coeff[j]=-coeff[j];
-                end
-                KV: plain[j]=qkv[r][h*8+j];
+                QKV: plain[j]=fx'(qkv_data[32*c+:32]);
+                KV: plain[j]=fx'(qkv_data[256*h+32*j+:32]);
                 MASS: begin
                     plain[j]=fx'(factor[j]);
                     rhs[j]=values[j][idx[2:0]];
                 end
                 FF: begin
-                    plain[j]=ff[r][c];
+                    plain[j]=fx'(ff_data[32*c+:32]);
                     bin_id=rounded_shift(wide'(plain[j]),7)+256;
-                    rhs[j]=bin_id<0 ? 0 : bin_id>512 ? 65536 : param32(layer,3320,int'(bin_id));
-                    third[j]=ff[r][172+c];
+                    below[j]=bin_id<0;above[j]=bin_id>512;
+                    if(bin_id>=0 && bin_id<=512) sigmoid_index[j]=11'd512+bin_id[10:0];
+                    third[j]=fx'(ff_data[5504+32*c+:32]);
                 end
-                DOWN: begin plain[j]=down[r][c];rhs[j]=x[r][c];end
+                DOWN: begin plain[j]=fx'(down_data[32*c+:32]);rhs[j]=fx'(x_data[32*c+:32]);end
                 default: ;
             endcase
         end
@@ -192,19 +221,21 @@ module groq_native_cluster(
         logic [3:0] op;
     } tag_t;
     tag_t tag[1:11];
-    fx a1[16],b1[16],c1[16],d1[16];
+    fx a1[16],b1[16],c1[16];
+    logic [3:0] source_q;
     always_ff @(posedge clk) begin
         if(vector_issue) begin
             tag[1]<={dst,h,vx_op};
+            source_q<=src.file_id;below_q<=below;above_q<=above;
             for(int j=0;j<16;j++) begin
-                a1[j]<=plain[j];b1[j]<=rhs[j];c1[j]<=third[j];d1[j]<=coeff[j];
+                a1[j]<=plain[j];b1[j]<=rhs[j];c1[j]<=third[j];
             end
         end
         for(int s=2;s<=11;s++) tag[s]<=tag[s-1];
     end
     wire [15:0] lane_live,exp_live,zero,div_live,div_fault;
     wire signed [63:0] product[16];
-    wire [8:0] bin_addr[16];
+    wire [8:0] unused_bin_addr[16],lookup[16];
     wire [31:0] mass[16];
     wire signed [31:0] quotient[16];
     wire [15:0] visible=16'hffff>>(15-tag[1].dest.row);
@@ -235,17 +266,24 @@ module groq_native_cluster(
         .radicand_i((norm_sum>>6)+64'd168),.valid_o(root_valid),.result_o(root));
     for(genvar j=0;j<16;j++) begin : arithmetic
         wire signed [31:0] perm=fx'(sx_out[j*32+:32]);
-        wire signed [31:0] operand_b=tag[1].dest.file_id==SCORES ?
-            (j<8 ? fx'(kv_out[32*j+:32]) : 32'sd0) : b1[j];
+        wire signed [31:0] vector_word=fx'(line_q[512*tag[1].dest.vec[0]+32*j+:32]);
+        wire signed [31:0] cosine=fx'(line_q[256*tag[1].dest.row[1:0]+64*((j%8)/2)+:32]);
+        wire signed [31:0] sine=fx'(line_q[256*tag[1].dest.row[1:0]+64*((j%8)/2)+32+:32]);
+        wire signed [31:0] operand_b=source_q==KV ? (j<8 ? fx'(kv_out[32*j+:32]) : 32'sd0) :
+            source_q==QKV ? cosine : source_q==FF ?
+            (below_q[j] ? 32'sd0 : above_q[j] ? 32'sd65536 : fx'(lut_q[j])) :
+            tag[1].op==VXM_RMSNORM_RED ? vector_word : b1[j];
         groq_vxm_q12_lane lane(.clk(clk),.rst_n(rst_n),.valid_i(sx_valid),.op_i(tag[1].op),
-            .a_i(tag[1].op==VXM_MAX_ELEM ? 32'sd1 : tag[1].op==VXM_VFMA ? a1[j] : perm),.b_i(operand_b),
-            .c_i(tag[1].op==VXM_VFMA ? perm : c1[j]),.d_i(d1[j]),
+            .a_i(source_q==EMB ? vector_word : tag[1].op==VXM_MAX_ELEM ? 32'sd1 : tag[1].op==VXM_VFMA ? a1[j] : perm),.b_i(operand_b),
+            .c_i(tag[1].op==VXM_VFMA ? perm : c1[j]),.d_i(j%2==0 ? -sine : sine),
             .valid_o(lane_live[j]),.data_o(product[j]));
         groq_q12_exp expo(.clk(clk),.rst_n(rst_n),
             .valid_i(sx_valid && tag[1].op==VXM_SOFTMAX_EXP),
             .masked_i(!visible[j]),.maximum_i(best),.score_i(scores[j]),
-            .valid_o(exp_live[j]),.zero_o(zero[j]),.index_o(bin_addr[j]));
-        assign mass[j]=zero[j] ? 0 : param32(tag[3].dest.layer,3192,int'(bin_addr[j]));
+            .valid_o(exp_live[j]),.zero_o(zero[j]),.index_o(unused_bin_addr[j]),
+            .lookup_o(lookup[j]),.lookup_valid_o(exp_read[j]));
+        assign lut_index[j]=exp_read[0] ? {2'b0,lookup[j]} : sigmoid_index[j];
+        assign mass[j]=zero[j] ? 0 : lut_q[j];
         groq_q12_div divide(.clk(clk),.rst_n(rst_n),.valid_i(div_in && (!mix_in || j==0)),
             .num_i(mix_in ? total : product[j]),.den_i(divisor),
             .valid_o(div_live[j]),.fault_o(div_fault[j]),.result_o(quotient[j]));
@@ -271,7 +309,7 @@ module groq_native_cluster(
             for(int i=0;i<5;i++) begin kv_len[i]<=0;kv_next[i]<=0;end
         end else if(!error_o) begin
             if(cfg_valid_i) begin
-                if(!idle_o || cfg_space_i==3 || (cfg_space_i==0 && cfg_addr_i>=25437) ||
+                if(!idle_o || cfg_space_i==3 || (cfg_space_i==0 && cfg_addr_i>=25601) ||
                    (cfg_space_i==1 && cfg_addr_i>=2048)) err<=1;
                 if(cfg_space_i!=2) for(int i=0;i<5;i++) kv_len[i]<=0;
             end
@@ -284,6 +322,8 @@ module groq_native_cluster(
                 for(int i=0;i<5;i++) if(kv_len[i]!=stop_pos || kv_next[i]!=0) err<=1;
             end
             if((running && imem_fault) || |crc_o || kv_fault || |div_fault || missing_mass || invalid_prefix) err<=1;
+            if((launch && vector_issue) || (sigmoid_read && |exp_read) ||
+               (|exp_read && !(&exp_read))) err<=1;
             if(|fire && (!(&fire) || slots[0][119:116]!=0 || slots[6][123:120]!=0)) err<=1;
             if(output_fire && (out_addr.file_id!=X || out_addr.layer!=4 || out_addr.vec>15 ||
                                out_addr.row<first || {1'b0,out_addr.row}>=stop_pos)) err<=1;
@@ -349,23 +389,6 @@ module groq_native_cluster(
                 mat_layer<=src.layer;mat_tile<=src.vec;mat_column<=dst.vec[3:0];
                 mat_file<=dst.file_id;part<=stride[1:0];
             end
-            if(return_row) begin
-                for(int j=0;j<32;j++) begin
-                    logic [8:0] col;
-                    fx raw,y;
-                    col={mat_column,5'(j)};
-                    raw=fx'(dots[j]);
-                    if(mat_file==DOWN && part!=0) raw=raw+down[dstrow[3:0]][col[5:0]];
-                    y=dequant(raw,peak[dstrow[3:0]],param32(mat_layer,2944,32*mat_tile+j));
-                    case(mat_file)
-                        QKV: qkv[dstrow[3:0]][col[6:0]]<=y;
-                        A: a[dstrow[3:0]][col[7:0]]<=y;
-                        FF: ff[dstrow[3:0]][col]<=y;
-                        DOWN: down[dstrow[3:0]][col[5:0]]<=part==2 ? y : raw;
-                        default: ;
-                    endcase
-                end
-            end
             if(vx_valid) begin
                 case(wfile)
                     SUM: sumsq[wr]<=wide'(norm_sum);
@@ -382,26 +405,72 @@ module groq_native_cluster(
                         for(int j=0;j<16;j++) factor[j]<=mass[j];
                         den<=sum_mass;mass_key<=key_write;
                     end
-                    X: for(int j=0;j<16;j++) x[wr][widx*16+j]<=fx'(product[j]);
-                    QKV: for(int j=0;j<16;j++) qkv[wr][widx*16+j]<=fx'(product[j]);
-                    A: if(tag[3].op!=VXM_RMSNORM_RED)
-                        for(int j=0;j<16;j++) a[wr][widx*16+j]<=fx'(product[j]);
-                    CTX,PACKED: ;
                     default: ;
                 endcase
             end
             if(root_valid) rms[dr]<=root;
-            if(div_live[0]) begin
-                case(dfile)
-                    A: for(int j=0;j<16;j++) a[dr][16*dvec+j]<=quotient[j];
-                    PACKED: begin
-                        for(int j=0;j<16;j++) packed_a[dr][16*dvec+j]<=quotient[j][7:0];
-                        if(dvec==10) for(int j=176;j<192;j++) packed_a[dr][j]<=0;
-                    end
-                    CTX: a[dr][8*tag[11].head+int'(dvec)]<=quotient[0];
-                    default: ;
-                endcase
-            end
         end
+    end
+
+    // Aligned column groups keep the write decoders independent of data
+    // width. Both 16-lane halves of a matrix result write in the same cycle.
+    wire [1023:0] matrix_words;
+    wire [511:0] vector_words,divide_words;
+    wire [127:0] packed_words;
+    wire [3:0] matrix_row=dstrow[3:0];
+    wire write_matrix=return_row && !error_o;
+    wire write_vector=vx_valid && !error_o;
+    wire write_div=div_live[0] && !error_o;
+    for(genvar j=0;j<16;j++) begin : write_lanes
+        assign vector_words[j*32+:32]=product[j][31:0];
+        assign divide_words[j*32+:32]=quotient[j];
+        assign packed_words[j*8+:8]=quotient[j][7:0];
+    end
+    for(genvar j=0;j<32;j++) begin : matrix_lanes
+        wire signed [31:0] partial=fx'(down_data[mat_column[0]*1024+j*32+:32]);
+        wire signed [31:0] raw=fx'(dots[j])+
+            ((mat_file==DOWN && part!=0) ? partial : 32'sd0);
+        wire signed [31:0] y=dequant(raw,peak[matrix_row],fx'(scales[32*j+:32]));
+        assign matrix_words[j*32+:32]=(mat_file==DOWN && part!=2) ? raw : y;
+    end
+    for(genvar g=0;g<4;g++) begin : x_rows
+        wire en=write_vector && wfile==X && widx==5'(g);
+        groq_native_rows block_rf(.clk(clk),.rd_i(drain ? token_o : r),.wr_i(wr),
+            .mask_i({16{en}}),.data_i(vector_words),.data_o(x_data[g*512+:512]));
+    end
+    for(genvar g=0;g<8;g++) begin : qkv_rows
+        wire mx=write_matrix && mat_file==QKV && mat_column==4'(g/2);
+        wire vx=write_vector && wfile==QKV && widx==5'(g);
+        groq_native_rows block_rf(.clk(clk),.rd_i(r),.wr_i(mx ? matrix_row : wr),
+            .mask_i({16{mx || vx}}),.data_i(mx ? matrix_words[(g%2)*512+:512] : vector_words),
+            .data_o(qkv_data[g*512+:512]));
+    end
+    for(genvar g=0;g<22;g++) begin : ff_rows
+        wire en=write_matrix && mat_file==FF && mat_column==4'(g/2);
+        groq_native_rows block_rf(.clk(clk),.rd_i(r),.wr_i(matrix_row),.mask_i({16{en}}),
+            .data_i(matrix_words[(g%2)*512+:512]),.data_o(ff_data[g*512+:512]));
+    end
+    for(genvar g=0;g<4;g++) begin : down_rows
+        wire en=write_matrix && mat_file==DOWN && mat_column==4'(g/2);
+        groq_native_rows block_rf(.clk(clk),.rd_i(return_row ? matrix_row : r),.wr_i(matrix_row),
+            .mask_i({16{en}}),.data_i(matrix_words[(g%2)*512+:512]),.data_o(down_data[g*512+:512]));
+    end
+    for(genvar g=0;g<12;g++) begin : a_rows
+        wire mx=write_matrix && mat_file==A && mat_column==4'(g/2);
+        wire vx=write_vector && wfile==A && tag[3].op!=VXM_RMSNORM_RED && widx==5'(g);
+        wire dv=write_div && dfile==A && dvec==5'(g);
+        wire ctx=write_div && dfile==CTX && 4'(tag[11].head[2:1])==4'(g);
+        wire [15:0] mask=ctx ? (16'd1<<{tag[11].head[0],dvec[2:0]}) : {16{mx || vx || dv}};
+        wire [511:0] wd=ctx ? {16{quotient[0]}} : dv ? divide_words :
+                         vx ? vector_words : matrix_words[(g%2)*512+:512];
+        groq_native_rows block_rf(.clk(clk),.rd_i(r),.wr_i((dv || ctx) ? dr : vx ? wr : matrix_row),
+            .mask_i(mask),.data_i(wd),.data_o(a_data[g*512+:512]));
+    end
+    for(genvar g=0;g<12;g++) begin : packed_rows
+        wire en=write_div && dfile==PACKED && dvec==5'(g);
+        wire pad=write_div && dfile==PACKED && dvec==10 && g==11;
+        groq_native_rows #(.W(8)) block_rf(.clk(clk),.rd_i(beat[3:0]),.wr_i(dr),
+            .mask_i({16{en || pad}}),.data_i(pad ? 128'b0 : packed_words),
+            .data_o(packed_data[g*128+:128]));
     end
 endmodule

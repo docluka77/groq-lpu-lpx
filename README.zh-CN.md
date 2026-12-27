@@ -46,15 +46,16 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 八芯片执行 Stories260K 五层
 
-[原生八槽程序和复测方法](docs/NATIVE_Q12.md)从真实 token ID 开始，执行五个完整宽度的解码器层，输出第五层残差。原 ICU 发射 144 位切片指令，Q12 VXM 扩展、32 位 SXM 和四条 SECDED MEM 通路负责非线性算子和 KV。原生构建已移除旧层解释器依赖。三次运行共 374,592 个定点值与独立 PyTorch 对拍一致。整段 16 个 token 用时 84,093 个忙周期，原控制器用时 64,318 个忙周期。单片物理实现使用另一套顶层。
+[原生八槽程序和复测方法](docs/NATIVE_Q12.md)从真实 token ID 开始，执行五个完整宽度的解码器层，输出第五层残差。原 ICU 发射 144 位切片指令，Q12 VXM 扩展、32 位 SXM 和四条 SECDED MEM 通路负责非线性算子和 KV。原生构建已移除旧层解释器依赖。三次运行共 374,592 个定点值与独立 PyTorch 对拍一致。整段 16 个 token 在同步 SRAM 版本用时 83,946 个忙周期，基线 `5f0cd8c` 用时 84,093 个忙周期，原控制器用时 64,318 个忙周期。单片物理实现使用另一套顶层。
 
 | 测试 | 实测结果 | 证据 |
 |---|---|---|
 | 原生切片指令 | 1,024 个点积全部匹配，768 次发出和提交。删去 NIM 发送指令后触发预期故障 | [矩阵程序](uvm_tb/vcs/linear_vliw/) |
 | 两段文本 | 每次 124,864 个定点值与独立 PyTorch 逐项相同。第五层残差与 FP32 的余弦相似度分别为 0.999582 和 0.999491 | [逐层误差](docs/STORIES_FULL_VLIW.md) |
 | 历史 KV | 先输入 15 个 token，再只输入第 16 个。与一次性输入 16 个 token 的 1,856 条记录逐项相同 | [原生实测数据](docs/native_layer_measured.json) |
-| 原生集群结构检查 | Yosys 检查了 4,799 个展开模块，报告 0 个问题。参数表仍有 105 个逻辑读口 | [端口统计与复测](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
-| 原生执行路径的九个模块 | DC 与 Formality 基于 class.db 的 94,629 个比较点全部通过。完整集群通过 DC 源码分析 | [逐模块结果及遗留诊断](docs/NATIVE_Q12_LEC.md) |
+| 原生集群结构检查 | 原参数表的 105 个逻辑读口已拆为 8 个同步分银行和 16 份查找表。两级指令存储都按 8 槽分银行 | [端口统计与复测](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
+| 参数与取指存储 | DC 保留 80 个参数宏和 512 个外层指令宏。Formality 分别通过 5,784 和 29,235 个比对点。宏内部行为另用 VCS 模型验证 | [地址映射、实测与边界](docs/NATIVE_BANKS.md) |
+| `5f0cd8c` 的九个执行模块 | DC 与 Formality 基于 class.db 的 94,629 个比较点全部通过。完整集群通过 DC 源码分析 | [逐模块结果及遗留诊断](docs/NATIVE_Q12_LEC.md) |
 
 ## 验证与时序
 

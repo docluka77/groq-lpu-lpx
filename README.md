@@ -80,7 +80,7 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 original eight-slot ICU, a pipelined Q12 VXM extension, 32-bit SXM and four
 SECDED memory slices for KV. The previous layer interpreter is absent from
 the native build. All 374,592 integer observations match the PyTorch oracle
-and the archived traces. A 16-token run takes 84,093 busy cycles, up from
+and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for 16 tokens. The same input took 84,093 at `5f0cd8c` and
 64,318 with the [earlier controller](docs/STORIES_FULL_VLIW.md).
 
 | Scope | Recorded result | Evidence |
@@ -88,10 +88,10 @@ and the archived traces. A 16-token run takes 84,093 busy cycles, up from
 | Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
 | Five blocks, two texts | 124,864 integer values per run matched the independent PyTorch reference. Final residual cosines against FP32 were 0.999582 and 0.999491 | [Per-layer errors and commands](docs/STORIES_FULL_VLIW.md) |
 | Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Native trace and image digests](docs/native_layer_measured.json) |
-| Native cluster structure | Yosys checked 4,799 elaborated modules with zero problems. The parameter array still has 105 logical read ports | [Memory ports and frontend checks](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
+| Native cluster structure | The original 105 logical CFG reads are now 8 synchronous stripes and 16 replicated LUTs. Both instruction stores use one bank per slot | [Current storage and historical counts](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
 | Banked parameter block | 80 SRAMs retained in DC. Formality matched 5,784 points. Address sweeps passed with the IHP and ASAP7 models | [Bank layout and scope](docs/NATIVE_BANKS.md) |
 | Outer instruction memory | 8 synchronous 144-bit banks, 512 ASAP7 macro interfaces, 29,235 passing Formality compare points | [IMEM proof and unread signals](docs/NATIVE_BANKS.md#outer-program-memory) |
-| Nine native-path blocks | DC and Formality agreed on 94,629 compare points in class.db. The full cluster passed DC source analysis | [Block breakdown and outstanding diagnostics](docs/NATIVE_Q12_LEC.md) |
+| Nine native-path blocks at `5f0cd8c` | DC and Formality agreed on 94,629 compare points in class.db. The full cluster passed DC source analysis | [Block breakdown and outstanding diagnostics](docs/NATIVE_Q12_LEC.md) |
 
 ## Verification and timing
 

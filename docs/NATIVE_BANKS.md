@@ -96,3 +96,42 @@ The measurements exclude layout and timing closure.
 bash "$flow/run_native_banked_lec.sh" "$RUN/imem" groq_native_imem
 python3 -B "$flow/native_bank_receipt.py" --imem "$RUN/imem"
 ```
+
+## Integration in the eight-LPU replay
+
+The compiler exports `banked.hex` for CFG space 0 and leaves the old
+`parameters.hex` in the run directory for the independent inverse check.
+Do not load the old image into the new CFG interface. The software checks
+that the nonlinear tables are identical across all five layers before
+sharing them. The [numerical receipt](native_layer_measured.json) contains
+both digests, the new program hashes and the unchanged output trace hashes.
+
+| Component | 2,048 × 39 instances in the native ASAP7 build | Derivation |
+|---|---:|---|
+| Outer IMEM | 512 | 8 slots × 16 pages × 4 slices |
+| Matrix IMEM | 32 | 8 slots × 1 page × 4 slices |
+| Parameters | 80 | 64 stripes/pages/slices plus 16 table copies |
+| LPU SRAM | 256 | 8 LPUs × 2 slices × 4 banks × 2 subwords × 2 macros |
+| KV | 64 | 4 slices × 4 banks × 2 subwords × 2 macros |
+| Total before mapping | 944 | Observed by DC after elaboration and link |
+
+The matrix image broadcasts eight slot outputs to all LPUs. Its read
+address follows the scheduled PC including rearm, alignment wait and
+saturation at 255. The KV instances use the existing whole-word SECDED
+mapping. All stream byte strobes are active and host writes are disabled
+at that boundary. The generic masked SRAM implementation is unchanged.
+
+On node02, an initial DC run with the indexed scratch arrays ran out
+of memory during elaboration (18,342,488 KB reported). Grouping the live
+files into 62 local register arrays kept the same matrix and vector
+write widths. DC then completed the top-level module elaboration in 15
+CPU seconds and reported 555.62 MB at that point. Those figures exclude
+child elaboration, linking and mapping. The run later produced the
+hierarchical pre-map DDC with the count above. These are frontend
+results. Full-cluster equivalence requires a completed mapping and a
+separate proof.
+
+The design is specialized for the compiled issue classes and legal
+operand indices in this profile. Arbitrary multi-writer programs are
+outside the tested schedule. The local register groups still have
+combinational reads. The macro count excludes those groups.

@@ -1,3 +1,4 @@
+`include "groq_banked_sram.sv"
 // Scheduled INT8 matrix-vector service for the eight-chip Dragonfly.
 // Load MEM_W via DMA while stopped. Rows 0..15 hold the weight matrix
 // (one input lane per row). Start once, after the DMA completion interrupt.
@@ -138,18 +139,24 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     // The reservation and readback monitors above stay independent.
     logic schedule_error;
     if (P_PROGRAM) begin : compiled
-        logic [143:0] code[0:2047];
+        wire [7:0][143:0] code;
         logic [7:0] pc;
         wire align_wait=pc==32 && !(&src_valid[0]);
         wire expect_fire=pc>=32 && pc<=220 && pc[1:0]==0 && !align_wait;
         initial if(!ACC_BYTES || LOCAL_FILL || PING || DENSE || SINGLE_PASS ||
                    ACT_BANK || WEST_EJECT || SPLIT_WT_BANK)
             $fatal(1,"programmed II=4 requires the linear32 transport profile");
-        always_ff @(posedge clk) if(imem_we_i && !started) code[imem_addr_i]<=imem_data_i;
-        always_ff @(posedge clk or negedge rst_n) begin
+        wire [7:0] next_pc=(!started || (rearm_i && rearm_ready_o)) ? 8'd0 :
+            (!align_wait && pc!=255) ? pc+1'b1 : pc;
+        always_ff @(posedge clk or negedge rst_n)
             if(!rst_n) pc<=0;
-            else if(!started || (rearm_i && rearm_ready_o)) pc<=0;
-            else if(!align_wait && pc!=255) pc<=pc+1'b1;
+            else pc<=next_pc;
+        for(genvar k=0;k<8;k++) begin : kernel
+            wire wr=imem_we_i && !started && imem_addr_i[2:0]==3'(k);
+            groq_banked_sram #(.W(144),.AW(11)) bank(
+                .clk(clk),.en_i(wr || !imem_we_i),.we_i(wr),
+                .addr_i({3'b0,wr ? imem_addr_i[10:3] : next_pc}),
+                .data_i(imem_data_i),.data_o(code[k]));
         end
         assign schedule_error=(started && (imem_we_i || src_valid[0]!={8{expect_fire}}));
         for(genvar s=0;s<8;s++) begin : broadcast
@@ -158,7 +165,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                 always_comb begin
                     op='0;
                     if(started && !align_wait) begin
-                        op=code[{pc,3'(h)}];
+                        op=code[h];
                         // A NIM destination in the shared image is a ring displacement.
                         if(h==SLICE_NIM && op.nim_op==NIM_SEND)
                             op.imm16[2:0]=op.imm16[2:0]+3'(s);

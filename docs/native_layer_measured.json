@@ -4,9 +4,10 @@
   "image_sha256": {
     "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
     "linear.hex": "2d73084c863e9a465e7e35129e89766dd00a9c460504b6ac3ad182932fcf8b57",
-    "full.hex": "c7d597c9b8c7c9ecbf9ad159a878688224a206e4befc323bdb20dde3b40633ae",
-    "prefix.hex": "1669f199a91b32cd8d09bd9ee842b81afaf97269c4a41ba9f68b0f857cd7d783",
-    "append.hex": "deba0d2a9a7f1aec7ad5deabc86cac7618a99dc8972abe995170cf872d1a2256"
+    "full.hex": "66eedd1ba77b4048792b31f879861c0015fea616b7d7fa1ebd41f0ace3c416fb",
+    "prefix.hex": "6e405b82fe9c2e3f4889a2ecdd1450f975667914d2f7515bb0731473c7ed8fe2",
+    "append.hex": "ddfc86bb15d68f131bbacfa432ac2636dbbf4882cbe5056afe0e4d3e5e1f3bbb",
+    "banked.hex": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d"
   },
   "tests": {
     "9710": {
@@ -18,8 +19,8 @@
         "issue": 44160,
         "commit": 44160,
         "words": 256,
-        "stalls": 64,
-        "busy": 84093,
+        "stalls": 63,
+        "busy": 83946,
         "kv_reads": 5440,
         "kv_writes": 320
       },
@@ -62,8 +63,8 @@
         "issue": 88320,
         "commit": 88320,
         "words": 256,
-        "stalls": 63,
-        "busy": 146161,
+        "stalls": 64,
+        "busy": 145856,
         "kv_reads": 5440,
         "kv_writes": 320
       },
@@ -98,8 +99,8 @@
         "issue": 44160,
         "commit": 44160,
         "words": 256,
-        "stalls": 64,
-        "busy": 84093,
+        "stalls": 63,
+        "busy": 83946,
         "kv_reads": 5440,
         "kv_writes": 320
       },

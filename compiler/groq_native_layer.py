@@ -46,6 +46,8 @@ def assemble(first, stop):
             bundle[op.target_slice] = op
         code.append(bundle)
 
+    # NOP_DELAY(n) consumes n+1 issue clocks. To observe a result at
+    # +3 or +11 the first consumer must issue at +4 or +12 respectively.
     def delay(cycles):
         emit(*(word(s, icu_op=isa.RTL_ICU_NOP_DELAY, nop_delay_cnt=cycles) for s in range(8)))
 
@@ -65,11 +67,11 @@ def assemble(first, stop):
         for r in rows:
             for i in range(4):
                 vector(isa.RTL_VXM_REDUCE_SUM, r, X, SUM, i)
-        delay(12)
+        delay(10)
         for r in rows:
             for i in range(4):
                 vector(isa.RTL_VXM_RMSNORM_RED, r, X, A, i, aux=int(second))
-        delay(12)
+        delay(10)
         mark(8 if second else 1)
 
     def project(start, dst, cols, width=64):
@@ -77,7 +79,7 @@ def assemble(first, stop):
             for r in rows:
                 for k in range(0, width, 16):
                     vector(op, r, A, dest, k//16, min(16, width-k))
-            delay(4 if dest == PEAK else 12)
+            delay(2 if dest == PEAK else 10)
         for part in range((width+63)//64):
             for col in range(cols):
                 tile = start + part*cols + col
@@ -90,14 +92,14 @@ def assemble(first, stop):
         for r in rows:
             for i in range(4):
                 vector(isa.RTL_VXM_VADD, r, src, X, i)
-        delay(4)
+        delay(2)
         mark(marker)
 
     emit(word(1, mem_op=isa.RTL_MEM_STRIDE_CFG, mem_base_addr=first, vec_length=stop))
     for r in rows:
         for i in range(4):
             vector(isa.RTL_VXM_VADD, r, EMB, X, i)
-    delay(4)
+    delay(2)
     for layer in range(5):
         rms(False)
         project(0, QKV, 4)
@@ -105,7 +107,7 @@ def assemble(first, stop):
         for r in rows:
             for i in range(6):
                 vector(isa.RTL_VXM_VFMA, r, QKV, QKV, i, swap=True)
-        delay(4)
+        delay(2)
         mark(3)
         for r in rows:
             for h in range(4):
@@ -127,7 +129,7 @@ def assemble(first, stop):
                 # The final VMUL has captured V. Its denominator is read
                 # at +3, before the next head can write new mass. Tagged
                 # quotients can retire concurrently with the next QK.
-        delay(12)  # Drain only before reading the complete context.
+        delay(10)  # Drain only before reading the complete context.
         mark(5)
         project(4, A, 2)
         mark(6)
@@ -138,7 +140,7 @@ def assemble(first, stop):
         for r in rows:
             for k in range(0, 172, 16):
                 vector(isa.RTL_VXM_SWIGLU, r, FF, A, k//16, min(16, 172-k))
-        delay(4)
+        delay(2)
         mark(10)
         project(17, DOWN, 2, 172)
         mark(11)
@@ -153,6 +155,25 @@ def assemble(first, stop):
     return code
 
 
+def banked_image(words):
+    """CFG v2. Keep 128-bit words intact except for the two replicated LUTs."""
+    if len(words) != 25437:
+        raise ValueError("expected five complete layers and 512 embeddings")
+    layers = [words[i*3449:(i+1)*3449] for i in range(5)]
+    table = layers[0][3192:]
+    if any(layer[3192:] != table for layer in layers):
+        raise ValueError("per-layer nonlinear tables cannot share SRAM")
+    image = [word for start, end in ((0,2944),(2944,3128),(3128,3160),(3160,3192))
+             for layer in layers for word in layer[start:end]]
+    image.extend(words[17245:])
+    image.extend(["0"*32]*(24576-len(image)))
+    entries = [(int(word,16) >> shift) & 0xffffffff for word in table for shift in range(0,128,32)]
+    if any(entries[1025:]):
+        raise ValueError("nonzero sigmoid padding")
+    image.extend(f"{value:032x}" for value in entries[:1025])
+    return image
+
+
 def compile_native(out, model, text=PROMPT):
     out.mkdir(exist_ok=True, parents=True)
     path = model / "tok512.model"
@@ -163,7 +184,9 @@ def compile_native(out, model, text=PROMPT):
     if len(ids) < 16:
         raise ValueError("need BOS plus at least 15 tokens")
     (out/"tokens.hex").write_text("".join(f"{x:03x}\n" for x in ids[:16]))
-    (out/"parameters.hex").write_text("\n".join(parameters(model/"stories260K.bin"))+"\n")
+    original = list(parameters(model/"stories260K.bin"))
+    (out/"parameters.hex").write_text("\n".join(original)+"\n")
+    (out/"banked.hex").write_text("\n".join(banked_image(original))+"\n")
     emit_linear(out)
     sizes = {}
     for name, first, stop in (("full",0,16), ("prefix",0,15), ("append",15,16)):

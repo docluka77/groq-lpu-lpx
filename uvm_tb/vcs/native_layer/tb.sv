@@ -24,6 +24,27 @@ module tb_native_layer;
         .idle_o(idle),.valid_o(valid),.error_o(error),.ready_i(take),.token_o(row),
         .word_o(chunk),.pc_o(pc),.trace_o(annotation),.data_o(data),
         .issue_o(fire),.commit_o(commit),.crc_o(crc));
+    // Passive hierarchical probes. The RTL contains no mirror storage.
+    wire [2047:0] x_view[16];
+    for(genvar g=0;g<4;g++) begin : view_x
+        for(genvar t=0;t<16;t++) assign x_view[t][g*512+:512]=dut.x_rows[g].block_rf.rows[t];
+    end
+    wire [4095:0] qkv_view[16];
+    for(genvar g=0;g<8;g++) begin : view_qkv
+        for(genvar t=0;t<16;t++) assign qkv_view[t][g*512+:512]=dut.qkv_rows[g].block_rf.rows[t];
+    end
+    wire [11263:0] ff_view[16];
+    for(genvar g=0;g<22;g++) begin : view_ff
+        for(genvar t=0;t<16;t++) assign ff_view[t][g*512+:512]=dut.ff_rows[g].block_rf.rows[t];
+    end
+    wire [6143:0] a_view[16];
+    for(genvar g=0;g<12;g++) begin : view_a
+        for(genvar t=0;t<16;t++) assign a_view[t][g*512+:512]=dut.a_rows[g].block_rf.rows[t];
+    end
+    wire [2047:0] down_view[16];
+    for(genvar g=0;g<4;g++) begin : view_down
+        for(genvar t=0;t<16;t++) assign down_view[t][g*512+:512]=dut.down_rows[g].block_rf.rows[t];
+    end
     string dir;
     int trace_fd,issued,retired,cycles,stalls,outputs,heads,markers,commands,tiles;
     task automatic load(input string name,input int bank,input int count);
@@ -56,12 +77,12 @@ module tb_native_layer;
             for(int j=0;j<n;j++) begin
                 logic signed [31:0] val;
                 case(stage)
-                    1,5,6,8,10:val=dut.a[r][j];
-                    2,3:val=dut.qkv[r][j];
+                    1,5,6,8,10:val=a_view[r][j*32+:32];
+                    2,3:val=qkv_view[r][j*32+:32];
                     4:val=saved_kv[layer][r][j];
-                    7,12:val=dut.x[r][j];
-                    9:val=dut.ff[r][j];
-                    11:val=dut.down[r][j];
+                    7,12:val=x_view[r][j*32+:32];
+                    9:val=ff_view[r][j*32+:32];
+                    11:val=down_view[r][j*32+:32];
                     default:val='x;
                 endcase
                 if($isunknown(val)) `uvm_fatal("UNKNOWN","undefined stage")
@@ -167,7 +188,7 @@ module tb_native_layer;
         trace_fd=$fopen("trace.txt","w");
         if(!trace_fd) `uvm_fatal("TRACE","cannot open trace")
         repeat(4) @(negedge clk);rst_n=1;@(negedge clk);
-        load("parameters",0,25437);
+        load("banked",0,25601);
         load("linear",1,2048);
         passes=1;
         if($test$plusargs("SPLIT")) begin

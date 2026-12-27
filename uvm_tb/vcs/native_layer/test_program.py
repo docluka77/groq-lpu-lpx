@@ -5,7 +5,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from compiler.groq_deterministic_compiler import GroqVliwInstr
-from compiler.groq_native_layer import assemble
+from compiler.groq_native_layer import assemble, banked_image
+from uvm_tb.vcs.native_layer.receipt import unpack_banks
 
 
 class NativeImage(unittest.TestCase):
@@ -92,6 +93,22 @@ class NativeImage(unittest.TestCase):
         for a,b in [(-1,1), (0,0), (2,1), (15,17)]:
             with self.assertRaises(ValueError):
                 assemble(a,b)
+
+    def test_cfg_reversible(self):
+        words = [f"{i:032x}" for i in range(25437)]
+        ramp = [f"{i:08x}" for i in range(1025)] + ["00000000"]*3
+        for layer in range(5):
+            start = 3449*layer + 3192
+            words[start:start+257] = ["".join(ramp[i:i+4][::-1]) for i in range(0,1028,4)]
+        image = banked_image(words)
+        self.assertEqual(unpack_banks(image),words)
+        self.assertEqual(int(image[-1],16),1024)
+        words[3192] = "0"*32
+        with self.assertRaises(ValueError):
+            banked_image(words)
+        image[24575] = "1"*32
+        with self.assertRaises(ValueError):
+            unpack_banks(image)
 
     def test_no_legacy_top(self):
         path = Path(__file__).resolve().parent

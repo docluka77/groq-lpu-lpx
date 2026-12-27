@@ -1,0 +1,17 @@
+{
+  "vcs": "X-2025.06-SP1_Full64",
+  "uvm": "1.2",
+  "top": "groq_native_cluster",
+  "verilator": "Verilator 5.037 devel rev v5.036-117-gcfbcfd913",
+  "yosys": "0.53+81",
+  "sram_sha256": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+  "physical_image_sha256": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d",
+  "exact_fixed_point_values": 374592,
+  "tests": {
+    "9710": "PASS",
+    "9711": "PASS",
+    "9712": "PASS",
+    "9713": "EXPECTED_FAIL",
+    "9714": "EXPECTED_FAIL"
+  }
+}

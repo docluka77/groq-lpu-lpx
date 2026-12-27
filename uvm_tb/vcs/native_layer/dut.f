@@ -25,4 +25,6 @@ rtl/groq_q12_div.sv
 rtl/groq_vxm_q12_lane.sv
 rtl/groq_native_kv.sv
 rtl/groq_native_imem.sv
+rtl/groq_native_params.sv
+rtl/groq_native_rows.sv
 rtl/groq_native_cluster.sv
