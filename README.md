@@ -114,6 +114,13 @@ program-cluster runs passed. The engine still uses one scale pair per
 32 terms. Earlier timing and cumulative regression results below apply
 to their original RTL snapshots.
 
+[FIFO read-pointer timing](docs/CHIP_FIFO_TIMING.md) removed 661 TT
+setup failures on top of the nine DOT pin changes. The core negative
+endpoint sum shrank in magnitude by 40.47% TT and 8.31% SS. Setup at
+1200 ps still fails at 11,161/33,938 endpoints, with pre-placement WNS
+of −943.3392/−2025.0275 ps. A separate DOT trial improved worst slack
+slightly but worsened aggregate SS slack.
+
 [Critical DOT loads](docs/CHIP_DOT_LOADS.md) improved 1200 ps pre-placement
 setup WNS by 20.0082 ps TT and 41.2752 ps SS on a fresh `4ab2e8c` map.
 The nine-pin candidate still fails at −943.3392/−2025.0275 ps. Hold and

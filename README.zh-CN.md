@@ -70,6 +70,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 [KV 和 AXI 时序实验](docs/INGRESS_TRIALS.md)以独立补丁归档。提前存储校验位使 FIFO 读指针指定位的最差裕量在 TT/SS 改善 96.5320 / 145.6347 ps，但芯片整体 setup 裕量损失 10.5683 / 12.0476 ps，生产 RTL 保留原实现。
 
+[FIFO 读指针时序实验](docs/CHIP_FIFO_TIMING.md)在 9 个 DOT 引脚直连的基础上，再将一个反相器输入接回原始驱动。1200 ps 布局前 TT 角消除 661 个 setup 违例，TT/SS 负裕量合计的绝对值分别下降 40.47% 和 8.31%。两角仍有 11,161/33,938 个违例端点，WNS 为 −943.3392/−2025.0275 ps。另一个独立 DOT 方案略微改善了最差裕量，但 SS 总负裕量恶化。
+
 [DOT 关键负载直连](docs/CHIP_DOT_LOADS.md)在 `4ab2e8c` 新映射的单 Superlane 缩小存储全芯片上，分两轮将 9 个数据引脚接回原始驱动。1200 ps 布局前 TT/SS setup WNS 改善 20.0082/41.2752 ps，仍为 −943.3392/−2025.0275 ps。hold 和电气检查通过，11,822/33,938 个 setup 违例端点均未消除。
 
 [DMA 分侧写授权](docs/DMA_LOCAL_GRANTS.md)将 1200 ps 布局前核心 setup 最差裕量改善到 TT −963.3474 ps、SS −2066.3027 ps。两角总负裕量均有改善，违例端点分别减少 677、8 个。FIFO 读指针路径退化，整芯片 setup 仍未闭合。

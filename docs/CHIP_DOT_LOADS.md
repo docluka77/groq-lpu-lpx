@@ -6,6 +6,10 @@ improved the worst setup margin by 20.0082 ps TT and 41.2752 ps SS.
 core endpoints fail throughout. This is a candidate buffer topology for
 placement. The production RTL and 144-bit schedule are unchanged.
 
+The [FIFO follow-up](CHIP_FIFO_TIMING.md) uses D as the common
+base of two separate experiments. One restores a single inverter
+input driven by the FIFO pointer and clears 661 TT setup failures.
+
 ## What was measured
 
 A fresh Yosys 0.53+81 / slang / ABC map of `4ab2e8c` on HC-202609011030
