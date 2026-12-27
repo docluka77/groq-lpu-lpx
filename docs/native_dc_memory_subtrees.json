@@ -1,0 +1,141 @@
+{
+  "scope": "Mapped native memory dependency subtrees only",
+  "host": "rgsver (node02)",
+  "tool": "DC X-2025.06-SP4",
+  "library": "class.db",
+  "period_ns": 100,
+  "macro": "fakeram7_2048x39",
+  "expanded_macros": 656,
+  "subtrees": {
+    "groq_native_kv": {
+      "completed": 5,
+      "planned": 5,
+      "definitions": 12,
+      "blocks": [
+        {
+          "design": "groq_sram_ecc_secded_0",
+          "references": {},
+          "expanded_macros": 0,
+          "gate_sha256": "64142c4463eabd901973540ad71ea96921c10db35fd03a3f50b94f598356a1f5"
+        },
+        {
+          "design": "groq_mem_agu_00000007_00000007",
+          "references": {},
+          "expanded_macros": 0,
+          "gate_sha256": "e486a72960a7f1ed77fe11bc15072be9fab1de94651924afb111daf39b86f6a3"
+        },
+        {
+          "design": "groq_sram_macro_sp_00000007_00000080_64_8_1",
+          "references": {
+            "fakeram7_2048x39": 2
+          },
+          "expanded_macros": 2,
+          "gate_sha256": "1026b6cb4a8d170baa56af74d474afc6d6fad49a2770fd534b7d1de9dd68aff7"
+        },
+        {
+          "design": "groq_mem_slice_7_128_1",
+          "references": {
+            "groq_mem_agu_00000007_00000007": 2,
+            "groq_sram_ecc_secded_0": 2,
+            "groq_sram_macro_sp_00000007_00000080_64_8_1": 8
+          },
+          "expanded_macros": 16,
+          "gate_sha256": "af1cd6bed47e58d01a16ae02734d2e0428e6032d24ef6f1cb99f72086c1d0b34"
+        },
+        {
+          "design": "groq_native_kv",
+          "references": {
+            "groq_mem_slice_7_128_1": 4
+          },
+          "expanded_macros": 64,
+          "gate_sha256": "f43dc1eb07addcf9bbabfa5f7c07be523af8e02aa02314decaa4b3c47aa73608"
+        }
+      ],
+      "expanded_instances": {
+        "groq_native_kv": 1,
+        "groq_mem_slice_7_128_1": 4,
+        "groq_mem_agu_00000007_00000007": 8,
+        "groq_sram_ecc_secded_0": 8,
+        "groq_sram_macro_sp_00000007_00000080_64_8_1": 32,
+        "fakeram7_2048x39": 64
+      },
+      "netlist_sha256": "2c37ea348597341d79dcc4408f7825a40dc78e56f8c28b1f9bca6a1539861d1a"
+    },
+    "groq_native_params": {
+      "completed": 3,
+      "planned": 3,
+      "definitions": 3,
+      "blocks": [
+        {
+          "design": "groq_banked_sram_W128_AW12",
+          "references": {
+            "fakeram7_2048x39": 8
+          },
+          "expanded_macros": 8,
+          "gate_sha256": "dad405418f0828cf8486707d417d5e83b2a6754557ea02a261ae9c8311e4d8a5"
+        },
+        {
+          "design": "groq_banked_sram_W32_AW11",
+          "references": {
+            "fakeram7_2048x39": 1
+          },
+          "expanded_macros": 1,
+          "gate_sha256": "036b236bf5cb10566c7c3133c1d73712cd9d3a44e8c653f62aa9ca97354d0d2a"
+        },
+        {
+          "design": "groq_native_params",
+          "references": {
+            "groq_banked_sram_W128_AW12": 8,
+            "groq_banked_sram_W32_AW11": 16
+          },
+          "expanded_macros": 80,
+          "gate_sha256": "659db3e31b7424e50799c27197bca7c5c088a50a7f2318281ff193871d9041f5"
+        }
+      ],
+      "expanded_instances": {
+        "groq_native_params": 1,
+        "groq_banked_sram_W128_AW12": 8,
+        "groq_banked_sram_W32_AW11": 16,
+        "fakeram7_2048x39": 80
+      },
+      "netlist_sha256": "e6f4f1ab0a46a90ee51d7d76e6c9f23f5af686a4b0a233d6aad5cfc04f729442"
+    },
+    "groq_native_imem": {
+      "completed": 3,
+      "planned": 3,
+      "definitions": 39,
+      "blocks": [
+        {
+          "design": "groq_banked_sram_W144_AW15",
+          "references": {
+            "fakeram7_2048x39": 64
+          },
+          "expanded_macros": 64,
+          "gate_sha256": "ef27e36bb47311c345ae4b76d7963935c1f4bf486444e0f10a800b1198fb18f7"
+        },
+        {
+          "design": "groq_icu_slice",
+          "references": {},
+          "expanded_macros": 0,
+          "gate_sha256": "05c090184380b252f60cbafbe06454d05c310ec75b6fdcc2c22db3a18d68356e"
+        },
+        {
+          "design": "groq_native_imem",
+          "references": {
+            "groq_banked_sram_W144_AW15": 8,
+            "groq_icu_slice": 1
+          },
+          "expanded_macros": 512,
+          "gate_sha256": "a1b8e22ef5743f2a99b77e867d7f21e0f2e17fbbb2640b3175add7a741cbd9fb"
+        }
+      ],
+      "expanded_instances": {
+        "groq_native_imem": 1,
+        "groq_banked_sram_W144_AW15": 8,
+        "groq_icu_slice": 1,
+        "fakeram7_2048x39": 512
+      },
+      "netlist_sha256": "6f0c1d114177a95b366a5cdeac2c1ba6ee5be2fbdbba3397a8a7a63ea3a48a7e"
+    }
+  }
+}

@@ -357,3 +357,50 @@ In the partition workspace containing plan.txt, pass `--partial` and
 the name of the export directory to the assembly checker. Without
 `--partial`, its first argument is a fresh output netlist path. That
 mode requires all 42 implementations.
+
+## SRAM subtrees from the cluster synthesis
+
+DC X-2025.06-SP4 on rgsver (node02) exported the three memory
+implementations below from the original full-depth cluster elaboration.
+The [receipt](native_dc_memory_subtrees.json) records direct dependencies,
+expanded instances and SHA-256 for the individual and reassembled gates.
+
+| Root | Mapped designs | Verilog definitions including DesignWare | Expanded 2048 × 39 SRAMs |
+|---|---:|---:|---:|
+| `groq_native_imem` | 3 | 39 | 512 |
+| `groq_native_params` | 3 | 3 | 80 |
+| `groq_native_kv` | 5 | 12 | 64 |
+
+The assembler traversed DC reference reports, checked direct instance
+multiplicities against each Verilog body and assembled each dependency
+closure twice. Both exports were byte-identical. KV includes four MEM
+slices with eight dual-macro wrappers per slice. The SECDED implementation
+came from the first 20 checkpoints. The three subtrees account for 656
+macros. The matrix instruction store and eight LPUs account for the other
+288 in the elaborated design. Only the SRAM primitive is supplied externally
+for these subtrees.
+
+DC used class.db with a 100 ns structural constraint. TIM-134 high fanout
+estimates, VO-4 assigns and VO-11 unconnected nets occurred during the
+partition runs. Timing through temporary interfaces is unsuitable for PPA.
+The first 20 exports are retained from a job interrupted during the
+subsequent Dragonfly compile. The separate real-LPU retry linked and then
+stopped at the same DesignWare initialization log after 15 minutes without
+new output. Neither attempt supplied an interconnect netlist. The second
+session requested low effort, which DC replaced with medium (OPT-1303).
+The next session started at the retire port. The long-running physical
+synthesis and this DC session shared CPU 61 with one worker each.
+
+The following entry point repeats just the memory export stages. It uses
+the matching full elaboration and first 20 mapped checkpoints above.
+The consolidated bash launcher was syntax-checked. The measurements used
+individual stage launches and the committed assembly checker.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_native_dc_partitions.sh" "$RUN/memory_parts" "$dc" "$new"
+```
+
+`--subtree` limits the check to the named dependency closure. The cluster
+root always requires complete assembly. These are structural checks.
+Equivalence of a different standalone netlist cannot certify these exports.

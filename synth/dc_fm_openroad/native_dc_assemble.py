@@ -12,7 +12,7 @@ def check(cond, why):
         raise ValueError(why)
 
 
-def read_manifest(root, work):
+def read_manifest(root, work, subtree=None):
     order = (root/"plan.txt").read_text().splitlines()
     check(len(order)==len(set(order))==42 and order[-1]=="groq_native_cluster", "plan mismatch")
     done = {}
@@ -23,12 +23,27 @@ def read_manifest(root, work):
         for name in re.findall(r"^SHARD_DONE (\S+)$",log,re.M):
             check(name in order and name not in done, f"duplicate or unknown export {name}")
             done[name]=base
-    check(list(done)==order[:len(done)], "incomplete sequence")
+    if subtree is None:
+        check(list(done)==order[:len(done)], "incomplete sequence")
+    else:
+        check(subtree in done, f"missing requested design {subtree}")
+        # Audit the transitive closure. Do not require unrelated partitions.
+        needed={subtree}
+        for name in reversed(order):
+            if name not in needed:
+                continue
+            check(name in done, "missing dependency "+name)
+            report=(done[name]/"blocks"/(name+".ref")).read_text()
+            for sub in order:
+                if re.search(r"^"+re.escape(sub)+r"\s",report,re.M):
+                    needed.add(sub)
+        done={name:done[name] for name in order if name in needed}
+        order=list(done)
     return order,done
 
 
-def collect(root,work,final=None):
-    order,done = read_manifest(root,work)
+def collect(root,work,final=None,subtree=None):
+    order,done = read_manifest(root,work,subtree)
     expected={"groq_native_cluster":944, "groq_lpu_top":32, "groq_dragonfly_8chip_cluster":256,
               "groq_native_imem":512, "groq_native_kv":64, "groq_native_params":80,
               "groq_matvec_cluster":288, "groq_linear32":288}
@@ -77,10 +92,12 @@ def collect(root,work,final=None):
             check(n>0, "unreachable design " + b['design'])
             for k,v in b['references'].items():
                 reachable[k]+=v*n
-        check(reachable[macro]==944, "top count mismatch")
-        for key, target in [("groq_lpu_top",8),("groq_mxm_slice",16),("groq_mxm_mul8s",4096),
+        check(reachable[macro]==count[order[-1]], "top count mismatch")
+        if subtree is None:
+            check(reachable[macro]==944, "cluster count mismatch")
+            for key, target in [("groq_lpu_top",8),("groq_mxm_slice",16),("groq_mxm_mul8s",4096),
                             ("groq_native_rows",62),("groq_vxm_q12_lane",16)]:
-            check(sum(n for k,n in reachable.items() if k==key or k.startswith(key+"_"))==target, key)
+                check(sum(n for k,n in reachable.items() if k==key or k.startswith(key+"_"))==target, key)
         with final.open('xb') as out:
             for name,base in done.items():
                 out.write((base/"verilog"/(name+".v")).read_bytes()+b"\n")
@@ -90,5 +107,10 @@ def collect(root,work,final=None):
 
 
 if __name__ == "__main__":
+    subtree=None
+    if sys.argv[1]=="--subtree":
+        subtree=sys.argv[2]
+        check(subtree!="groq_native_cluster", "use complete cluster mode")
+        del sys.argv[1:3]
     roots=[Path(p) for p in sys.argv[2:]]
-    print(json.dumps(collect(Path.cwd(),roots,None if sys.argv[1]=='--partial' else Path(sys.argv[1])),indent=2))
+    print(json.dumps(collect(Path.cwd(),roots,None if sys.argv[1]=='--partial' else Path(sys.argv[1]),subtree),indent=2))
