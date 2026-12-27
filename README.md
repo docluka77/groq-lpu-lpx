@@ -90,6 +90,7 @@ and the archived traces. A 16-token run takes 84,093 busy cycles, up from
 | Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Native trace and image digests](docs/native_layer_measured.json) |
 | Native cluster structure | Yosys checked 4,799 elaborated modules with zero problems. The parameter array still has 105 logical read ports | [Memory ports and frontend checks](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
 | Banked parameter block | 80 SRAMs retained in DC. Formality matched 5,784 points. Address sweeps passed with the IHP and ASAP7 models | [Bank layout and scope](docs/NATIVE_BANKS.md) |
+| Outer instruction memory | 8 synchronous 144-bit banks, 512 ASAP7 macro interfaces, 29,235 passing Formality compare points | [IMEM proof and unread signals](docs/NATIVE_BANKS.md#outer-program-memory) |
 | Nine native-path blocks | DC and Formality agreed on 94,629 compare points in class.db. The full cluster passed DC source analysis | [Block breakdown and outstanding diagnostics](docs/NATIVE_Q12_LEC.md) |
 
 ## Verification and timing

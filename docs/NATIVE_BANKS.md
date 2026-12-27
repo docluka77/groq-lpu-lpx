@@ -64,3 +64,35 @@ taskset -c "$OR_CPUS" bash uvm_tb/vcs/native_sram/run.sh "$RUN/memory"
 bash "$flow/run_native_banked_lec.sh" "$RUN/params" groq_native_params
 python3 -B "$flow/native_bank_receipt.py" "$RUN/memory" "$RUN/params"
 ```
+
+## Outer program memory
+
+[IMEM receipt](native_imem_measured.json) · [RTL](../rtl/groq_native_imem.sv)
+
+The ICU still owns the eight program counters. Each 144-bit slot uses its
+own synchronous bank, with 16 pages of 2,048 rows and four 39-bit slices
+per page. That is **512 macro instances**, with 4.5 MiB of logical data.
+A host write of slot zero clears all seven peers in the same row. Later
+slot writes only change the selected bank. The next fetch uses the current
+PC during matrix and output stalls. It advances on an ordinary issue or
+the last delay tick and holds on HALT. This lockstep profile accepts NOP,
+NOP_DELAY and HALT. The standalone ICU supports additional operations.
+
+On node02, DC retained 512 instances before and after mapping.
+Formality verified **29,235 compare points** with zero unmatched compare
+points and zero unmatched primary inputs or macro outputs. Its separate
+unread category reported 72 reference points and zero implementation
+points. The 512 SRAMs are explicit black boxes on each side. The proof
+compares synchronous RTL with its mapped logic. Behavioral compatibility
+with the previous asynchronous issue schedule needs a program replay.
+
+The first launcher expected twice the actual number of pages. It stopped
+after DC. After correcting the count, the rerun verified the hashes of
+the saved inputs, reused the completed netlist and SVF and ran Formality.
+DC emitted signedness, parameter and name-conversion diagnostics.
+The measurements exclude layout and timing closure.
+
+```bash
+bash "$flow/run_native_banked_lec.sh" "$RUN/imem" groq_native_imem
+python3 -B "$flow/native_bank_receipt.py" --imem "$RUN/imem"
+```

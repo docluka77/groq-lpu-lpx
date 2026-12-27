@@ -73,4 +73,13 @@ def collect(ram, params):
 
 
 if __name__ == "__main__":
-    print(json.dumps(collect(*map(Path, sys.argv[1:])), indent=2))
+    if len(sys.argv)==3 and sys.argv[1]=="--imem":
+        root = Path(sys.argv[2])
+        result = lec(root,"groq_native_imem",512)
+        unread = re.findall(r"(\d+)\((\d+)\) Unmatched reference\(implementation\) unread points",
+                            (root/"fm.log").read_text())
+        require(len(set(unread))==1, "check unused registers")
+        result["unread_reference"],result["unread_implementation"] = map(int,unread[0])
+    else:
+        result = collect(*map(Path, sys.argv[1:]))
+    print(json.dumps(result, indent=2))

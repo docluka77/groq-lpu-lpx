@@ -8,8 +8,8 @@ top=${2:?select groq_native_params, groq_native_imem or groq_native_cluster}
 cd "$REPO"
 case "$top" in
     groq_native_params) files="rtl/groq_native_params.sv"; expected=80 ;;
-    groq_native_imem) files="rtl/groq_pkg.sv rtl/groq_icu_slice.sv rtl/groq_native_imem.sv"; expected=1024 ;;
-    groq_native_cluster) files="$(grep -v '^+' uvm_tb/vcs/native_layer/dut.f|xargs)"; expected=1456 ;;
+    groq_native_imem) files="rtl/groq_pkg.sv rtl/groq_icu_slice.sv rtl/groq_native_imem.sv"; expected=$((8*16*4)) ;;
+    groq_native_cluster) files="$(grep -v '^+' uvm_tb/vcs/native_layer/dut.f|xargs)"; expected=$((8*16*4+8*4+80+20*4*2*2)) ;;
     *) exit 2 ;;
 esac
 export OR_CPUS=${OR_CPUS%%,*} OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1

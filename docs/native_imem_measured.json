@@ -1,0 +1,20 @@
+{
+  "top": "groq_native_imem",
+  "dc": "X-2025.06-SP4",
+  "formality": "X-2025.06",
+  "library": "class.db",
+  "fakeram7_2048x39": 512,
+  "passing": 29235,
+  "unmatched": 0,
+  "sha256": {
+    "native_fakeram_bb.sv": "5a0fd2eb7d25d30f18c7771e59c7c8c46818a5a61eac5da51c9e4cffd1e2f7ca",
+    "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+    "groq_icu_slice.sv": "d98c64aea223f73515a3592a6186a751f0b396e34639ac806d5885eb371e8f91",
+    "groq_native_imem.sv": "e5fb3b10ddd9d69e6e3bcc3f644c4365943e27a4e7fa5abafafbcdc765dde4ab",
+    "groq_banked_sram.sv": "21a01dc244d6ba994565c44af449275d6dddb42658e58d102b86bea6d640a420",
+    "groq_native_imem_dc.v": "395f394f76b088aa6d3b24793e533259ee66c8cbea8a04ad9e3575f8621dff82",
+    "groq_native_imem.svf": "3b0ecb2f6fac3bd7ce4bd2f34d5d47b7ad4baf84044e37f725e833e2cbfd5c9c"
+  },
+  "unread_reference": 72,
+  "unread_implementation": 0
+}
