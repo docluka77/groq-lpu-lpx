@@ -1,0 +1,5 @@
+full_test	9710	+DIR={work}/story
+full_test	9711	+DIR={work}/story +SPLIT
+full_test	9712	+DIR={work}/alternate
+full_test	9713	+DIR={work}/story +COLD_APPEND	EXPECTED_FAIL	KV_HISTORY
+full_test	9714	+DIR={work}/story +NO_EXP	EXPECTED_FAIL	NO_DENOM

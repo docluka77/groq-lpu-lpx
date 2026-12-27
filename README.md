@@ -1,7 +1,7 @@
 # Groq LPU / TSP & NVIDIA Groq 3 LPX
 **An independent tensor-streaming processor implementation in SystemVerilog.** Follow an operand from a compiler-assigned cycle through a matrix multiply to a vector consumer, then inspect the verification and physical timing evidence for that path.
 
-[简体中文](README.zh-CN.md)　·　[Architecture guide](docs/ARCHITECTURE.md)　·　[Five figures (PDF)](docs/figures/architecture.pdf)　·　[Quick start](#quick-start)　·　[Results](#verification-and-timing)　·　[MIT](LICENSE)
+[简体中文](README.zh-CN.md)　·　[Architecture guide](docs/ARCHITECTURE.md)　·　[Five figures (PDF)](docs/figures/architecture.pdf)　·　[Quick start](#quick-start)　·　[Five blocks](docs/STORIES_FULL_VLIW.md)　·　[Results](#verification-and-timing)　·　[MIT](LICENSE)
 
 > [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) · Architecture checked at [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a). Figure 3 records the earlier `e5565ee` global route.
 
@@ -73,6 +73,20 @@ python3 -B uvm_tb/vcs/run.py --out "$run/int8" --jobs 1 --mxm-int8-only prog_clu
 python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster" "$run/int8/prog_cluster"
 ```
 </details>
+
+## Stories260K on the eight-LPU cluster
+
+[Five full-width decoder blocks](docs/STORIES_FULL_VLIW.md) run from token IDs to
+the final block residual. The compiler emits native 144-bit slice instructions
+for matrix tiles and a separate 144-bit controller extension for row operations,
+causal grouped attention and KV history. This system uses a dedicated cluster
+top. The single-chip implementation figures below cover a different design.
+
+| Scope | Recorded result | Evidence |
+|---|---|---|
+| Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
+| Five blocks, two texts | 124,864 integer values per run matched the independent PyTorch reference. Final residual cosines against FP32 were 0.999582 and 0.999491 | [Per-layer errors and commands](docs/STORIES_FULL_VLIW.md) |
+| Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Trace and image digests](docs/full_layer_measured.json) |
 
 ## Verification and timing
 
@@ -237,7 +251,6 @@ Recorded evidence through [`e5565ee`](https://github.com/docluka77/groq-lpu-lpx/
 | Scope | Recorded result | Evidence |
 |---|---|---|
 | Single-chip integration | 6/6 VCS/UVM cases, including concurrent RUN and MBIST on 1, 2 and 4 superlanes | [Functional checks](docs/MXM_CTRL_RETIME.md) |
-| Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
 | Programmable cluster | 6/6 cases in each build. Seed 9106 used cropped Stories260K weights and synthetic KV history. **569 cycles**, three readbacks. This case does not establish model accuracy | [Programs and workload](docs/MXM_CTRL_RETIME.md) |
 | Retimed INT8 MXM | 12,288 sampled edges comparing the old RTL, new RTL and a scalar model | [Test harness](synth/dc_fm_openroad/run_mxm_retime.sh) |
 | Block equivalence | Five DC comparisons, 14,228 points. Five ASAP7 comparisons, 13,956 points, including SAT-checked normalized references | [LEC scope and limits](docs/MXM_CTRL_RETIME.md#cross-tool-equivalence-on-predictive-asap7) |

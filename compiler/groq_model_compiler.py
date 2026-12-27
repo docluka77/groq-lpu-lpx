@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Groq LPU / TSP / LPX Real Transformer Model Compiler (GroqWare-NG).
+Eight-chip scheduling tools and the full-width Stories260K compiler entry point.
 
-Automatically compiles real quantized Transformer layers & multi-layer models
-(Stories260K and arbitrary scalable Llama-family dimensions) into cycle-exact
-144-bit VLIW IMEM binaries across an 8-chip Dragonfly cluster:
+compile_stories260k_layers emits the two instruction spaces for groq_vliw_layer.
+The legacy cluster microbenchmarks below use native slice words only.
+Their scheduling and image helpers include the following components.
   1. SramLifetimeAllocator:
        Interval-based SRAM bank & row allocator with liveness tracking and
        conflict-free bank partitioning across West/East 4-bank SRAM slices.
@@ -1809,6 +1809,12 @@ def rtl_rope_step(vec: np.ndarray, cos_v: np.ndarray, sin_v: np.ndarray) -> np.n
     return rtl_sat_add_vec(t1, t2)
 
 
+def compile_stories260k_layers(out_dir: Path, model_dir: Path, prompt: str) -> None:
+    """Emit the five full blocks, with programs for prefill, prefix and append."""
+    from compiler.groq_full_layer import compile_model
+    compile_model(out_dir, model_dir, prompt)
+
+
 def compile_full_transformer_layer(
     name: str,
     x_raw: np.ndarray,          # (64,) int8 input hidden state
@@ -1828,14 +1834,17 @@ def compile_full_transformer_layer(
     expected_flight: int = 4,
 ) -> CompiledClusterBinary:
     """
-    Compile a COMPLETE programmable Transformer Decoder Layer (0 hardwired FSMs!)
+    Historical name for the reduced seed 9106 fixture. Cropped projections,
+    synthetic three-row history, unnormalized exponential weights and no FFN
+    down projection. Use compile_stories260k_layers for real model execution.
+    This fixture schedules a small set of operations
     into cycle-exact 144-bit VLIW across all 8 chips and all 8 functional slices:
       Stage 1: Pre-Attention Hardware RMSNorm (VXM MUL -> REDUCE_SUM -> RSQRT_LUT -> MUL -> MUL)
       Stage 2: Distributed 8-Chip QKV GEMM (Dual-MXM B0/B1 + 2-Hop Tree NIM_ALLREDUCE_ADD)
       Stage 3: Hardware RoPE Rotation on Q & K (SXM BUTTERFLY_SWAP + rope_neg_even + VXM MUL/VADD)
       Stage 4: Live On-Chip KV-Cache Append (K_rope[3], V_cur[3] written to MEM_W Bank 3)
       Stage 5: Causal 4-Token Attention (Q*K_cache[0..3] -> REDUCE_SUM -> REDUCE_MAX -> SUB
-               -> EXP_LUT Softmax -> SXM BCAST_LANE -> Weighted V_cache[0..3] Context Sum)
+               -> EXP_LUT weights -> SXM BCAST_LANE -> Weighted V_cache[0..3] Context Sum)
       Stage 6: O-Projection (MXM_W B1 Zero-Cycle SWAP_W) + Attention Residual (VXM_VADD)
       Stage 7: Post-Attention Hardware RMSNorm + SwiGLU FFN (MXM Gate/Up + VXM_SWIGLU)
                + Final Residual (VXM_VADD) -> Cross-Chip NIM Readback Verification!

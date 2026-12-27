@@ -106,9 +106,9 @@ def main() -> None:
         flush=True,
     )
 
-    # 5. COMPLETE Programmable Transformer Decoder Layer (RMSNorm + QKV + RoPE + KV-Cache +
-    #    Causal Softmax Attention + O-Proj + Residual + Post-RMSNorm + SwiGLU FFN + Residual)
-    #    100% pure 144-bit VLIW on all 8 chips / 8 slices + packed & verified in .gbin!
+    # 5. Preserve the legacy 9106 file names and reduced scheduling fixture.
+    # Synthetic KV and short projections are intentional here. For real model
+    # blocks, run the sibling full_layer_vliw suite.
     rng_layer = np.random.default_rng(20261218)
     w_q_real, _ = quant(m["q"][0])
     w_k_real, _ = quant(m["k"][0])

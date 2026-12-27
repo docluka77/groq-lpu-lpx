@@ -104,6 +104,17 @@ Both seed-9106 logs showed 1,160 IMEM writes, 333 SRAM initialization records, t
 
 The layer case and the package are different units of measurement. The recorded 56,928 bytes and CRC32 `0x65f09872` describe the package. The cycle count describes one test case. Neither gives a tokens-per-second number for a full autoregressive model.
 
+### Full-width cluster extension
+
+The [Stories260K five-block path](STORIES_FULL_VLIW.md) uses a separate
+[controller](../rtl/groq_vliw_layer.sv). It issues matrix tile commands to
+`groq_linear32`, where the [compiled slice image](../compiler/groq_linear_vliw.py)
+drives the LPUs. Returned partials pass through `groq_head_reduce` to the
+controller's residual and attention buffers. Five independent KV banks hold
+the per-layer prefixes. The controller sequences max subtraction, exponentiation
+and normalized value reduction, then projects all 172 SwiGLU channels back
+to 64. Figure 4 and the 569-cycle count above describe the earlier fixture.
+
 ## Timing
 
 ![The worst timing path and paired TT and SS slack for core, ICU, MBIST, product capture and product launch](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/timing.png)

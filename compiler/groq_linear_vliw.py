@@ -2,7 +2,10 @@
 from pathlib import Path
 import sys
 
-import groq_deterministic_compiler as isa
+if __package__:
+    from . import groq_deterministic_compiler as isa
+else:
+    import groq_deterministic_compiler as isa
 
 
 def linear_image():

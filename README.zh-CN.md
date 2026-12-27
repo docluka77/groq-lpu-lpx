@@ -1,7 +1,7 @@
 # Groq LPU / TSP 与 NVIDIA Groq 3 LPX
 **一个基于公开资料、从指令调度到 RTL 和物理实现的独立复现项目。** 从一次 SRAM 读取出发，可以追到编译器如何排拍、乘积在哪一级寄存、计算结果何时到达向量单元，以及哪条路径限制了芯片频率。
 
-[English](README.md)　·　[架构图解](docs/ARCHITECTURE.md)　·　[五页矢量图册](docs/figures/architecture.pdf)　·　[快速开始](#快速开始)　·　[验证与时序](#验证与时序)　·　[MIT](LICENSE)
+[English](README.md)　·　[架构图解](docs/ARCHITECTURE.md)　·　[五页矢量图册](docs/figures/architecture.pdf)　·　[快速开始](#快速开始)　·　[完整五层](docs/STORIES_FULL_VLIW.md)　·　[验证与时序](#验证与时序)　·　[MIT](LICENSE)
 
 > [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) · 架构核对至 [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a)。图 3 单独展示 `e5565ee` 的历史全局布线。
 
@@ -43,6 +43,16 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 - 查看 [Verilator 双 CDC 配置、VCS/UVM 与软件自测命令](README.md#quick-start)。商业回归需事先配置好授权工具和 Stories260K 资源，详见[环境准备](docs/WSL_RECOVERY.md)。
 - [重跑两套集群配置与 Formality](docs/MXM_CTRL_RETIME.md#replay)。对比默认精度与 INT8 专用配置下生成的程序、初始化文件和读回结果。
+
+## 八芯片执行 Stories260K 五层
+
+[完整层程序和复测方法](docs/STORIES_FULL_VLIW.md)从真实 token ID 开始，执行五个完整宽度的解码器层，输出第五层残差。矩阵运算由原生 144 位切片指令驱动。逐行运算、因果分组注意力和 KV 历史由另一个 144 位扩展控制器执行。这套集群顶层与下文做物理实现的单芯片顶层分开验证。
+
+| 测试 | 实测结果 | 证据 |
+|---|---|---|
+| 原生切片指令 | 1,024 个点积全部匹配，768 次发出和提交。删去 NIM 发送指令后触发预期故障 | [矩阵程序](uvm_tb/vcs/linear_vliw/) |
+| 两段文本 | 每次 124,864 个定点值与独立 PyTorch 逐项相同。第五层残差与 FP32 的余弦相似度分别为 0.999582 和 0.999491 | [逐层误差](docs/STORIES_FULL_VLIW.md) |
+| 历史 KV | 先输入 15 个 token，再只输入第 16 个。与一次性输入 16 个 token 的 1,856 条记录逐项相同 | [实测数据](docs/full_layer_measured.json) |
 
 ## 验证与时序
 
