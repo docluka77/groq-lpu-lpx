@@ -85,9 +85,12 @@ five-block compiler and a two-level tile execution path.
 ## Measured verification
 
 Tests ran on rgsver (node02), VCS X-2025.06-SP1 with UVM 1.2 and CPU
-PyTorch 2.4.1. Two simulation workers shared CPUs 44–45. At launch the
-64-CPU host had 91% idle and 41 GiB available. Each library used one
-thread. No GPU was used.
+PyTorch 2.4.1. The initial overlapped schedule ran with two workers on
+CPUs 44–45 at 91% host idle and 41 GiB available. The final four-suite
+replay began on CPUs 44–45 at 92% idle and 42 GiB available. As shared
+load changed, the remaining work moved to CPU 46 alongside the static
+checks. Nested library threads were limited to one. No GPU was used.
+Numbers below are simulated cycles. No wall-time speedup is claimed.
 
 | Seed | Input | Issued rows | MXM tiles | Transfers committed | KV reads / writes | Busy cycles | b13fb09 cycles |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -141,6 +144,24 @@ The layer program still uses explicit drain delays.
 standalone blocks. See the separate pre-map warnings, FM-399 audit and
 scope limits before interpreting this as synthesis evidence.
 
+### Final four-suite replay
+
+The [regression verifier](../uvm_tb/vcs/native_layer/verify_regression.py)
+compares the complete measurement files and traces. It requires the
+specific fault site for each negative test and rejects missing cases.
+VCS X-2025.06-SP1 compiled all four manifests without warnings.
+
+| Suite | Passed | Expected faults | Checks |
+|---|---:|---:|---|
+| native_layer | 3 | 2 | Two texts, 15 + 1 retention, cold append and missing EXP |
+| full_layer_vliw | 3 | 2 | Same inputs with the prior layer interpreter |
+| linear_vliw | 1 | 1 | 1,024 signed dots, 768 commits, missing NIM send |
+| q12_pipeline | 1 | 0 | 3,219 accepted vectors with 656 expected arithmetic flags |
+
+The two layer suites cover the same 374,592 comparisons. Each of the
+three native traces was byte-identical to its compatibility trace. Each
+suite also matched its own saved program hashes and busy-cycle counts.
+
 ## Replay
 
 Set `STORIES_MODEL` to the checkpoint and tokenizer directory described in
@@ -154,7 +175,8 @@ python3 -B compiler/groq_native_layer.py "$IMAGES"
 python3 -B uvm_tb/vcs/native_layer/test_program.py
 verilator --lint-only -Wall -j 1 --top-module groq_native_cluster -f uvm_tb/vcs/native_layer/dut.f
 yosys -m slang -p "read_slang --single-unit -j 1 --top groq_native_cluster --ast-compilation-only $(xargs < uvm_tb/vcs/native_layer/dut.f)"
-python3 -B uvm_tb/vcs/run.py --out "$RUN" --jobs 2 native_layer q12_pipeline
+python3 -B uvm_tb/vcs/run.py --out "$RUN" --jobs 2 native_layer full_layer_vliw linear_vliw q12_pipeline
+python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$RUN"
 python3 -B uvm_tb/vcs/native_layer/receipt.py "$RUN/native_layer" > "$RUN/receipt.json"
 ```
 
