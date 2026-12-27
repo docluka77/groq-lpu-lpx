@@ -188,3 +188,44 @@ bash "$flow/run_asap7_7nm_signoff.sh" "$out" native_params_cts
 bash "$flow/native_route_checkpoint.sh" "$out/native_params" "$out/route"
 cat "$out/route/measurements.json"
 ```
+
+## Whole-layer IHP functional replay
+
+[Model fingerprints, elaborated instance counts and trace hashes](native_ihp_measured.json)
+come from a second complete native replay on node02. VCS X-2025.06-SP1
+and UVM 1.2 ran with one job on CPU 61 and single-thread host libraries.
+No GPU was used. These are the IHP SG13G2 130 nm functional models.
+The results establish functional compatibility only. Timing and layout
+of the predictive ASAP7 configuration are separate experiments.
+
+| Storage | 2048×64 data macros | 4096×8 ECC macros |
+|---|---:|---:|
+| CFG stripes and table replicas | 48 | 0 |
+| Outer program | 384 | 0 |
+| Shared matrix program | 24 | 0 |
+| 8 LPUs × 2 MEM slices | 128 | 128 |
+| 4 KV slices | 32 | 32 |
+| Observed total in each test | 616 | 160 |
+
+The VCS-only [instance counters](../uvm_tb/vcs/native_layer/ihp_census.sv)
+bind to the external macro models. A missing model fails the run.
+Each of the three positive cases matched **124,864** Q12 integers.
+All 5,568 records across the three traces were byte-identical to the
+ASAP7 replay. The compiler images, PMU transaction counts and per-layer
+metrics also matched the [banked baseline](native_layer_measured.json).
+The cold append and missing exponential table produced KV_HISTORY and
+NO_DENOM respectively. Each positive case issued and retired the same
+number of operations. The five tests cover the scheduled 16-token
+Stories260K workload and its 15+1 split.
+
+Use a directory containing the named Verilog models and their sibling
+`RM_IHPSG13_1P_core_behavioral_bm_bist.v`. Both switches are needed
+for full binding. With only `--native-ihp`, LPU and KV retain their
+default behavioral memories.
+
+```bash
+python3 -B uvm_tb/vcs/run.py --out "$out" --jobs 1 \
+  --native-ihp "$views/RM_IHPSG13_1P_2048x64_c2_bm_bist.v" \
+  --native-ihp-ecc "$views/RM_IHPSG13_1P_4096x8_c3_bm_bist.v" native_layer
+python3 -B synth/dc_fm_openroad/native_ihp_audit.py "$out" "$views"
+```

@@ -1,0 +1,54 @@
+{
+  "top": "groq_native_cluster",
+  "vcs": "X-2025.06-SP1_Full64",
+  "uvm": "1.2",
+  "profile": "IHP SG13G2 functional SRAM models",
+  "model_sha256": {
+    "RM_IHPSG13_1P_core_behavioral_bm_bist.v": "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12",
+    "RM_IHPSG13_1P_2048x64_c2_bm_bist.v": "298a0f8f7e4417b0c2db1c4b6e21351a3d561d6222a6099e70f733c23b4fb179",
+    "RM_IHPSG13_1P_4096x8_c3_bm_bist.v": "34aa305220b1753083f0281fa65ceb56eb7847938fa6d11d2a797e9e7d76da96"
+  },
+  "macro_instances_by_seed": {
+    "9710": {
+      "data": 616,
+      "ecc": 160
+    },
+    "9711": {
+      "data": 616,
+      "ecc": 160
+    },
+    "9712": {
+      "data": 616,
+      "ecc": 160
+    },
+    "9713": {
+      "data": 616,
+      "ecc": 160
+    },
+    "9714": {
+      "data": 616,
+      "ecc": 160
+    }
+  },
+  "image_sha256": {
+    "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
+    "linear.hex": "2d73084c863e9a465e7e35129e89766dd00a9c460504b6ac3ad182932fcf8b57",
+    "full.hex": "66eedd1ba77b4048792b31f879861c0015fea616b7d7fa1ebd41f0ace3c416fb",
+    "prefix.hex": "6e405b82fe9c2e3f4889a2ecdd1450f975667914d2f7515bb0731473c7ed8fe2",
+    "append.hex": "ddfc86bb15d68f131bbacfa432ac2636dbbf4882cbe5056afe0e4d3e5e1f3bbb",
+    "banked.hex": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d"
+  },
+  "exact_fixed_point_values": 374592,
+  "tests": {
+    "9710": "PASS",
+    "9711": "PASS",
+    "9712": "PASS",
+    "9713": "EXPECTED_FAIL",
+    "9714": "EXPECTED_FAIL"
+  },
+  "trace_sha256": {
+    "9710": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+    "9711": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+    "9712": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63"
+  }
+}

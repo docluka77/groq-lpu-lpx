@@ -101,6 +101,8 @@ def main():
                         help="use an external fakeram7_2048x39.v for chip and cluster SRAM")
     parser.add_argument("--native-ihp", type=Path, metavar="MODEL",
                         help="use IHP 2048x64 1P model for native CFG and both IMEMs")
+    parser.add_argument("--native-ihp-ecc", type=Path, metavar="MODEL",
+                        help="also bind native KV and LPU data/ECC pairs with IHP 4096x8")
     parser.add_argument("--fwht-vectors", type=Path, metavar="DIR",
                         help="stage checksummed FWHT inputs prepared on a model host")
     parser.add_argument("--wide-product", action="store_true",
@@ -110,6 +112,10 @@ def main():
         parser.error("--wide-product is only valid for Split-KV attention suites")
     if args.fwht_vectors and "fwht_kv_commercial" not in args.suites:
         parser.error("--fwht-vectors requires fwht_kv_commercial")
+    if args.native_ihp_ecc is not None:
+        if not args.native_ihp or not args.native_ihp_ecc.is_file():
+            parser.error("--native-ihp-ecc needs --native-ihp and a 4096x8 IHP model")
+        args.native_ihp_ecc = args.native_ihp_ecc.resolve(strict=True)
     if args.native_ihp is not None:
         if set(args.suites) != {"native_layer"} or args.asap7_sram or not args.native_ihp.is_file():
             parser.error("--native-ihp needs native_layer only and an IHP SRAM model")
@@ -152,6 +158,9 @@ def main():
                 command.extend(["+define+SYNTH_ASAP7_SRAM", str(args.asap7_sram)])
             if args.native_ihp is not None:
                 command.extend(["+define+FUNCTIONAL", "+define+GROQ_NATIVE_IHP", str(core), str(args.native_ihp)])
+            if args.native_ihp_ecc is not None:
+                command.extend(["+define+SYNTH_SG13_SRAM", str(args.native_ihp_ecc),
+                                str(suite / "ihp_census.sv")])
             if args.mxm_int8_only:
                 command.append("+define+GROQ_TEST_INT8_PRODUCT_REG")
             if (suite / "compile.args").exists():
