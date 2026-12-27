@@ -279,3 +279,44 @@ python3 -B uvm_tb/vcs/run.py --out "$out" --jobs 1 \
   --native-ihp-ecc "$views/RM_IHPSG13_1P_4096x8_c3_bm_bist.v" native_layer
 python3 -B synth/dc_fm_openroad/native_ihp_audit.py "$out" "$views"
 ```
+
+## Hierarchical DC checkpoint through MXM
+
+The [first ten completed designs](native_dc_mxm_checkpoint.json)
+are a partial checkpoint from the full cluster dependency graph.
+DC X-2025.06-SP4 loaded the elaborated design, retained the memory
+black box and reported 944 instances before remapping. The graph has
+42 design specializations plus the SRAM definition. The launcher
+compares the captured RTL and indirect includes with the requested
+inputs before allowing a restart. It uses the same 100 ns structural
+constraint and class.db as the standalone banks.
+
+The [bottom-up pass](../synth/dc_fm_openroad/native_bottom_up.tcl)
+compiles each specialization after its children, locks the mapped
+children and writes per-design DDC and reference reports. The report
+for the first matrix IMEM bank retains four macro references. One LPU
+SECDED wrapper retains two and its parent MEM slice expands to 16.
+The 16 × 16 MXM retains all 256 signed byte multiplier instances.
+The reference checker validated these counts from the reports and
+rejected an attempt to audit the incomplete run as a full cluster.
+
+The initial ten reports include high-fanout warnings on head reduction,
+the LPU MEM slice and MXM. The run used one CPU on node02 with an
+18 GiB process address-space limit. It started on CPU 20, shared
+CPU 61 with the other workflow during load changes and returned to
+20. The per-design reports establish structural mapping only.
+Full gate export, top-level Formality and physical timing have
+independent completion criteria.
+
+With the source-matched snapshot from the original native_cluster run,
+set NATIVE_DDC to the absolute path of its elaborated DDC. Use a fresh
+output directory. The final check requires the entire plan, a complete
+mapping and post-map macro count. Use the standard LEC log and report
+checks separately for the proof.
+
+```bash
+flow=synth/dc_fm_openroad
+NATIVE_DDC="$dc/dc/elaborated.ddc" bash "$flow/run_native_banked_lec.sh" "$new" groq_native_cluster
+python3 -B "$flow/native_dc_blocks.py" "$new" --first 10
+python3 -B "$flow/native_dc_blocks.py" "$new"
+```

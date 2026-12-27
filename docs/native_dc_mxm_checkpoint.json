@@ -1,0 +1,80 @@
+{
+  "completed": 10,
+  "planned": 42,
+  "mapped": false,
+  "dc_version": "X-2025.06-SP4",
+  "library": "class.db",
+  "top": "groq_native_cluster",
+  "blocks": [
+    {
+      "design": "groq_head_reduce",
+      "references": {},
+      "expanded_macros": 0,
+      "ddc_sha256": "13e2b75e40d33a16f210e313df08f38a39cdd223bf3b8d10d5b17aa9234037f3"
+    },
+    {
+      "design": "groq_banked_sram_W144_AW11",
+      "references": {
+        "fakeram7_2048x39": 4
+      },
+      "expanded_macros": 4,
+      "ddc_sha256": "3d0ae0e6aca86f9616d7a4dac18ea1c190a369c97cebaac1a0fdde724a5a317c"
+    },
+    {
+      "design": "groq_c2c_serdes_pcs_P_STREAM_WIDTH128_P_META_WIDTH16_P_CRC_WIDTH16_P_REPLAY_DEPTH4",
+      "references": {},
+      "expanded_macros": 0,
+      "ddc_sha256": "45f721a1ecf6499926123f4952253dc30e7d29ed34fbe640c135e5200e31b31a"
+    },
+    {
+      "design": "groq_icu_slice_8_16_64_0",
+      "references": {},
+      "expanded_macros": 0,
+      "ddc_sha256": "36d492fb37dee00a32a8da0b2dbc2b815d780f831be32273655e4f5fb6e961aa"
+    },
+    {
+      "design": "groq_mem_agu_0000000a_0000000a",
+      "references": {},
+      "expanded_macros": 0,
+      "ddc_sha256": "b8d703a9d1778a62580ac5a8332abd05534142d92ae4d18d10220e67bf7d9762"
+    },
+    {
+      "design": "groq_sram_ecc_secded_0",
+      "references": {},
+      "expanded_macros": 0,
+      "ddc_sha256": "fdef439f41a7a792fc93e3243c657a9b804092df8cea4ae6ba88262116975007"
+    },
+    {
+      "design": "groq_sram_macro_sp_0000000a_00000400_64_8_1",
+      "references": {
+        "fakeram7_2048x39": 2
+      },
+      "expanded_macros": 2,
+      "ddc_sha256": "8ce5b216da6fb41d98192e250eabe88f30d1298b8895216ba1068b7e6da45c0c"
+    },
+    {
+      "design": "groq_mem_slice_00000004_00000002_0000000a_00000400_1_1_1",
+      "references": {
+        "groq_mem_agu_0000000a_0000000a": 2,
+        "groq_sram_ecc_secded_0": 4,
+        "groq_sram_macro_sp_0000000a_00000400_64_8_1": 8
+      },
+      "expanded_macros": 16,
+      "ddc_sha256": "58e45bf0cae33708fc9db0a6d86633d474c530c005790ee086748cba70255027"
+    },
+    {
+      "design": "groq_mxm_mul8s",
+      "references": {},
+      "expanded_macros": 0,
+      "ddc_sha256": "8720d6e683f09e2e8d99ef4372f298cbf85db43803dfb6bd806e876b8b878469"
+    },
+    {
+      "design": "groq_mxm_slice_16_8_128_32_2_1_1",
+      "references": {
+        "groq_mxm_mul8s": 256
+      },
+      "expanded_macros": 0,
+      "ddc_sha256": "e564179847e5ae13031b23b2579420f5593209465d1241cb5e4c7445c5c90384"
+    }
+  ]
+}

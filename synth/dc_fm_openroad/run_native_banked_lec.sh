@@ -21,7 +21,21 @@ cd "$out"
 export DC_FILES="native_fakeram_bb.sv $files" DC_OUT="$out/dc" DC_TOP="$top"
 export DC_KEEP_HIER="" DC_PARAMS="" DC_PERIOD_NS=100 DC_FAST_MAP=1 DC_SVF=1 DC_NATIVE_SRAM=1
 sha256sum $DC_FILES rtl/groq_banked_sram.sv rtl/groq_switch_elastic.sv rtl/groq_mxm_zero_select.sv "$flow"/{dc_synth,native_banked_fm}.tcl >inputs.sha256
-taskset -c "$OR_CPUS" dc_shell -no_gui -f "$flow/dc_synth.tcl" >dc.log 2>&1
+dc_script="$flow/dc_synth.tcl"
+if [[ -n ${NATIVE_DDC:-} ]]; then
+    test "$top" = groq_native_cluster
+    export NATIVE_DDC="$(realpath "$NATIVE_DDC")"
+    base=$(dirname "$(dirname "$NATIVE_DDC")")
+    test "$NATIVE_DDC" = "$base/dc/elaborated.ddc"
+    grep -qx 'NATIVE_MACROS_PRE 944' "$base/dc.log"
+    (cd "$base" && sha256sum --quiet -c inputs.sha256)
+    for f in $DC_FILES rtl/groq_banked_sram.sv rtl/groq_switch_elastic.sv rtl/groq_mxm_zero_select.sv; do
+        cmp "$base/$f" "$f"
+    done
+    dc_script="$flow/native_bottom_up.tcl"
+    sha256sum "$NATIVE_DDC" "$dc_script" >>inputs.sha256
+fi
+taskset -c "$OR_CPUS" dc_shell -no_gui -f "$dc_script" >dc.log 2>&1
 if grep '^Error:' dc.log; then exit 1; fi
 grep "^DC_SYNTH_DONE top=$top" dc.log
 pre=$(awk '/^NATIVE_MACROS_PRE /{print $2}' dc.log)
