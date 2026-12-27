@@ -88,17 +88,58 @@ nonintegral per-chip counts, leaked slots, duplicate records, missing
 predictions and unfinished preloads. Three in-memory test groups exercise
 the shared checker with and without tail preload.
 
+## Tail preload and slot reuse
+
+The [four short runs](../uvm_tb/vcs/tail_pool/replayed.json) used the same
+22 input files as both controls. Each log passed the single-user or rolling
+reference checker and all eight lifetime and preload checks before comparison.
+Together these runs retired 456 requests, checked 2,518,944 intermediate
+values and accounted for 1,433,664 transfers. No reservation or preload
+remained at drain.
+
+| Tail seed | Control suite / seed | Retired | Control cycles | Tail cycles | Restarts per chip | Changed positions in global order |
+|---|---|---:|---:|---:|---:|---:|
+| 8960 | base_pool / 8960 | 32 | 266,734 | 215,073 | 4,160 | 0 |
+| 8961 | base_pool / 8960 | 32 | 266,734 | 214,946 | 4,160 | 0 |
+| 8951 | scheduled_pool / 8951 | 64 | 114,713 | 105,115 | 520 | 0 |
+| 8952 | scheduled_pool / 8952 | 328 | 591,166 | 519,461 | 5,460 | 310 |
+
+The paired clean seed 8960 delivered 17 feedback tokens in 100,332
+cycles after the prompt boundary, down from 127,798. Throughput rose
+27.375% from 133.022 to 169.437 feedback tokens per million simulated
+cycles. Seed 8961 exercises replay with a different seed and shares
+only the functional control. Seed 8952 split into 42 batches versus
+39 in the control, so the cycle difference includes changed scheduling.
+
+On replacement, the incoming user starts again at position zero.
+The [comparator](../uvm_tb/vcs/tail_pool/compare.py) checks the order
+within each lifetime and aligns on slot, generation, reference, position
+and token. All 328 predictions in 8952 match after alignment despite
+310 changed positions in global order. A negative test exchanges two
+generations' position-zero tokens while preserving every original
+(slot, position, token) triple. The comparison rejects that exchange.
+
+The separate [long replay](../uvm_tb/vcs/tail_long/replayed.json) of
+seed 8943 used 16 users × 512 positions. Its longer reference files,
+ordered token digest, counts and latency metrics agree with the
+[candidate in the archived pair](../uvm_tb/vcs/tail_long/results.json).
+The run took 11,131,083 cycles with 45,252,608 intermediate checks,
+25,755,648 transfers and 66,560 preload restarts per chip. The 7,952
+feedback tokens span 10,814,371 cycles at 735.318 per million cycles.
+Of the 8,176 grants while busy, 7,665 overlapped a live batch and 511
+joined at launch. The archived dense control was not rerun here.
+
 ## Coverage boundary and replay
 
-The three suites ran from `e814578`. Their compiled source lists, test
-tables and vector generator were unchanged through `2640e44`. The
-new readers ran on the completed VCS logs under
-`/home/ubuntu/groq_runs/recovery_e5565ee/dot01/more5`. The cumulative
-pre-scale-fix snapshot now covers **41/44 suites, 123 passes and 18
-expected failures**. Each suite and case counts once. This total
-excludes tail_pool, tail_long and stories_decode_stream.
+The decode runs used `e814578`. The short and long tail records are
+under `dot01/more5` and `dot01/more6` in the WSL recovery archive.
+The cumulative pre-scale-correction snapshot covers **43/44 suites,
+128 passes and 18 expected failures**. The manifest at `b7ebf96`
+includes chip case 9507 added after `e814578`. Both commits have
+identical RTL and SRAM trees. Each case counts once. The interrupted
+stories_decode_stream log is excluded.
 The [separate scale correction](DOT_E4M3.md) has its own focused results.
-No latest-RTL full regression or end-to-end Qwen performance is claimed.
+This cumulative set does not certify the newer RTL or measure Qwen inference.
 
 Use the [decode-pool setup](../uvm_tb/vcs/decode_pool/README.md)
 and a fresh output directory.
@@ -109,5 +150,9 @@ set -euo pipefail
 v=uvm_tb/vcs
 taskset -c "$OR_CPUS" python3 -B "$v/decode_rolling/test_decode_guard.py" -v
 taskset -c "$OR_CPUS" python3 -B "$v/scheduled_pool/test_slots.py" -v
-taskset -c "$OR_CPUS" python3 -B "$v/run.py" --jobs 1 --out "$OUT" decode_steady decode_rolling scheduled_pool
+taskset -c "$OR_CPUS" python3 -B "$v/tail_pool/test_compare.py" -v
+taskset -c "$OR_CPUS" python3 -B "$v/run.py" --jobs 1 --out "$OUT" \
+    decode_steady decode_rolling scheduled_pool base_pool tail_pool tail_long
+taskset -c "$OR_CPUS" python3 -B "$v/tail_pool/compare.py" \
+    "$OUT/base_pool" "$OUT/scheduled_pool" "$OUT/tail_pool"
 ```

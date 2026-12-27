@@ -31,8 +31,8 @@
 > production. The 269-point comparison uses two sum cuts.
 
 > [Decode log replay](DECODE_REPLAY.md) advances the pre-correction
-> snapshot to 40/44 suites, with 120 passes and 18 expected failures.
-> All six logs independently passed the revised event checks. The
+> snapshot to 43/44 suites, with 128 passes and 18 expected failures.
+> Tail preload retired 456 short-case and 8,192 long-case requests. The
 > rolling 8941 count of 496 busy-time grants includes 31 admissions
 > at launch after the old batch drained.
 

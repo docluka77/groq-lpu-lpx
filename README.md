@@ -131,8 +131,10 @@ replay patches stay outside production RTL.
 
 [Decode schedule replay](docs/DECODE_REPLAY.md) accounts for 2,842,176
 transfers across eight chips. All 904 predictions agree with the paired
-rolling runs. The pre-correction snapshot now covers 41/44 suites with
-123 passes and 18 expected failures.
+rolling runs. Tail preload preserved all 456 predictions across four
+short cases after aligning by slot lifetime. A separate 16 × 512 run
+matched all 8,192 reference predictions. The pre-correction snapshot
+covers 43/44 suites with 128 passes and 18 expected failures.
 For the paired 16-user workload, the barrier and dense rolling schedules
 delivered 445.185 and 735.730 feedback tokens per million simulated
 cycles in the retirement window.
