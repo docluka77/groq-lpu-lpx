@@ -12,10 +12,10 @@
 > eight-LPU cluster. Numerical results end at the fifth block residual.
 > The new suite is outside historical coverage, LEC and PPA totals.
 
-> [Direct DOT comparison](DOT_GATE.md#separate-dc-ultra-comparison-with-native-svf)
-> reached 238 passing points with 31 unverified sum bits on the DC
-> example library. Both strategies returned INCONCLUSIVE. The separate
-> ASAP7 gate simulation and buffer-tree proofs keep their own scopes.
+> [Direct DOT comparison](DOT_GATE.md#direct-proof-on-a-fresh-dc-netlist)
+> passed 164 DFF bits and 105 outputs with native SVF on the new
+> DC example-library build. The older build retains 31 unverified bits.
+> Both ASAP7 RTL-to-gates equivalence and chip setup closure remain open.
 
 > [Corrected map](DOT_SCALE_TIMING.md) still fails 12,499 TT and
 > 33,946 SS core setup endpoints. The timing search and the tree

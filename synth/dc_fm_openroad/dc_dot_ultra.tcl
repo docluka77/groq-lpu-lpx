@@ -19,6 +19,23 @@ check_design > dc/check_design.rpt
 create_clock -name clk -period 1.2 [get_ports clk]
 set_input_delay 0.12 -clock clk [remove_from_collection [all_inputs] [get_ports clk]]
 set_output_delay 0.12 -clock clk [all_outputs]
+# Use Formality analyze_points' recommendation for the 16-lane DOT.
+# Keep the 15 accumulation adds, 16 multipliers and four banks of
+# 16 subtractors identifiable in the native SVF. Fail on hierarchy drift.
+set dot_ops {}
+foreach op {add_238 mult_205 sub_207 sub_218 sub_229 sub_234} {
+    if {$op ne "add_238"} { lappend dot_ops $op }
+    for {set lane 2} {$lane <= 16} {incr lane} {
+        lappend dot_ops ${op}_I$lane
+    }
+}
+set dot_cells [get_cells $dot_ops]
+if {[sizeof_collection $dot_cells] != 95} {
+    puts "Error: expected 95 DOT arithmetic operators before compile_ultra"
+    exit 1
+}
+set_verification_priority $dot_cells
+puts "DOT_SVP_OPERATORS=[sizeof_collection $dot_cells]"
 compile_ultra
 report_qor > dc/qor.rpt
 report_area > dc/area.rpt

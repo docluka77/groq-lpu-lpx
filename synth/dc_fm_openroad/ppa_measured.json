@@ -1,4 +1,46 @@
 {
+  "dot_dc_svp": {
+    "rtl_commit": "4ab2e8c660627424202231090e330106511dfe7d",
+    "host": "HC-202609011030",
+    "cpu": 16,
+    "dc": "X-2025.06-SP4 compile_ultra",
+    "fm": "X-2025.06",
+    "verify_limit": "0:05:00",
+    "scope": "16-lane DOT, class.db, direct RTL to newly synthesized gates with native SVF. Older netlist and ASAP7 results are separate.",
+    "verification_priority_operators": 95,
+    "passing": 269,
+    "primary_inputs": 281,
+    "outputs": 105,
+    "dff": 164,
+    "sum_bits": 32,
+    "failing": 0,
+    "aborted": 0,
+    "unverified": 0,
+    "unmatched": 0,
+    "cuts": 0,
+    "svf_accepted": 1007,
+    "svf_rejected": 0,
+    "leaf_cells": 41296,
+    "class_db": {
+      "period": 1.2,
+      "levels": 138,
+      "setup": -58.42,
+      "hold": -0.28,
+      "cell_area": 68602.0
+    },
+    "sha256": {
+      "dot.sv": "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee",
+      "dc/dot.v": "6ed10a33bfb3a530c99ceab717c746e27493ea4e2cac675e3bb0b7dc655cb1db",
+      "dc/dot.svf": "b976d0e22324760b3e2a96f9e696fe0d385178339e82003d7cdd1aee585140a5",
+      "dc/qor.rpt": "ec25df68c773bd4647f708fadec847e4444ff791a5489ea61214f47fe85740b5",
+      "fm.log": "bc32445102acc85547d84651d72faa3fd77a3b26a185de03cf71ff1aa73c7c08",
+      "fm/passing.rpt": "c1615104cd7cf788867bc596b82b34a1a8f57f6519826abe18d170783ef5c3d8",
+      "fm/unverified.rpt": "27dbf8070f173c6601198ba386e3b85611b4692e86a36e72c1f4687d7f87b58b",
+      "fm/failing.rpt": "c1541c63d1c30378f0c7981ab8a784cc3cc842f176f089d27b1746affa38c8ac",
+      "fm/aborted.rpt": "a7c1fe72c42ef86e84b031beb57398bfacfdd9e75dff9b44ff901622ae5c2073",
+      "fm/unmatched.rpt": "6c7f8ffe36e24efee95e7cb8bef52ca73b9d71c49c92830f7dc76bfba0c08d6f"
+    }
+  },
   "dot_dc_ultra_diagnostic": {
     "host": "HC-202609011030",
     "cpu": 16,
