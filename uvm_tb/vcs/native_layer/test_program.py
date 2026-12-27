@@ -55,6 +55,39 @@ class NativeImage(unittest.TestCase):
                                  (40*sum(range(start+1,stop+1)),20*rows,115,16*rows))
                 self.assertTrue(all(w.icu_op == 6 for w in code[-1]))
 
+    def test_attention_hazards(self):
+        # Reconstruct the issue clock from words, independent of assemble().
+        # Matrix stalls are outside the attention interval. Absolute clocks
+        # are conservative there. Compare reads to the *end* of a write edge.
+        for first, stop in ((0, 16), (0, 1), (15, 16)):
+            cycle = 0
+            score_at = mass_at = den_read = value_read = context_at = -1
+            exp_key = score_key = None
+            overlaps = barriers = 0
+            for row in assemble(first, stop):
+                mw, vx = row[1], row[3]
+                key = (mw.mem_base_addr >> 5 & 127, mw.mem_stride)
+                if vx.vxm_op and mw.mem_base_addr >> 12 == 3:
+                    if mw.mem_base_addr & 31 == 0:
+                        # Values from the next KV read reach the array at +1.
+                        self.assertGreater(cycle + 1, value_read)
+                        overlaps += cycle <= context_at
+                    score_at, score_key = cycle + 3, key
+                elif vx.vxm_op == 7:
+                    self.assertEqual(key, score_key)
+                    self.assertGreater(cycle + 1, score_at)
+                    self.assertGreater(cycle + 3, den_read)
+                    mass_at, exp_key = cycle + 3, key
+                elif vx.vxm_op == 2:
+                    self.assertEqual(key, exp_key)
+                    self.assertGreater(cycle, mass_at)
+                    value_read, den_read, context_at = cycle, cycle + 3, cycle + 11
+                if row[5].trace_tag & 255 == 5:
+                    self.assertGreater(cycle, context_at)
+                    barriers += 1
+                cycle += 1 + row[0].nop_delay_cnt
+            self.assertEqual((overlaps, barriers), (5*(8*(stop-first)-1), 5))
+
     def test_invalid_ranges(self):
         for a,b in [(-1,1), (0,0), (2,1), (15,17)]:
             with self.assertRaises(ValueError):

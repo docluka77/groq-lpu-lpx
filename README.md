@@ -80,7 +80,7 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 original eight-slot ICU, a pipelined Q12 VXM extension, 32-bit SXM and four
 SECDED memory slices for KV. The previous layer interpreter is absent from
 the native build. All 374,592 integer observations match the PyTorch oracle
-and the archived traces. A 16-token run takes 95,553 busy cycles, up from
+and the archived traces. A 16-token run takes 84,093 busy cycles, up from
 64,318 with the [earlier controller](docs/STORIES_FULL_VLIW.md).
 
 | Scope | Recorded result | Evidence |

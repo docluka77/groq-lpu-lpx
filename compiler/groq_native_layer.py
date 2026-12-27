@@ -116,12 +116,18 @@ def assemble(first, stop):
             for h in range(8):
                 for t in range(r+1):
                     vector(isa.RTL_VXM_REDUCE_SUM, r, KV, SCORES, t, 8, h)
-                delay(4)
+                # One NOP_DELAY(n) occupies 1+n clocks. The last score
+                # commits at +3. EXP consumes it after SXM, at issue +1.
+                delay(1)
                 vector(isa.RTL_VXM_SOFTMAX_EXP, r, SCORES, MASS, 0, r+1, h)
-                delay(4)
+                # Mass commits at +3 and VMUL samples it at issue.
+                delay(2)
                 for lane in range(8):
                     vector(isa.RTL_VXM_VMUL, r, MASS, CTX, lane, r+1, h)
-                delay(12)
+                # The final VMUL has captured V. Its denominator is read
+                # at +3, before the next head can write new mass. Tagged
+                # quotients can retire concurrently with the next QK.
+        delay(12)  # Drain only before reading the complete context.
         mark(5)
         project(4, A, 2)
         mark(6)
@@ -172,7 +178,7 @@ def compile_native(out, model, text=PROMPT):
                         count += 1
         sizes[name] = [len(code), count]
     (out/"programs.json").write_text(json.dumps(sizes,indent=2)+"\n")
-    print("native IMEM [cycles, slot writes]",sizes)
+    print("native IMEM [rows, slot writes]",sizes)
 
 
 if __name__ == "__main__":

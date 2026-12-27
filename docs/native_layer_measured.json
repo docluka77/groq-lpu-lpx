@@ -4,22 +4,22 @@
   "image_sha256": {
     "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
     "linear.hex": "2d73084c863e9a465e7e35129e89766dd00a9c460504b6ac3ad182932fcf8b57",
-    "full.hex": "7b1710125198235bf908649041b12b2ae54e6a1cb8d0291d9907d3feddeb27d8",
-    "prefix.hex": "52769e6d58a1a6ad82233623c6e0c6646161c3b55e4d2f2df3db809d898b98f7",
-    "append.hex": "49258c417da0e88d246a207528c0f8536d4770f979e97f42c52fea183bb3f532"
+    "full.hex": "c7d597c9b8c7c9ecbf9ad159a878688224a206e4befc323bdb20dde3b40633ae",
+    "prefix.hex": "1669f199a91b32cd8d09bd9ee842b81afaf97269c4a41ba9f68b0f857cd7d783",
+    "append.hex": "deba0d2a9a7f1aec7ad5deabc86cac7618a99dc8972abe995170cf872d1a2256"
   },
   "tests": {
     "9710": {
       "verdict": "PASS",
       "counts": {
-        "commands": 20978,
+        "commands": 20343,
         "tiles": 115,
         "heads": 640,
         "issue": 44160,
         "commit": 44160,
         "words": 256,
         "stalls": 64,
-        "busy": 95553,
+        "busy": 84093,
         "kv_reads": 5440,
         "kv_writes": 320
       },
@@ -56,14 +56,14 @@
     "9711": {
       "verdict": "PASS",
       "counts": {
-        "commands": 21236,
+        "commands": 20606,
         "tiles": 230,
         "heads": 640,
         "issue": 88320,
         "commit": 88320,
         "words": 256,
         "stalls": 63,
-        "busy": 157521,
+        "busy": 146161,
         "kv_reads": 5440,
         "kv_writes": 320
       },
@@ -92,14 +92,14 @@
     "9712": {
       "verdict": "PASS",
       "counts": {
-        "commands": 20978,
+        "commands": 20343,
         "tiles": 115,
         "heads": 640,
         "issue": 44160,
         "commit": 44160,
         "words": 256,
         "stalls": 64,
-        "busy": 95553,
+        "busy": 84093,
         "kv_reads": 5440,
         "kv_writes": 320
       },
@@ -136,16 +136,16 @@
   "numeric_baseline": "b13fb09",
   "program_rows_and_writes": {
     "full": [
-      20978,
-      109190
+      20343,
+      104110
     ],
     "prefix": [
-      19383,
-      100943
+      18788,
+      96183
     ],
     "append": [
-      1853,
-      9485
+      1818,
+      9205
     ]
   }
 }

@@ -173,12 +173,12 @@ module tb_native_layer;
         if($test$plusargs("SPLIT")) begin
             passes=2;
             tokens[15]='1;
-            run_image("prefix",19383,0,15);
+            run_image("prefix",18788,0,15);
             // Only the new token is valid. Do not reload weights or any state.
             tokens='1;tokens[15]=ids[15];
-            run_image("append",1853,15,16);
-        end else if($test$plusargs("COLD_APPEND")) run_image("append",1853,15,16);
-        else run_image("full",20978,0,16);
+            run_image("append",1818,15,16);
+        end else if($test$plusargs("COLD_APPEND")) run_image("append",1818,15,16);
+        else run_image("full",20343,0,16);
         $fclose(trace_fd);
         if(issued!=passes*44160 || retired!=issued || outputs!=256 || heads!=640 ||
            writes!=320 || reads!=5440 || tiles!=passes*115 || !stalls) `uvm_fatal("COUNT","inconsistent retirement")

@@ -67,8 +67,11 @@ five-block compiler and a two-level tile execution path.
   division and square root for normalization.
 * [Exponent addressing](../rtl/groq_q12_exp.sv) takes two stages and uses
   the row maximum and a causal mask. Zero mass, stale row/head tags and a
-  missing mass are errors. A four-cycle delay fences short operations and
-  a twelve-cycle delay covers products, reduction and long pipelines.
+  missing mass are errors. Within each head the compiler issues
+  NOP_DELAY(1) after the last Q·K and NOP_DELAY(2) after EXP. Each
+  delay consumes one issue cycle plus the programmed count. The last
+  score commits at +3. EXP reads it at +4, one cycle after its own
+  issue. The first VMUL reads mass four cycles after EXP issues.
 * A [KV entry](../rtl/groq_native_kv.sv) holds 8 rotated K and 8 unchanged
   V lanes across four 128-bit `groq_mem_slice` instances. Each has four
   128-row banks with SECDED. The physical bank selects the head pair.
@@ -83,14 +86,28 @@ five-block compiler and a two-level tile execution path.
 
 Tests ran on rgsver (node02), VCS X-2025.06-SP1 with UVM 1.2 and CPU
 PyTorch 2.4.1. Two simulation workers shared CPUs 44–45. At launch the
-64-CPU host had 91% idle and 42 GiB available. Each library used one
+64-CPU host had 91% idle and 41 GiB available. Each library used one
 thread. No GPU was used.
 
 | Seed | Input | Issued rows | MXM tiles | Transfers committed | KV reads / writes | Busy cycles | b13fb09 cycles |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 9710 | A, full | 20,978 | 115 | 44,160 | 5,440 / 320 | 95,553 | 64,318 |
-| 9711 | A, 15 + 1 | 21,236 | 230 | 88,320 | 5,440 / 320 | 157,521 | 125,521 |
-| 9712 | B, full | 20,978 | 115 | 44,160 | 5,440 / 320 | 95,553 | 64,318 |
+| 9710 | A, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 84,093 | 64,318 |
+| 9711 | A, 15 + 1 | 20,606 | 230 | 88,320 | 5,440 / 320 | 146,161 | 125,521 |
+| 9712 | B, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 84,093 | 64,318 |
+
+The [first native schedule](https://github.com/docluka77/groq-lpu-lpx/blob/d17c114/docs/native_layer_measured.json)
+waited for all eight context quotients to retire before starting the next
+head. VMUL captures the value at issue and reads the denominator at +3.
+The next head can fetch KV immediately, as its earliest mass write is
+later than that read. Tagged results retire at +11. One long drain per
+layer protects the next projection. The [schedule test](../uvm_tb/vcs/native_layer/test_program.py)
+checks these dependencies and 635 overlapping head transitions per full run.
+
+| Schedule | Full A / B | A, 15 + 1 | Full host IMEM writes |
+|---|---:|---:|---:|
+| d17c114 | 95,553 | 157,521 | 109,190 |
+| Overlap | 84,093 | 146,161 | 104,110 |
+| Reduction | 11,460 cycles (11.99%) | 11,360 cycles (7.21%) | 5,080 |
 
 Busy time excludes host loading. It includes 64 blocked output cycles on
 each full pass and 63 on the split pass. Explicit vector issue and drain
@@ -108,6 +125,8 @@ Seed 9713 rejected a cold append. Seed 9714 removed the VXM exponential
 slot and the first consumer faulted. Verilator 5.037 development revision
 `v5.036-117-gcfbcfd913` reported zero warnings and errors on the 36-module
 hierarchy with the command below. VCS compilation also reported zero warnings.
+Yosys 0.53+81 (86282027c) with the slang frontend also reported zero
+errors and warnings compiling the AST for both native and legacy tops.
 The repository's existing source pragmas remain in place. No new lint waivers
 were added. The system Verilator 5.018 lacks default-port support.
 
@@ -130,6 +149,7 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_TH
 python3 -B compiler/groq_native_layer.py "$IMAGES"
 python3 -B uvm_tb/vcs/native_layer/test_program.py
 verilator --lint-only -Wall -j 1 --top-module groq_native_cluster -f uvm_tb/vcs/native_layer/dut.f
+yosys -m slang -p "read_slang --single-unit -j 1 --top groq_native_cluster --ast-compilation-only $(xargs < uvm_tb/vcs/native_layer/dut.f)"
 python3 -B uvm_tb/vcs/run.py --out "$RUN" --jobs 2 native_layer q12_pipeline
 python3 -B uvm_tb/vcs/native_layer/receipt.py "$RUN/native_layer" > "$RUN/receipt.json"
 ```
