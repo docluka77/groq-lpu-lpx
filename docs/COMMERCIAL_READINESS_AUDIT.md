@@ -40,8 +40,11 @@
 > lost both corners. The two candidates remain experimental.
 
 > [Decode log replay](DECODE_REPLAY.md) advances the pre-correction
-> snapshot to 43/44 suites, with 128 passes and 18 expected failures.
-> Tail preload retired 456 short-case and 8,192 long-case requests. The
+> snapshot to 44/44 suites at the `b7ebf96` manifest, with 129 passes and
+> 18 expected failures. The 284 network predictions match the resident
+> control exactly. Four later suites and subsequent RTL changes require
+> separate evidence. Tail preload retired 456 short-case and 8,192
+> long-case requests. The
 > rolling 8941 count of 496 busy-time grants includes 31 admissions
 > at launch after the old batch drained.
 

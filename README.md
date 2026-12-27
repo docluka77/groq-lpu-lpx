@@ -141,8 +141,11 @@ Both strategies timed out on `s1_tree_sum_q[31:1]`. Direct LEC remains open.
 transfers across eight chips. All 904 predictions agree with the paired
 rolling runs. Tail preload preserved all 456 predictions across four
 short cases after aligning by slot lifetime. A separate 16 × 512 run
-matched all 8,192 reference predictions. The pre-correction snapshot
-covers 43/44 suites with 128 passes and 18 expected failures.
+matched all 8,192 reference predictions. The [full network decode](docs/DECODE_REPLAY.md#full-length-network-decode)
+matched 284 resident predictions in order, including 256 generated tokens.
+The cumulative pre-correction snapshot covers 44/44 suites at
+`b7ebf96` with 129 passes and 18 expected failures. The branch has
+since grown to 48 suites. The historical total excludes newer RTL.
 For the paired 16-user workload, the barrier and dense rolling schedules
 delivered 445.185 and 735.730 feedback tokens per million simulated
 cycles in the retirement window.
