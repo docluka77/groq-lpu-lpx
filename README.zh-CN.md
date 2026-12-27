@@ -56,6 +56,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | 原生集群结构检查 | 原参数表的 105 个逻辑读口已拆为 8 个同步分银行和 16 份查找表。两级指令存储都按 8 槽分银行 | [端口统计与复测](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
 | 集群映射前清单 | DC 和 Yosys 均确认 944 个 SRAM 实例，另有 218 个逻辑数组。首轮映射触及进程内存上限 | [逐实例检查与原始告警](docs/NATIVE_BANKS.md#full-pre-map-inventory) |
 | 参数与取指存储 | DC 保留 80 个参数宏和 512 个外层指令宏。Formality 分别通过 5,784 和 29,235 个比对点。宏内部行为另用 VCS 模型验证 | [地址映射、实测与边界](docs/NATIVE_BANKS.md) |
+| 分银行回归 | 共 18 次仿真。两组四套回归各通过 8 个正例和 5 个指定故障用例，兼容性测试共用同一次运行 | [逐例结果与哈希](docs/NATIVE_Q12.md#banked-replay-and-compatibility-tests) |
 | IHP SG13G2 整层功能仿真 | 每例实测 616 个数据宏和 160 个 ECC 宏。三组正例共 374,592 项定点值零差异，两组负例均触发指定故障 | [宏计数、模型与轨迹指纹](docs/NATIVE_BANKS.md#whole-layer-ihp-functional-replay) |
 | 参数块全局布线 | 80 个 ASAP7 预测宏，2 ns 下全局布线溢出 0/0/0。SS 建立余量 −795.75 ps、保持余量 −1,223.97 ps，时序尚未收敛 | [双角诊断与模型限制](docs/NATIVE_BANKS.md#parameter-block-physical-diagnostic) |
 | `5f0cd8c` 的九个执行模块 | DC 与 Formality 基于 class.db 的 94,629 个比较点全部通过。完整集群通过 DC 源码分析 | [逐模块结果及遗留诊断](docs/NATIVE_Q12_LEC.md) |

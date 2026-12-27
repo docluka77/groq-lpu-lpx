@@ -179,6 +179,40 @@ Yosys 0.53+81 with slang reported zero errors and zero warnings during
 AST compilation. Neither result implies a clean DC log or completion of
 the historical RTLIL connectivity check on this revision.
 
+### Banked replay and compatibility tests
+
+[Measured per-seed results and trace hashes](native_regression_measured.json)
+cover two runs of the four-suite verifier on node02. VCS X-2025.06-SP1
+and UVM 1.2 compiled all five builds with zero compiler warnings or
+errors. Each verification matrix passed 8 positive and 5 named fault
+cases. There were 18 simulator invocations in total. The two native
+SRAM configurations ran five cases each and shared the same eight
+compatibility results. All jobs used CPU 61, one worker and single-thread
+host libraries.
+
+| Build | Positive | Expected faults | Observation |
+|---|---:|---:|---|
+| Native, predictive ASAP7 | 3 | 2 | 374,592 integers matched |
+| Native, functional IHP SG13G2 | 3 | 2 | 374,592 integers matched with 776 macro models |
+| Legacy layer | 3 | 2 | Same three traces, each 1,856 records |
+| Linear VLIW | 1 | 1 | 1,024 dots, 768 issues and commits, missing transport detected |
+| Q12 pipeline | 1 | 0 | 3,219 accepted inputs, 656 expected arithmetic flags |
+
+The three layer builds used the same prompts and reference values.
+The native and legacy programs have different command streams. Their
+output traces match byte for byte. Reusing the eight compatibility
+results avoids counting duplicate runs. The scope is the native-layer
+regression matrix. Other project suites are outside this measurement.
+
+With the two [macro replay directories](NATIVE_BANKS.md#whole-layer-ihp-functional-replay)
+and a fresh compatibility output directory, run the verifier twice.
+
+```bash
+python3 -B uvm_tb/vcs/run.py --out "$compat" --jobs 1 q12_pipeline linear_vliw full_layer_vliw
+python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$asap7_run" "$compat"
+python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$ihp_run" "$compat"
+```
+
 ### Prior checks at `5f0cd8c`
 
 Verilator 5.037 development revision

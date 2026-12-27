@@ -1,0 +1,76 @@
+{
+  "host": "node02",
+  "cpu": 61,
+  "jobs": 1,
+  "uvm": "1.2",
+  "same_prompts_and_reference_values": true,
+  "exact_integer_values_per_layer_profile": 374592,
+  "positive_cases_per_matrix": 8,
+  "expected_fault_cases_per_matrix": 5,
+  "distinct_simulator_invocations": 18,
+  "profiles": {
+    "native_asap7": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "tests": {
+        "9710": "PASS",
+        "9711": "PASS",
+        "9712": "PASS",
+        "9713": "EXPECTED_FAIL",
+        "9714": "EXPECTED_FAIL"
+      },
+      "compile_sha256": "cff0d2efa9f53232d3947d7c8d9c3439151aea6df99addb18e248413d3c91898",
+      "traces": {
+        "9710": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+        "9711": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+        "9712": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63"
+      }
+    },
+    "native_ihp": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "tests": {
+        "9710": "PASS",
+        "9711": "PASS",
+        "9712": "PASS",
+        "9713": "EXPECTED_FAIL",
+        "9714": "EXPECTED_FAIL"
+      },
+      "compile_sha256": "2c8ffd4f684a290d1b102725e3be2b3a264f9638e47ff9b163e68b80aa8e5943",
+      "traces": {
+        "9710": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+        "9711": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+        "9712": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63"
+      }
+    },
+    "linear_vliw": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "tests": {
+        "9700": "PASS",
+        "9701": "EXPECTED_FAIL"
+      },
+      "compile_sha256": "a7b1e9609aa3b48fd9ac993b84680fc752b74305653e9408df7d3f9d9d3491cd"
+    },
+    "q12_pipeline": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "tests": {
+        "9720": "PASS"
+      },
+      "compile_sha256": "270624b8a20fcb2b91170f101191233b01e5aee6f6509f051ea42b1c6683488c"
+    },
+    "full_layer_vliw": {
+      "vcs": "X-2025.06-SP1_Full64",
+      "tests": {
+        "9710": "PASS",
+        "9711": "PASS",
+        "9712": "PASS",
+        "9713": "EXPECTED_FAIL",
+        "9714": "EXPECTED_FAIL"
+      },
+      "compile_sha256": "10ed8847097179d3ccc6db6a6eb3fa766d5af23109f2a6b036b1a608b2e39a2f",
+      "traces": {
+        "9710": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+        "9711": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+        "9712": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63"
+      }
+    }
+  }
+}
