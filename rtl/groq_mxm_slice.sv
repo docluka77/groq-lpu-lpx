@@ -293,13 +293,13 @@ module groq_mxm_slice #(
     always_comb begin
       for (int c = 0; c < P_LANES; c++) begin
         for (int r = 0; r < P_LANES; r++) begin
+          logic [4:0]                fp8_exp_sum;
+          logic [21:0]               fp8_sc;
+          logic signed [DELTA_W-1:0] fp8_signed;
+          fp8_exp_sum = {1'b0, iso_act_lane[r][6:3]} + {1'b0, iso_wt_mat[r][c][6:3]};
+          fp8_sc      = fp8_scale22(pe_prod16[c][r][7:0], fp8_exp_sum);
+          fp8_signed  = DELTA_W'(fp8_sc);
           if (P_ENABLE_FP8 && mode_is_fp8) begin
-            logic [4:0]                fp8_exp_sum;
-            logic [21:0]               fp8_sc;
-            logic signed [DELTA_W-1:0] fp8_signed;
-            fp8_exp_sum = {1'b0, iso_act_lane[r][6:3]} + {1'b0, iso_wt_mat[r][c][6:3]};
-            fp8_sc      = fp8_scale22(pe_prod16[c][r][7:0], fp8_exp_sum);
-            fp8_signed  = DELTA_W'(fp8_sc);
             pe_term[c][r] = (iso_act_lane[r][7] ^ iso_wt_mat[r][c][7]) ? -fp8_signed : fp8_signed;
           end else begin
             pe_term[c][r] = {{(DELTA_W-16){pe_prod16[c][r][15]}}, pe_prod16[c][r]};
@@ -310,10 +310,10 @@ module groq_mxm_slice #(
           logic signed [DELTA_W-1:0] l2 [0:3];
           logic signed [DELTA_W-1:0] l3 [0:1];
           for (int k = 0; k < 8; k++) begin
-            if (P_ENABLE_FP16 && mode_is_fp16) begin
-              logic signed [31:0] p16;
-              p16 = $signed({iso_act_lane[2*k+1], iso_act_lane[2*k]}) *
+            logic signed [31:0] p16;
+            p16 = $signed({iso_act_lane[2*k+1], iso_act_lane[2*k]}) *
                     $signed({iso_wt_mat[2*k+1][c], iso_wt_mat[2*k][c]});
+            if (P_ENABLE_FP16 && mode_is_fp16) begin
               l1[k] = DELTA_W'(p16 >>> 8);
             end else begin
               l1[k] = pe_term[c][2*k] + pe_term[c][2*k+1];
@@ -372,7 +372,7 @@ module groq_mxm_slice #(
         for (int c = 0; c < P_LANES; c++) mac_delta_s1[c] <= '0;
       end else begin
         for (int c = 0; c < P_LANES; c++)
-          mac_delta_s1[c] <= exec_en ? mac_delta_narrow[c] : '0;
+          mac_delta_s1[c] <= exec_en ? DELTA_W'(mac_delta_comb[c]) : '0;
       end
     end
   end

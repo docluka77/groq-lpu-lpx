@@ -462,9 +462,9 @@ module groq_vxm_slice #(
     assign reduce_sum_scalar_o = tree_sum_scalar;
     assign reduce_max_scalar_o = tree_max_scalar;
 
-    logic signed [7:0]  mul_op_a       [0:P_LANES-1];
-    logic signed [7:0]  mul_op_b       [0:P_LANES-1];
-    logic signed [7:0]  lut_in         [0:P_LANES-1];
+    logic signed [7:0]  unused_mul_op_a       [0:P_LANES-1];
+    logic signed [7:0]  unused_mul_op_b       [0:P_LANES-1];
+    logic signed [7:0]  unused_lut_in         [0:P_LANES-1];
     logic signed [7:0]  out_lane_comb  [0:P_LANES-1];
     logic signed [31:0] out_acc32_comb [0:P_LANES-1];
 
@@ -483,9 +483,9 @@ module groq_vxm_slice #(
         .in_acc32_i        (in_acc32[gi]),
         .tree_sum_scalar_i (tree_sum_scalar),
         .tree_max_scalar_i (tree_max_scalar),
-        .mul_op_a_o        (mul_op_a[gi]),
-        .mul_op_b_o        (mul_op_b[gi]),
-        .lut_in_o          (lut_in[gi]),
+        .mul_op_a_o        (unused_mul_op_a[gi]),
+        .mul_op_b_o        (unused_mul_op_b[gi]),
+        .lut_in_o          (unused_lut_in[gi]),
         .out_lane_o        (out_lane_comb[gi]),
         .out_acc32_o       (out_acc32_comb[gi])
       );
@@ -754,7 +754,7 @@ module groq_vxm_slice #(
       if (!op_valid_i || (vxm_op_i == groq_pkg::VXM_ADD) || (vxm_op_i == groq_pkg::VXM_SUB)) begin
         assert (mul_gate_active_o == 1'b1);
         assert (lut_gate_active_o == 1'b1);
-        assert (gen_vxm_1stage.mul_op_a[0] == 8'sd0 && gen_vxm_1stage.mul_op_b[0] == 8'sd0 && gen_vxm_1stage.lut_in[0] == 8'sd0);
+        assert (gen_vxm_1stage.unused_mul_op_a[0] == 8'sd0 && gen_vxm_1stage.unused_mul_op_b[0] == 8'sd0 && gen_vxm_1stage.unused_lut_in[0] == 8'sd0);
       end
 
       // Proof 6 (BUG-LIT-005): IEEE 754-2019 Round-to-Nearest-Even (PREC_INT8_RNE) Exact-Tie Evenness

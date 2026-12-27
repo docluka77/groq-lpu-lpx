@@ -55,10 +55,15 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     localparam int AT_FAST_II=2;
     localparam int AT_BASE_II=4;
     // END generated matrix schedule
+    // Validate the generated transport timing before elaborating its consumers.
+    if (AT_FETCH!=0 || AT_ACC!=AT_EXEC+2 || AT_COMMIT!=READBACK ||
+        AT_REPLY!=AT_COMMIT+1 || AT_REPLAY!=AT_SEND+1) begin : invalid_transport
+        initial $fatal(1,"inconsistent transport schedule");
+    end
     localparam int MAX_PIPE=READBACK;
     localparam int EFF_READBACK=WEST_EJECT ? 17 : READBACK;
     localparam int AT_SINK=WEST_EJECT ? 17 : AT_WRITE;
-    logic [7:0][NUM_SLICES-1:0][VLIW_INSTR_BITS-1:0] instruction, autonomous_ops;
+    logic [7:0][NUM_SLICES-1:0][VLIW_INSTR_BITS-1:0] instruction, unused_autonomous_ops;
     logic [7:0] up, sent, released, sync_error, ded, sink, readback;
     logic [7:0][127:0] result;
     logic [7:0][2:0] routed;
@@ -84,13 +89,13 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     // Reprogram only after the last scheduled read and external retirement.
     // A pending rearm stops new admissions but never suppresses drain.
     always_comb begin
-        rearm_ready_o = started && (primed ? warm>=AT_REARM : warm==32) && !fatal_o && !(|rsp_valid_o);
+        rearm_ready_o = started && (primed ? int'(warm)>=AT_REARM : warm==32) && !fatal_o && !(|rsp_valid_o);
         for(int k=1;k<=EFF_READBACK;k++)
             if (|due[k]) rearm_ready_o=0;
     end
     // Final weight reaches MXM at warm=19. At issue+3 the clear
     // operation must see the first free MXM slot (warm >= 20).
-    wire issue_warm=EARLY_ISSUE && PING && LOCAL_FILL ? warm>=AT_FIRST_WARM : warm==32;
+    wire issue_warm=EARLY_ISSUE && PING && LOCAL_FILL ? int'(warm)>=AT_FIRST_WARM : warm==32;
     // The decode pool has zero extra link delay, a fixed permutation
     // and an always-ready reducer. At II=2 up to 14 credits are live
     // between issue and consumption at +27. Leave odd slots for replay.
@@ -98,8 +103,8 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     localparam bit FAST_1=FAST_II1 && SINGLE_PASS && FAST;
     localparam int RET_LG_DEPTH=FAST_1 ? 5 : (FAST ? 4 : 3);
     wire grid=FAST_1 ? 1'b1 :
-              FAST   ? (tick & (AT_FAST_II-1))==0 :
-                       (tick & (AT_BASE_II-1))==0;
+              FAST   ? (int'(tick) & (AT_FAST_II-1))==0 :
+                       (int'(tick) & (AT_BASE_II-1))==0;
     assign issue_slot_o = !rearm_i && !primed && started && issue_warm && &up && !fatal_o && grid;
     always_comb begin
         req_ready_o = '0;
@@ -110,8 +115,9 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     for (genvar d=0;d<8;d++) begin : endpoint
         logic [7:0] requests;
         logic [34:0] selected;
-        for (genvar s=0;s<8;s++)
+        for (genvar s=0;s<8;s++) begin : request_source
             assign requests[s] = req_valid_i[s] && req_dst_i[s]==3'(d);
+        end
         always_comb begin
             selected='0;
             for (int s=0;s<8;s++)
@@ -162,18 +168,18 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
             end
         end
     end else begin : autonomous
-        assign instruction=autonomous_ops;
+        assign instruction=unused_autonomous_ops;
         assign schedule_error=0;
     end
     for (genvar s=0;s<8;s++) begin : program_lane
         groq_vliw_instr_t west, mxm, vxm, nim, east;
         always_comb begin
             west='0; mxm='0; vxm='0; nim='0; east='0;
-            west.target_slice=SLICE_MEM_W;
-            mxm.target_slice=SLICE_MXM_W;
-            vxm.target_slice=SLICE_VXM;
-            nim.target_slice=SLICE_NIM;
-            east.target_slice=SLICE_MEM_E;
+            west.target_slice=4'(SLICE_MEM_W);
+            mxm.target_slice=4'(SLICE_MXM_W);
+            vxm.target_slice=4'(SLICE_VXM);
+            nim.target_slice=4'(SLICE_NIM);
+            east.target_slice=4'(SLICE_MEM_E);
             // West SRAM -> east stream 2 -> weights or activations.
             west.dst_stream=2;
             if (started && warm<16) begin
@@ -237,12 +243,12 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                                               : 16'(meta[AT_READ][s][9:0]);
                 end
             end
-            autonomous_ops[s]='0;
-            autonomous_ops[s][SLICE_MEM_W]=west;
-            autonomous_ops[s][SLICE_MXM_W]=mxm;
-            autonomous_ops[s][SLICE_VXM]=vxm;
-            autonomous_ops[s][SLICE_NIM]=nim;
-            autonomous_ops[s][SLICE_MEM_E]=east;
+            unused_autonomous_ops[s]='0;
+            unused_autonomous_ops[s][SLICE_MEM_W]=west;
+            unused_autonomous_ops[s][SLICE_MXM_W]=mxm;
+            unused_autonomous_ops[s][SLICE_VXM]=vxm;
+            unused_autonomous_ops[s][SLICE_NIM]=nim;
+            unused_autonomous_ops[s][SLICE_MEM_E]=east;
         end
     end
     logic [7:0] expected_send;
@@ -284,14 +290,23 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                 fatal_o<=1;
         end
     end
+    wire [7:0][7:0][15:0] unused_chip_pc_slice;
+    wire [7:0][7:0] unused_chip_slice_halted;
+    wire  unused_dma_window_stall;
+    wire [7:0] unused_dma_completed_desc_cnt;
+    wire [15:0] unused_dma_beats_transferred;
+    wire  unused_cluster_all_halted;
+    wire  unused_cluster_any_barrier;
+    wire [7:0] unused_cluster_ecc_single_err;
+    wire [7:0][127:0] unused_cluster_nim_rx_data;
     wire fill_ok;
     assign local_ready_o=fill_ok && (!started || PING);
     groq_dragonfly_8chip_cluster #(.P_LOCAL_FILL(LOCAL_FILL),.P_SNAPSHOT(FAST),.P_WEST_EJECT(WEST_EJECT)) cluster(
         .local_ready_o(fill_ok),.local_write_i(local_write_i && (!started || PING)),.local_row_i(local_row_i),.local_data_i(local_data_i),.local_bank_i(local_bank_i),
-        .chip_pc_slice_o(),.chip_slice_halted_o(),.dma_window_stall_o(),
-        .dma_completed_desc_cnt_o(),.dma_beats_transferred_o(),
-        .cluster_all_halted_o(),.cluster_any_barrier_o(),
-        .cluster_ecc_single_err_o(),.cluster_nim_rx_data_o(),
+        .chip_pc_slice_o(unused_chip_pc_slice),.chip_slice_halted_o(unused_chip_slice_halted),.dma_window_stall_o(unused_dma_window_stall),
+        .dma_completed_desc_cnt_o(unused_dma_completed_desc_cnt),.dma_beats_transferred_o(unused_dma_beats_transferred),
+        .cluster_all_halted_o(unused_cluster_all_halted),.cluster_any_barrier_o(unused_cluster_any_barrier),
+        .cluster_ecc_single_err_o(unused_cluster_ecc_single_err),.cluster_nim_rx_data_o(unused_cluster_nim_rx_data),
         .clk(clk),.rst_n(rst_n),.chip_icu_enable_i({8{started}}),
         .chip_imem_vliw_bundle_i(instruction),.global_cycle_i(tick),
         .dma_target_chip_i(dma_chip_i),.dma_bcast_all_chips_i(1'b0),.dma_vliw_sram_busy_i(1'b0),

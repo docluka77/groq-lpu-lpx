@@ -36,10 +36,12 @@ module groq_linear32 #(parameter bit P_PROGRAM=0) (
         for(int j=0;j<16;j++) parity[j]=^word_i[j*8+:8];
         for(int s=0;s<8;s++) begin
             dst[s]=3'((s+1)%8);
-            address[s]=16+tx/3;
+            address[s]=10'd16+10'(tx)/10'd3;
             tag[s]={19'd0,seq_num,7'(tx/3),2'(tx%3)};
         end
     end
+    wire unused_issue_slot,unused_local_ready;
+    wire [8:0] unused_top1;
     groq_matvec_cluster #(.ACC_BYTES(1),.P_PROGRAM(P_PROGRAM)) engine(
         .imem_we_i(imem_we_i),.imem_addr_i(imem_addr_i),.imem_data_i(imem_data_i),
         .clk(clk),.rst_n(rst_n),.start_i(state==START),.rearm_i(state==DRAIN),
@@ -50,10 +52,12 @@ module groq_linear32 #(parameter bit P_PROGRAM=0) (
         .req_valid_i(request),.req_ready_o(grant),.req_dst_i(dst),.req_row_i(address),
         .req_tag_i(tag),.rsp_valid_o(resp),.rsp_ready_i(accept),.rsp_src_o(origin),
         .rsp_tag_o(returned),.rsp_data_o(result),.commit_o(commit_o),.crc_o(crc_o),
-        .issue_slot_o(),.fatal_o(engine_error));
+        .local_write_i(1'b0),.local_ready_o(unused_local_ready),.local_row_i(6'd0),
+        .local_data_i('0),.local_bank_i(2'd0),.ping_i(1'b0),.tail_load_i(1'b0),
+        .issue_slot_o(unused_issue_slot),.fatal_o(engine_error));
     groq_head_reduce gather(.clk(clk),.rst_n(rst_n),.valid_i(resp),.ready_o(accept),
         .src_i(origin),.tag_i(returned),.data_i(result),.valid_o(valid_o),.ready_i(1'b1),
-        .tile_o(reduced),.row_o(row_o),.logits_o(dots_o),.top1_o(),.fault_o(gather_error));
+        .tile_o(reduced),.row_o(row_o),.logits_o(dots_o),.single_i(1'b0),.top1_o(unused_top1),.fault_o(gather_error));
     always_ff @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin state<=IDLE;tx<=0;seq_num<=0;chip_o<=0;beat_o<=0;error<=0;corrupt<=0;end
         else begin

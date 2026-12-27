@@ -55,7 +55,7 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
     end
 
     if (!P_PIPE_ARGMAX) begin : gen_comb_argmax
-        wire [ROW_W-1:0] row_idx = (ROWS == 1) ? 1'b0 : stg_row_q[ROW_W-1:0];
+        wire [ROW_W-1:0] row_idx = (ROWS == 1) ? '0 : stg_row_q[ROW_W-1:0];
         logic signed [25:0] next_best;
         assign tile_o  = stg_tile_q;
         assign row_o   = stg_row_q;
@@ -65,20 +65,50 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
             assign logits_o[i]={{6{sum26[i][25]}},sum26[i]};
         end
         // Pairwise max tree, with the older candidate on the left.
-        logic signed [25:0] score[1:63];
-        logic [4:0] column[1:63];
-        for(genvar j=0;j<32;j++) begin : leaf
-            assign score[32+j]=sum26[j];
-            assign column[32+j]=5'(j);
+        logic signed [25:0] score0[0:31];
+        logic [4:0] column0[0:31];
+        for(genvar j=0;j<32;j++) begin : level0
+            assign score0[j]=sum26[j];
+            assign column0[j]=5'(j);
         end
-        for(genvar j=1;j<32;j++) begin : pair
-            wire left_wins=score[2*j]>=score[2*j+1];
-            assign score[j]=left_wins ? score[2*j] : score[2*j+1];
-            assign column[j]=left_wins ? column[2*j] : column[2*j+1];
+        logic signed [25:0] score1[0:15];
+        logic [4:0] column1[0:15];
+        for(genvar j=0;j<16;j++) begin : level1
+            wire left_wins=score0[2*j]>=score0[2*j+1];
+            assign score1[j]=left_wins ? score0[2*j] : score0[2*j+1];
+            assign column1[j]=left_wins ? column0[2*j] : column0[2*j+1];
+        end
+        logic signed [25:0] score2[0:7];
+        logic [4:0] column2[0:7];
+        for(genvar j=0;j<8;j++) begin : level2
+            wire left_wins=score1[2*j]>=score1[2*j+1];
+            assign score2[j]=left_wins ? score1[2*j] : score1[2*j+1];
+            assign column2[j]=left_wins ? column1[2*j] : column1[2*j+1];
+        end
+        logic signed [25:0] score3[0:3];
+        logic [4:0] column3[0:3];
+        for(genvar j=0;j<4;j++) begin : level3
+            wire left_wins=score2[2*j]>=score2[2*j+1];
+            assign score3[j]=left_wins ? score2[2*j] : score2[2*j+1];
+            assign column3[j]=left_wins ? column2[2*j] : column2[2*j+1];
+        end
+        logic signed [25:0] score4[0:1];
+        logic [4:0] column4[0:1];
+        for(genvar j=0;j<2;j++) begin : level4
+            wire left_wins=score3[2*j]>=score3[2*j+1];
+            assign score4[j]=left_wins ? score3[2*j] : score3[2*j+1];
+            assign column4[j]=left_wins ? column3[2*j] : column3[2*j+1];
+        end
+        logic signed [25:0] score5[0:0];
+        logic [4:0] column5[0:0];
+        for(genvar j=0;j<1;j++) begin : level5
+            wire left_wins=score4[2*j]>=score4[2*j+1];
+            assign score5[j]=left_wins ? score4[2*j] : score4[2*j+1];
+            assign column5[j]=left_wins ? column4[2*j] : column4[2*j+1];
         end
         always_comb begin
-            next_best=score[1];top1_o={stg_tile_q,column[1]};
-            if(stg_tile_q!=0 && best[row_idx]>=score[1]) begin
+            next_best=score5[0];top1_o={stg_tile_q,column5[0]};
+            if(stg_tile_q!=0 && best[row_idx]>=score5[0]) begin
                 next_best=best[row_idx];top1_o=id[row_idx];
             end
         end
@@ -146,7 +176,7 @@ module groq_head_reduce #(parameter int ROWS=16, parameter bit DYNAMIC=0, parame
             assign s2_col[j]   = lw ? s2_col[2*j]   : s2_col[2*j+1];
         end
 
-        wire [ROW_W-1:0] p_row_idx = (ROWS == 1) ? 1'b0 : p_row_q[ROW_W-1:0];
+        wire [ROW_W-1:0] p_row_idx = (ROWS == 1) ? '0 : p_row_q[ROW_W-1:0];
         logic signed [25:0] p_next_best;
         always_comb begin
             p_next_best = s2_score[1];

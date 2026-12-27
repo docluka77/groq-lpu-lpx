@@ -121,14 +121,34 @@ autonomous `stories_layer` passed 8900 and 8901, and its corrupted key and
 byte-plane tests triggered their required failures. These remain independent
 of the compiled controller results.
 
-VCS reported ten TFIPC port-connection warnings in the cluster and matrix
+At the historical b13fb09 baseline, VCS reported ten TFIPC port-connection warnings in the cluster and matrix
 service instances. Verilator 5.018 could not elaborate the defaulted module
 inputs. The installed 5.037 development build elaborated this hierarchy but
 exited on 64 warnings under `--lint-only -Wall`. They include ten MXM latch
 diagnostics, two head-reducer combinational-loop diagnostics and shared
 reset use across asynchronous and synchronous blocks. No width warning
-remained in the new controller. Static lint closure for this cluster
-configuration remains open.
+remained in the new controller. The follow-up rerun below supersedes that lint status.
+
+### Cluster lint and compatibility rerun
+
+The existing controller hierarchy now passes Verilator 5.037 development
+build `v5.036-117-gcfbcfd913` with zero warnings and errors using the command
+below. No new waivers or command-line suppressions were added. The MXM
+combinational temporaries have complete assignments, ArgMax has explicit
+balanced tree levels, and cluster ports and widths are explicit. The
+retirement FIFO writes on a valid committed reservation. Reset clears the
+reservation and buffered counts asynchronously.
+
+```bash
+sed '/^uvm_tb/d' uvm_tb/vcs/full_layer_vliw/sources.f > "$RUN/dut.f"
+verilator --lint-only -Wall -j 1 --top-module groq_vliw_layer -f "$RUN/dut.f"
+```
+
+On rgsver with VCS X-2025.06-SP1, two simulation workers on CPUs
+44–45 passed 9700 and 9710–9712. Seeds 9701, 9713 and 9714 raised the
+expected faults. All three positive layer traces and the entire PyTorch
+comparison JSON matched b13fb09 byte for byte. There were no VCS compiler
+warnings in either suite. This is the compatibility baseline for migration.
 
 ## Reproduce
 

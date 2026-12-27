@@ -24,14 +24,14 @@ module groq_retire_port #(parameter int WIDTH=163, LG_DEPTH=3) (
     assign word_o = fifo[head];
     always_comb begin
         grant_o = '0;
-        if (rst_n && issue_slot_i && (reserved < DEPTH || pop))
+        if (rst_n && issue_slot_i && (reserved < (LG_DEPTH+1)'(DEPTH) || pop))
             for (int offset=0; offset<8; offset++)
-                if (!grant_o && request_i[3'(first+offset)])
+                if (!(|grant_o) && request_i[3'(first+offset)])
                     grant_o[3'(first+offset)] = 1'b1;
     end
     // Empty slots are not observable. Only reset pointers and counters.
     always_ff @(posedge clk)
-        if (rst_n && commit) fifo[tail] <= word_i;
+        if (commit) fifo[tail] <= word_i;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             first <= 0;
