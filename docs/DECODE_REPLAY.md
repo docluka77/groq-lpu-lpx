@@ -1,5 +1,11 @@
 # Barrier and rolling decode replay
 
+The [48-suite replay](REGRESSION_4AB2E8C.md) repeated these checks at
+`4ab2e8c`. It reproduced the 904 scheduled predictions, 456 aligned tail
+predictions, the 8,192-prediction long case and all 284 ordered resident
+and network predictions. The [new measurements](regression_4ab2e8c.json)
+keep the two new log hashes separate from the earlier measurements below.
+
 Both VCS suites reproduced the fixed-width results with the same
 28,525-word Stories260K image, five layer files and 16 reference
 trajectories. All 22 file digests matched. The six logs and the

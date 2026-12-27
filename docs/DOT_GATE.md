@@ -73,6 +73,49 @@ status 124 and the tool logged SIGTERM. There was no final proof
 or counterexample. None of the matched points are counted as a new
 LEC pass. The failed attempt and its input digests remain available.
 
+## Rebalanced direct proof
+
+The current [standalone DC flow](../synth/dc_fm_openroad/dc_dot_ultra.tcl)
+uses verification priority on the 64 sign subtractors only. It leaves the
+15 reduction adds and 16 INT8 multipliers available to DC for datapath
+optimization. Disabling register merging in this block preserves all
+164 register bits for individual comparison. The script checks the count
+before compilation. The operator names depend on the 16-lane elaboration
+and source line numbers.
+
+| Trial in `full48_4ab2e8c` | Priority | Register merging | Passing / matched | SVF accepted / total | Levels | Setup | Cell area |
+|---|---|---|---:|---:|---:|---:|---:|
+| dcSVP1 | All 95 | Default | 269/269 | 1007/1007 | 138 | −58.42 | 68,602 |
+| dcSVPghm | None, hierarchy map requested | Default | 238/269 | 996/1002 | 54 | −33.36 | 70,527 |
+| dcSVPlane | 16 multipliers, hierarchy map requested | Default | 238/268 | 1051/1057 | 65 | −33.78 | 66,716 |
+| dcSVPsign | 64 subtractors | Default | 267/267 | 1180/1180 | 56 | −33.94 | 72,974 |
+| dcSVPlocal | 64 subtractors and 16 multipliers | Off | 269/269 | 1177/1177 | 67 | −35.78 | 73,731 |
+| dcSVPkeep | 64 subtractors | Off | **269/269** | 1177/1177 | 58 | −34.20 | 72,702 |
+
+The two hierarchy-map trials reached the proof time limit with 31 and 30
+open points respectively. The first regenerated the old gate netlist byte
+for byte except for the date. In the multiplier trial sum bit 30 was absent
+from the match. With sign priority and default merging, bits 30 and 31
+were absent. Neither reduced set meets the original 269-point requirement.
+
+The selected run proved all 105 outputs and 164 DFFs directly, including
+`s1_tree_sum_q[31:1]`, with no cuts, assumptions on operating mode,
+substitute arithmetic model or retiming. The matcher also paired all 281
+primary inputs. No failed, unmatched, aborted or unverified points remain
+on this build. The FM log reports undriven implementation nets during
+design checking. The direct comparison covers the listed compare points.
+
+Against the first full proof the selected build reduces logic depth from
+138 to 58 at a cost of 4,100 cell-area units. It has 43,957 leaf cells.
+Both setup and hold (−0.28) still fail in the DC example library at
+period 1.20. These figures do not measure the ASAP7 chip. Tool versions,
+host, core, I/O delays and FM time budget are the same as below. Use the
+commands below on the current checkout for this build. For the first
+95-operator proof, replay both synthesis and the source-bound checker
+at `ee2c0da`. See `dot_dc_priority_sweep` in
+[ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json) for the
+five additional comparisons and file hashes.
+
 ## Direct proof on a fresh DC netlist
 
 Formality X-2025.06 proved **269/269** compare points on the 16-lane DOT
@@ -83,8 +126,8 @@ ASAP7 comparison is still open.
 
 After restoring the prior session, `analyze_points -unverified` identified
 a rejected datapath merge and recommended verification priority on
-95 operators. The [DC script](../synth/dc_fm_openroad/dc_dot_ultra.tcl)
-selects those 15 adds, 16 INT8 multipliers and 64 subtractors before
+95 operators. The first DC script at `ee2c0da`
+selected those 15 adds, 16 INT8 multipliers and 64 subtractors before
 `compile_ultra`. A count mismatch stops synthesis. These names depend on
 elaborated source lines. Regenerate the list if the RTL changes.
 The RTL, parameters, clock, I/O delays and FM comparison script stayed

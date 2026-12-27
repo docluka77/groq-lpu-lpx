@@ -1,5 +1,10 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Fresh 48-suite VCS replay](REGRESSION_4AB2E8C.md) reconciled all
+> 160 cases at `4ab2e8c`, with 137 passes and 23 expected failures.
+> The native-layer warning gate and historical FP32 table comparison
+> failed separately. No coverage percentage or signoff status is updated.
+
 > [Native eight-slot execution](NATIVE_Q12.md) now runs the five Stories260K
 > blocks without the earlier layer interpreter. All three traces match
 > b13fb09. Read the [native measurements](native_layer_measured.json) for
@@ -12,9 +17,10 @@
 > eight-LPU cluster. Numerical results end at the fifth block residual.
 > The new suite is outside historical coverage, LEC and PPA totals.
 
-> [Direct DOT comparison](DOT_GATE.md#direct-proof-on-a-fresh-dc-netlist)
+> [Direct DOT comparison](DOT_GATE.md#rebalanced-direct-proof)
 > passed 164 DFF bits and 105 outputs with native SVF on the new
-> DC example-library build. The older build retains 31 unverified bits.
+> DC example-library build. Restricting priority to 64 subtractors kept
+> the full proof with 58 logic levels. The older build retains 31 unverified bits.
 > Both ASAP7 RTL-to-gates equivalence and chip setup closure remain open.
 
 > [Critical DOT loads](CHIP_DOT_LOADS.md) improved setup on the reduced

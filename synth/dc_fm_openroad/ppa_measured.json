@@ -1,4 +1,287 @@
 {
+  "vcs_4ab2e8c": {
+    "manifest_commit": "4ab2e8c660627424202231090e330106511dfe7d",
+    "host": "HC-202609011030",
+    "environment": "WSL 2 Ubuntu 24.04, 6.18.58.1-microsoft-standard-WSL2",
+    "simulator": "X-2025.06-SP1_Full64 / UVM 1.2",
+    "cpu_affinity": {
+      "default": 16,
+      "tail_long": 17,
+      "stories_decode_stream": 17
+    },
+    "workers_per_suite": 1,
+    "suites": 48,
+    "cases": 160,
+    "verdicts": {
+      "PASS": 137,
+      "EXPECTED_FAIL": 23
+    },
+    "unexpected_outcomes": 0,
+    "warning_counts": {
+      "LINX_KRNL": 48,
+      "TFIPC": 28
+    },
+    "strict_checks": {
+      "native_layer_verify_regression": "ValueError: native_layer compile",
+      "native_layer_receipt": "AssertionError: FP32 metric drift for 9710"
+    },
+    "separate_wide_product_cases": 13,
+    "archive": "full48_4ab2e8c",
+    "case_snapshot": "uvm_tb/vcs/snapshot_4ab2e8c.json",
+    "snapshot_sha256": "cc28d1298d2b2d087f18752bc89ce1e9c801a4e645fb661654720d90969f3d1c",
+    "measurements": "docs/regression_4ab2e8c.json",
+    "measurements_sha256": "f449c206700479d4c6b5eb90b8bfe079c38e1d9efe86fa8016f261573c4fb12b",
+    "details": "docs/REGRESSION_4AB2E8C.md"
+  },
+  "dot_dc_priority_sweep": {
+    "source_rtl": "4ab2e8c660627424202231090e330106511dfe7d",
+    "host": "HC-202609011030 WSL 2 Ubuntu 24.04, CPU 16",
+    "dc": "X-2025.06-SP4 compile_ultra",
+    "fm": "X-2025.06",
+    "fm_verify_limit": "0:05:00",
+    "library": "class.db",
+    "period": 1.2,
+    "io_delay": 0.12,
+    "lanes": 16,
+    "scope": "standalone DOT only, example library units",
+    "first_proof": "dot_dc_svp",
+    "selected": "dcSVPkeep",
+    "direct_comparison": {
+      "passing": 269,
+      "primary_inputs": 281,
+      "outputs": 105,
+      "dff": 164,
+      "sum_bits": 32,
+      "failing": 0,
+      "aborted": 0,
+      "unverified": 0,
+      "unmatched": 0,
+      "cuts": 0,
+      "svf_accepted": 1177,
+      "svf_rejected": 0,
+      "leaf_cells": 43957,
+      "class_db": {
+        "period": 1.2,
+        "levels": 58,
+        "setup": -34.2,
+        "hold": -0.28,
+        "cell_area": 72702.0
+      },
+      "sha256": {
+        "dot.sv": "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee",
+        "dc/dot.v": "08749574ac449fc51eb9f1d9ccaecbc895ffd45cc62e5b39d0eba0ab1be80df5",
+        "dc/dot.svf": "87ae06b16d4ce249a2dc635da0235b18890c1eef62831a4cf07b2f8b9ccb293d",
+        "dc/qor.rpt": "d650bc7e4ae10b405e5312f70c77381d4dae1dfdd212b9b9c1b36159b83a0537",
+        "fm.log": "30749d9e307d510379d39cd7c42b241812f05e5282925cd7c0e4d90d7eb08565",
+        "fm/passing.rpt": "b6a887a6fcaeb293a130f03b707a9e66b217eb15f133a926d39f955f9c7ec298",
+        "fm/unverified.rpt": "8cf54d854523acbdf651725a90461fa5ded8a879e90cc9ea7df834258b9239be",
+        "fm/failing.rpt": "1c98db0f30b16b8311cb9ab9be2ed643e21c89c4a8e2dfbac6661bfd9c17fb62",
+        "fm/aborted.rpt": "38794dc9494cc1e58cab2a4c5cbceff7f72242cf571849400dcfd2a97d8adb60",
+        "fm/unmatched.rpt": "8047fc4c334cc7553d98fdf47c876dc189d0946622eda91941cb3a6af385fea1"
+      }
+    },
+    "trials": [
+      {
+        "directory": "dcSVPghm",
+        "svp_operators": 0,
+        "status": "INCONCLUSIVE",
+        "matched": 269,
+        "passing": 238,
+        "unverified": 31,
+        "failing": 0,
+        "aborted": 0,
+        "unmatched": 0,
+        "sum_bits_passing": 1,
+        "sum_bits_absent_from_match": [],
+        "svf_accepted": 996,
+        "svf_total": 1002,
+        "svf_rejected": 6,
+        "leaf_cells": 39965,
+        "sequential": 164,
+        "class_db": {
+          "setup": -33.36,
+          "hold": -0.28,
+          "levels": 54,
+          "area": 70527.0
+        },
+        "sha256": {
+          "dc/dot.v": "52459fbae45cfb3459933545b94bc829465b4c1c01665093fe43b39a5fcf2f42",
+          "dc/dot.svf": "b1467c1f32b8addbf6d0a35afa6034a36cb447c234b9b05aaa23684fe6f851bc",
+          "dc/qor.rpt": "c5d153c947ea0e326a4759bc716ab5e4147405c23214af9a299aecc821cae2a5",
+          "fm.log": "8b6503b11d87241bb1eaa919657fccfc2716e273a6704efc7f8bb6a5d2eb8a99",
+          "fm/passing.rpt": "d321210a0921ab89982b03012567e377e90dd4bbe0a74d02ead21d654b21d372",
+          "fm/unverified.rpt": "b8fc448a29cfd94b3bae5731b54fd8a3740dc65d0e077a9c958c837bb15fb497"
+        },
+        "register_merging": "default",
+        "requested_hier_map": true,
+        "priority": []
+      },
+      {
+        "directory": "dcSVPlane",
+        "svp_operators": 16,
+        "status": "INCONCLUSIVE",
+        "matched": 268,
+        "passing": 238,
+        "unverified": 30,
+        "failing": 0,
+        "aborted": 0,
+        "unmatched": 0,
+        "sum_bits_passing": 1,
+        "sum_bits_absent_from_match": [
+          30
+        ],
+        "svf_accepted": 1051,
+        "svf_total": 1057,
+        "svf_rejected": 6,
+        "leaf_cells": 39263,
+        "sequential": 163,
+        "class_db": {
+          "setup": -33.78,
+          "hold": -0.28,
+          "levels": 65,
+          "area": 66716.0
+        },
+        "sha256": {
+          "dc/dot.v": "668de543aedbfd051ea10f494e4c4e0cff8ffac2e5d81df7bbaa1c2ed7120ee2",
+          "dc/dot.svf": "bb368f459c048ed27e5b16a8085a8feb80852070f59bba3e3020344c96c1640d",
+          "dc/qor.rpt": "ffce1be98e60fcce80b5044b727dd8d6c87de4dedb6b4199212d92893eb56e89",
+          "fm.log": "9db49323911fc5a99558fdf8e8ecc4af2bd01ad619bdb54bab33185d8bb2288a",
+          "fm/passing.rpt": "d6da7c0c670c6545da99d0638fbf7aa091b9e75a91bf94c9d068c95ed6fbe604",
+          "fm/unverified.rpt": "840f512401e15a305734c55a91eb499bf9de7163d7d560659af7ca8af45bf416"
+        },
+        "register_merging": "default",
+        "requested_hier_map": true,
+        "priority": [
+          "mult_205"
+        ]
+      },
+      {
+        "directory": "dcSVPsign",
+        "svp_operators": 64,
+        "status": "SUCCEEDED",
+        "matched": 267,
+        "passing": 267,
+        "unverified": 0,
+        "failing": 0,
+        "aborted": 0,
+        "unmatched": 0,
+        "sum_bits_passing": 30,
+        "sum_bits_absent_from_match": [
+          30,
+          31
+        ],
+        "svf_accepted": 1180,
+        "svf_total": 1180,
+        "svf_rejected": 0,
+        "leaf_cells": 44043,
+        "sequential": 162,
+        "class_db": {
+          "setup": -33.94,
+          "hold": -0.28,
+          "levels": 56,
+          "area": 72974.0
+        },
+        "sha256": {
+          "dc/dot.v": "a6b07ac4d4ce0cc43f39e40a96ccc9dce378c932835ba9760db7a5f7abfa0725",
+          "dc/dot.svf": "45611e19b0c2fc9ac19bd1b7cebfe080bcde2077baeafae032cff6c0e6c917d8",
+          "dc/qor.rpt": "926d194b9d4f74ab56e53a5973aedffb6e01ae746bbc1e07c97d862a1d201774",
+          "fm.log": "7cc54dd436a4c70479888448f5161cc4938c9d48547181efb8ef3dfa4b78f58d",
+          "fm/passing.rpt": "d36f7db2b3f805c8bc46e51c43dfc5516c8d976a608262db54a83d68b32aa10d",
+          "fm/unverified.rpt": "fef6d10245f3f8496155482268c8055d3677409a76d8137ee0fd20199a81092a"
+        },
+        "register_merging": "default",
+        "requested_hier_map": false,
+        "priority": [
+          "sub_207",
+          "sub_218",
+          "sub_229",
+          "sub_234"
+        ]
+      },
+      {
+        "directory": "dcSVPlocal",
+        "svp_operators": 80,
+        "status": "SUCCEEDED",
+        "matched": 269,
+        "passing": 269,
+        "unverified": 0,
+        "failing": 0,
+        "aborted": 0,
+        "unmatched": 0,
+        "sum_bits_passing": 32,
+        "sum_bits_absent_from_match": [],
+        "svf_accepted": 1177,
+        "svf_total": 1177,
+        "svf_rejected": 0,
+        "leaf_cells": 44302,
+        "sequential": 164,
+        "class_db": {
+          "setup": -35.78,
+          "hold": -0.28,
+          "levels": 67,
+          "area": 73731.0
+        },
+        "sha256": {
+          "dc/dot.v": "9c065ce7dc4dbecf39945f646bd42dacbe54c49f3eb1732bfcc0d2fa71ca2769",
+          "dc/dot.svf": "d1a633c48c37d295cf0fa60820574838c60fd14e4077e5e32540949ca7d4bb4f",
+          "dc/qor.rpt": "da331f242bb4612c5fd91c6be80fb35272296d9d6cdaa8377393f2e31566cbcb",
+          "fm.log": "ab76a1397ac5f1acf8f1d911fc6e88ace5734c0f764f04a9b0b6d2bd244b951e",
+          "fm/passing.rpt": "4889dcb3473096104e3b0f1a528cdb08e3d907b816a419b8b1b6786022b316a7",
+          "fm/unverified.rpt": "5fd5f663951dfdf6b9a3176f305776f6b04db170802a40d471d0a6024276cd86"
+        },
+        "register_merging": "disabled",
+        "requested_hier_map": false,
+        "priority": [
+          "mult_205",
+          "sub_207",
+          "sub_218",
+          "sub_229",
+          "sub_234"
+        ]
+      },
+      {
+        "directory": "dcSVPkeep",
+        "svp_operators": 64,
+        "status": "SUCCEEDED",
+        "matched": 269,
+        "passing": 269,
+        "unverified": 0,
+        "failing": 0,
+        "aborted": 0,
+        "unmatched": 0,
+        "sum_bits_passing": 32,
+        "sum_bits_absent_from_match": [],
+        "svf_accepted": 1177,
+        "svf_total": 1177,
+        "svf_rejected": 0,
+        "leaf_cells": 43957,
+        "sequential": 164,
+        "class_db": {
+          "setup": -34.2,
+          "hold": -0.28,
+          "levels": 58,
+          "area": 72702.0
+        },
+        "sha256": {
+          "dc/dot.v": "08749574ac449fc51eb9f1d9ccaecbc895ffd45cc62e5b39d0eba0ab1be80df5",
+          "dc/dot.svf": "87ae06b16d4ce249a2dc635da0235b18890c1eef62831a4cf07b2f8b9ccb293d",
+          "dc/qor.rpt": "d650bc7e4ae10b405e5312f70c77381d4dae1dfdd212b9b9c1b36159b83a0537",
+          "fm.log": "30749d9e307d510379d39cd7c42b241812f05e5282925cd7c0e4d90d7eb08565",
+          "fm/passing.rpt": "b6a887a6fcaeb293a130f03b707a9e66b217eb15f133a926d39f955f9c7ec298",
+          "fm/unverified.rpt": "8cf54d854523acbdf651725a90461fa5ded8a879e90cc9ea7df834258b9239be"
+        },
+        "register_merging": "disabled",
+        "requested_hier_map": false,
+        "priority": [
+          "sub_207",
+          "sub_218",
+          "sub_229",
+          "sub_234"
+        ]
+      }
+    ],
+    "details": "docs/DOT_GATE.md"
+  },
   "chip_critical_bypass": {
     "rtl_commit": "4ab2e8c660627424202231090e330106511dfe7d",
     "host": "HC-202609011030",
