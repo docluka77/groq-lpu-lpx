@@ -38,15 +38,38 @@ def audit(base, first=None):
         report=(path/(name+".ref")).read_text()
         require("Version: X-2025.06-SP4" in report and "class.db" in text, name)
         require(ddc and f"Design : {name}\n" in report, name)
+        # Wide unit and total areas can push Count and Attributes onto
+        # separate continuation lines. Parse a whole reference, fail if
+        # any planned child is present but not accounted for.
         children = {}
-        for ref in counts:
-            hits = re.findall(r"^"+re.escape(ref)+r"\s+[.\dEe+-]+ +(\d+) +[.\dEe+-]+ +([^\n]*)",report,re.M)
-            if hits:
-                (n, attrs), = hits
-                require("d" in attrs.split(", "), f"unlocked: {name} {ref}")
-                children[ref] = int(n)
-        if name == "groq_mxm_slice_16_8_128_32_2_1_1":
-            require(children.get("groq_mxm_mul8s")==256, "native MXM width drift")
+        for ref in [*plan, "fakeram7_2048x39"]:
+            if not re.search(r"^"+re.escape(ref)+r"(?=\s)", report, re.M):
+                continue
+            require(ref in counts, f"dependency order: {name} {ref}")
+            pattern = (r"^" + re.escape(ref) +
+                       r"\s+[.\dEe+-]+\s+(\d+)\s+[.\dEe+-]+\s+([a-z, ]+)$")
+            hits = re.findall(pattern, report, re.M)
+            require(len(hits)==1, f"bad or repeated reference: {name} {ref}")
+            n, attrs = hits[0]
+            require("d" in {a.strip() for a in attrs.split(",")}, f"unlocked: {name} {ref}")
+            children[ref] = int(n)
+        shapes = {
+            "groq_mxm_slice": {"groq_mxm_mul8s": 256},
+            "groq_vxm_slice": {"groq_vxm_lane": 16, "groq_vxm_reduce16": 1},
+            "groq_lpu_top": {"groq_mxm_slice": 2, "groq_mem_slice": 2, "groq_stream_fabric": 1,
+                             "groq_vxm_slice": 1, "groq_nim_realsync": 1, "groq_sxm_slice": 1,
+                             "groq_icu_slice": 1},
+            "groq_dragonfly_8chip_cluster": {"groq_lpu_top": 8},
+            "groq_native_cluster": {"groq_native_rows": 62, "groq_native_kv": 1,
+                                    "groq_native_imem": 1, "groq_native_params": 1,
+                                    "groq_linear32": 1, "groq_vxm_q12_lane": 16},
+        }
+        for module, expected in shapes.items():
+            if name == module or name.startswith(module+"_"):
+                for family, size in expected.items():
+                    got = sum(n for ref,n in children.items()
+                              if ref==family or ref.startswith(family+"_"))
+                    require(got==size, f"{name} {family}: {got} instead of {size}")
         count = sum(counts[ref]*n for ref,n in children.items())
         expect = sum(n for prefix,n in need.items() if name==prefix or name.startswith(prefix+"_"))
         require(count==expect, f"{name} expanded count {count}, expected {expect}, references {children}")

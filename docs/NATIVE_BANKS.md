@@ -320,3 +320,40 @@ NATIVE_DDC="$dc/dc/elaborated.ddc" bash "$flow/run_native_banked_lec.sh" "$new" 
 python3 -B "$flow/native_dc_blocks.py" "$new" --first 10
 python3 -B "$flow/native_dc_blocks.py" "$new"
 ```
+
+## Single LPU and gate export check
+
+The [first 20 gate exports](native_dc_lpu_export.json) match the original
+hierarchical reference reports. The LPU has two MXMs, two MEMs, one each
+of NIM, SXM, VXM and ICU, and a stream fabric. Its MEMs expand to
+32 predictive SRAMs. Each MXM has 256 signed byte multipliers. A VXM
+references 16 lanes plus one reduction. The DC report can wrap a large
+area, count and attribute field across four lines. The checker now
+rejects an unparsed child and explicitly checks the compute instances.
+
+The bottom-up session exhausted its 18 GiB address-space cap while
+selecting the eight-chip Dragonfly design, before mapping that design.
+DC reported 16,244,808 KB allocated. The earlier 20 DDCs survived.
+A separate session on node02 split the original elaboration into 42
+designs and the RAM definition. It made port-only interfaces from
+disposable in-memory copies of the 41 non-top designs. Port names and
+directions were compared before and after removing the logic. The
+interface preparation issued LBR-1, LINK-5 and UID-341 messages when
+the child implementations were absent.
+
+DC reloaded each of the 20 mapped DDCs separately with child interfaces
+and wrote the actual implementation, including implicit DesignWare
+modules. The [assembly checker](../synth/dc_fm_openroad/native_dc_assemble.py)
+found 999 distinct module definitions in these exports. All direct
+cross-design references and recursively expanded RAM counts matched
+both sets of DC reports. Export messages include renamed nets,
+unconnected outputs and continuous assignments. No interface DDC or
+third-party library is distributed. The partial export check tests
+the hierarchy and counts. Full logical equivalence is a separate step.
+
+The first 20 original reports can be checked with
+`python3 -B synth/dc_fm_openroad/native_dc_blocks.py "$new" --first 20`.
+In the partition workspace containing plan.txt, pass `--partial` and
+the name of the export directory to the assembly checker. Without
+`--partial`, its first argument is a fresh output netlist path. That
+mode requires all 42 implementations.
