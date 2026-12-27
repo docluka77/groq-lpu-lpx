@@ -113,6 +113,10 @@ The aggregate negative slack improves at both corners, with 677 fewer
 failing TT endpoints and eight fewer at SS. Paths from the FIFO read
 pointer regress. Full-chip setup remains open.
 
+[KV and AXI experiments](docs/INGRESS_TRIALS.md) remain separate patches.
+Storing parity gained 96.5320 / 145.6347 ps on the fixed FIFO launch
+but lost 10.5683 / 12.0476 ps of chip setup margin at TT/SS.
+
 [Before the DMA change](docs/DOT_SCALE_TIMING.md) the corrected chip had
 −986.5133 ps TT and −2114.5181 ps SS setup WNS. Hold stays positive.
 The 584,360-point Formality comparison covers inserted buffer trees.

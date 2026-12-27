@@ -1,0 +1,331 @@
+diff --git a/rtl/groq_lpu_chip_top.sv b/rtl/groq_lpu_chip_top.sv
+index 7a351a4..b272303 100644
+--- a/rtl/groq_lpu_chip_top.sv
++++ b/rtl/groq_lpu_chip_top.sv
+@@ -600,8 +600,28 @@ module groq_lpu_chip_top #(
+   assign kv_grant = core_rst_n && !csr_mbist_en &&
+                     (kv_head_east ? (awake_e[kv_head_bank] && !kv_e_hit) :
+                                     (awake_w[kv_head_bank] && !kv_w_hit));
+-  wire kv_w_wr_fire   = kv_head_valid && !kv_head_east && kv_grant;
+-  wire kv_e_wr_fire   = kv_head_valid &&  kv_head_east && kv_grant;
++
++  // Keep the queue grant common. Each write port only needs its local
++  // reservation result once the queued or bypassed destination is known.
++  wire kv_w_offer = core_rst_n && !csr_mbist_en && kv_head_valid &&
++                    !kv_head_east && awake_w[kv_head_bank];
++  wire kv_e_offer = core_rst_n && !csr_mbist_en && kv_head_valid &&
++                     kv_head_east && awake_e[kv_head_bank];
++  logic kv_w_wr_fire, kv_e_wr_fire;
++  always_comb begin
++    case (kv_head_east)
++      1'b0, 1'b1: begin
++        kv_w_wr_fire = kv_w_offer && !kv_w_hit;
++        kv_e_wr_fire = kv_e_offer && !kv_e_hit;
++      end
++      // With X/Z on HEMI, retain the original ternary merge in kv_grant.
++      default: begin
++        kv_w_wr_fire = kv_head_valid && !kv_head_east && kv_grant;
++        kv_e_wr_fire = kv_head_valid &&  kv_head_east && kv_grant;
++      end
++    endcase
++  end
++
+   wire dma_vliw_win   = csr_dma_overlap_en ? 1'b0 : (csr_icu_enable && !(&slice_halted_o));
+   wire dma_w_bank_blk = !awake_w[dma_mem_w_bank] || (csr_dma_overlap_en && dma_w_hit) || kv_w_wr_fire;
+   wire dma_e_bank_blk = !awake_e[dma_mem_e_bank] || (csr_dma_overlap_en && dma_e_hit) || kv_e_wr_fire;
+diff --git a/formal/kv_side_miter.sv b/formal/kv_side_miter.sv
+new file mode 100644
+index 0000000..2fe7f1b
+--- /dev/null
++++ b/formal/kv_side_miter.sv
+@@ -0,0 +1,42 @@
++// All chip inputs to the extracted region are independent. This also covers
++// combinations of wake masks and claims that firmware cannot generate.
++module kv_side_miter #(
++    parameter int P_MEM_BANKS = 4,
++    localparam int W = $clog2(P_MEM_BANKS)
++) (
++    input logic core_rst_n, csr_mbist_en, kv_head_valid, kv_head_east,
++    input logic [W-1:0] kv_head_bank, dma_mem_w_bank, dma_mem_e_bank,
++    input logic [P_MEM_BANKS-1:0] awake_w, awake_e,
++    input logic kv_w_hit, kv_e_hit, dma_w_hit, dma_e_hit,
++    input logic csr_dma_overlap_en, csr_icu_enable,
++    input logic [7:0] slice_halted_o,
++    output logic [5:0] gold_pins, dut_pins,
++    output logic bad_match, bad_rules
++);
++  kv_side_gold #(.P_MEM_BANKS(P_MEM_BANKS)) old_view (.pins(gold_pins), .*);
++  kv_side_dut  #(.P_MEM_BANKS(P_MEM_BANKS)) new_view (.pins(dut_pins), .*);
++  assign bad_match = gold_pins != dut_pins;
++
++  // Independent two-state model with one-hot bank and hemisphere masks.
++  // Bit 0 is west. Grant advertises availability even without a valid head.
++  localparam logic [P_MEM_BANKS-1:0] ONE = 1;
++  logic [1:0] route, kv_awake, dma_awake, fire, dma_free;
++  logic available, window_busy;
++  assign route = 2'b01 << kv_head_east;
++  assign kv_awake[0] = |(awake_w & (ONE << kv_head_bank));
++  assign kv_awake[1] = |(awake_e & (ONE << kv_head_bank));
++  assign available = core_rst_n && !csr_mbist_en &&
++                     (|(route & kv_awake & ~{kv_e_hit, kv_w_hit}));
++  assign fire = (available && kv_head_valid) ? route : 2'b00;
++
++  // DMA loses the entire side to a KV write, even at a different bank.
++  // March owns a separate global busy input to DMA outside this cut.
++  assign dma_awake[0] = |(awake_w & (ONE << dma_mem_w_bank));
++  assign dma_awake[1] = |(awake_e & (ONE << dma_mem_e_bank));
++  assign dma_free = dma_awake & ~fire &
++                    ~(csr_dma_overlap_en ? {dma_e_hit, dma_w_hit} : 2'b00);
++  assign window_busy = !csr_dma_overlap_en && csr_icu_enable &&
++                       (slice_halted_o != 8'hff);
++  assign bad_rules = dut_pins != {available, fire[0], fire[1], window_busy,
++                                  !dma_free[0], !dma_free[1]};
++endmodule
+diff --git a/formal/kv_side_tb.sv b/formal/kv_side_tb.sv
+new file mode 100644
+index 0000000..4706d82
+--- /dev/null
++++ b/formal/kv_side_tb.sv
+@@ -0,0 +1,99 @@
++// Four-state comparison of the actual old/new expressions. The 3-bank
++// instance also exercises index 3, which reads out of range in both views.
++module kv_side_tb;
++  logic core_rst_n, csr_mbist_en, kv_head_valid, kv_head_east;
++  logic [1:0] kv_head_bank, dma_mem_w_bank, dma_mem_e_bank;
++  logic [3:0] awake_w, awake_e;
++  logic kv_w_hit, kv_e_hit, dma_w_hit, dma_e_hit;
++  logic csr_dma_overlap_en, csr_icu_enable;
++  logic [7:0] slice_halted_o;
++  logic [5:0] gold [3:4], dut [3:4], wrong;
++  int unsigned checks;
++  logic [7:0] v;
++
++  for (genvar b = 3; b <= 4; b++) begin : g_banks
++    kv_side_gold #(.P_MEM_BANKS(b)) old_view (
++        .awake_w(awake_w[b-1:0]), .awake_e(awake_e[b-1:0]), .pins(gold[b]), .*);
++    kv_side_dut #(.P_MEM_BANKS(b)) new_view (
++        .awake_w(awake_w[b-1:0]), .awake_e(awake_e[b-1:0]), .pins(dut[b]), .*);
++  end
++  kv_side_wrong_merge mutant (.pins(wrong), .*);
++
++  function automatic logic [7:0] quad(input int unsigned n);
++    for (int j = 0; j < 8; j++) begin
++      case (n[2*j +: 2])
++        0: quad[j] = 1'b0;
++        1: quad[j] = 1'b1;
++        2: quad[j] = 1'bx;
++        3: quad[j] = 1'bz;
++      endcase
++    end
++  endfunction
++
++  task automatic compare_views;
++    #1;
++    for (int b = 3; b <= 4; b++) begin
++      if (gold[b] !== dut[b])
++        $fatal(1, "KV side mismatch banks=%0d vector=%0d old=%b new=%b",
++               b, checks, gold[b], dut[b]);
++    end
++    checks++;
++  endtask
++
++  initial begin
++    #300000;
++    $fatal(1, "KV side timeout");
++  end
++
++  initial begin
++    checks = 0;
++    core_rst_n = 1; csr_mbist_en = 0; kv_head_valid = 1;
++    kv_head_bank = 0; dma_mem_w_bank = 0; dma_mem_e_bank = 0;
++    awake_w = '1; awake_e = '1;
++    kv_w_hit = 1; kv_e_hit = 0; dma_w_hit = 0; dma_e_hit = 0;
++    csr_dma_overlap_en = 0; csr_icu_enable = 0; slice_halted_o = '1;
++
++    // With only west claimed, unknown HEMI merges grant 0 and 1. An
++    // incorrectly localized fallback suppresses the X on west fire/block.
++    for (int i = 0; i < 2; i++) begin
++      kv_head_east = (i == 0) ? 1'bx : 1'bz;
++      compare_views();
++      if (gold[4] !== 6'bxxx0xx || wrong !== 6'bx0x00x)
++        $fatal(1, "KV HEMI control failed hemi=%b gold=%b mutant=%b", kv_head_east, gold[4], wrong);
++    end
++
++    // All four-state combinations of the eight scalar grant/fire inputs.
++    for (int n = 0; n < 65536; n++) begin
++      {core_rst_n, csr_mbist_en, kv_head_valid, kv_head_east,
++       kv_w_hit, kv_e_hit, awake_w[0], awake_e[0]} = quad(n);
++      compare_views();
++    end
++
++    // DMA and KV address distinct banks. Sweep seven DMA controls with
++    // no KV write, a west/east write, and an ambiguous write destination.
++    core_rst_n = 1; csr_mbist_en = 0; kv_w_hit = 0; kv_e_hit = 0;
++    kv_head_bank = 1; dma_mem_e_bank = 2;
++    for (int k = 0; k < 4; k++) begin
++      kv_head_valid = (k != 0);
++      kv_head_east = (k == 3) ? 1'bx : (k == 2);
++      for (int n = 0; n < 16384; n++) begin
++        v = quad(n);
++        {dma_w_hit, dma_e_hit, awake_w[0], awake_e[2], csr_dma_overlap_en,
++         csr_icu_enable, slice_halted_o[0]} = v[6:0];
++        compare_views();
++      end
++    end
++
++    // Every combination of HEMI, valid and the three two-bit bank IDs.
++    awake_w = 4'b1101; awake_e = 4'b0110;
++    dma_w_hit = 0; dma_e_hit = 0;
++    csr_dma_overlap_en = 1; csr_icu_enable = 1; slice_halted_o = '0;
++    for (int n = 0; n < 65536; n++) begin
++      {kv_head_valid, kv_head_east, kv_head_bank, dma_mem_w_bank, dma_mem_e_bank} = quad(n);
++      compare_views();
++    end
++    if (checks != 196610) $fatal(1, "Incorrect KV side vector count");
++    $display("KV_SIDE_VCS_PASS banks=3,4 vectors=%0d merge_controls=2", checks);
++    $finish;
++  end
++endmodule
+diff --git a/synth/dc_fm_openroad/extract_kv_side.py b/synth/dc_fm_openroad/extract_kv_side.py
+new file mode 100644
+index 0000000..2db0b70
+--- /dev/null
++++ b/synth/dc_fm_openroad/extract_kv_side.py
+@@ -0,0 +1,59 @@
++"""Extract the shared grant, write fires and DMA busy signals at the chip boundary."""
++from hashlib import sha256
++from pathlib import Path
++
++BASE_SHA256 = "df0ecda701e692010de81be35e81af0de07d3970e56401846b487d2a62f3fa8f"
++
++HEADER = """#(
++    parameter int P_MEM_BANKS = 4,
++    localparam int P_MEM_BANK_ID_W = $clog2(P_MEM_BANKS)
++) (
++    input logic core_rst_n, csr_mbist_en, kv_head_valid, kv_head_east,
++    input logic [P_MEM_BANK_ID_W-1:0] kv_head_bank, dma_mem_w_bank, dma_mem_e_bank,
++    input logic [P_MEM_BANKS-1:0] awake_w, awake_e,
++    input logic kv_w_hit, kv_e_hit, dma_w_hit, dma_e_hit,
++    input logic csr_dma_overlap_en, csr_icu_enable,
++    input logic [7:0] slice_halted_o,
++    output logic [5:0] pins
++);
++  logic kv_grant;
++"""
++TAIL = """
++  assign pins = {kv_grant, kv_w_wr_fire, kv_e_wr_fire,
++                 dma_vliw_win, dma_w_bank_blk, dma_e_bank_blk};
++endmodule
++"""
++
++
++def extract(old, new):
++    if sha256(old).hexdigest() != BASE_SHA256:
++        raise ValueError("unexpected 2640e44 chip reference")
++    lines = old.splitlines(keepends=True)
++    # Original lines 603-604 are the only permitted edit. Include the
++    # unchanged grant and DMA equations in both views (lines 598-607).
++    if not new.startswith(b"".join(lines[:602])) or not new.endswith(b"".join(lines[604:])):
++        raise ValueError("chip changes outside the KV write-fire region")
++    start = len(b"".join(lines[:597]))
++    end = -len(b"".join(lines[607:]))
++    gold = old[start:end].decode()
++    dut = new[start:end].decode()
++    west = "kv_w_wr_fire = kv_w_offer && !kv_w_hit;"
++    fallback = "kv_w_wr_fire = kv_head_valid && !kv_head_east && kv_grant;"
++    if dut.count(west) != 1 or dut.count(fallback) != 1:
++        raise ValueError("unexpected west grant or HEMI fallback for mutation")
++    return {
++        "gold": gold,
++        "dut": dut,
++        "wrong_hit": dut.replace(west, west.replace("kv_w_hit", "kv_e_hit")),
++        "wrong_merge": dut.replace(fallback, west),
++    }
++
++
++if __name__ == "__main__":
++    blocks = extract(Path("old.sv").read_bytes(), Path("new.sv").read_bytes())
++    for name, body in blocks.items():
++        # Each mutant uses the DUT name and is compiled in its own proof,
++        # except the X/Z control which is compared alongside the real pair.
++        module = "dut" if name == "wrong_hit" else name
++        with open(f"{name}.sv", "x", encoding="utf-8") as stream:
++            stream.write(f"module kv_side_{module} {HEADER}{body}{TAIL}")
+diff --git a/synth/dc_fm_openroad/prove_kv_side.sh b/synth/dc_fm_openroad/prove_kv_side.sh
+new file mode 100755
+index 0000000..31b01fd
+--- /dev/null
++++ b/synth/dc_fm_openroad/prove_kv_side.sh
+@@ -0,0 +1,72 @@
++#!/usr/bin/env bash
++# Combinational proof from the shared KV head and claim/awake inputs through
++# the two local DMA block signals. No FIFO, SRAM, or DMA state is modeled.
++set -euo pipefail
++source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
++out=$(realpath -m "${1:?pass a fresh KV side proof directory}")
++mkdir "$out"
++mkdir "$out/tmp" "$out/vcs"
++export TMPDIR="$out/tmp" TMP="$out/tmp" TEMP="$out/tmp"
++export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
++cd "$REPO"
++base=2640e4418187f60de08a02dda12d94963c867ea8
++rtl=rtl/groq_lpu_chip_top.sv
++flow=synth/dc_fm_openroad
++{
++    date -u; hostname; echo "PID $$ CPUs $OR_CPUS base $base"
++    git rev-parse HEAD
++    taskset -c "$OR_CPUS" yosys -V
++    command -v vcs
++} >"$out/host.log"
++sha256sum "$rtl" rtl/groq_pkg.sv formal/kv_side_{miter,tb}.sv \
++    "$flow"/{flow_env.sh,prove_kv_side.sh,extract_kv_side.py} >"$out/source.sha256"
++git show "$base:$rtl" >"$out/old.sv"
++git show "$base:rtl/groq_pkg.sv" | cmp - rtl/groq_pkg.sv
++cp "$rtl" "$out/new.sv"
++cp formal/kv_side_{miter,tb}.sv "$flow/extract_kv_side.py" "$out/"
++cd "$out"
++taskset -c "$OR_CPUS" python3 -B extract_kv_side.py
++
++for banks in 2 4 8; do
++    cat >>proof.ys <<YS
++read_slang --single-unit -DSYNTHESIS --top kv_side_miter -G P_MEM_BANKS=$banks gold.sv dut.sv kv_side_miter.sv
++prep -top kv_side_miter -flatten
++opt -full
++check -assert
++sat -verify -timeout 45 -prove bad_match 0 -show-inputs -show-outputs
++sat -verify -timeout 45 -prove bad_rules 0 -show-inputs -show-outputs
++# Grant and isolated west/east writes with the opposite side unblocked.
++sat -timeout 45 -set dut_pins 50 -show-inputs -show-outputs
++sat -timeout 45 -set dut_pins 41 -show-inputs -show-outputs
++design -reset
++YS
++done
++cat >>proof.ys <<'YS'
++# West is claimed, east is free. A swapped hit input must cause a spurious
++# west write and corresponding DMA block despite the shared grant being low.
++read_slang --single-unit -DSYNTHESIS --top kv_side_miter -G P_MEM_BANKS=4 gold.sv wrong_hit.sv kv_side_miter.sv
++prep -top kv_side_miter -flatten
++opt -full
++check -assert
++sat -falsify -timeout 45 -prove bad_match 0 -set core_rst_n 1 -set csr_mbist_en 0 -set kv_head_valid 1 -set kv_head_east 0 -set kv_w_hit 1 -set kv_e_hit 0 -set awake_w 15 -set awake_e 15 -set csr_dma_overlap_en 0 -set csr_icu_enable 0 -set gold_pins 0 -set dut_pins 18 -set bad_rules 1 -show-inputs -show-outputs
++YS
++sha256sum old.sv new.sv extract_kv_side.py kv_side_{miter,tb}.sv \
++    gold.sv dut.sv wrong_{hit,merge}.sv proof.ys >inputs.sha256
++taskset -c "$OR_CPUS" yosys -m slang -s proof.ys >proof.log 2>&1
++test "$(grep -c '^SAT proof finished - no model found: SUCCESS!' proof.log)" = 6
++test "$(grep -c '^SAT solving finished - model found:' proof.log)" = 6
++test "$(grep -c '^SAT proof finished - model found: FAIL!' proof.log)" = 1
++(
++    cd vcs
++    taskset -c "$OR_CPUS" vcs -full64 -sverilog -timescale=1ns/1ps \
++        ../gold.sv ../dut.sv ../wrong_merge.sv ../kv_side_tb.sv \
++        -top kv_side_tb -o simv >build.log 2>&1
++    taskset -c "$OR_CPUS" ./simv >run.log 2>&1
++    if grep -Eq '^(Fatal:|Error-|Error:|Assertion .*failed)' run.log; then exit 1; fi
++    grep -Fx 'KV_SIDE_VCS_PASS banks=3,4 vectors=196610 merge_controls=2' run.log
++)
++sha256sum --quiet -c inputs.sha256
++sha256sum inputs.sha256 proof.log vcs/build.log vcs/run.log >outputs.sha256
++cd "$REPO"
++sha256sum --quiet -c "$out/source.sha256"
++echo 'KV_SIDE_PASS sat=6 witnesses=6 wrong_hit=1 vcs_vectors=196610 wrong_merge=2'

@@ -1,4 +1,204 @@
 {
+  "ingress_trials": {
+    "scope": "Historical reduced chip before placement. Predictive ASAP7, ideal clocks, zero wire RC, same buffer policy. Neither patch adopted.",
+    "host": "HC-202609011030",
+    "flow": "Yosys 0.53+81 and OpenSTA 2.6.0",
+    "map_cpu": 16,
+    "period_ps": 1200,
+    "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+    "common_checks": "Each candidate passed Verilator -Wall with CDC 0 and 1, server self-test, VCS chip 7/7, prog_cluster 6/6 and LPX 1 pass + 1 named fault. Buffer insertion only for tree LEC. Both corners clean for reported hold, slew, capacitance, recovery and removal checks.",
+    "kv_side": {
+      "base_commit": "2640e4418187f60de08a02dda12d94963c867ea8",
+      "patch": "kv_side_trial.patch",
+      "patch_sha256": "57c16f5b9fb435630f1975e4fd5d30b7882a456dd2b937c85bfc02eaec20c490",
+      "only_changed_mapping_input": "rtl/groq_lpu_chip_top.sv",
+      "rtl_sha256": "277d450f902b83f2c930c485aea2b550ab395883a56edf211d89afe3ad2f117b",
+      "control": {
+        "raw_map_sha256": "f3d90bc7e1712111e3fc6352a53d17077a2d1d69feaf8ee9e7cbbc450f64f266",
+        "buffered_map_sha256": "b51d58c9f2f345ec938728f99754fc25f3d0a851270fbc09c8f9fc5d5bb2bf0f",
+        "raw_instances": 784558,
+        "raw_area_um2": 103724.35074,
+        "inserted_buffers": 45529,
+        "tree_cut_points": 584360,
+        "data_endpoints": 88290,
+        "timed": 88242,
+        "constants": 40,
+        "gray_cdc": 8,
+        "tt": {
+          "core_setup_wns_ps": -986.5133,
+          "core_negative_sum_ps": -1332967.8835,
+          "core_failing": 12499,
+          "core_hold_ps": 42.3979,
+          "host_endpoints": 1062,
+          "host_setup_ps": 1922.5621,
+          "host_hold_ps": 46.6328
+        },
+        "ss": {
+          "core_setup_wns_ps": -2114.5181,
+          "core_negative_sum_ps": -15993108.085,
+          "core_failing": 33946,
+          "core_hold_ps": 62.6402,
+          "host_endpoints": 1062,
+          "host_setup_ps": 1758.4227,
+          "host_hold_ps": 67.2266
+        }
+      },
+      "candidate": {
+        "raw_map_sha256": "e9c689f77550709178508c2afc6f7d5b195cb27bcb0499dbd18d2445ebc2f00c",
+        "buffered_map_sha256": "693b0452a11e1b48590602ccc4a7f8bedbc034f02bbee91a092775daa79a6cc7",
+        "raw_instances": 784396,
+        "raw_area_um2": 103681.60218,
+        "inserted_buffers": 45453,
+        "tree_cut_points": 583618,
+        "data_endpoints": 88290,
+        "timed": 88242,
+        "constants": 40,
+        "gray_cdc": 8,
+        "tt": {
+          "core_setup_wns_ps": -988.7114,
+          "core_negative_sum_ps": -542026.009,
+          "core_failing": 10627,
+          "core_hold_ps": 42.3979,
+          "host_endpoints": 1062,
+          "host_setup_ps": 1922.5621,
+          "host_hold_ps": 46.6328
+        },
+        "ss": {
+          "core_setup_wns_ps": -2097.2334,
+          "core_negative_sum_ps": -13839403.0627,
+          "core_failing": 33756,
+          "core_hold_ps": 62.6402,
+          "host_endpoints": 1062,
+          "host_setup_ps": 1758.4227,
+          "host_hold_ps": 67.2266
+        }
+      },
+      "decision": "TT WNS regressed. No measurement combining this change with GA.",
+      "focused_checks": {
+        "combinational_SAT": 6,
+        "witnesses": 6,
+        "wrong_hit_detected": 1,
+        "four_state_vectors": 196610,
+        "merge_controls": 2,
+        "ingress_lanes": [
+          1,
+          2,
+          4
+        ]
+      }
+    },
+    "axis_parity": {
+      "base_commit": "8f81f8494cd887b8a4164d1e095f5c5bdf9534b9",
+      "patch": "axis_parity_trial.patch",
+      "patch_sha256": "127d67a89c9d88d957faf1b2ec3f8b6816ba102412f8b30d3ba44c3194b97403",
+      "only_changed_mapping_input": "rtl/groq_axis_dma_bridge.sv",
+      "rtl_sha256": "9a39ebdba9f26111b7ab4aee0a886db9682da49ad6d561041eff23612e8ef352",
+      "control": {
+        "raw_map_sha256": "eae9c08a37b731bad3642959648b05cce9d167130b8b73bcdcdf9ca7523259df",
+        "buffered_map_sha256": "333cf04d482b8747c7043faf590d8647105324e64a77304d4068b0a9d47b973c",
+        "raw_instances": 784712,
+        "raw_area_um2": 103748.49522,
+        "inserted_buffers": 45544,
+        "tree_cut_points": 584451,
+        "data_endpoints": 88290,
+        "timed": 88242,
+        "constants": 40,
+        "gray_cdc": 8,
+        "tt": {
+          "core_setup_wns_ps": -963.3474,
+          "core_negative_sum_ps": -910203.5971,
+          "core_failing": 11822,
+          "core_hold_ps": 42.3979,
+          "host_endpoints": 1062,
+          "host_setup_ps": 1922.5621,
+          "host_hold_ps": 46.6328,
+          "fifo_read_pointer_bit2": {
+            "slack_ps": -131.9094,
+            "failing": 10850,
+            "endpoints": 21222,
+            "negative_sum_ps": -663141.4725,
+            "endpoint_report_sha256": "93144ce98cca9e17b151b6779f4fdb0a819aa059181e804bd90d352f6af4f590"
+          }
+        },
+        "ss": {
+          "core_setup_wns_ps": -2066.3027,
+          "core_negative_sum_ps": -14892403.5949,
+          "core_failing": 33938,
+          "core_hold_ps": 62.6402,
+          "host_endpoints": 1062,
+          "host_setup_ps": 1758.4227,
+          "host_hold_ps": 67.2266,
+          "fifo_read_pointer_bit2": {
+            "slack_ps": -809.4681,
+            "failing": 20865,
+            "endpoints": 21222,
+            "negative_sum_ps": -10750728.3765,
+            "endpoint_report_sha256": "1f38cd29e7da2d1e68289f81cbce9c94dbbc740a38b7b6cfde3f11a19a75dc68"
+          }
+        }
+      },
+      "candidate": {
+        "raw_map_sha256": "d4316ccd0b0918caba288458a12098e4cd02f1c4eef2c583b6fa94ce7b604e29",
+        "buffered_map_sha256": "8bea252a4fbabfb8aa3dc2952694c51c61aeca924d7e06c90018ceea7cf92975",
+        "raw_instances": 785276,
+        "raw_area_um2": 103829.26842,
+        "inserted_buffers": 45592,
+        "tree_cut_points": 584836,
+        "data_endpoints": 88418,
+        "timed": 88370,
+        "constants": 40,
+        "gray_cdc": 8,
+        "tt": {
+          "core_setup_wns_ps": -973.9157,
+          "core_negative_sum_ps": -522631.2143,
+          "core_failing": 11018,
+          "core_hold_ps": 42.3979,
+          "host_endpoints": 1190,
+          "host_setup_ps": 1920.2102,
+          "host_hold_ps": 46.6328,
+          "fifo_read_pointer_bit2": {
+            "slack_ps": -35.3774,
+            "failing": 720,
+            "endpoints": 21222,
+            "negative_sum_ps": -21065.62,
+            "endpoint_report_sha256": "dd5d18433a991435ce921e9ba88a45ff0655242dbd4db0ef2bbe8ea2081040d8"
+          }
+        },
+        "ss": {
+          "core_setup_wns_ps": -2078.3503,
+          "core_negative_sum_ps": -12839087.0843,
+          "core_failing": 33938,
+          "core_hold_ps": 62.6402,
+          "host_endpoints": 1190,
+          "host_setup_ps": 1753.3634,
+          "host_hold_ps": 67.2266,
+          "fifo_read_pointer_bit2": {
+            "slack_ps": -663.8334,
+            "failing": 20836,
+            "endpoints": 21222,
+            "negative_sum_ps": -7714053.1323,
+            "endpoint_report_sha256": "b28c738784caab4be9b9aa88e8b52a7b98d9849d56fd861753705f6b47b0413b"
+          }
+        }
+      },
+      "decision": "Both chip WNS regressed despite improved FIFO read-pointer paths and core negative slack. 128 additional host flops.",
+      "focused_checks": {
+        "async_fifo_assertions": 144,
+        "initial_reset_assumptions": 1,
+        "k_induction": "PASS",
+        "covers_step_13": 2,
+        "sync_bmc_depth": 20,
+        "sync_retired": 4354,
+        "async_retired": 4356,
+        "async_reset_discards": 16,
+        "forced_bit": 37,
+        "syndrome_hex": "0010",
+        "fifo_depth": 8,
+        "original_fifo_width": 131,
+        "trial_fifo_width": 147
+      }
+    }
+  },
   "dma_local_grants": {
     "base_rtl_commit": "a01898d408b7faa6fc0200f74cee675d8fc3b2da",
     "dma_sha256": "4487ef711e6acd7f3c60f20bb8021af6bc0d4150b2b69cbe894e4672266d6a5c",
