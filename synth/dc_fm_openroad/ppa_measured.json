@@ -1,4 +1,38 @@
 {
+  "vcs_4ab2e8c": {
+    "manifest_commit": "4ab2e8c660627424202231090e330106511dfe7d",
+    "host": "HC-202609011030",
+    "environment": "WSL 2 Ubuntu 24.04, 6.18.58.1-microsoft-standard-WSL2",
+    "simulator": "X-2025.06-SP1_Full64 / UVM 1.2",
+    "cpu_affinity": {
+      "default": 16,
+      "tail_long": 17,
+      "stories_decode_stream": 17
+    },
+    "workers_per_suite": 1,
+    "suites": 48,
+    "cases": 160,
+    "verdicts": {
+      "PASS": 137,
+      "EXPECTED_FAIL": 23
+    },
+    "unexpected_outcomes": 0,
+    "warning_counts": {
+      "LINX_KRNL": 48,
+      "TFIPC": 28
+    },
+    "strict_checks": {
+      "native_layer_verify_regression": "ValueError: native_layer compile",
+      "native_layer_receipt": "AssertionError: FP32 metric drift for 9710"
+    },
+    "separate_wide_product_cases": 13,
+    "archive": "full48_4ab2e8c",
+    "case_snapshot": "uvm_tb/vcs/snapshot_4ab2e8c.json",
+    "snapshot_sha256": "cc28d1298d2b2d087f18752bc89ce1e9c801a4e645fb661654720d90969f3d1c",
+    "measurements": "docs/regression_4ab2e8c.json",
+    "measurements_sha256": "f449c206700479d4c6b5eb90b8bfe079c38e1d9efe86fa8016f261573c4fb12b",
+    "details": "docs/REGRESSION_4AB2E8C.md"
+  },
   "dot_dc_priority_sweep": {
     "source_rtl": "4ab2e8c660627424202231090e330106511dfe7d",
     "host": "HC-202609011030 WSL 2 Ubuntu 24.04, CPU 16",

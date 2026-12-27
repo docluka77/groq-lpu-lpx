@@ -64,6 +64,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[`4ab2e8c` 全量 VCS 回归](docs/REGRESSION_4AB2E8C.md)在同一版 RTL 上跑完 **48 套、160 个用例**。137 项正例通过，23 项故障注入均按预期触发，未出现非预期结果。[逐案记录](uvm_tb/vcs/snapshot_4ab2e8c.json)包含种子、判据及日志哈希。三组五层整数轨迹逐字节一致。单独的零编译警告检查和历史 FP32 统计值严格比对仍未通过。
+
 [模式 5 尺度修复](docs/DOT_E4M3.md)同步更正了 DOT 硬件与两套 DPI 的 E4M3 非正规数指数。相同 262,144 个 VCS 向量从 22,428 个不符降至零。5 项有界 SAT、双 CDC 原始 -Wall、芯片 7/7 及两种程序集群各 6/6 均通过。硬件仍按 32 个乘积共享一对尺度。下列累计覆盖与时序数据各自对应修复前的版本。
 
 [KV 和 AXI 时序实验](docs/INGRESS_TRIALS.md)以独立补丁归档。提前存储校验位使 FIFO 读指针指定位的最差裕量在 TT/SS 改善 96.5320 / 145.6347 ps，但芯片整体 setup 裕量损失 10.5683 / 12.0476 ps，生产 RTL 保留原实现。

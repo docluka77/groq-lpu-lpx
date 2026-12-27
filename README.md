@@ -100,6 +100,12 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[Full VCS replay of `4ab2e8c`](docs/REGRESSION_4AB2E8C.md) completed
+**48 suites, 160 cases** on one RTL revision. All 137 positives passed
+and all 23 injections failed as expected. The [case snapshot](uvm_tb/vcs/snapshot_4ab2e8c.json)
+records every verdict. The separate native-layer zero-warning and exact
+historical FP32 checks remain open. The three paired integer traces agree.
+
 [Mode 5 scale correction](docs/DOT_E4M3.md) fixed E4M3 subnormal
 exponents in the DOT engine and both DPI models. A port-level VCS sweep
 went from 22,428 failing vectors to zero in 262,144. Five bounded SAT

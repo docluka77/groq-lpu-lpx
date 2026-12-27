@@ -1,5 +1,10 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Fresh 48-suite VCS replay](REGRESSION_4AB2E8C.md) reconciled all
+> 160 cases at `4ab2e8c`, with 137 passes and 23 expected failures.
+> The native-layer warning gate and historical FP32 table comparison
+> failed separately. No coverage percentage or signoff status is updated.
+
 > [Native eight-slot execution](NATIVE_Q12.md) now runs the five Stories260K
 > blocks without the earlier layer interpreter. All three traces match
 > b13fb09. Read the [native measurements](native_layer_measured.json) for
