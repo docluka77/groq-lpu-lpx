@@ -1,0 +1,2 @@
+linear_test	9700	+DIR={work}
+linear_test	9701	+DIR={work} +DROP_SEND	EXPECTED_FAIL	TRANSPORT

@@ -6,7 +6,7 @@
 // A fatal timing or integrity error invalidates the epoch until reset.
 // In ACC_BYTES mode the low two tag bits select the byte of each
 // signed 32-bit accumulator to send. Default Q5 rounding is unchanged.
-module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0, SINGLE_PASS=0, FAST_II1=0, ACT_BANK=0, WEST_EJECT=0, SPLIT_WT_BANK=0) (
+module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EARLY_ISSUE=0, DENSE=0, TAIL_LOAD=0, SINGLE_PASS=0, FAST_II1=0, ACT_BANK=0, WEST_EJECT=0, SPLIT_WT_BANK=0, P_PROGRAM=0) (
     input logic clk, rst_n, start_i, rearm_i,
     output logic rearm_ready_o,
     input logic [2:0] dma_chip_i,
@@ -30,7 +30,10 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     input logic local_write_i,output logic local_ready_o,
     input logic [5:0] local_row_i,
     input logic [7:0][127:0] local_data_i, input logic ping_i,tail_load_i,
-    input logic [1:0] local_bank_i = 2'd0
+    input logic [1:0] local_bank_i = 2'd0,
+    input logic imem_we_i = 1'b0,
+    input logic [10:0] imem_addr_i = '0,
+    input logic [143:0] imem_data_i = '0
 );
     import groq_pkg::*;
     // BEGIN generated matrix schedule
@@ -55,7 +58,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
     localparam int MAX_PIPE=READBACK;
     localparam int EFF_READBACK=WEST_EJECT ? 17 : READBACK;
     localparam int AT_SINK=WEST_EJECT ? 17 : AT_WRITE;
-    logic [7:0][NUM_SLICES-1:0][VLIW_INSTR_BITS-1:0] instruction;
+    logic [7:0][NUM_SLICES-1:0][VLIW_INSTR_BITS-1:0] instruction, autonomous_ops;
     logic [7:0] up, sent, released, sync_error, ded, sink, readback;
     logic [7:0][127:0] result;
     logic [7:0][2:0] routed;
@@ -122,6 +125,45 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
             .word_i({meta[EFF_READBACK][d],result[d]}),.valid_o(rsp_valid_o[d]),
             .ready_i(rsp_ready_i[d]),.word_o({rsp_src_o[d],rsp_tag_o[d],rsp_data_o[d]}),
             .fault_o(port_error[d]));
+    end
+    // Programmable profile for linear32: one shared 8-slot bundle per
+    // cycle. Align the first activation to the actual RealSync grant.
+    // Thereafter the PC advances every cycle, including pipeline drain.
+    // The reservation and readback monitors above stay independent.
+    logic schedule_error;
+    if (P_PROGRAM) begin : compiled
+        logic [143:0] code[0:2047];
+        logic [7:0] pc;
+        wire align_wait=pc==32 && !(&src_valid[0]);
+        wire expect_fire=pc>=32 && pc<=220 && pc[1:0]==0 && !align_wait;
+        initial if(!ACC_BYTES || LOCAL_FILL || PING || DENSE || SINGLE_PASS ||
+                   ACT_BANK || WEST_EJECT || SPLIT_WT_BANK)
+            $fatal(1,"programmed II=4 requires the linear32 transport profile");
+        always_ff @(posedge clk) if(imem_we_i && !started) code[imem_addr_i]<=imem_data_i;
+        always_ff @(posedge clk or negedge rst_n) begin
+            if(!rst_n) pc<=0;
+            else if(!started || (rearm_i && rearm_ready_o)) pc<=0;
+            else if(!align_wait && pc!=255) pc<=pc+1'b1;
+        end
+        assign schedule_error=(started && (imem_we_i || src_valid[0]!={8{expect_fire}}));
+        for(genvar s=0;s<8;s++) begin : broadcast
+            for(genvar h=0;h<8;h++) begin : slots
+                groq_vliw_instr_t op;
+                always_comb begin
+                    op='0;
+                    if(started && !align_wait) begin
+                        op=code[{pc,3'(h)}];
+                        // A NIM destination in the shared image is a ring displacement.
+                        if(h==SLICE_NIM && op.nim_op==NIM_SEND)
+                            op.imm16[2:0]=op.imm16[2:0]+3'(s);
+                    end
+                    instruction[s][h]=op;
+                end
+            end
+        end
+    end else begin : autonomous
+        assign instruction=autonomous_ops;
+        assign schedule_error=0;
     end
     for (genvar s=0;s<8;s++) begin : program_lane
         groq_vliw_instr_t west, mxm, vxm, nim, east;
@@ -195,12 +237,12 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
                                               : 16'(meta[AT_READ][s][9:0]);
                 end
             end
-            instruction[s]='0;
-            instruction[s][SLICE_MEM_W]=west;
-            instruction[s][SLICE_MXM_W]=mxm;
-            instruction[s][SLICE_VXM]=vxm;
-            instruction[s][SLICE_NIM]=nim;
-            instruction[s][SLICE_MEM_E]=east;
+            autonomous_ops[s]='0;
+            autonomous_ops[s][SLICE_MEM_W]=west;
+            autonomous_ops[s][SLICE_MXM_W]=mxm;
+            autonomous_ops[s][SLICE_VXM]=vxm;
+            autonomous_ops[s][SLICE_NIM]=nim;
+            autonomous_ops[s][SLICE_MEM_E]=east;
         end
     end
     logic [7:0] expected_send;
@@ -237,7 +279,7 @@ module groq_matvec_cluster #(parameter bit ACC_BYTES=0, LOCAL_FILL=0, PING=0, EA
             expected_send<=src_valid[AT_SEND]; expected_route<=dest[AT_SEND];
             for(int k=1;k<=AT_SEND;k++) begin src_valid[k]<=src_valid[k-1]; dest[k]<=dest[k-1]; end
             for(int k=1;k<=MAX_PIPE;k++) begin due[k]<=due[k-1]; meta[k]<=meta[k-1]; end
-            if (parity_error || |ded || |sync_error || |port_error || wrong_route ||
+            if (schedule_error || parity_error || |ded || |sync_error || |port_error || wrong_route ||
                 sent!=expected_send || released!=due[AT_RELEASE] || sink!=due[AT_SINK] || readback!=due[EFF_READBACK])
                 fatal_o<=1;
         end

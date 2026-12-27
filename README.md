@@ -237,6 +237,7 @@ Recorded evidence through [`e5565ee`](https://github.com/docluka77/groq-lpu-lpx/
 | Scope | Recorded result | Evidence |
 |---|---|---|
 | Single-chip integration | 6/6 VCS/UVM cases, including concurrent RUN and MBIST on 1, 2 and 4 superlanes | [Functional checks](docs/MXM_CTRL_RETIME.md) |
+| Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
 | Programmable cluster | 6/6 cases in each build. Seed 9106 used cropped Stories260K weights and synthetic KV history. **569 cycles**, three readbacks. This case does not establish model accuracy | [Programs and workload](docs/MXM_CTRL_RETIME.md) |
 | Retimed INT8 MXM | 12,288 sampled edges comparing the old RTL, new RTL and a scalar model | [Test harness](synth/dc_fm_openroad/run_mxm_retime.sh) |
 | Block equivalence | Five DC comparisons, 14,228 points. Five ASAP7 comparisons, 13,956 points, including SAT-checked normalized references | [LEC scope and limits](docs/MXM_CTRL_RETIME.md#cross-tool-equivalence-on-predictive-asap7) |

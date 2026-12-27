@@ -1,7 +1,7 @@
 // Autonomous 16-row by 32-column signed dot service. The caller presents
 // 16 weight and 16 activation rows per chip on the requested beat. The
 // physical matrix service DMA, SRAM, MXM, VXM, C2C and MEM_E paths are used.
-module groq_linear32 (
+module groq_linear32 #(parameter bit P_PROGRAM=0) (
     input logic clk,rst_n,go_i,inject_i,
     output logic [2:0] chip_o,
     output logic [4:0] beat_o,
@@ -9,7 +9,10 @@ module groq_linear32 (
     output logic valid_o,done_o,bad_o,
     output logic [6:0] row_o,
     output logic [31:0][31:0] dots_o,
-    output logic [7:0] fired_o,commit_o,crc_o
+    output logic [7:0] fired_o,commit_o,crc_o,
+    input logic imem_we_i = 1'b0,
+    input logic [10:0] imem_addr_i = '0,
+    input logic [143:0] imem_data_i = '0
 );
     typedef enum logic [2:0] {IDLE,DESC,DATA,WAIT_DMA,START,RUN,DRAIN} state_t;
     state_t state;
@@ -37,7 +40,8 @@ module groq_linear32 (
             tag[s]={19'd0,seq_num,7'(tx/3),2'(tx%3)};
         end
     end
-    groq_matvec_cluster #(.ACC_BYTES(1)) engine(
+    groq_matvec_cluster #(.ACC_BYTES(1),.P_PROGRAM(P_PROGRAM)) engine(
+        .imem_we_i(imem_we_i),.imem_addr_i(imem_addr_i),.imem_data_i(imem_data_i),
         .clk(clk),.rst_n(rst_n),.start_i(state==START),.rearm_i(state==DRAIN),
         .rearm_ready_o(can_rearm),.dma_chip_i(chip_o),.dma_desc_valid_i(state==DESC),
         .dma_data_valid_i(state==DATA),.dma_desc_i(desc),.dma_data_i(word_i),
