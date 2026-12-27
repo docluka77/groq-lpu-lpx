@@ -95,7 +95,7 @@ module groq_sxm_slice #(
           groq_pkg::SXM_INTERLEAVE:     dst[i] = (i < 8) ? src[2*i] : src[2*(i-8)+1];
           groq_pkg::SXM_BUTTERFLY_SWAP: begin
             if (rope_neg && (i[0] == 1'b0)) begin
-              dst[i] = (src[idx_bfly] == 8'h80) ? 8'h7F : -src[idx_bfly];
+              dst[i] = (src[idx_bfly] == {1'b1,{(P_ELEM_BITS-1){1'b0}}}) ? {1'b0,{(P_ELEM_BITS-1){1'b1}}} : -src[idx_bfly];
             end else begin
               dst[i] = src[idx_bfly];
             end

@@ -1,0 +1,141 @@
+# Native 144-bit execution of five Stories260K blocks
+
+[Compiler](../compiler/groq_native_layer.py) · [RTL top](../rtl/groq_native_cluster.sv) · [Testbench](../uvm_tb/vcs/native_layer/tb.sv) · [Measured counts and trace hashes](native_layer_measured.json) · [Integer contract and FP32 metrics](STORIES_FULL_VLIW.md)
+
+The native build loads a sparse program of eight 144-bit slots per issue row.
+The existing [ICU](../rtl/groq_icu_slice.sv) owns all eight PCs, delay timers
+and halt bits. The [build manifest](../uvm_tb/vcs/native_layer/dut.f) excludes
+both `groq_story_layer` and the earlier `groq_vliw_layer` interpreter.
+There is no layer opcode. All outer-program immediates are zero. Trace tags
+leave through a debug port with no path back to arithmetic or sequencing.
+
+## Execution path
+
+```text
+                  8 IMEM banks × 32,768 rows × 144 bits
+                                     │
+                         groq_icu_slice (8 PCs)
+                                     │
+                  ┌──────────────────┼─────────────────┐
+                  │                  │                 │
+      MEM_W read + address      MXM_W issue       MEM_E store tag
+                  │                  │                 │
+      SXM pass / swap i xor 1        │                 │
+                  │             linear32 DMA           │
+       VXM Q12 pipeline         8 LPU kernels          │
+                  │             head_reduce            │
+                  └──────────────────┴─────────────────┘
+                                     │
+                       scratch rows / residual
+                         ↕                 ↕
+             four SECDED MEM slices    host readout
+```
+
+Q12 is a project ISA extension, precision field 8, with sixteen signed
+32-bit lanes. It uses the original instruction packing and the
+[32-bit parameterization of SXM](../rtl/groq_sxm_slice.sv). The new
+[VXM arithmetic lane](../rtl/groq_vxm_q12_lane.sv) executes beside the
+original byte-oriented LPUs. The unmodified 8-bit VXM alone cannot run this
+program. These results apply to the cluster design. They do not establish
+compatibility with a vendor ISA or integration into `groq_lpu_chip_top`.
+
+| Resource | Native field and function |
+|---|---|
+| MEM_W · slot 1 | READ_EAST fetches a 16-lane vector. STRIDE_CFG sets an absolute range. The 16-bit address packs file, layer, row and vector index into 4, 3, 4 and 5 bits. Length masks tails. Stride selects the head, parameter set or matrix K chunk. |
+| SXM · slot 2 | PASSTHROUGH or BUTTERFLY_SWAP with mask 1. The registered neighbor feeds the signed sine product, the original lane the cosine product. |
+| VXM · slot 3 | REDUCE_SUM accumulates squares or Q·K. RMSNORM_RED multiplies by learned gamma and divides by the row root. VFMA rotates Q and K. SOFTMAX_EXP generates masked weights and a denominator. VMUL forms each weighted V component before normalization. SWIGLU rounds the SiLU product before Up. MAX_ELEM and QUANT_CLIP pack dynamic INT8 inputs. VADD executes residuals. |
+| MXM_W · slot 4 | SYSTOLIC_EXEC reserves the [linear32 kernel](../compiler/groq_linear_vliw.py). The eight LPUs execute its 256-row slice image, including VXM byte extraction, NIM and return SRAM. Return DMA and reduction drain before the next issue. |
+| ICU · all slots | NOP_DELAY fences dependent groups, HALT ends the range. Slot 5 carries optional stage tags. No precision-15 controller commands occur. |
+| MEM_E · slot 7 | WRITE_EAST supplies destinations, READ_WEST drains an accepted word. The ICU stalls on backpressure. Slots 0 and 6 are idle on the outer program's data rows. |
+
+The operand files have fixed roles. In particular, output destinations
+distinguish score, square-sum and context reductions. The kernel still uses
+its hardware DMA, reservation and return machinery. Software schedules
+the layer operations and the tile instruction image. This is a specialized
+five-block compiler and a two-level tile execution path.
+
+### Numeric and storage details
+
+* A row contains four 16-lane vectors at width 64. FFN packing masks the
+  last four lanes of the eleventh vector. Down accumulates three K chunks
+  and uses a single scale conversion after the third. Output skips padding.
+* The [integer square root](../rtl/groq_q12_root.sv) consumes four bit pairs
+  per registered stage. The [divider](../rtl/groq_q12_div.sv) accepts one
+  signed 64-bit numerator and unsigned 32-bit denominator per cycle,
+  rounds half away from zero and flags a zero denominator or overflow.
+  Both pipelines have eight stages. They replace variable combinational
+  division and square root for normalization.
+* [Exponent addressing](../rtl/groq_q12_exp.sv) takes two stages and uses
+  the row maximum and a causal mask. Zero mass, stale row/head tags and a
+  missing mass are errors. A four-cycle delay fences short operations and
+  a twelve-cycle delay covers products, reduction and long pipelines.
+* A [KV entry](../rtl/groq_native_kv.sv) holds 8 rotated K and 8 unchanged
+  V lanes across four 128-bit `groq_mem_slice` instances. Each has four
+  128-row banks with SECDED. The physical bank selects the head pair.
+  Layer and absolute position address the row. An append resets the ICU
+  while retaining KV. Replacing weights or the matrix kernel invalidates it.
+* The wide parameter image and scratch arrays are still RTL storage.
+  The full eight-slot instruction capacity is 4.5 MiB, before the separate
+  36 KiB matrix program. Sparse programming reduces host writes. The physical capacity stays fixed.
+  Physical mapping of these large arrays and the complete cluster remains open.
+
+## Measured verification
+
+Tests ran on rgsver (node02), VCS X-2025.06-SP1 with UVM 1.2 and CPU
+PyTorch 2.4.1. Two simulation workers shared CPUs 44–45. At launch the
+64-CPU host had 91% idle and 42 GiB available. Each library used one
+thread. No GPU was used.
+
+| Seed | Input | Issued rows | MXM tiles | Transfers committed | KV reads / writes | Busy cycles | b13fb09 cycles |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 9710 | A, full | 20,978 | 115 | 44,160 | 5,440 / 320 | 95,553 | 64,318 |
+| 9711 | A, 15 + 1 | 21,236 | 230 | 88,320 | 5,440 / 320 | 157,521 | 125,521 |
+| 9712 | B, full | 20,978 | 115 | 44,160 | 5,440 / 320 | 95,553 | 64,318 |
+
+Busy time excludes host loading. It includes 64 blocked output cycles on
+each full pass and 63 on the split pass. Explicit vector issue and drain
+fences cost additional cycles. The 15 + 1 run still reserves two complete
+sets of matrix tiles. No hardware clock rate is inferred from simulation.
+
+The independent PyTorch oracle matched **374,592/374,592** integer values
+across the three runs. Each trace also matched its archived b13fb09 SHA-256
+and the original server file byte for byte. The split run reused no prefix
+IDs and passed record comparison after reordering. The bench compares actual
+SRAM outputs with observed writes. It counts one 512-bit KV entry per read
+or write. Two prompts and a repeated split are the extent of the data set.
+
+Seed 9713 rejected a cold append. Seed 9714 removed the VXM exponential
+slot and the first consumer faulted. Verilator 5.037 development revision
+`v5.036-117-gcfbcfd913` reported zero warnings and errors on the 36-module
+hierarchy with the command below. VCS compilation also reported zero warnings.
+The repository's existing source pragmas remain in place. No new lint waivers
+were added. The system Verilator 5.018 lacks default-port support.
+
+The [pipeline test](../uvm_tb/vcs/q12_pipeline/tb.sv) with seed 9720
+accepted 3,219 transactions. These included a burst of 1,024 consecutive
+inputs, followed by traffic with bubbles. The scoreboard checked results
+and cycle alignment against Python integer arithmetic, including 656
+expected exception flags. The burst tests the arithmetic units in isolation.
+The layer program still uses explicit drain delays.
+
+## Replay
+
+Set `STORIES_MODEL` to the checkpoint and tokenizer directory described in
+[the baseline](STORIES_FULL_VLIW.md). Use unused Linux paths for `RUN` and
+`IMAGES`, and put the indicated Verilator build on PATH.
+
+```bash
+set -eu
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 -B compiler/groq_native_layer.py "$IMAGES"
+python3 -B uvm_tb/vcs/native_layer/test_program.py
+verilator --lint-only -Wall -j 1 --top-module groq_native_cluster -f uvm_tb/vcs/native_layer/dut.f
+python3 -B uvm_tb/vcs/run.py --out "$RUN" --jobs 2 native_layer q12_pipeline
+python3 -B uvm_tb/vcs/native_layer/receipt.py "$RUN/native_layer" > "$RUN/receipt.json"
+```
+
+The Python API is `compiler.groq_model_compiler.compile_native_stories260k`.
+Program records are a hexadecimal word address followed by 36 hexadecimal
+digits. Address = 8 × PC + slot. Write slot 0 first to clear unused banks
+for that row. Keep the weight and kernel images intact between prefix and
+append. The legacy compiler entry point remains available for comparisons.

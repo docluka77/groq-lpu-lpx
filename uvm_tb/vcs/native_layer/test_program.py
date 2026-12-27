@@ -1,0 +1,72 @@
+"""Check the emitted words independently of the RTL issue/retirement monitors."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from compiler.groq_deterministic_compiler import GroqVliwInstr
+from compiler.groq_native_layer import assemble
+
+
+class NativeImage(unittest.TestCase):
+    def test_windows(self):
+        for start, stop in [(0,16), (0,15), (15,16), (0,1), (5,8)]:
+            with self.subTest(start=start,stop=stop):
+                code = assemble(start,stop)
+                reads, stores, exp, mix, rms, gate, rope, tiles, outs = (0,)*9
+                for bundle in code:
+                    decoded = [GroqVliwInstr.unpack144(w.pack144()) for w in bundle]
+                    self.assertEqual(decoded, bundle)
+                    for i, w in enumerate(decoded):
+                        self.assertNotEqual(w.prec_mode, 15)
+                        self.assertEqual(w.imm16, 0)
+                        if not w.is_nop():
+                            self.assertEqual(i,w.target_slice)
+                    mw, sx, vx, mx, me = [decoded[n] for n in (1,2,3,4,7)]
+                    if decoded[0].icu_op:
+                        self.assertTrue(all(w.icu_op == decoded[0].icu_op for w in decoded))
+                        self.assertIn(decoded[0].icu_op, (1,6))
+                    if vx.vxm_op:
+                        self.assertEqual((mw.mem_op,me.mem_op,vx.prec_mode),(1,3,8))
+                        self.assertEqual((mw.dst_stream,sx.src_stream_a,sx.dst_stream,
+                                          vx.src_stream_a,vx.dst_stream,me.src_stream_a),
+                                         (2,2,3,3,4,4))
+                        if vx.vxm_op == 3:
+                            self.assertEqual((sx.sxm_op,sx.sxm_shift_amt),(12,1))
+                            rope += 1
+                        else:
+                            self.assertEqual(sx.sxm_op,1)
+                        exp += vx.vxm_op == 7
+                        rms += vx.vxm_op == 6
+                        gate += vx.vxm_op == 8
+                        mix += vx.vxm_op == 2
+                    if mx.mxm_op:
+                        self.assertEqual(mx.mxm_op,4)
+                        self.assertEqual(mw.mem_base_addr & 31,tiles%23)
+                        tiles += 1
+                    if mw.mem_op == 1 and mw.mem_base_addr>>12 == 3:
+                        self.assertLessEqual(mw.mem_base_addr & 31, (mw.mem_base_addr>>5)&15)
+                        reads += 1
+                    stores += me.mem_op == 3 and me.mem_base_addr>>12 == 3
+                    outs += me.mem_op == 2
+                rows = stop-start
+                self.assertEqual((exp,mix,rms,gate,rope),(40*rows,320*rows,40*rows,55*rows,30*rows))
+                self.assertEqual((reads,stores,tiles,outs),
+                                 (40*sum(range(start+1,stop+1)),20*rows,115,16*rows))
+                self.assertTrue(all(w.icu_op == 6 for w in code[-1]))
+
+    def test_invalid_ranges(self):
+        for a,b in [(-1,1), (0,0), (2,1), (15,17)]:
+            with self.assertRaises(ValueError):
+                assemble(a,b)
+
+    def test_no_legacy_top(self):
+        path = Path(__file__).resolve().parent
+        dut = (path/"dut.f").read_text().splitlines()
+        self.assertEqual(dut, (path/"sources.f").read_text().splitlines()[:-1])
+        self.assertNotIn("rtl/groq_vliw_layer.sv",dut)
+        self.assertNotIn("rtl/groq_story_layer.sv",dut)
+
+
+if __name__ == "__main__":
+    unittest.main()

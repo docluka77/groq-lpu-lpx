@@ -1,5 +1,10 @@
 # Architecture guide
 
+> [Native eight-slot execution](NATIVE_Q12.md) now runs the five Stories260K
+> blocks without the earlier layer interpreter. All three traces match
+> b13fb09. Read the [native measurements](native_layer_measured.json) for
+> the new cycle counts and KV transfers.
+
 [Project home](../README.md) · [中文主页](../README.zh-CN.md) · [All five plates as a PDF](figures/architecture.pdf) · [Local PNG and SVG copies](figures/README.md) · [PDF mirror](https://cdn.jsdelivr.net/gh/docluka77/groq-lpu-lpx@14349315f8f464a122587445eba8a2fff5743ffd/docs/figures/architecture.pdf)
 
 The chip diagrams follow [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a). The archived cluster and global-route results are labeled separately. Use the text map below if the image host is unreachable.

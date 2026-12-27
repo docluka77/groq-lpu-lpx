@@ -11,10 +11,10 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def collect(root):
+def collect(root, suite="full_layer_vliw"):
     cases = json.loads((root / "comparison.json").read_text())
     with (root.parent / "results.tsv").open() as stream:
-        rows = [row for row in csv.DictReader(stream, delimiter="\t") if row["suite"] == "full_layer_vliw"]
+        rows = [row for row in csv.DictReader(stream, delimiter="\t") if row["suite"] == suite]
     expected = {"9710": "PASS", "9711": "PASS", "9712": "PASS",
                 "9713": "EXPECTED_FAIL", "9714": "EXPECTED_FAIL"}
     if len(rows) != 5 or {row["seed"]: row["verdict"] for row in rows} != expected:

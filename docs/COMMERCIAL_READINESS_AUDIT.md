@@ -1,5 +1,10 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Native eight-slot execution](NATIVE_Q12.md) now runs the five Stories260K
+> blocks without the earlier layer interpreter. All three traces match
+> b13fb09. Read the [native measurements](native_layer_measured.json) for
+> the new cycle counts and KV transfers.
+
 > [Stories260K five-block correction](STORIES_FULL_VLIW.md) separates the
 > cropped seed 9106 from measured full-width execution. The latter uses
 > programmed native matrix tiles and a separate 144-bit controller on an

@@ -99,6 +99,8 @@ RTL_PREC_FP16     = 3
 RTL_PREC_BF16     = 4
 RTL_PREC_INT4     = 5
 RTL_PREC_FP32     = 6
+RTL_PREC_ACC_BYTE = 7
+RTL_PREC_Q12      = 8  # 16 x signed 32-bit lanes on the native cluster
 
 # ICU Opcodes (groq_pkg::icu_op_e)
 RTL_ICU_NOP          = 0

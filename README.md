@@ -1,7 +1,7 @@
 # Groq LPU / TSP & NVIDIA Groq 3 LPX
 **An independent tensor-streaming processor implementation in SystemVerilog.** Follow an operand from a compiler-assigned cycle through a matrix multiply to a vector consumer, then inspect the verification and physical timing evidence for that path.
 
-[简体中文](README.zh-CN.md)　·　[Architecture guide](docs/ARCHITECTURE.md)　·　[Five figures (PDF)](docs/figures/architecture.pdf)　·　[Quick start](#quick-start)　·　[Five blocks](docs/STORIES_FULL_VLIW.md)　·　[Results](#verification-and-timing)　·　[MIT](LICENSE)
+[简体中文](README.zh-CN.md)　·　[Architecture guide](docs/ARCHITECTURE.md)　·　[Five figures (PDF)](docs/figures/architecture.pdf)　·　[Quick start](#quick-start)　·　[Five blocks](docs/NATIVE_Q12.md)　·　[Results](#verification-and-timing)　·　[MIT](LICENSE)
 
 > [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression) · Architecture checked at [`e814578`](https://github.com/docluka77/groq-lpu-lpx/commit/e8145786375322e40d6320ca93dbc0385de10b1a). Figure 3 records the earlier `e5565ee` global route.
 
@@ -76,17 +76,18 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 
 ## Stories260K on the eight-LPU cluster
 
-[Five full-width decoder blocks](docs/STORIES_FULL_VLIW.md) run from token IDs to
-the final block residual. The compiler emits native 144-bit slice instructions
-for matrix tiles and a separate 144-bit controller extension for row operations,
-causal grouped attention and KV history. This system uses a dedicated cluster
-top. The single-chip implementation figures below cover a different design.
+[Five full-width decoder blocks](docs/NATIVE_Q12.md) now run through the
+original eight-slot ICU, a pipelined Q12 VXM extension, 32-bit SXM and four
+SECDED memory slices for KV. The previous layer interpreter is absent from
+the native build. All 374,592 integer observations match the PyTorch oracle
+and the archived traces. A 16-token run takes 95,553 busy cycles, up from
+64,318 with the [earlier controller](docs/STORIES_FULL_VLIW.md).
 
 | Scope | Recorded result | Evidence |
 |---|---|---|
 | Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
 | Five blocks, two texts | 124,864 integer values per run matched the independent PyTorch reference. Final residual cosines against FP32 were 0.999582 and 0.999491 | [Per-layer errors and commands](docs/STORIES_FULL_VLIW.md) |
-| Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Trace and image digests](docs/full_layer_measured.json) |
+| Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Native trace and image digests](docs/native_layer_measured.json) |
 
 ## Verification and timing
 

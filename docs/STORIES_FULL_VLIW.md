@@ -1,5 +1,10 @@
 # Five full-width Stories260K blocks on the eight-LPU RTL cluster
 
+> [Native eight-slot execution](NATIVE_Q12.md) now runs the five Stories260K
+> blocks without the earlier layer interpreter. All three traces match
+> b13fb09. Read the [native measurements](native_layer_measured.json) for
+> the new cycle counts and KV transfers.
+
 [Compiler](../compiler/groq_full_layer.py) · [Slice program](../compiler/groq_linear_vliw.py) · [RTL](../rtl/groq_vliw_layer.sv) · [VCS bench](../uvm_tb/vcs/full_layer_vliw/tb.sv) · [Independent PyTorch check](../uvm_tb/vcs/full_layer_vliw/check.py) · [Measurements](full_layer_measured.json)
 
 Two text prompts each run through the checkpoint's embedding and all five decoder blocks.

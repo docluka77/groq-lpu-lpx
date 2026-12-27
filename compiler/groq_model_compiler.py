@@ -2,7 +2,8 @@
 """
 Eight-chip scheduling tools and the full-width Stories260K compiler entry point.
 
-compile_stories260k_layers emits the two instruction spaces for groq_vliw_layer.
+compile_native_stories260k emits eight-slot code for groq_native_cluster.
+compile_stories260k_layers preserves the historical controller image for comparison.
 The legacy cluster microbenchmarks below use native slice words only.
 Their scheduling and image helpers include the following components.
   1. SramLifetimeAllocator:
@@ -1807,6 +1808,12 @@ def rtl_rope_step(vec: np.ndarray, cos_v: np.ndarray, sin_v: np.ndarray) -> np.n
     sw = rtl_sxm_rope_swap_vec(vec)
     t2 = rtl_vxm_mul_vec(sin_v, sw)
     return rtl_sat_add_vec(t1, t2)
+
+
+def compile_native_stories260k(out_dir: Path, model_dir: Path, prompt: str) -> None:
+    """Build ICU-dispatched native MEM/SXM/VXM programs and the linear32 kernel."""
+    from compiler.groq_native_layer import compile_native
+    compile_native(out_dir, model_dir, prompt)
 
 
 def compile_stories260k_layers(out_dir: Path, model_dir: Path, prompt: str) -> None:

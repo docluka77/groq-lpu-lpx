@@ -1,0 +1,151 @@
+{
+  "model": "Stories260K",
+  "vcs": "X-2025.06-SP1_Full64",
+  "image_sha256": {
+    "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
+    "linear.hex": "2d73084c863e9a465e7e35129e89766dd00a9c460504b6ac3ad182932fcf8b57",
+    "full.hex": "7b1710125198235bf908649041b12b2ae54e6a1cb8d0291d9907d3feddeb27d8",
+    "prefix.hex": "52769e6d58a1a6ad82233623c6e0c6646161c3b55e4d2f2df3db809d898b98f7",
+    "append.hex": "49258c417da0e88d246a207528c0f8536d4770f979e97f42c52fea183bb3f532"
+  },
+  "tests": {
+    "9710": {
+      "verdict": "PASS",
+      "counts": {
+        "commands": 20978,
+        "tiles": 115,
+        "heads": 640,
+        "issue": 44160,
+        "commit": 44160,
+        "words": 256,
+        "stalls": 64,
+        "busy": 95553,
+        "kv_reads": 5440,
+        "kv_writes": 320
+      },
+      "ids": [
+        1,
+        403,
+        407,
+        261,
+        378,
+        432,
+        383,
+        286,
+        261,
+        376,
+        298,
+        315,
+        421,
+        395,
+        317,
+        426
+      ],
+      "trace_sha256": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+      "exact_values": 124864,
+      "rejected_trace_mutations": [
+        "rope",
+        "cached_value",
+        "normalizer",
+        "gate_tail",
+        "up_tail",
+        "down",
+        "port"
+      ]
+    },
+    "9711": {
+      "verdict": "PASS",
+      "counts": {
+        "commands": 21236,
+        "tiles": 230,
+        "heads": 640,
+        "issue": 88320,
+        "commit": 88320,
+        "words": 256,
+        "stalls": 63,
+        "busy": 157521,
+        "kv_reads": 5440,
+        "kv_writes": 320
+      },
+      "ids": [
+        1,
+        403,
+        407,
+        261,
+        378,
+        432,
+        383,
+        286,
+        261,
+        376,
+        298,
+        315,
+        421,
+        395,
+        317,
+        426
+      ],
+      "trace_sha256": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+      "exact_values": 124864,
+      "same_layer_metrics_as": "9710"
+    },
+    "9712": {
+      "verdict": "PASS",
+      "counts": {
+        "commands": 20978,
+        "tiles": 115,
+        "heads": 640,
+        "issue": 44160,
+        "commit": 44160,
+        "words": 256,
+        "stalls": 64,
+        "busy": 95553,
+        "kv_reads": 5440,
+        "kv_writes": 320
+      },
+      "ids": [
+        1,
+        410,
+        447,
+        262,
+        423,
+        388,
+        268,
+        420,
+        327,
+        416,
+        400,
+        428,
+        286,
+        278,
+        347,
+        433
+      ],
+      "trace_sha256": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63",
+      "exact_values": 124864
+    },
+    "9713": {
+      "verdict": "EXPECTED_FAIL",
+      "fatal": "KV_HISTORY"
+    },
+    "9714": {
+      "verdict": "EXPECTED_FAIL",
+      "fatal": "NO_DENOM"
+    }
+  },
+  "numeric_baseline": "b13fb09",
+  "program_rows_and_writes": {
+    "full": [
+      20978,
+      109190
+    ],
+    "prefix": [
+      19383,
+      100943
+    ],
+    "append": [
+      1853,
+      9485
+    ]
+  }
+}
