@@ -88,6 +88,7 @@ and the archived traces. A 16-token run takes 84,093 busy cycles, up from
 | Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
 | Five blocks, two texts | 124,864 integer values per run matched the independent PyTorch reference. Final residual cosines against FP32 were 0.999582 and 0.999491 | [Per-layer errors and commands](docs/STORIES_FULL_VLIW.md) |
 | Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Native trace and image digests](docs/native_layer_measured.json) |
+| Native cluster structure | Yosys checked 4,799 elaborated modules with zero problems. The parameter array still has 105 logical read ports | [Memory ports and frontend checks](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
 | Nine native-path blocks | DC and Formality agreed on 94,629 compare points in class.db. The full cluster passed DC source analysis | [Block breakdown and outstanding diagnostics](docs/NATIVE_Q12_LEC.md) |
 
 ## Verification and timing

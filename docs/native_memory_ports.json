@@ -1,0 +1,27 @@
+{
+  "logical_arrays": {
+    "cfg": {
+      "async_read_ports": 105,
+      "rd_ports": 105,
+      "size": 25437,
+      "width": 128,
+      "wr_ports": 1
+    },
+    "compiled.code": {
+      "async_read_ports": 8,
+      "rd_ports": 8,
+      "size": 2048,
+      "width": 144,
+      "wr_ports": 1
+    },
+    "image": {
+      "async_read_ports": 8,
+      "rd_ports": 8,
+      "size": 32768,
+      "width": 1152,
+      "wr_ports": 2
+    }
+  },
+  "mem_v2_cells": 326,
+  "rtlil_sha256": "2bcb62aef01470251880e35a8e7b0c467904f7cee2ce50ea5969f5c0809c7386"
+}

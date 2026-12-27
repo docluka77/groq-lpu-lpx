@@ -12,7 +12,7 @@ leave through a debug port with no path back to arithmetic or sequencing.
 ## Execution path
 
 ```text
-                  8 IMEM banks × 32,768 rows × 144 bits
+                 32,768 rows × 8 logical slots × 144 bits
                                      │
                          groq_icu_slice (8 PCs)
                                      │
@@ -81,6 +81,30 @@ five-block compiler and a two-level tile execution path.
   The full eight-slot instruction capacity is 4.5 MiB, before the separate
   36 KiB matrix program. Sparse programming reduces host writes. The physical capacity stays fixed.
   Physical mapping of these large arrays and the complete cluster remains open.
+
+## Storage visible after RTL lowering
+
+[Port counts and RTLIL digest](native_memory_ports.json) · [Extractor](../synth/dc_fm_openroad/native_memory_ports.py)
+
+Yosys 0.53+81 retained the hierarchy, folded expressions, collected the
+memory ports and removed unused logic. Across the cluster, `stat` reports
+471,324 generic cells, including 326 `$mem_v2` cells. These counts precede
+technology mapping. They are unsuitable for estimating die area.
+
+| Logical array | Rows | Bits per row | Async read ports | Write ports |
+|---|---:|---:|---:|---:|
+| Outer program · image | 32,768 | 1,152 | 8 | 2 |
+| Matrix program · compiled.code | 2,048 | 144 | 8 | 1 |
+| Parameters and lookups · cfg | 25,437 | 128 | 105 | 1 |
+
+Each outer row contains eight logical slots. Yosys still sees one wide
+array, with separate row-clear and partial-update writes. The 105
+parameter reads include address sites for embeddings, coefficients,
+scales and nonlinear lookup tables. This counts logical ports before
+banking. Some reads are mutually exclusive. Mapping the parameter
+storage requires separating concurrently accessed tables and scheduling
+or replicating their reads. The KV proof covers a different array.
+Numerical simulation alone does not establish an SRAM implementation.
 
 ## Measured verification
 
@@ -162,6 +186,30 @@ The two layer suites cover the same 374,592 comparisons. Each of the
 three native traces was byte-identical to its compatibility trace. Each
 suite also matched its own saved program hashes and busy-cycle counts.
 
+### Full structural check
+
+The [frontend runner](../synth/dc_fm_openroad/run_native_front.sh) checked
+the complete native manifest on logical CPU 46. DC analyzed 26 files with
+one VER-329 diagnostic. The final strict Verilator runs covered 36 source
+modules on the native path and 30 on the earlier path. Both passed with
+zero warnings and errors. With `SYNTHESIS` defined, the Yosys slang build
+reported zero errors and warnings. Yosys retained hierarchy, optimized
+expressions and collected the memories. Its `check -assert` pass examined
+**4,799 elaborated modules** and reported **0 problems**. This count
+includes instance-specific copies. The check looks for combinational loops,
+conflicting drivers and used wires without a driver. The frontend run took
+1,073.57 user CPU seconds and 13.11 system CPU seconds, with a reported
+peak of 5,666.05 MB for Yosys. These are tool costs, separate from target
+cycles or physical performance.
+
+An earlier 20-minute diagnostic timed out. In the completed run, the
+original wrapper looked for slang's status in the line-buffered Yosys
+log and exited 1 after Yosys had finished. Slang writes the line to the
+console. The corrected verifier read both saved logs and checked the
+RTLIL module count and SHA-256 of the inputs. Offline verification
+returned 0. All checks used the original RTL. No warning filters were
+added. See the [separate DC and FM diagnostics](NATIVE_Q12_LEC.md).
+
 ## Replay
 
 Set `STORIES_MODEL` to the checkpoint and tokenizer directory described in
@@ -178,6 +226,17 @@ yosys -m slang -p "read_slang --single-unit -j 1 --top groq_native_cluster --ast
 python3 -B uvm_tb/vcs/run.py --out "$RUN" --jobs 2 native_layer full_layer_vliw linear_vliw q12_pipeline
 python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$RUN"
 python3 -B uvm_tb/vcs/native_layer/receipt.py "$RUN/native_layer" > "$RUN/receipt.json"
+```
+
+For synthesis frontend and connectivity checks, use a fresh absolute
+directory in `FRONT`. Set `VERILATOR` if the selected build is outside
+PATH. Preserve the logs and RTLIL together for offline verification.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_native_front.sh" "$FRONT"
+bash "$flow/run_native_front.sh" --verify "$FRONT"
+python3 -B "$flow/native_memory_ports.py" "$FRONT/native.il" > "$FRONT/memory.json"
 ```
 
 The Python API is `compiler.groq_model_compiler.compile_native_stories260k`.
