@@ -19,19 +19,21 @@ check_design > dc/check_design.rpt
 create_clock -name clk -period 1.2 [get_ports clk]
 set_input_delay 0.12 -clock clk [remove_from_collection [all_inputs] [get_ports clk]]
 set_output_delay 0.12 -clock clk [all_outputs]
-# Use Formality analyze_points' recommendation for the 16-lane DOT.
-# Keep the 15 accumulation adds, 16 multipliers and four banks of
-# 16 subtractors identifiable in the native SVF. Fail on hierarchy drift.
+# Keep the four sign-conversion banks recommended by analyze_points
+# separate from the reduction. Leave the adds and multipliers available
+# for normal datapath extraction and rebalancing.
+# Preserve the original 164 register bits for one-to-one point accounting.
+set_app_var compile_enable_register_merging false
 set dot_ops {}
-foreach op {add_238 mult_205 sub_207 sub_218 sub_229 sub_234} {
-    if {$op ne "add_238"} { lappend dot_ops $op }
+foreach op {sub_207 sub_218 sub_229 sub_234} {
+    lappend dot_ops $op
     for {set lane 2} {$lane <= 16} {incr lane} {
         lappend dot_ops ${op}_I$lane
     }
 }
 set dot_cells [get_cells $dot_ops]
-if {[sizeof_collection $dot_cells] != 95} {
-    puts "Error: expected 95 DOT arithmetic operators before compile_ultra"
+if {[sizeof_collection $dot_cells] != 64} {
+    puts "Error: expected 64 DOT sign operators before compile_ultra"
     exit 1
 }
 set_verification_priority $dot_cells

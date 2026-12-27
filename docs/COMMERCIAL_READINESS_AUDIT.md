@@ -12,9 +12,10 @@
 > eight-LPU cluster. Numerical results end at the fifth block residual.
 > The new suite is outside historical coverage, LEC and PPA totals.
 
-> [Direct DOT comparison](DOT_GATE.md#direct-proof-on-a-fresh-dc-netlist)
+> [Direct DOT comparison](DOT_GATE.md#rebalanced-direct-proof)
 > passed 164 DFF bits and 105 outputs with native SVF on the new
-> DC example-library build. The older build retains 31 unverified bits.
+> DC example-library build. Restricting priority to 64 subtractors kept
+> the full proof with 58 logic levels. The older build retains 31 unverified bits.
 > Both ASAP7 RTL-to-gates equivalence and chip setup closure remain open.
 
 > [Critical DOT loads](CHIP_DOT_LOADS.md) improved setup on the reduced
