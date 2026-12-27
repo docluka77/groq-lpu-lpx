@@ -214,9 +214,18 @@ if {$top in {groq_sram_macro_sp groq_nim_realsync} && $lib_mode eq "asap7_v"} {
 match
 report_matched_points > "$out_dir/matched.rpt"
 report_unmatched_points > "$out_dir/unmatched.rpt"
+# Optional wall budget for diagnostic runs. A partial proof remains a failure.
+if {[info exists ::env(GROQ_FM_VERIFY_LIMIT)]} {
+    set verification_timeout_limit $::env(GROQ_FM_VERIFY_LIMIT)
+    printvar verification_timeout_limit
+}
 set status [verify]
 report_failing_points > "$out_dir/failing.rpt"
 report_passing_points > "$out_dir/passing.rpt"
+if {[info exists ::env(GROQ_FM_VERIFY_LIMIT)]} {
+    report_aborted_points > "$out_dir/aborted.rpt"
+    report_unverified_points > "$out_dir/unverified.rpt"
+}
 
 if {$status == 1} {
     puts "FM_EQUIV_PASS top=$top mode=$lib_mode"

@@ -1,0 +1,77 @@
+{
+  "seed": 8910,
+  "inputs_sha256": {
+    "image.hex": "1df421755ddd20cdf22944e0a01f7a387a656b49d5a41e370d4f1677eabcab0f",
+    "layer0.hex": "2a01b06976bb2dde5cca61408a5fe98de241886e5d7fd73c42e4deea65db1d2f",
+    "layer1.hex": "214ec928d8537b45dbca2556afbfcc48e58deda850880746a3ac67d64fb9aeb8",
+    "layer2.hex": "15b66cac23bc9c3a3e7b665c70ff6c1222861b34365669b6f2849cdd900a5084",
+    "layer3.hex": "c0188312c7e7b415ef5f1a68be6563dbcf70d7d9a02c50308dc2690bb8e9359b",
+    "layer4.hex": "970c40125eef2fe5e3d2a07c4f89e00435ba31baed73bc4f35d483faef720b14",
+    "ref0.hex": "adca35cd556dd428ea755bf0cce45421c520a2e865018e805c25455f197e70d9",
+    "ref1.hex": "bf9da9e367c6a839abc0e60631638a04108db666bc1e128d014480999adf3a83",
+    "report0.json": "fe35dd71054f5b8b418dc3d1493710c666cbdf2956908ed9cad67663216375c1",
+    "report1.json": "68d380d2472a99a6cdbb1d6fa3439751998860c333551ef10459ea1c990e7434"
+  },
+  "teacher_on_integer_prefixes": [
+    {
+      "fp_top1": 124,
+      "mae": 0.10973068728378822,
+      "max_error": 0.627535734903119
+    },
+    {
+      "fp_top1": 126,
+      "mae": 0.10066924255614648,
+      "max_error": 0.652091237658476
+    }
+  ],
+  "resident": {
+    "log_sha256": "89260afd8f1282f403d3da4841008d801909870b2a00b5feec7452147f178813",
+    "network": 0,
+    "accepted": 284,
+    "retired": 284,
+    "kv": 1420,
+    "checks": 1568816,
+    "logits": 145408,
+    "transfers": 0,
+    "replays": 0,
+    "stalls": 7455,
+    "cycles": 931472,
+    "first_generated_cycles": [
+      102247,
+      104852
+    ],
+    "last_generated_cycles": [
+      912120,
+      931432
+    ],
+    "aligned_feedback_cycles": 826580,
+    "feedback_tokens": 254,
+    "feedback_per_mcycle": 307.290280432626,
+    "ordered_predictions_sha256": "19ccb76a22df4221e19a52db388fe8c692880575f677b665eaeaeb448ab02cfb"
+  },
+  "network": {
+    "log_sha256": "f56938450eeb79dcefae9e012d4e03e94ec0636e8192b867da70b209f2fda7f9",
+    "network": 1,
+    "accepted": 284,
+    "retired": 284,
+    "kv": 1420,
+    "checks": 1568816,
+    "logits": 145408,
+    "transfers": 14286336,
+    "replays": 297632,
+    "stalls": 3123,
+    "cycles": 20056256,
+    "first_generated_cycles": [
+      2055082,
+      2125050
+    ],
+    "last_generated_cycles": [
+      19700154,
+      20056216
+    ],
+    "aligned_feedback_cycles": 17931166,
+    "feedback_tokens": 254,
+    "feedback_per_mcycle": 14.16528071849873,
+    "ordered_predictions_sha256": "19ccb76a22df4221e19a52db388fe8c692880575f677b665eaeaeb448ab02cfb"
+  }
+}

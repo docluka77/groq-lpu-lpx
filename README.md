@@ -113,6 +113,10 @@ The aggregate negative slack improves at both corners, with 677 fewer
 failing TT endpoints and eight fewer at SS. Paths from the FIFO read
 pointer regress. Full-chip setup remains open.
 
+[KV and AXI experiments](docs/INGRESS_TRIALS.md) remain separate patches.
+Storing parity gained 96.5320 / 145.6347 ps on the fixed FIFO launch
+but lost 10.5683 / 12.0476 ps of chip setup margin at TT/SS.
+
 [Before the DMA change](docs/DOT_SCALE_TIMING.md) the corrected chip had
 −986.5133 ps TT and −2114.5181 ps SS setup WNS. Hold stays positive.
 The 584,360-point Formality comparison covers inserted buffer trees.
@@ -129,10 +133,20 @@ pre-placement setup path by 332.8950 ps TT and 580.8194 ps SS. Both
 corners gained failing endpoints and lost aggregate slack. The two
 replay patches stay outside production RTL.
 
+[Direct DOT equivalence](docs/DOT_GATE.md#direct-proof-on-a-fresh-dc-netlist)
+passed **269/269** points with DC Ultra and native SVF on the example
+library, including all 31 previously unresolved sum bits. The original
+netlist remains inconclusive. The ASAP7 DOT and full-chip proofs remain open.
+
 [Decode schedule replay](docs/DECODE_REPLAY.md) accounts for 2,842,176
 transfers across eight chips. All 904 predictions agree with the paired
-rolling runs. The pre-correction snapshot now covers 41/44 suites with
-123 passes and 18 expected failures.
+rolling runs. Tail preload preserved all 456 predictions across four
+short cases after aligning by slot lifetime. A separate 16 × 512 run
+matched all 8,192 reference predictions. The [full network decode](docs/DECODE_REPLAY.md#full-length-network-decode)
+matched 284 resident predictions in order, including 256 generated tokens.
+The cumulative pre-correction snapshot covers 44/44 suites at
+`b7ebf96` with 129 passes and 18 expected failures. The branch has
+since grown to 48 suites. The historical total excludes newer RTL.
 For the paired 16-user workload, the barrier and dense rolling schedules
 delivered 445.185 and 735.730 feedback tokens per million simulated
 cycles in the retirement window.

@@ -1,0 +1,800 @@
+diff --git a/rtl/groq_axis_dma_bridge.sv b/rtl/groq_axis_dma_bridge.sv
+index 5b1a71e..6e05915 100644
+--- a/rtl/groq_axis_dma_bridge.sv
++++ b/rtl/groq_axis_dma_bridge.sv
+@@ -71,6 +71,7 @@ module groq_axis_dma_bridge #(
+   logic              core_rx_valid;
+   logic [PACK_W-1:0] core_rx_pack;
+   logic              core_rx_ready;
++  logic [15:0]       rx_parity;
+
+   generate
+     if (P_ASYNC_CDC) begin : gen_async_cdc
+@@ -89,21 +90,24 @@ module groq_axis_dma_bridge #(
+         .rst_sync_n_o (wr_rst_sync_n)
+       );
+
++      // Store byte parity with the same write enable and address as the beat.
++      // The DMA checker independently recomputes it on the core side. Keep
++      // TUSER fault injection downstream so it also exercises that checker.
+       groq_async_fifo_cdc #(
+-        .P_DATA_W (PACK_W),
++        .P_DATA_W (PACK_W + 16),
+         .P_ADDR_W (P_FIFO_ADDR_W)
+       ) u_cdc_fifo (
+         .wr_clk     (s_axis_aclk),
+         .wr_rst_n   (wr_rst_sync_n),
+         .wr_valid_i (s_axis_tvalid && wr_rst_sync_n),
+-        .wr_data_i  (ingress_pack),
++        .wr_data_i  ({calc_even_parity16(s_axis_tdata), ingress_pack}),
+         .wr_ready_o (fifo_wr_ready),
+         .wr_full_o  (cdc_fifo_full_o),
+         .wr_level_o (wr_lvl_unused),
+         .rd_clk     (core_clk),
+         .rd_rst_n   (core_rst_n),
+         .rd_valid_o (core_rx_valid),
+-        .rd_data_o  (core_rx_pack),
++        .rd_data_o  ({rx_parity, core_rx_pack}),
+         .rd_ready_i (core_rx_ready),
+         .rd_empty_o (cdc_fifo_empty_o),
+         .rd_level_o (rd_lvl_unused)
+@@ -113,6 +117,7 @@ module groq_axis_dma_bridge #(
+     end else begin : gen_sync_bypass
+       assign core_rx_valid    = s_axis_tvalid;
+       assign core_rx_pack     = ingress_pack;
++      assign rx_parity        = calc_even_parity16(core_rx_pack[P_STREAM_WIDTH-1:0]);
+       assign s_axis_tready    = core_rx_ready;
+       assign cdc_fifo_full_o  = !core_rx_ready;
+       assign cdc_fifo_empty_o = !s_axis_tvalid;
+@@ -135,7 +140,7 @@ module groq_axis_dma_bridge #(
+
+   assign dma_payload_valid_o   = core_rx_valid && !is_desc_beat;
+   assign dma_payload_data_o    = rx_tdata;
+-  assign dma_payload_parity_o  = calc_even_parity16(rx_tdata) ^ {15'd0, rx_tuser[1]};
++  assign dma_payload_parity_o  = rx_parity ^ {15'd0, rx_tuser[1]};
+
+   assign core_rx_ready         = is_desc_beat ? dma_desc_push_ready_i : dma_payload_ready_i;
+
+diff --git a/synth/dc_fm_openroad/check_chip_census.py b/synth/dc_fm_openroad/check_chip_census.py
+index 2019a79..9cf3e20 100644
+--- a/synth/dc_fm_openroad/check_chip_census.py
++++ b/synth/dc_fm_openroad/check_chip_census.py
+@@ -33,10 +33,141 @@ def dot_registers(data, bits):
+     return len(expected)
+
+
++# Yosys removes the FIFO array names. Recover each write mux by evaluating
++# its mapped D cone with the actual active-low QN as the hold input. No
++# placement, cell-number ordering, or total-DFF heuristic identifies a row.
++PAYLOAD = {b"s_axis_tdata[%d]" % i for i in range(128)}
++FIELDS = PAYLOAD | {b"s_axis_tlast", b"s_axis_tuser[0]", b"s_axis_tuser[1]"}
++PARITY = {frozenset(b"s_axis_tdata[%d]" % (8*i+j) for j in range(8)): b"parity[%d]" % i
++          for i in range(16)}
++SYNC = FIFO.rsplit(b"u_cdc_fifo.", 1)[0] + b"u_wr_rst_sync."
++HOST_CONTROL = {FIFO + name + b" [%d]" % i
++                for name, width in ((b"wr_bin_next", 4), (b"wr_gray_next", 3),
++                                    (b"rd_gray_q", 3), (b"rd_gray_sync1_q", 4))
++                for i in range(width)} | {FIFO + b"rd_bin_q [3]", FIFO + b"wr_full_next",
++                                          SYNC + b"sync_ff_q", b"1'h1"}
++
++# Parallel truth tables: valid, ready, three address bits, stored Q, up to
++# eight independent byte inputs. Valid is the FIFO's reset-qualified input.
++MASK = (1 << (1 << 14)) - 1
++VARS = [(MASK // ((1 << (1 << i)) + 1)) << (1 << i) for i in range(14)]
++
++
++def gate(kind, pins, value):
++    """Evaluate only identified ASAP7 functions. Reject unreviewed cells."""
++    op = kind.split(b"x", 1)[0]
++    if op in (b"BUF", b"INV") and set(pins) == {b"A"}:
++        return value(pins[b"A"]) ^ (MASK if op == b"INV" else 0)
++    simple = re.fullmatch(rb"(N?AND|N?OR|XN?OR)([2-5])", op)
++    if simple:
++        fun, size = simple.groups()
++        keys = [bytes([65+i]) for i in range(int(size))]
++        require(set(pins) == set(keys), f"Unexpected {kind!r} pins")
++        x = value(pins[keys[0]])
++        for key in keys[1:]:
++            y = value(pins[key])
++            x = x ^ y if fun.startswith(b"X") else x & y if fun.endswith(b"AND") else x | y
++        return x ^ (MASK if fun in (b"NAND", b"NOR", b"XNOR") else 0)
++    if op in (b"AO21", b"AOI21", b"OA21", b"OAI21") and set(pins) == {b"A1", b"A2", b"B"}:
++        a, b, c = (value(pins[p]) for p in (b"A1", b"A2", b"B"))
++        x = ((a & b) | c) if op.startswith(b"A") else ((a | b) & c)
++        return x ^ (MASK if b"I" in op else 0)
++    raise ValueError(f"Unsupported FIFO cone cell {kind!r}")
++
++
++def fifo_storage(host, driver):
++    """Return exact row width and endpoint membership, including hold and write checks."""
++    control = {p[b"D"]: p[b"QN"] for p in host.values() if p[b"D"] in HOST_CONTROL}
++    require(set(control) == HOST_CONTROL and len(host) in (18 + 8*131, 18 + 8*147),
++            "Unexpected FIFO controls or host register count")
++    base = {FIFO + b"wr_valid_i": VARS[0], control[FIFO + b"wr_full_next"]: VARS[1]}
++    enables = []
++    for i in range(3):
++        base[control[FIFO + b"wr_bin_next [%d]" % i]] = MASK ^ VARS[i+2]
++    for row in range(8):
++        en = VARS[0] & VARS[1]
++        for i in range(3):
++            en &= VARS[i+2] if (row >> i) & 1 else MASK ^ VARS[i+2]
++        enables.append(en)
++
++    rows = [dict() for _ in range(8)]
++    storage = set()
++    for ep, flop in host.items():
++        if flop[b"D"] in HOST_CONTROL:
++            continue
++        require(set(flop) == {b"CLK", b"D", b"QN", b"SETN", b"RESETN"} and
++                flop[b"CLK"] == b"s_axis_aclk" and cu.LITERALS.get(flop[b"SETN"]) == 1,
++                f"Unexpected FIFO storage pins at {ep}")
++        rst = flop[b"RESETN"]
++        visited = set()
++        while rst != FIFO + b"wr_rst_n":
++            require(rst not in visited, f"FIFO reset cycle at {ep}")
++            visited.add(rst)
++            kind, pins = driver(rst)
++            require(kind.startswith(b"BUFx") and set(pins) == {b"A"}, f"Wrong FIFO reset at {ep}")
++            rst = pins[b"A"]
++
++        sources, active = {}, set()
++        values = dict(base)
++        values[flop[b"QN"]] = MASK ^ VARS[5]
++
++        def value(net):
++            if net in values:
++                return values[net]
++            if net in cu.LITERALS:
++                return MASK if cu.LITERALS[net] else 0
++            if net in FIELDS:
++                require(len(sources) < 8, f"Too many FIFO inputs at {ep}")
++                sources[net] = VARS[6 + len(sources)]
++                values[net] = sources[net]
++            else:
++                require(net not in active and len(active) < 32, f"FIFO cycle or excessive depth at {ep}")
++                active.add(net)
++                kind, pins = driver(net)
++                values[net] = gate(kind, pins, value)
++                active.remove(net)
++            return values[net]
++
++        actual = value(flop[b"D"])
++        field = next(iter(sources)) if len(sources) == 1 else PARITY.get(frozenset(sources))
++        require(field is not None, f"Not a payload field or aligned parity byte at {ep}")
++        data = 0
++        for x in sources.values():
++            data ^= x
++        matches = [i for i, en in enumerate(enables) if actual == ((en & data) | (~en & VARS[5]))]
++        require(len(matches) == 1, f"Invalid FIFO write, hold or parity at {ep}")
++        row = rows[matches[0]]
++        require(field not in row, f"Duplicate FIFO field {field!r} in row {matches[0]}")
++        row[field] = ep
++        storage.add(ep)
++
++    fields = set(rows[0])
++    require(fields in (FIELDS, FIELDS | set(PARITY.values())) and all(set(r) == fields for r in rows)
++            and len(host) == len(HOST_CONTROL) + len(storage), "Incomplete or mixed FIFO rows")
++    return len(fields), storage
++
++
++def fifo_drivers(data):
++    # cu.audit has already rejected duplicate drivers. Retain offsets only.
++    offsets = {m[1].strip(): m.start() for m in re.finditer(rb"^    \.Y\(([^()]+)\)", data, re.M)}
++
++    def driver(net):
++        require(net in offsets, f"Unrecognized FIFO cone input {net!r}")
++        start = data.rfind(b"_ASAP7_75t_R ", 0, offsets[net])
++        m = cu.CELL.match(data, data.rfind(b"\n", 0, start) + 1)
++        require(m and m.start() <= offsets[net] < m.end(), f"Invalid FIFO cell at {net!r}")
++        pins = {k: v.strip() for k, v in cu.PIN.findall(m[3])}
++        require(pins.pop(b"Y", None) == net, f"Wrong FIFO driver at {net!r}")
++        return m[1], pins
++
++    return driver
++
++
+ def registers(data):
+     domains, qn, inputs, inv = {}, {}, {}, {}
+-    bits = []
+-    for kind, name, body in CELLS.findall(data):
++    bits, host = [], {}
++    for cell in CELLS.finditer(data):
++        kind, name, body = cell.groups()
+         pins = {k: v.strip() for k, v in cu.PIN.findall(body)}
+         if kind.startswith(b"INV"):
+             if pins[b"Y"].startswith(FIFO):
+@@ -47,6 +178,8 @@ def registers(data):
+         require(ep not in domains and pins[b"CLK"] in cu.CLOCK, f"Invalid register {ep}")
+         domains[ep] = cu.CLOCK[pins[b"CLK"]]
+         qn[pins[b"QN"]] = ep
++        if domains[ep] == "host_clk":
++            host[ep] = pins
+         d = pins[b"D"]
+         if d.startswith(DOT):
+             pin = re.fullmatch(rb"\[(\d+)\]", d[len(DOT):])
+@@ -54,10 +187,11 @@ def registers(data):
+             bits.append(int(pin[1]))
+         if d.startswith(FIFO):
+             inputs.setdefault(d, []).append(ep)
+-    # All non-sum state is invariant across these two reduced configurations.
+     width = dot_registers(data, bits)
+-    require(len(qn) == len(domains) == 87504 + width, "Incorrect DFF census")
+-    return domains, qn, inputs, inv
++    fifo_width, storage = fifo_storage(host, fifo_drivers(data))
++    # The old 87504 non-DOT registers included 8 rows of 131 FIFO bits.
++    require(len(qn) == len(domains) == 87504 - 8*131 + 8*fifo_width + width, "Incorrect DFF census")
++    return domains, qn, inputs, inv, width, fifo_width, storage
+
+
+ def crossings(domains, qn, inputs, inv, timed):
+@@ -109,7 +243,7 @@ def audit(netlist, path):
+         require(sha256((path / name).read_bytes()).hexdigest() == digest, f"Changed STA input {name}")
+     data = netlist.read_bytes()
+     require(sha256(data).hexdigest() == constants["mapped_sha256"], "Netlist changed")
+-    domains, qn, ports, inv = registers(data)
++    domains, qn, ports, inv, dot_width, fifo_width, storage = registers(data)
+     outputs = cu.ports(data, b"output")
+     require(len(outputs) == 754 and b"s_axis_tready" in outputs, "Incorrect output census")
+     for port in outputs:
+@@ -124,13 +258,16 @@ def audit(netlist, path):
+                 require(hashes[name] == reports.get(name), f"Modified endpoint table {name}")
+                 pins = set(read_points(StringIO(raw.decode())))
+                 require(groups.setdefault(domain, pins) == pins, f"Inconsistent endpoint set {name}")
++    require(storage <= groups["host_clk"], "FIFO storage missing from timed host captures")
+     timed = groups["core"] | groups["host_clk"]
+     cdc = crossings(domains, qn, ports, inv, timed)
+     partition(domains, groups, tied, cdc)
+     return dict(mapped_sha256=constants["mapped_sha256"], inputs_sha256=constants["inputs_sha256"],
+                 sdc_sha256=constants["sdc_sha256"], coverage_sha256=constants["coverage_sha256"],
+                 report_sha256=hashes, total=len(domains), dff_d=len(qn), outputs=len(outputs),
+-                dot_sum_registers=len(qn) - 87504,
++                dot_sum_registers=dot_width, fifo_rows=8, fifo_width=fifo_width,
++                fifo_storage_dff=len(storage), fifo_parity_dff=8*(fifo_width-131),
++                fifo_scope="Host D cones and reset only. Does not verify read ordering or CDC timing.",
+                 timed=len(timed), timed_by_group={g: len(p) for g, p in groups.items()},
+                 constant_count=len(tied), constant_values=dict(Counter(tied.values())), constants=tied,
+                 gray_cdc_count=len(cdc), gray_cdc=cdc, unaccounted=0,
+diff --git a/synth/dc_fm_openroad/test_chip_census.py b/synth/dc_fm_openroad/test_chip_census.py
+index bad51bc..dcaa40f 100644
+--- a/synth/dc_fm_openroad/test_chip_census.py
++++ b/synth/dc_fm_openroad/test_chip_census.py
+@@ -1,7 +1,78 @@
+ """Small structural controls for the mapped endpoint census."""
+ import unittest
+
+-from check_chip_census import DOT_ALIAS, FIFO, crossings, dot_registers, partition
++from check_chip_census import (DOT_ALIAS, FIFO, HOST_CONTROL, crossings, dot_registers,
++                               fifo_drivers, fifo_storage, partition)
++
++
++def example_fifo(width):
++    """Small flat ASAP7 write-path fixture; same cones, no chip dependencies."""
++    host = {f"control{i}/D": {b"D": name, b"QN": b"ctrl%d" % i}
++            for i, name in enumerate(sorted(HOST_CONTROL))}
++    controls = {p[b"D"]: p[b"QN"] for p in host.values()}
++    cells = []
++
++    def gate(op, y, **pins):
++        args = b",\n".join(b"    .%s(%s)" % (k.encode(), v) for k, v in pins.items())
++        cells.append(b"  %sx1_ASAP7_75t_R g%d (\n%s,\n    .Y(%s)\n  );\n" %
++                     (op, len(cells), args, y))
++        return y
++
++    reset = gate(b"BUF", b"rst", A=FIFO+b"wr_rst_n")
++    ptr = [controls[FIFO + b"wr_bin_next [%d]" % i] for i in range(3)]
++    positive = [gate(b"INV", b"ptr%d" % i, A=ptr[i]) for i in range(3)]
++    fields = [b"s_axis_tdata[%d]" % i for i in range(128)]
++    fields.extend([b"s_axis_tlast", b"s_axis_tuser[0]", b"s_axis_tuser[1]"])
++    if width == 147:
++        for byte in range(16):
++            parity = fields[8*byte]
++            for i in range(1, 8):
++                parity = gate(b"XOR2", b"xor%d_%d" % (byte, i), A=parity, B=fields[8*byte+i])
++            fields.append(parity)
++    for row in range(8):
++        match = [(positive if row & (1 << i) else ptr)[i] for i in range(3)]
++        enable = gate(b"AND5", b"en%d" % row, A=FIFO+b"wr_valid_i",
++                      B=controls[FIFO+b"wr_full_next"], C=match[0], D=match[1], E=match[2])
++        for bit, field in enumerate(fields):
++            name = b"r%db%d" % (row, bit)
++            hold = gate(b"NOR2", b"h"+name, A=b"q"+name, B=enable)
++            d = gate(b"AO21", b"d"+name, A1=field, A2=enable, B=hold)
++            host[name.decode()+"/D"] = {b"D": d, b"QN": b"q"+name, b"CLK": b"s_axis_aclk",
++                                        b"RESETN": reset, b"SETN": b"1'h1"}
++    return host, b"".join(cells)
++
++
++class FifoCensus(unittest.TestCase):
++    def test_both_widths(self):
++        for width in (131, 147):
++            host, blob = example_fifo(width)
++            actual, storage = fifo_storage(host, fifo_drivers(blob))
++            self.assertEqual(actual, width)
++            self.assertEqual(len(storage), 8*width)
++            self.assertIn(f"r7b{width-1}/D", storage)
++
++    def test_wrong_pin(self):
++        host, blob = example_fifo(147)
++        driver = fifo_drivers(blob)
++        bit = host["r0b131/D"]
++        for pin, wrong in ((b"CLK", b"clk"), (b"RESETN", b"other_rst"),
++                           (b"QN", b"qr0b132"), (b"D", b"dr1b131")):
++            original = bit[pin]
++            bit[pin] = wrong
++            with self.assertRaises(ValueError):
++                fifo_storage(host, driver)
++            bit[pin] = original
++
++    def test_wrong_cone_same_count(self):
++        host, blob = example_fifo(147)
++        for old, new in ((b"XOR2x1", b"XNOR2x1"),
++                         (b".B(s_axis_tdata[1])", b".B(s_axis_tdata[8])"),
++                         (b".A1(xor0_7)", b".A1(xor1_7)"),
++                         (b".A1(s_axis_tdata[0])", b".A1(s_axis_tdata[1])"),
++                         (b".B(en0)", b".B(en1)")):
++            self.assertIn(old, blob)
++            with self.assertRaises(ValueError):
++                fifo_storage(host, fifo_drivers(blob.replace(old, new, 1)))
+
+
+ class Census(unittest.TestCase):
+diff --git a/formal/axis_dma_bridge/axis_fifo_env.sv b/formal/axis_dma_bridge/axis_fifo_env.sv
+new file mode 100644
+index 0000000..78adf9a
+--- /dev/null
++++ b/formal/axis_dma_bridge/axis_fifo_env.sv
+@@ -0,0 +1,13 @@
++// Feed the reset assumption through the native formal reader. The first state
++// has both asynchronous resets asserted. Neither clock is constrained.
++module axis_fifo_env (
++    input logic core_clk, s_axis_aclk, core_rst_n, s_axis_aresetn,
++    input logic s_axis_tvalid, s_axis_tlast,
++    input logic [127:0] s_axis_tdata,
++    input logic [15:0] s_axis_tkeep,
++    input logic [1:0] s_axis_tuser,
++    input logic dma_desc_push_ready_i, dma_payload_ready_i
++);
++    always @* if ($initstate) assume (!core_rst_n && !s_axis_aresetn);
++    axis_fifo_parity proof (.*);
++endmodule
+diff --git a/formal/axis_dma_bridge/axis_fifo_parity.sby b/formal/axis_dma_bridge/axis_fifo_parity.sby
+new file mode 100644
+index 0000000..e68f549
+--- /dev/null
++++ b/formal/axis_dma_bridge/axis_fifo_parity.sby
+@@ -0,0 +1,26 @@
++[tasks]
++prove
++cover
++
++[options]
++prove: mode prove
++prove: depth 5
++cover: mode cover
++cover: depth 24
++multiclock on
++
++[engines]
++smtbmc bitwuzla
++
++[script]
++plugin -i slang
++read_slang --single-unit --top axis_fifo_parity groq_rst_sync.sv groq_async_fifo_cdc.sv groq_axis_dma_bridge.sv axis_fifo_parity.sv
++read_verilog -sv -formal axis_fifo_env.sv
++prep -top axis_fifo_env -flatten
++
++[files]
++rtl/groq_rst_sync.sv
++rtl/groq_async_fifo_cdc.sv
++rtl/groq_axis_dma_bridge.sv
++formal/axis_dma_bridge/axis_fifo_parity.sv
++formal/axis_dma_bridge/axis_fifo_env.sv
+diff --git a/formal/axis_dma_bridge/axis_fifo_parity.sv b/formal/axis_dma_bridge/axis_fifo_parity.sv
+new file mode 100644
+index 0000000..4da7ada
+--- /dev/null
++++ b/formal/axis_dma_bridge/axis_fifo_parity.sv
+@@ -0,0 +1,34 @@
++// Independent byte parity invariant across every storage entry. Both clocks,
++// both resets after initialization and all bus inputs are otherwise free.
++module axis_fifo_parity (
++    input logic core_clk, s_axis_aclk, core_rst_n, s_axis_aresetn,
++    input logic s_axis_tvalid, s_axis_tlast,
++    input logic [127:0] s_axis_tdata,
++    input logic [15:0] s_axis_tkeep,
++    input logic [1:0] s_axis_tuser,
++    input logic dma_desc_push_ready_i, dma_payload_ready_i
++);
++    wire s_axis_tready, dma_payload_valid_o, dma_desc_push_valid_o;
++    wire [127:0] dma_desc_push_data_o, dma_payload_data_o;
++    wire [15:0] dma_payload_parity_o, axis_pkts_rx_o, axis_beats_rx_o;
++    wire cdc_fifo_full_o, cdc_fifo_empty_o;
++    groq_axis_dma_bridge #(.P_ASYNC_CDC(1), .P_FIFO_ADDR_W(3)) dut (.*);
++
++    for (genvar r=0; r<8; r++) begin : rows
++        wire [146:0] word = dut.gen_async_cdc.u_cdc_fifo.mem_q[r];
++        for (genvar b=0; b<16; b++) begin : bytes
++            always_comb assert (word[131+b] == ^word[8*b+:8]);
++        end
++    end
++    for (genvar b=0; b<16; b++) begin : checker_bytes
++        wire parity = ^dma_payload_data_o[8*b+:8];
++        wire flip = (b == 0) && dut.core_rx_pack[130];
++        always_comb assert (dma_payload_parity_o[b] == (parity ^ flip));
++    end
++    always_comb begin
++        cover (core_rst_n && dma_payload_valid_o && !dma_payload_ready_i &&
++               dut.core_rx_pack[130] && |dma_payload_data_o);
++        cover (core_rst_n && dma_payload_valid_o && dma_payload_ready_i &&
++               !dut.core_rx_pack[130] && |dma_payload_parity_o);
++    end
++endmodule
+diff --git a/formal/axis_parity_diff.sv b/formal/axis_parity_diff.sv
+new file mode 100644
+index 0000000..9c6793a
+--- /dev/null
++++ b/formal/axis_parity_diff.sv
+@@ -0,0 +1,278 @@
++// Side-by-side AXI bridge simulation. Sample handshakes before the NBA update,
++// and compare both sets of output ports again after the update.
++`timescale 1ns/1ps
++
++module axis_parity_case #(parameter bit ASYNC = 1) (output bit done);
++  bit host_clk, core_clk, core_rst_n, s_axis_aresetn;
++  always #4 host_clk = !host_clk;
++  always #5 core_clk = !core_clk;
++  // Asynchronous rising edges occur at even and odd ns respectively.
++  wire s_axis_aclk = ASYNC ? host_clk : core_clk;
++  bit s_axis_tvalid, s_axis_tlast;
++  bit [127:0] s_axis_tdata;
++  bit [15:0] s_axis_tkeep;
++  bit [1:0] s_axis_tuser;
++
++  function automatic bit [31:0] advance(input bit [31:0] v);
++    v ^= v << 13;
++    v ^= v >> 17;
++    return v ^ (v << 5);
++  endfunction
++  bit [31:0] rng = 32'h350b4d81;
++  bit [31:0] pressure = 32'h45ab67d1;
++  always @(negedge core_clk) pressure <= advance(pressure);
++  typedef enum bit [1:0] {OPEN, RANDOM_READY, STOP, HEADERS} policy_t;
++  policy_t policy = OPEN;
++  wire dma_desc_push_ready_i = policy == RANDOM_READY ? pressure[0] :
++                               (policy == OPEN || policy == HEADERS);
++  wire dma_payload_ready_i = policy == RANDOM_READY ? pressure[7] : policy == OPEN;
++
++  typedef struct packed {
++    logic ready, desc, payload, full, empty;
++    logic [127:0] desc_data, payload_data;
++    logic [15:0] parity, pkts, beats;
++  } ports_t;
++  wire ports_t old_o, new_o;
++
++  groq_axis_dma_bridge_ref #(.P_ASYNC_CDC(ASYNC), .P_FIFO_ADDR_W(3)) original (
++    .s_axis_tready(old_o.ready), .dma_desc_push_valid_o(old_o.desc),
++    .dma_desc_push_data_o(old_o.desc_data), .dma_payload_valid_o(old_o.payload),
++    .dma_payload_data_o(old_o.payload_data), .dma_payload_parity_o(old_o.parity),
++    .cdc_fifo_full_o(old_o.full), .cdc_fifo_empty_o(old_o.empty),
++    .axis_pkts_rx_o(old_o.pkts), .axis_beats_rx_o(old_o.beats), .*
++  );
++  groq_axis_dma_bridge #(.P_ASYNC_CDC(ASYNC), .P_FIFO_ADDR_W(3)) dut (
++    .s_axis_tready(new_o.ready), .dma_desc_push_valid_o(new_o.desc),
++    .dma_desc_push_data_o(new_o.desc_data), .dma_payload_valid_o(new_o.payload),
++    .dma_payload_data_o(new_o.payload_data), .dma_payload_parity_o(new_o.parity),
++    .cdc_fifo_full_o(new_o.full), .cdc_fifo_empty_o(new_o.empty),
++    .axis_pkts_rx_o(new_o.pkts), .axis_beats_rx_o(new_o.beats), .*
++  );
++
++  typedef struct packed {
++    bit [1:0] user;
++    bit last;
++    bit [127:0] data;
++  } beat_t;
++  beat_t fifo[$];
++  bit header = 1, checking, corrupt;
++  bit [15:0] packets, beats;
++  int unsigned sent, popped, dropped, faults, injected, forced_desc, partial;
++  int unsigned host_stalls, desc_stalls, payload_stalls, consecutive, longest;
++  int unsigned core_edges, host_edges;
++
++  function automatic bit [15:0] parity(input bit [127:0] data);
++    bit [15:0] p;
++    p = 0;
++    for (int j = 0; j < 128; j++) p[j/8] ^= data[j];
++    return p;
++  endfunction
++
++  task automatic compare_ports();
++    ports_t expected;
++    expected = old_o;
++    if (corrupt) begin
++      // Both data ports expose the FIFO head regardless of the packet type.
++      expected.desc_data[37] = ~old_o.desc_data[37];
++      expected.payload_data[37] = ~old_o.payload_data[37];
++    end
++    if ($isunknown(old_o) || new_o !== expected)
++      $fatal(1, "AXIS_PORTS async=%b time=%t expected=%h got=%h", ASYNC, $time, expected, new_o);
++    if ({new_o.pkts,new_o.beats} !== {packets,beats})
++      $fatal(1, "AXIS_COUNTERS async=%b time=%t pkts=%d beats=%d", ASYNC, $time, packets, beats);
++  endtask
++
++  // Capture only external AXI handshakes. The bypass has no storage.
++  always @(posedge s_axis_aclk) if (checking && !done) begin
++    host_edges++;
++    if (ASYNC) compare_ports();
++    if (core_rst_n && s_axis_tvalid) begin
++      if (new_o.ready) begin
++        if (ASYNC) begin
++          fifo.push_back({s_axis_tuser,s_axis_tlast,s_axis_tdata});
++          if (fifo.size() > 8) $fatal(1, "AXIS_OVERFLOW");
++        end
++        sent++;
++        if (s_axis_tkeep != 16'hffff) partial++;
++      end else host_stalls++;
++    end
++    #20ps;
++    if (ASYNC) compare_ports();
++  end
++
++  always @(posedge core_clk) if (checking && !done) begin : consume
++    beat_t b;
++    bit desc, ready, taken;
++    bit [15:0] p;
++    core_edges++;
++    compare_ports();
++    taken = 0;
++    if (core_rst_n) begin
++      if (new_o.empty !== !(new_o.desc || new_o.payload))
++        $fatal(1, "AXIS_EMPTY async=%b time=%t", ASYNC, $time);
++      if (!ASYNC && (new_o.empty != !s_axis_tvalid || new_o.full != !new_o.ready))
++        $fatal(1, "AXIS_BYPASS_FLAGS");
++      if (new_o.desc || new_o.payload) begin
++        if (ASYNC) begin
++          if (!fifo.size()) $fatal(1, "AXIS_GHOST time=%t", $time);
++          b = fifo[0];
++        end else b = {s_axis_tuser,s_axis_tlast,s_axis_tdata};
++        desc = header || b.user[0];
++        ready = desc ? dma_desc_push_ready_i : dma_payload_ready_i;
++        if (!ASYNC && new_o.ready != ready) $fatal(1, "AXIS_BYPASS_READY");
++        p = parity(b.data);
++        p[0] ^= b.user[1];
++        if (corrupt) begin
++          if (!ASYNC || desc || !ready || b.user[1] ||
++              (parity(new_o.payload_data) ^ new_o.parity) !== 16'h0010)
++            $fatal(1, "AXIS_FAULT expected byte 4 syndrome");
++          b.data[37] = !b.data[37];
++          faults++;
++        end
++        if ({new_o.desc,new_o.payload} !== {desc,!desc} ||
++            new_o.desc_data !== b.data || new_o.payload_data !== b.data ||
++            new_o.parity !== p)
++          $fatal(1, "AXIS_ORDER async=%b time=%t beat=%d data=%h parity=%h", ASYNC, $time, beats, b.data, p);
++        if (ready) begin
++          if (ASYNC) void'(fifo.pop_front());
++          if (!desc && b.user[1]) injected++;
++          if (!header && b.user[0]) forced_desc++;
++          header = b.last;
++          if (b.last) packets++;
++          beats++;
++          popped++;
++          taken = 1;
++        end else if (desc) desc_stalls++;
++        else payload_stalls++;
++      end
++    end
++    consecutive = taken ? consecutive + 1 : 0;
++    if (consecutive > longest) longest = consecutive;
++    #20ps;
++    compare_ports();
++  end
++
++  // Changes are away from rising edges. A stalled source retains every field.
++  task automatic push(input bit [127:0] d, input bit last,
++                      input bit [1:0] user, input bit [15:0] keep);
++    @(negedge s_axis_aclk); #100ps;
++    s_axis_tvalid = 1;
++    s_axis_tdata = d;
++    s_axis_tlast = last;
++    s_axis_tuser = user;
++    s_axis_tkeep = keep;
++    do @(posedge s_axis_aclk); while (new_o.ready !== 1'b1);
++  endtask
++
++  task automatic idle();
++    @(negedge s_axis_aclk); #100ps;
++    s_axis_tvalid = 0;
++  endtask
++
++  task automatic drain();
++    idle();
++    while (fifo.size()) @(negedge core_clk);
++    repeat (4) @(negedge core_clk);
++    #100ps;
++    if (!new_o.empty || sent != popped + dropped) $fatal(1, "AXIS_DRAIN async=%b", ASYNC);
++  endtask
++
++  task automatic reset_bridge(input bit hard_reset);
++    @(negedge s_axis_aclk); #100ps;
++    dropped += fifo.size();
++    fifo.delete();
++    packets = 0;
++    beats = 0;
++    header = 1;
++    core_rst_n = 0;
++    if (hard_reset) s_axis_aresetn = 0;
++    #100ps;
++    compare_ports();
++    if (ASYNC && (new_o.ready || new_o.full || !new_o.empty)) $fatal(1, "AXIS_FLUSH");
++    repeat (4) @(negedge s_axis_aclk);
++    #100ps;
++    s_axis_aresetn = 1;
++    core_rst_n = 1;
++    policy = OPEN;
++  endtask
++
++  task automatic reset_in_packet(input bit hard_reset);
++    push(128'h1, 0, 0, '1);
++    idle();
++    while (header) @(negedge core_clk);
++    #100ps;
++    if (ASYNC) begin
++      policy = STOP;
++      for (int k = 1; k <= 8; k++) push(k, k == 8, 0, '1);
++      idle();
++      if (fifo.size() != 8 || !new_o.full) $fatal(1, "AXIS_RESET_NOT_FULL");
++    end
++    reset_bridge(hard_reset);
++  endtask
++
++  task automatic flip_payload();
++    policy = HEADERS;
++    push(128'h13, 0, 0, '1);
++    push(128'hd2, 1, 0, '1);
++    idle();
++    while (!new_o.payload) @(negedge core_clk);
++    @(negedge core_clk); #100ps;
++    // Disturb the stored data read path on one accepted payload only.
++    // A bridge recomputing parity here would mask the bit flip.
++    if (new_o.payload_data !== 128'hd2) $fatal(1, "AXIS_FAULT_SETUP");
++    corrupt = 1;
++    force dut.core_rx_pack[37] = 1'b1;
++    policy = OPEN;
++    @(posedge core_clk); #5ps;
++    release dut.core_rx_pack[37];
++    corrupt = 0;
++    if (faults != 1) $fatal(1, "AXIS_FAULT_MISSED");
++    $display("AXIS_PARITY_FAULT_PASS bit=37 syndrome=0010 accepted=1");
++    drain();
++  endtask
++
++  initial begin : stimulus
++    bit [127:0] data;
++    repeat (5) @(negedge core_clk);
++    #100ps;
++    checking = 1;
++    reset_bridge(1);
++    // Continuous bursts, including forced headers and parity injection.
++    for (int i = 0; i < 256; i++)
++      push({4{32'h83200000 + i}}, (i % 16) == 15, {i[2],(i % 16) == 7}, '1);
++    drain();
++    reset_in_packet(0);
++    if (ASYNC) flip_payload();
++    reset_in_packet(1);
++    policy = RANDOM_READY;
++    for (int i = 0; i < 4096; i++) begin
++      rng = advance(rng);
++      if (rng[4:0] == 0) idle();
++      for (int k = 0; k < 4; k++) begin
++        rng = advance(rng);
++        data[k*32 +: 32] = rng;
++      end
++      push(data, rng[2:0] == 0 || i == 4095, {rng[9], &rng[15:13]}, rng[31:16]);
++    end
++    drain();
++    if (popped != 4354 + (ASYNC ? 2 : 0) || !header || !host_stalls ||
++        !desc_stalls || !payload_stalls || !injected || !forced_desc ||
++        longest < 16 || !partial || dropped != (ASYNC ? 16 : 0) || faults != int'(ASYNC))
++      $fatal(1, "AXIS_COVERAGE async=%b sent=%d pop=%d dropped=%d", ASYNC, sent, popped, dropped);
++    $display("AXIS_PARITY_CASE_PASS async=%0d host_edges=%0d core_edges=%0d sent=%0d retired=%0d dropped=%0d host_stalls=%0d desc_stalls=%0d payload_stalls=%0d injected=%0d forced_desc=%0d partial_keep=%0d burst=%0d faults=%0d",
++             ASYNC,host_edges,core_edges,sent,popped,dropped,host_stalls,desc_stalls,payload_stalls,injected,forced_desc,partial,longest,faults);
++    done = 1;
++  end
++endmodule
++
++module tb_axis_parity_diff;
++  wire sync_done, async_done;
++  axis_parity_case #(.ASYNC(0)) sync_case(sync_done);
++  axis_parity_case #(.ASYNC(1)) async_case(async_done);
++  initial begin
++    wait (sync_done && async_done);
++    $display("AXIS_PARITY_DIFF_PASS configs=2");
++    $finish;
++  end
++  initial #1000000 $fatal(1, "AXIS_TIMEOUT");
++endmodule
+diff --git a/synth/dc_fm_openroad/run_axis_parity_diff.sh b/synth/dc_fm_openroad/run_axis_parity_diff.sh
+new file mode 100755
+index 0000000..fe1f0ed
+--- /dev/null
++++ b/synth/dc_fm_openroad/run_axis_parity_diff.sh
+@@ -0,0 +1,79 @@
++#!/usr/bin/env bash
++# Replay against the last pre-change AXI ingress bridge. Use a fresh run directory.
++set -euo pipefail
++source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
++base=f10263641ebb4067f1e1c047e28b581fcf218233
++rtl=rtl/groq_axis_dma_bridge.sv
++tb=formal/axis_parity_diff.sv
++flow=synth/dc_fm_openroad
++deps=(rtl/groq_rst_sync.sv rtl/groq_async_fifo_cdc.sv)
++out=$(realpath -m "${1:?fresh AXI parity simulation directory}")
++mkdir "$out"
++mkdir "$out/tmp"
++export TMPDIR="$out/tmp" TMP="$out/tmp" TEMP="$out/tmp"
++cd "$out"
++# Preserve partial logs, input snapshots and the failing step on errors.
++stage=inputs
++finish() {
++  local rc=$?
++  trap - EXIT
++  cd "$out"
++  shopt -s nullglob
++  printf 'stage=%s exit=%s\n' "$stage" "$rc" >status.txt
++  sha256sum ./*.log ./*.sha256 status.txt >receipt.sha256
++  if ((rc)); then echo "AXIS_PARITY_DIFF_FAIL $stage $out" >&2; fi
++  exit "$rc"
++}
++trap finish EXIT
++{
++  date -u
++  hostname
++  echo "Reference $base CPUs $OR_CPUS PID $$"
++  git -C "$REPO" rev-parse HEAD
++  command -v vcs
++} >host.log
++(
++  cd "$REPO"
++  sha256sum "$rtl" "$tb" "${deps[@]}" "$flow/run_axis_parity_diff.sh" "$flow/flow_env.sh"
++) >source.sha256
++git -C "$REPO" show "$base:$rtl" >original.sv
++echo 'ad8847b97ad5ab6699cc46ed9be837cb60491a914ea0d90383653182ae1dcc83  original.sv' | sha256sum --quiet -c -
++cp "$REPO/$rtl" candidate.sv
++cp "$REPO/$tb" tb.sv
++for dep in "${deps[@]}"; do cp "$REPO/$dep" .; done
++if cmp -s original.sv candidate.sv; then
++  echo 'No bridge change to validate.' >&2
++  exit 2
++fi
++sed -e 's/GROQ_AXIS_DMA_BRIDGE_SV/GROQ_AXIS_DMA_BRIDGE_REF_SV/g' \
++    -e 's/\bgroq_axis_dma_bridge\b/groq_axis_dma_bridge_ref/g' original.sv >reference.sv
++grep -q '^module groq_axis_dma_bridge_ref #' reference.sv
++grep -q '^module groq_axis_dma_bridge #' candidate.sv
++sha256sum original.sv reference.sv candidate.sv groq_rst_sync.sv groq_async_fifo_cdc.sv tb.sv >inputs.sha256
++stage=build
++build=(taskset -c "$OR_CPUS" vcs -full64 -sverilog -timescale=1ns/1ps
++       groq_rst_sync.sv groq_async_fifo_cdc.sv reference.sv candidate.sv tb.sv
++       -top tb_axis_parity_diff -o simv)
++run=(taskset -c "$OR_CPUS" ./simv)
++printf '%q ' "${build[@]}" >>host.log
++printf '\n' >>host.log
++printf '%q ' "${run[@]}" >>host.log
++printf '\n' >>host.log
++"${build[@]}" >build.log 2>&1
++stage=simulation
++"${run[@]}" >run.log 2>&1
++stage=checks
++if grep -Eq '^(Fatal:|Error-|Error:|Assertion .*failed)' run.log; then exit 1; fi
++test "$(grep -c '^AXIS_PARITY_CASE_PASS ' run.log)" = 2
++for mode in 0 1; do
++  test "$(grep -c "^AXIS_PARITY_CASE_PASS async=$mode .* faults=$mode$" run.log)" = 1
++done
++test "$(grep -cx 'AXIS_PARITY_FAULT_PASS bit=37 syndrome=0010 accepted=1' run.log)" = 1
++test "$(grep -cx 'AXIS_PARITY_DIFF_PASS configs=2' run.log)" = 1
++sha256sum --quiet -c inputs.sha256
++(cd "$REPO" && sha256sum --quiet -c "$out/source.sha256")
++cmp "$REPO/$rtl" candidate.sv
++cmp "$REPO/$tb" tb.sv
++for dep in "${deps[@]}"; do cmp "$REPO/$dep" "${dep##*/}"; done
++stage=complete
++grep '^AXIS_PARITY_.*PASS' run.log

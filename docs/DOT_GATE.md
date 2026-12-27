@@ -55,7 +55,7 @@ flattened parameter removed. No extracted parasitics or SDF were
 applied. These finite tests cannot establish arbitrary-input
 equivalence, timed gate behavior or production signoff.
 
-## Direct equivalence remains open
+## ASAP7 direct equivalence remains open
 
 Formality X-2025.06 read the original SystemVerilog and the unbuffered
 netlist without a sum cut, mode constraint, SVF or arithmetic
@@ -72,6 +72,106 @@ of 950 seconds expired during verification. The launcher recorded
 status 124 and the tool logged SIGTERM. There was no final proof
 or counterexample. None of the matched points are counted as a new
 LEC pass. The failed attempt and its input digests remain available.
+
+## Direct proof on a fresh DC netlist
+
+Formality X-2025.06 proved **269/269** compare points on the 16-lane DOT
+from `4ab2e8c`. This includes all 32 bits of `s1_tree_sum_q`. The original
+31 unverified reference names are present in the new passing report. The
+previous DC netlist retains its inconclusive result. The separate Yosys
+ASAP7 comparison is still open.
+
+After restoring the prior session, `analyze_points -unverified` identified
+a rejected datapath merge and recommended verification priority on
+95 operators. The [DC script](../synth/dc_fm_openroad/dc_dot_ultra.tcl)
+selects those 15 adds, 16 INT8 multipliers and 64 subtractors before
+`compile_ultra`. A count mismatch stops synthesis. These names depend on
+elaborated source lines. Regenerate the list if the RTL changes.
+The RTL, parameters, clock, I/O delays and FM comparison script stayed
+identical. No arithmetic reference substitution, user cut, mode assumption
+or retiming was applied.
+
+| DC X-2025.06-SP4 example library | Archived default | Verification priority |
+|---|---:|---:|
+| SVF accepted / total | 996 / 1,002 | 1,007 / 1,007 |
+| Passed DFF bits / output bits | 133 / 105 | 164 / 105 |
+| Unverified bits | 31 | 0 |
+| Leaf cells | 39,965 | 41,296 |
+| Cell area in library units | 70,527 | 68,602 |
+| Setup / hold slack at period 1.20 | −33.36 / −0.28 | −58.42 / −0.28 |
+
+Preserving the operator boundaries costs setup margin. This establishes
+a verification flow on `class.db`. It leaves the 1200 ps ASAP7 chip
+implementation and its timing targets unchanged. The new FM comparison
+matched 281 inputs and all 269 points by name. It had zero unmatched,
+failed, aborted or unverified points, black-box pins or cuts. The logs
+still report signedness conversions, a missing SVF checksum file and no
+hierarchical map guidance. The archive includes independent SHA-256
+manifests for the input and output files.
+
+Run on HC-202609011030, WSL Ubuntu 24.04, CPU 16, one core, with VCS on
+CPU 17. Local archive `full48_4ab2e8c/dcSVP1` under the recovery root.
+See `dot_dc_svp` in [ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json)
+for artifact digests. To repeat in a fresh directory with the DC and FM
+environments configured, run from the repository root.
+
+```bash
+set -euo pipefail
+f=synth/dc_fm_openroad
+: "${GROQ_SYN_ROOT:?DC installation}" "${OR_CPUS:?one CPU}" "${OUT:?fresh output path}"
+export GROQ_SYN_ROOT OR_CPUS GROQ_FM_VERIFY_LIMIT=0:05:00
+timeout -k 60s 1100s bash "$f/run_dot_dc.sh" "$OUT"
+python3 -B "$f/check_dot_dc.py" "$OUT"
+python3 -B "$f/test_check_dot_dc.py" -v
+```
+
+## Separate DC Ultra comparison with native SVF
+
+The [DC launcher](../synth/dc_fm_openroad/run_dot_dc.sh) synthesized the same
+16-lane RTL with DC X-2025.06-SP4, DesignWare and the example `class.db`
+library. It wrote a Verilog netlist, DDC, SDC and native SVF. The standalone
+`compile_ultra` result has 39,965 leaf instances including 164 sequential
+cells. The example library reported setup slack −33.36 and worst hold
+−0.28 at period 1.20 in its own time units. These values have no ASAP7
+timing interpretation. No mode was fixed and no explicit sum cut, timing
+exception or retiming was used.
+
+The first combined launch reached an external 1,200 s limit after matching
+269 points (exit 124). The repeat DC Verilog differs only in the date
+comment. Using the new SVF, Formality X-2025.06 accepted 996 of 1,002
+guidance commands. Six were rejected, including two datapath commands
+dependent on the rejected merge operation 200. This dependency alone
+does not establish the cause of the remaining proof difficulty. Both DC
+and FM logged signedness conversions. FM also reported a missing SVF
+checksum file. Netlist and SVF file hashes were verified separately.
+
+| Strategy | Verify limit | Passing | Failing | Aborted | Unverified | Exit |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 42 min | 238 | 0 | 0 | 31 | 1 |
+| s6 on the same netlist and SVF | 5 min | 238 | 0 | 0 | 31 | 1 |
+
+Both results are **INCONCLUSIVE**. Exactly 133 register and 105 output
+points passed. The 31 outstanding points are `s1_tree_sum_q[31:1]`.
+Only bit 0 in that register passed. Neither run contributes to completed
+LEC totals. The two efforts cover the same comparison. Both reported the
+tool time limit. The hardware paths through this sum also warrant timing
+work, but timing slack and formal convergence are independent measurements.
+
+Use revision `4ab2e8c` for the original DC script in this section. The optional
+limit lets the tool return point reports before an outer watchdog expires.
+
+```bash
+: "${GROQ_SYN_ROOT:?DC installation}" "${OR_CPUS:?one CPU}" "${OUT:?fresh output path}"
+export GROQ_SYN_ROOT OR_CPUS GROQ_FM_VERIFY_LIMIT=0:42:00
+timeout -k 90s 3400s bash synth/dc_fm_openroad/run_dot_dc.sh "$OUT"
+```
+
+The s6 diagnostic set `verification_alternate_strategy` to `s6` in setup
+before sourcing `fm_equiv.tcl` and passed `GROQ_FM_VERIFY_LIMIT=0:05:00`.
+The `dot_dc_ultra_diagnostic` entry in [ppa_measured.json](../synth/dc_fm_openroad/ppa_measured.json)
+records the hashes and per-run status. WSL logs in `dot01/dcDot1`,
+`dot01/dcDot2` and `dot01/dcDot2_s6` distinguish the three attempts.
+The repeat and alternate run used logical CPU 16 on HC-202609011030.
 
 ## Why the previous archive is insufficient
 

@@ -12,6 +12,11 @@
 > eight-LPU cluster. Numerical results end at the fifth block residual.
 > The new suite is outside historical coverage, LEC and PPA totals.
 
+> [Direct DOT comparison](DOT_GATE.md#direct-proof-on-a-fresh-dc-netlist)
+> passed 164 DFF bits and 105 outputs with native SVF on the new
+> DC example-library build. The older build retains 31 unverified bits.
+> Both ASAP7 RTL-to-gates equivalence and chip setup closure remain open.
+
 > [Corrected map](DOT_SCALE_TIMING.md) still fails 12,499 TT and
 > 33,946 SS core setup endpoints. The timing search and the tree
 > equivalence check are separate from the numerical tests below.
@@ -30,9 +35,16 @@
 > slack increased in both corners. The signed-left trial stays outside
 > production. The 269-point comparison uses two sum cuts.
 
+> [KV and AXI timing trials](INGRESS_TRIALS.md) improved total negative
+> slack on their respective controls. KV lost TT worst slack and AXI
+> lost both corners. The two candidates remain experimental.
+
 > [Decode log replay](DECODE_REPLAY.md) advances the pre-correction
-> snapshot to 40/44 suites, with 120 passes and 18 expected failures.
-> All six logs independently passed the revised event checks. The
+> snapshot to 44/44 suites at the `b7ebf96` manifest, with 129 passes and
+> 18 expected failures. The 284 network predictions match the resident
+> control exactly. Four later suites and subsequent RTL changes require
+> separate evidence. Tail preload retired 456 short-case and 8,192
+> long-case requests. The
 > rolling 8941 count of 496 busy-time grants includes 31 admissions
 > at launch after the old batch drained.
 
