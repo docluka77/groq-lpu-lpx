@@ -7,6 +7,12 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/asap7_signoff_true}")
 MODE="${2:-slices}"
+native_checkpoint=0
+if [[ $MODE == native_params_cts ]]; then
+  MODE=native_params
+  native_checkpoint=1
+  OR_NATIVE_PERIOD_NS=2.00
+fi
 SEQ_LIB="$ASAP7_PDK/lib_unpacked/asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib"
 COMB_LIB="$ASAP7_PDK/lib_unpacked/asap7_rvt_tt_comb.lib"
 SRAM_LIB="$ASAP7_PDK/lib_unpacked/fakeram7_2048x39.lib"
@@ -44,16 +50,25 @@ endmodule
 BBEOF
     bb_arg="$work/fakeram7_bb.sv"
   fi
+  local checkpoint="" check_macros=""
+  if [[ $MODE == native_cluster ]]; then
+    checkpoint="tee -o $work/initial.stat stat -top $top; write_rtlil $work/initial.il;"
+  fi
+  if [[ $MODE == native_* ]]; then
+    check_macros="select -assert-count $expected t:fakeram7_2048x39; select -clear;"
+  fi
   taskset -c "$OR_CPUS" yosys -m slang -q -l "$work/yosys.log" -p "
     $extra_read
-    read_slang --single-unit --keep-hierarchy $extra_def -Irtl -Isram_ip --top $top $bb_arg $slang_args;
+    read_slang --single-unit --keep-hierarchy ${native_opts:-} $extra_def -Irtl -Isram_ip --top $top $bb_arg $slang_args;
     hierarchy -check -top $top;
+    $checkpoint
     synth -top $top -noabc;
     dfflegalize -cell \$_DFF_P_ 01 -cell \$_DFF_PN0_ 01 -cell \$_DFF_PN1_ 01;
     techmap -map $DFF_MAP;
     opt;
     abc -liberty $COMB_LIB -D $period_ps;
     flatten; setundef -zero; clean -purge;
+    $check_macros
     stat -liberty $SEQ_LIB -liberty $COMB_LIB;
     write_verilog -noattr $work/${top}_mapped.v
   "
@@ -69,13 +84,18 @@ BBEOF
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
     -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
+    -e OR_NATIVE_CHECKPOINT="$native_checkpoint" -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
     -e OR_HOLD_MARGIN_PS="${OR_HOLD_MARGIN_PS:-0}" -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
     -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \
     -e OR_REPAIR_HOLD="$rep_hold" -e OR_SRAM_MACROS="$sram_mac" \
     ubuntu:22.04 bash -lc "source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:\$LD_LIBRARY_PATH && openroad -no_init -exit /repo/synth/dc_fm_openroad/openroad_pr.tcl" \
     > "$work/openroad.log" 2>&1 || { echo "OR_FAIL tag=$tag rc=$?" >&2; return 1; }
+  if [[ $native_checkpoint == 1 ]]; then
+    grep -q '^NATIVE_POST_CTS_DONE top=groq_native_params$' "$work/openroad.log"
+    test -s "$work/post_cts.sdc" && test -s "$work/post_cts.odb"
+    return
+  fi
   grep -q "^OPENROAD_DONE top=$top tech=asap7" "$work/openroad.log" || return 1
   awk '/OR_METRICS_BEGIN/,/OPENROAD_DONE/' "$work/openroad.log" \
     | grep -E 'OR_METRICS|Design area|Corner |slack \(|Total |OPENROAD_DONE' | head -n 30 || tail -n 20 "$work/openroad.log"
@@ -96,6 +116,33 @@ run_fm_asap7() {
     > "$OUT_ROOT/fm_asap7/${tag}.log" 2>&1 || echo "FM_ASAP7_RC=$?"
   grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
 }
+
+if [[ $MODE == native_params || $MODE == native_imem || $MODE == native_cluster ]]; then
+  # No reduced-depth overrides. Everything below is single-threaded.
+  OR_CPUS=${OR_CPUS%%,*}
+  OR_THREADS=1
+  export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+  native_opts="-j 1 --unroll-limit=100000"
+  case "$MODE" in
+    native_params) rtl="rtl/groq_native_params.sv"; expected=80 ;;
+    native_imem) rtl="rtl/groq_pkg.sv rtl/groq_icu_slice.sv rtl/groq_native_imem.sv"; expected=$((8*16*4)) ;;
+    native_cluster) rtl=$(grep -v '^+' uvm_tb/vcs/native_layer/dut.f | xargs); expected=$((8*16*4+8*4+80+20*4*2*2)) ;;
+  esac
+  n="$OUT_ROOT/$MODE"
+  mkdir "$n"
+  sha256sum $rtl rtl/groq_banked_sram.sv rtl/groq_switch_elastic.sv rtl/groq_mxm_zero_select.sv "$SRAM_LIB" "$COMB_LIB" "$SEQ_LIB" "$DFF_MAP" >"$n/inputs.sha256"
+  OR_HOLD_MARGIN_PS=${OR_HOLD_MARGIN_PS:-35}
+  run_asap7_block "$MODE" "groq_$MODE" "$rtl" "${OR_NATIVE_PERIOD_NS:-2.00}" 0.40 25 1 1 "${OR_NATIVE_MEMORY:-14g}"
+  grep -F "ASAP7_SRAM_FLOORPLAN macros=$expected " "$n/openroad.log"
+  sha256sum --quiet -c "$n/inputs.sha256"
+  if [[ $native_checkpoint == 1 ]]; then
+    echo "ASAP7_NATIVE_CTS_DONE $MODE"
+    exit 0
+  fi
+  test -s "$n/global.odb"
+  echo "ASAP7_NATIVE_GRT_DONE $MODE"
+  exit 0
+fi
 
 if [[ $MODE == sampler_pipe ]]; then
   # Keep the 1200 ps setup constraint. Reserve margin during placement to

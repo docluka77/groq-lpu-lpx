@@ -298,7 +298,11 @@ if {$tech eq "sg13"} {
 
     # The chip is mapped with literal constants. Give each such load
     # a physical driver before computing area, placing cells and timing.
-    if {$top eq "groq_lpu_chip_top"} {
+    # Reproduce the saved parameter checkpoint for the separate GRT
+    # diagnostic. Only that branch materializes literals after CTS.
+    set native_checkpoint [expr {$top eq "groq_native_params" &&
+        [info exists ::env(OR_NATIVE_CHECKPOINT)] && $::env(OR_NATIVE_CHECKPOINT) eq "1"}]
+    if {!$native_checkpoint && ($top eq "groq_lpu_chip_top" || [string match groq_native_* $top])} {
         set flow_dir /repo/synth/dc_fm_openroad
         if {[info exists ::env(OR_FLOW_DIR)]} {set flow_dir $::env(OR_FLOW_DIR)}
         source $flow_dir/asap7_literal_ties.tcl
@@ -318,7 +322,42 @@ if {$tech eq "sg13"} {
         }
     }
     set has_sram [expr {[info exists ::env(OR_SRAM_MACROS)] && $::env(OR_SRAM_MACROS) eq "1" && [llength $sram_macros] > 0}]
-    if {$has_sram} {
+    if {[string match groq_native_* $top]} {
+        if {!$has_sram} {error "Native floorplan requires SRAM macros"}
+        set sorted_macros [lsort -dictionary -index 0 $sram_macros]
+        set n_mac [llength $sorted_macros]
+        set expected [dict get {groq_native_params 80 groq_native_imem 512 groq_native_cluster 944} $top]
+        if {$n_mac != $expected} {error "Expected $expected SRAM macros, got $n_mac"}
+        # Group the 4 width slices of a page. Alternate facing rows and
+        # reserve routing channels on both sides of each long memory edge.
+        set pitch_x 39.96
+        set pitch_y 216.00
+        set margin 27.00
+        set cols [expr {4*int(ceil(sqrt($n_mac*$pitch_y/$pitch_x)/4))}]
+        set rows [expr {int(ceil(double($n_mac)/$cols))}]
+        set die_w [expr {2*$margin+$cols*$pitch_x}]
+        set die_h [expr {2*$margin+$rows*$pitch_y}]
+        set side $die_w
+        initialize_floorplan -site asap7sc7p5t -die_area [list 0 0 $die_w $die_h] \
+            -core_area [list 5.4 5.4 [expr {$die_w-5.4}] [expr {$die_h-5.4}]]
+        source $pdk/openRoad/make_tracks.tcl
+        source $pdk/setRC.tcl
+        for {set i 0} {$i<$n_mac} {incr i} {
+            lassign [lindex $sorted_macros $i] name w h
+            if {$w>=$pitch_x || $h>=$pitch_y} {error "bad pitch for $name"}
+            set col [expr {$i % $cols}]
+            set row [expr {$i / $cols}]
+            set x [expr {$margin+$col*$pitch_x+9.72}]
+            set y [expr {$margin+$row*$pitch_y+24.57}]
+            set orient [expr {$row%2 ? "MX" : "R0"}]
+            place_macro -macro_name $name -location [list $x $y] -orientation $orient
+        }
+        # Avoid a million-bin grid on sparse macro blocks. The standard
+        # cells still need room for the hold buffers on the host pins.
+        set gp_dens [expr {$top eq "groq_native_cluster" ? 0.40 : 0.06}]
+        puts "ASAP7_SRAM_FLOORPLAN macros=$n_mac die_w=$die_w die_h=$die_h"
+        write_db $work/macro_floorplan.odb
+    } elseif {$has_sram} {
         set sorted_macros [lsort -dictionary -index 0 $sram_macros]
         set n_mac [llength $sorted_macros]
         set per_row [expr {($n_mac + 1) / 2}]
@@ -454,7 +493,9 @@ if {$tech eq "sg13"} {
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
     place_pins -hor_layers M4 -ver_layers M5
-    if {$top eq "groq_lpu_chip_top" && [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"} {
+    if {$top in {groq_native_params groq_native_imem}} {
+        global_placement -density $gp_dens -bin_grid_count 128 -timing_driven
+    } elseif {$top eq "groq_lpu_chip_top" && [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"} {
         # Avoid the area jump from retained resizing inside Nesterov.
         # Reweight once while placement is still virtual. Physical repair
         # follows convergence under the same TT/SS timing constraints.
@@ -469,7 +510,12 @@ if {$tech eq "sg13"} {
     estimate_parasitics -placement
     repair_design
     detailed_placement
-    if {$has_sram} {
+    if {[string match groq_native_* $top]} {
+        clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R \
+            -buf_list {BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R} -obstruction_aware \
+            -sink_clustering_enable -sink_clustering_size 4 -sink_clustering_max_diameter 65
+        repair_clock_nets -max_wire_length 80
+    } elseif {$has_sram} {
         clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R -buf_list {BUFx2_ASAP7_75t_R BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R} -obstruction_aware
     } else {
         clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R -buf_list {BUFx2_ASAP7_75t_R BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R}
@@ -477,7 +523,7 @@ if {$tech eq "sg13"} {
     detailed_placement
     set_propagated_clock [all_clocks]
     estimate_parasitics -placement
-    if {[llength [$block getInsts]] > 100000} {
+    if {[llength [$block getInsts]] > 100000 || [string match groq_native_* $top]} {
         puts "=== OR_POST_CTS_CHECKPOINT top=$top tech=$tech die_side_um=$side period_ns=$period period_ps=$period_ps ==="
         report_design_area
         report_worst_slack -max -digits 4
@@ -485,6 +531,10 @@ if {$tech eq "sg13"} {
         report_tns -digits 4
         write_sdc $work/post_cts.sdc
         write_db $work/post_cts.odb
+        if {$native_checkpoint} {
+            puts "NATIVE_POST_CTS_DONE top=$top"
+            exit
+        }
     }
     set repair_tns 25
     if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
@@ -500,7 +550,8 @@ if {$tech eq "sg13"} {
             error "OR_HOLD_MARGIN_PS must be nonnegative"
         }
         puts "ASAP7 hold repair margin $hold_margin_ps ps"
-        repair_timing -hold -hold_margin $hold_margin_ps -max_buffer_percent 30
+        set hold_buffers [expr {[string match groq_native_* $top] ? 90 : 30}]
+        repair_timing -hold -hold_margin $hold_margin_ps -max_buffer_percent $hold_buffers
         detailed_placement
         check_placement
     }
@@ -541,7 +592,7 @@ puts "=== OR_METRICS_END ==="
 write_db $work/global.odb
 write_sdc $work/global.sdc
 write_verilog $work/routed_netlist.v
-if {$tech eq "asap7" && $top eq "groq_lpu_chip_top"} {
+if {$tech eq "asap7" && ($top eq "groq_lpu_chip_top" || [string match groq_native_* $top])} {
     check_setup -verbose > $work/setup_coverage.rpt
     foreach corner {tt ss} {
         foreach delay {max min} {

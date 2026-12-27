@@ -1,0 +1,74 @@
+{
+  "top": "groq_native_params",
+  "tie_audit": {
+    "constant_padding_inputs": 560,
+    "direct_tielo_drivers": 560,
+    "unconstrained_reported": 560,
+    "other_unconstrained": 0
+  },
+  "backend": "v2.0-17598-ga008522d8",
+  "period_ns": 2.0,
+  "stage": "global routing with estimated parasitics",
+  "checkpoint": "post_cts with literal ties, no setup or hold repair",
+  "sram_timing": "same TT table for both standard cell corners",
+  "macros": 80,
+  "die_um": [
+    1013.04,
+    918.0
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 1669279,
+  "warnings": {
+    "STA-1212": 20
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": -310.8878,
+      "status": "VIOLATED",
+      "nonpositive_paths": 273
+    },
+    "tt_hold": {
+      "slack_ps": -885.6379,
+      "status": "VIOLATED",
+      "nonpositive_paths": 3039
+    },
+    "ss_setup": {
+      "slack_ps": -795.7521,
+      "status": "VIOLATED",
+      "nonpositive_paths": 1024
+    },
+    "ss_hold": {
+      "slack_ps": -1223.965,
+      "status": "VIOLATED",
+      "nonpositive_paths": 3389
+    }
+  },
+  "electrical": {
+    "max slew": 170,
+    "max capacitance": 0
+  },
+  "coverage_lines": 561,
+  "coverage_head": [
+    "Warning: There are 560 unconstrained endpoints.",
+    "  replica[0].bank.hard.depth[0].width[0].ram/wd_in[32]",
+    "  replica[0].bank.hard.depth[0].width[0].ram/wd_in[33]"
+  ],
+  "sha256": {
+    "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+    "groq_native_params_mapped.v": "b3e00cea46343a58813dba73ae349023304d785cc37f5b3dfd405054d1f10aed",
+    "global.sdc": "c1c0651ccd13856f1b0cdc5fbd464fcfafe3cf1d258647a0986d001ef1cf333f",
+    "global.odb": "45b92eaa0b2dff71f590b821dc1089d497962971f433104179868b026f654981",
+    "openroad.log": "133b0b1becfeec6f6349a6b9fa9281485b3149cdf9d0179707cc83b9b7e8ed25",
+    "post_cts.odb": "308bc4c51dc6b9d01fe919ded298fc7d45af4bc75039df76870942f9b6b3c317",
+    "post_cts.sdc": "3bf37c3d3647ef8788c5762b65ff13aa2431281ea167379fdf8eebe0763bed9c",
+    "routed_netlist.v": "77cdd19da7a745d5ef2bd19f690e01b1f4b79f953e1f9d25142122a37e89381a",
+    "setup_coverage.rpt": "4c138a413c4dea6c268a950a0d869b6f93d655f5b98b2368d962afc9ca22ddf6",
+    "limits.rpt": "20a7b5e41f1a92d6382b139c7a709d1d1f1b0040c7331ca5c24a14c66175768c"
+  }
+}

@@ -135,3 +135,56 @@ The design is specialized for the compiled issue classes and legal
 operand indices in this profile. Arbitrary multi-writer programs are
 outside the tested schedule. The local register groups still have
 combinational reads. The macro count excludes those groups.
+
+## Parameter block physical diagnostic
+
+[Machine-readable results and file digests](native_params_grt.json)
+cover only `groq_native_params`. On node02, Yosys 0.53+81 mapped the
+block to ASAP7 RVT cells and 80 predictive 2048×39 abstracts. OpenROAD
+v2.0-17598-ga008522d8 placed them in 1013.04 × 918 µm, built the clock
+tree and completed global routing. The run used one logical CPU (61),
+one thread and a 14 GiB container limit. The clock period was 2000 ps
+with 10% I/O delays. Wire length was 1,669,279 µm and the router reported
+0/0/0 overflow.
+
+| Standard cell corner | Setup slack (ps) | Setup paths ≤ 0 | Hold slack (ps) | Hold paths ≤ 0 |
+|---|---:|---:|---:|---:|
+| TT | −310.8878 | 273 | −885.6379 | 3,039 |
+| SS | −795.7521 | 1,024 | −1,223.9650 | 3,389 |
+
+**Timing remains open.** The worst SS setup path runs from stripe 0,
+page 1, width 3, read bit 7 to line_o[124]. The worst SS hold path
+runs from data_i[38] to stripe 7, page 0, width 0, write bit 38.
+There were 170 transition violations and zero capacitance violations.
+The log also contains 20 STA-1212 Liberty warnings. TT and SS differ
+for the standard cells. The two SRAM Liberty files have identical
+tables after the library name. This measurement uses estimated global
+route parasitics. Detailed routing, DRC, extracted timing and foundry
+signoff remain outstanding.
+
+In the repair experiment, setup recovery left violations. Hold repair
+found 2,987 violating endpoints, inserted 8,559 buffers and stopped at
+RSZ-0060. The table comes from a separate route starting at the saved
+post-CTS ODB and SDC before either repair pass. No failed ECO is included.
+
+The first diagnostic export left the padding net `zero_` undriven.
+The accepted route inserted one TIELO per padding input, repeated
+legalization and checked placement. OpenSTA lists 560 unconstrained
+endpoints. The audit matched every one to the correct constant pin in
+the exported netlist, including 16 × 7 unused LUT bits and 8 × 2 × 28
+unused line bits. No other endpoints appear in that report. The first
+export fails the same audit. No false paths were added.
+
+To repeat the diagnostic, use a fresh output root with the existing
+ASAP7 platform, compatibility image and a single allocated CPU. The
+archived run used the checkpoint saved by the repair experiment.
+The dedicated stop mode below saves that stage without running the
+failed repair. The normal modes `native_params`, `native_imem` and
+`native_cluster` insert ties before floorplanning and attempt repair.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_asap7_7nm_signoff.sh" "$out" native_params_cts
+bash "$flow/native_route_checkpoint.sh" "$out/native_params" "$out/route"
+cat "$out/route/measurements.json"
+```
