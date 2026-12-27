@@ -404,3 +404,41 @@ bash "$flow/run_native_dc_partitions.sh" "$RUN/memory_parts" "$dc" "$new"
 `--subtree` limits the check to the named dependency closure. The cluster
 root always requires complete assembly. These are structural checks.
 Equivalence of a different standalone netlist cannot certify these exports.
+
+## Hierarchy reuse before the ASAP7 technology map
+
+The first full-cluster Yosys 0.53+81 process on node02 stopped in
+TECHMAP with `std::bad_alloc` under a 14 GiB virtual-memory limit.
+There was no mapped netlist or OpenROAD output from that attempt.
+The original post-slang checkpoint and input digests survived.
+
+The [recovery census](native_reuse_census.json) compares a second
+elaboration representation against that exact checkpoint. The
+[reduction script](../synth/dc_fm_openroad/native_rtlil_reuse.py)
+shares module definitions only after matching bodies, attributes,
+parameters and child types. It permits a one-to-one renaming of
+declared private Yosys auto/procmux names. Each original definition is
+checked against its representative again after serialization. This
+reduced the file from 268,481,655 to 81,234,640 bytes and the definition
+count from 4,903 to 192. The expanded hierarchy still has 5,845
+instances below the root, including all 944 SRAM instances.
+
+Yosys independently reloaded the reduced RTLIL. The complete expanded
+statistics section matched, including 662,829 cells and 788,365 logical
+memory bits before cleanup. After `opt_clean`, `check -assert` reported
+zero problems. These numbers describe the synthesis input. Cell
+mapping, equivalence and routed timing require separate checks.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_native_shared_map.sh" "$pr/native_cluster" "$RUN/reuse" census
+```
+
+The measurements used the same definition-reuse script and Yosys
+commands in a run directory. The portable entry point was checked
+with `bash -n`. Its optional `map` mode continues from the census in
+the same invocation, saves intermediate RTLIL and targets a 2 ns
+ABC delay. Use a fresh output directory. Both synthesis attempts
+used one worker with a 14 GiB address-space cap. The initial worker
+was moved from CPU 61 to 63 and paused for 56 seconds during shared
+host paging. The retry used CPU 63 at reduced priority.

@@ -1,0 +1,31 @@
+{
+  "scope": "Post-elaboration RTLIL hierarchy and opt_clean before technology mapping",
+  "original": 4903,
+  "shared": 192,
+  "instances": 5845,
+  "macros": 944,
+  "sha256": {
+    "initial.il": "1604cb539da2e298353ae77a2d40c76aa20a8c8cfb31151fe5b352202652a4d7",
+    "shares.il": "4bc7de4007b70fc091fdb91eeda16dfc7f99cab807a1349ba9bfe408e5638f13"
+  },
+  "file_sizes_bytes": {
+    "initial.il": 268481655,
+    "shares.il": 81234640,
+    "cleaned.il": 65570851
+  },
+  "expanded_stats_equal": true,
+  "expanded_before_opt_clean": {
+    "wires": 1184762,
+    "wire_bits": 16579970,
+    "public_wires": 40470,
+    "public_wire_bits": 3611182,
+    "ports": 24185,
+    "port_bits": 1503192,
+    "memories": 218,
+    "memory_bits": 788365,
+    "processes": 0,
+    "cells": 662829
+  },
+  "check_problems": 0,
+  "cleaned_sha256": "574c6e38c30a61b6ad7e74a02baf0216ba30be5c1b5081dae44faf885aa5c9c4"
+}
