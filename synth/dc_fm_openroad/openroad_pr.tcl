@@ -335,6 +335,18 @@ if {$tech eq "sg13"} {
         set margin 27.00
         set cols [expr {4*int(ceil(sqrt($n_mac*$pitch_y/$pitch_x)/4))}]
         set rows [expr {int(ceil(double($n_mac)/$cols))}]
+        set compact [expr {$top eq "groq_native_imem" &&
+            [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"}]
+        if {$compact} {
+            # 8 independent slots in a 4x2 array. Within a slot, group all
+            # sixteen pages of a 39-bit lane in a single 4x4 rectangle.
+            set pitch_x 26.46
+            set pitch_y 178.20
+            set margin 13.50
+            set cols 64
+            set rows 8
+            set sites {}
+        }
         set die_w [expr {2*$margin+$cols*$pitch_x}]
         set die_h [expr {2*$margin+$rows*$pitch_y}]
         set side $die_w
@@ -347,8 +359,20 @@ if {$tech eq "sg13"} {
             if {$w>=$pitch_x || $h>=$pitch_y} {error "bad pitch for $name"}
             set col [expr {$i % $cols}]
             set row [expr {$i / $cols}]
-            set x [expr {$margin+$col*$pitch_x+9.72}]
-            set y [expr {$margin+$row*$pitch_y+24.57}]
+            if {$compact} {
+                set key [string map [list "\\" ""] $name]
+                if {![regexp {^banks\[([0-7])\]\.bank[./]hard\.depth\[([0-9]+)\]\.width\[([0-3])\]\.ram$} $key _ bank page lane] ||
+                    $page>=16} {error "IMEM hierarchy mismatch: $name"}
+                set col [expr {($bank%4)*16+4*$lane+$page%4}]
+                set row [expr {($bank/4)*4+$page/4}]
+                if {[dict exists $sites $col,$row]} {error "duplicate IMEM location"}
+                dict set sites $col,$row $key
+                set x [expr {$margin+$col*$pitch_x+3.078}]
+                set y [expr {$margin+$row*$pitch_y+5.67}]
+            } else {
+                set x [expr {$margin+$col*$pitch_x+9.72}]
+                set y [expr {$margin+$row*$pitch_y+24.57}]
+            }
             set orient [expr {$row%2 ? "MX" : "R0"}]
             place_macro -macro_name $name -location [list $x $y] -orientation $orient
         }
@@ -493,7 +517,10 @@ if {$tech eq "sg13"} {
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
     place_pins -hor_layers M4 -ver_layers M5
-    if {$top in {groq_native_params groq_native_imem groq_native_kv}} {
+    if {$top eq "groq_native_imem" && $compact} {
+        global_placement -density $gp_dens -bin_grid_count 128 -timing_driven \
+            -timing_driven_net_reweight_overflow {45} -keep_resize_below_overflow 0.1
+    } elseif {$top in {groq_native_params groq_native_imem groq_native_kv}} {
         global_placement -density $gp_dens -bin_grid_count 128 -timing_driven
     } elseif {$top eq "groq_lpu_chip_top" && [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"} {
         # Avoid the area jump from retained resizing inside Nesterov.
@@ -509,6 +536,12 @@ if {$tech eq "sg13"} {
     }
     estimate_parasitics -placement
     repair_design
+    if {$top eq "groq_native_imem" && $compact} {
+        write_db $work/sized.odb
+        write_sdc $work/sized.sdc
+        puts "IMEM_SIZED_CHECKPOINT"
+        if {[info exists ::env(IMEM_STOP_AT_SIZED)] && $::env(IMEM_STOP_AT_SIZED) eq "1"} {exit}
+    }
     detailed_placement
     if {[string match groq_native_* $top]} {
         clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R \

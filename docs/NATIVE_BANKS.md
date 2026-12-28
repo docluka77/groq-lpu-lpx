@@ -746,3 +746,60 @@ OR_NATIVE_MEMORY=20g bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/full" native_cl
 OR_NATIVE_MEMORY=16g bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/imem" native_storage_mapped "$RUN/gates" imem
 openroad -no_init -exit "$flow/native_imem_floorplan.tcl"
 ```
+
+## Compact IMEM global route
+
+OpenROAD v2.0-17598-ga008522d8 completed CTS and global routing for the
+full-depth IMEM extracted from the assembled ASAP7 cluster on node02.
+The [measurements and file hashes](native_imem_grt.json) refer only to
+this 512-macro subtree. Estimated routing parasitics give the following
+worst slack and path counts at 2.00 ns with 200 ps I/O delays.
+
+| Standard-cell corner | Setup (ps) | Hold (ps) | Nonpositive setup paths | Nonpositive hold paths |
+|---|---:|---:|---:|---:|
+| TT | −3,112.2170 | −1,608.7848 | 8,000 | 26,008 |
+| SS | −4,623.5381 | −2,272.3320 | 8,264 | 26,008 |
+
+Both worst setup paths end at `fault_o`. Both worst hold paths start at
+`data_i[1]` and reach bank 2, page 3, width lane 0. The run reports
+1,137 slew and one capacitance violation. The
+[pin checker](../synth/dc_fm_openroad/native_imem_pins.py) matched all
+1,536 unconstrained endpoints to individually driven zero padding
+in the routed netlist. The other 18,432 write pins are live data lanes.
+The SRAM timing tables are identical between corners. This diagnostic
+includes design and clock-net repair but no post-CTS setup or hold
+repair. Timing, detailed routing, DRC and full-cluster closure remain open.
+
+The compact floorplan groups the 16 pages of each 39-bit lane in a
+4 × 4 array. All eight slots fit in 1,720.44 × 1,452.60 µm. The new
+floorplan and placement reweight schedule together reduced the number
+of long wires seen by repair from 17,337 to 6,471 and inserted buffers
+from 71,973 to 23,108. The earlier layout and compact layout hit 16
+and 18 GiB container limits respectively after sizing. The isolated
+detailed placement attempt hit 22 GiB and was released before further
+work. No SRAMs, words or port widths were reduced.
+
+The [sparse row legalizer](../synth/dc_fm_openroad/native_sparse_imem.py)
+runs outside OpenROAD between database checkpoints. It uses free
+intervals for a single-height ASAP7 grid with no additional regions or
+blockages. An independent occupancy sweep checks row alignment,
+orientation, unchanged masters, fixed macro boxes, core containment and
+overlaps on the exported OpenDB geometry. The two checks covered 61,605
+and 62,727 standard cells. This is a custom legality check. The stock
+OpenROAD detailed placer and its placement checker did not complete on
+this layout. CTS saw 1,496 sinks and created 610 clock nets. Global
+wirelength was 7,204,989 µm, with 0/0/0 horizontal, vertical and total
+overflow.
+
+All stages used CPU 21, one thread per process. Starting from the
+sized checkpoint, a second run through CTS reproduced every row and
+instance record at all three stages. The first bytewise SDC comparison
+stopped on the generated time comment. Only that one comment differed
+in each of the three files. The route was measured once.
+
+```bash
+flow=synth/dc_fm_openroad
+IMEM_STOP_AT_SIZED=1 OR_NATIVE_MEMORY=18g bash "$flow/run_asap7_7nm_signoff.sh" \
+    "$RUN/compact" native_storage_mapped "$RUN/gates" imem
+bash "$flow/run_native_imem_sparse.sh" "$RUN/compact/native_imem" "$RUN/sparse"
+```

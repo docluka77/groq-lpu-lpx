@@ -8,6 +8,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/asap7_signoff_true}")
 MODE="${2:-slices}"
 native_checkpoint=0
+if [[ ${IMEM_STOP_AT_SIZED:-0} == 1 ]]; then
+  [[ $MODE == native_storage_mapped && ${4:-} == imem && ${OR_NATIVE_PERIOD_NS:-2.00} == 2.00 ]] || exit 2
+  OR_STABLE_GPL=1
+fi
 if [[ $MODE == native_params_cts ]]; then
   MODE=native_params
   native_checkpoint=1
@@ -90,13 +94,18 @@ run_asap7_physical() {
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
     -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -e OR_NATIVE_CHECKPOINT="$native_checkpoint" -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
+    -e IMEM_STOP_AT_SIZED="${IMEM_STOP_AT_SIZED:-0}" -e OR_NATIVE_CHECKPOINT="$native_checkpoint" -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
     -e OR_HOLD_MARGIN_PS="${OR_HOLD_MARGIN_PS:-0}" -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
     -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \
     -e OR_REPAIR_HOLD="$rep_hold" -e OR_SRAM_MACROS="$sram_mac" \
     ubuntu:22.04 bash -lc "source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:\$LD_LIBRARY_PATH && openroad -no_init -exit /repo/synth/dc_fm_openroad/openroad_pr.tcl" \
     > "$work/openroad.log" 2>&1 || { echo "OR_FAIL tag=$tag rc=$?" >&2; return 1; }
+  if [[ $top == groq_native_imem && ${IMEM_STOP_AT_SIZED:-0} == 1 ]]; then
+    grep -q '^IMEM_SIZED_CHECKPOINT$' "$work/openroad.log"
+    test -s "$work/sized.sdc" && test -s "$work/sized.odb"
+    return
+  fi
   if [[ $native_checkpoint == 1 ]]; then
     grep -q '^NATIVE_POST_CTS_DONE top=groq_native_params$' "$work/openroad.log"
     test -s "$work/post_cts.sdc" && test -s "$work/post_cts.odb"
@@ -176,6 +185,10 @@ PYCOUNT
   grep -F "ASAP7_SRAM_FLOORPLAN macros=$expected " "$n/openroad.log"
   sha256sum --quiet -c "$n/inputs.sha256" "$n/flow.sha256"
   (cd "$n"; sha256sum --quiet -c copied.sha256)
+  if [[ $tag == native_imem && ${IMEM_STOP_AT_SIZED:-0} == 1 ]]; then
+    echo ASAP7_NATIVE_IMEM_SIZED
+    exit 0
+  fi
   python3 -B synth/dc_fm_openroad/native_bank_grt.py "$n" "$ASAP7_PDK" >"$n/route.json"
   echo ASAP7_NATIVE_GRT_DONE "$tag"
   exit 0
