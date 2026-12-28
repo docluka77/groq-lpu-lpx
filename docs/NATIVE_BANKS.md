@@ -647,3 +647,52 @@ the same Tcl and individual gate, SVF and RTL files from the assembly.
 ```bash
 bash synth/dc_fm_openroad/run_native_leaf_fm.sh "$RUN/leaf_fm" "$elab" "$partitions" mapped2
 ```
+
+## Complete ASAP7 gate map
+
+The [gate inventory](native_asap7_gates.json) covers the complete
+`groq_native_cluster` hierarchy on node02. Yosys 0.53+81 and ABC mapped
+18 groups against ASAP7 RVT TT with a 2,000 ps ABC target. The assembled
+552,607,145-byte Verilog file contains 192 logic module definitions.
+Expanding the hierarchy gives **15,323,298 standard cells** and
+**944 fakeram7_2048x39 instances**. These counts precede placement,
+tie-cell insertion, buffering and clock-tree synthesis. The target is a
+mapper input. It gives no measured clock frequency.
+
+The run started from the checked aligned table checkpoint above. A
+partial techmap deferred division, ALU and multiply-accumulate cells.
+Mapping all top-level dividers together exceeded the 14 GiB process
+address-space limit. All 32 signed 64-bit divisions by 2,130,706,432
+now use separate instances of one identical definition. Re-expanding
+the calls reproduced the original RTLIL byte for byte. This raises the
+expanded instance count below the root from 5,845 to 5,877 including
+SRAMs, without sharing an arithmetic unit across cycles.
+
+The first eight definitions in g00 completed with default ABC. The
+default g01 ABC run was stopped after an hour without a mapped result.
+The retry reused the hash-checked flop checkpoint and ran ABC with
+`-fast` for g01 through g17. All groups ran sequentially on one pinned
+CPU at a time (63, then 21), with one library thread and a 14 GiB
+per-process limit. The flow uses the explicit sequential-cell map and
+`setundef -zero`. There were 190 ABC messages about multi-output gates
+and six about combinational networks. Yosys reported zero problems
+at the input and output checks of every group.
+
+The assembler verifies all six file hashes per group, all port
+declarations including those at partition boundaries, child names and
+types, emitted cell multiplicities, reachability and absence of
+unmapped cells. A separate Verilog traversal recovered all 944 SRAMs.
+The first audit missed a final port when splitting RTLIL on a newline.
+Retaining that newline allowed the same port comparison to pass on the
+unchanged mapped groups. This is a structural audit. The class.db
+Formality proofs and the RTL replay do not establish functional
+equivalence of the ASAP7 gate netlist.
+
+For a fresh replay, use the aligned directory from the previous stage.
+The launcher combines the measured steps and regenerates the flop
+checkpoint instead of depending on any failed run's artifacts.
+
+```bash
+bash synth/dc_fm_openroad/run_native_gate_map.sh "$RUN/aligned" "$RUN/gates"
+(cd "$RUN/gates" && sha256sum -c map.sha256)
+```
