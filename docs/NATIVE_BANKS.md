@@ -557,3 +557,43 @@ boundary between the coarse and fine synthesis passes. All three
 hierarchy counts were expanded independently from the saved RTLIL.
 This is a structural checkpoint before standard-cell mapping. Run
 `run_native_shared_map.sh` in `map` mode as above to reproduce it.
+
+## Aligned reads after memory expansion
+
+The first fine synthesis attempt hit `std::bad_alloc` in TECHMAP at a
+14 GiB address-space limit. Yosys was paused for 68 and 58 seconds
+during shared-host paging. The [recovery](native_table_map.json)
+resumed from the exact coarse file, ran memory expansion and saved a
+new checkpoint before technology mapping. Its zero generic memories
+mean these arrays were lowered to logic. There are still 944 dedicated
+SRAM instances. The register scratch rows remain separate from SRAM.
+
+The [lowering pass](../synth/dc_fm_openroad/native_table_lower.py)
+recognizes a signed shift address with a fixed zero sign and 7 to 10
+low zero bits. It builds one mux input per possible index. Bits outside
+the operand keep their original undefined value. The top had 194
+candidates at the earlier coarse checkpoint. After optimization, 162
+top-level shifts fit the exact pattern and 27 were left unchanged.
+In the expanded design the shiftx count fell from 350 to 188. The
+bmux count increased from 831 to 993. Both Yosys checks reported zero
+problems and the expanded cell count stayed at 431,123.
+
+The pass decoded every table into source-bit identities, including
+36,192 undefined bits among 73,216 bit positions at 2,456 addresses.
+An [independent probe](../synth/dc_fm_openroad/native_table_probe.py)
+reread the original and modified cells and checked selector and result
+connections. Yosys expanded the actual tables with bmuxmap. Icarus
+compared 4,896 simultaneous output bits with variable part-selects
+using four-state equality over all 32 binary control codes. The 16
+data patterns encode each input bit's identity and include all zero
+and all one. This isolates selector behavior. It does not prove
+whole-netlist equivalence or timing.
+
+```bash
+bash synth/dc_fm_openroad/run_native_table_map.sh "$mapped/native_cluster" "$RUN/aligned"
+```
+
+The first argument is the directory with the recorded coarse checkpoint.
+The consolidated launcher was syntax-checked. The measured run used
+the same two Python files and tool commands in two sequential jobs
+on CPU 63. Both jobs used a 14 GiB virtual-memory limit and one worker.

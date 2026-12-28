@@ -1,0 +1,40 @@
+{
+  "scope": "Native post-memory_map RTLIL before TECHMAP",
+  "host": "rgsver (node02)",
+  "tool": "Yosys 0.53+81",
+  "test_tool": "Icarus Verilog 13.0 (devel) s20250103-36-gea26587b5",
+  "cpu": 63,
+  "workers": 1,
+  "virtual_memory_limit_GiB": 14,
+  "counts": {
+    "replaced": 162,
+    "addresses": 2456,
+    "output_bits": 73216,
+    "x_padding_bits": 36192,
+    "unchanged_top_shiftx": 27
+  },
+  "sha256": {
+    "ready.il": "6e63d34f51efb706e5405cad34fc523d9ddb14ae95988a32ef4d86418cef9a92",
+    "aligned.il": "f83324a72bf2b989362454a5c35e52236786b46577ff29baf8dda026f19fd797",
+    "align.json": "bb65da953d402ffe34186c44962b168dc39d2230bf00947a068c3b2b9a2ab766",
+    "probe.il": "426aeb9182697806dcfc0532fd8201070cadd33ec9af70dbf0ee0bfeceaf321f",
+    "probe.v": "1154c915cc3f41bae136799795016392e3c90b0cdc2f1d260eb1d6d4cd15e954",
+    "probe_tb.sv": "1133700519ed090d2229907f3bedf09f78495c0547201eff6b1a73fd4a5beba1",
+    "test.out": "3cc90040638ea9a839b0c565485159edaeea64a9feb957315979d9e6ebcda806"
+  },
+  "test": "NATIVE_TABLES_PASS cells=162 width=4896 patterns=16 controls=32",
+  "ready": {
+    "Number of cells:": 431123,
+    "Number of memories:": 0,
+    "$bmux": 831,
+    "$shiftx": 350,
+    "fakeram7_2048x39": 944
+  },
+  "aligned": {
+    "Number of cells:": 431123,
+    "Number of memories:": 0,
+    "$bmux": 993,
+    "$shiftx": 188,
+    "fakeram7_2048x39": 944
+  }
+}
