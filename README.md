@@ -110,6 +110,12 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[Twelve bank-address control taps](docs/CHIP_BANK_ADDRESS_TIMING.md)
+bring the default-engine chip to 6,617 TT and 33,920 SS failing setup
+endpoints, down from 11,161 and 33,938 on F. The carry-save variant
+has better worst slack but more failing endpoints. Both miss 1200 ps
+before placement on predictive ASAP7.
+
 [DOT with two FIFO load changes](docs/DOT_CSA_MEMORY.md) clears 1,000
 TT failures on the trial map. A further IMEM tap clears 5,877 TT failures
 from one fixed launch and zero globally. The two corners still fail setup.

@@ -1,5 +1,10 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Shared bank-address control](CHIP_BANK_ADDRESS_TIMING.md) removes a
+> further 3,191 TT failures on the sibling map and 455 on J. SS counts
+> stay flat. The two buffer cuts preserve their respective raw maps.
+> Placement, extracted timing and chip RTL-to-gate LEC are still open.
+
 > [IMEM sibling tap](IMEM_GRANT_TIMING.md) preserves buffer connectivity
 > across 584,441 sinks and removes 1,353 TT and 18 SS failing endpoints
 > from F. Neither setup corner closes. This is a pre-placement map ECO.

@@ -74,6 +74,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[12 个存储体地址控制负载优化](docs/CHIP_BANK_ADDRESS_TIMING.md)叠加 IMEM 并列抽头后，默认 DOT 缩存储全芯片的 TT/SS 违例从 F 版 11,161/33,938 个降至 6,617/33,920 个。归约树实验版的最差裕量更好，违例端点更多。两版均为预测型 ASAP7 布局前结果，1200 ps 尚未闭合。
+
 [DOT 与存储控制组合实验](docs/DOT_CSA_MEMORY.md)在归约树试验网表上优化两处 FIFO 负载，TT 全局减少 1,000 个违例。后续 IMEM 抽头在固定起点下消除 5,877 个 TT 违例，但全局违例数未降。两角仍未闭合。
 
 [IMEM 行命中到 DMA 存储控制的缓冲优化](docs/IMEM_GRANT_TIMING.md)在使用默认 DOT 的 F 网表上消除了 1,353 个 TT、18 个 SS 违例，两角均无新增违例。各有 18 个端点裕量下降。1200 ps 布局前仍有 9,808/33,920 个违例端点，与下方 DOT 实验分开计量。
