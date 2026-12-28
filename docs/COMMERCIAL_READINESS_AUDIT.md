@@ -23,6 +23,11 @@
 > the full proof with 58 logic levels. The older build retains 31 unverified bits.
 > Both ASAP7 RTL-to-gates equivalence and chip setup closure remain open.
 
+> [FIFO pointer candidate](CHIP_FIFO_TIMING.md) reduced TT failures
+> from 11,822 to 11,161 on the same map. SS still has 33,938 failures.
+> The 584,441-point buffer cut and structural check leave full-chip
+> RTL-to-netlist equivalence and both setup corners open.
+
 > [Critical DOT loads](CHIP_DOT_LOADS.md) improved setup on the reduced
 > `4ab2e8c` chip at 1200 ps. Pre-placement TT/SS still fail at
 > −943.3392/−2025.0275 ps. Structural recovery covers nine direct pins,
