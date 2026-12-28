@@ -1351,3 +1351,86 @@ bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/import" native_cluster_import "$RUN/
 python3 -B "$flow/test_native_cluster_import.py" "$RUN/import/native_cluster"
 python3 -B "$flow/test_native_output_alias.py" "$RUN/import/native_cluster"
 ```
+
+## Matrix SRAM partitions
+
+The [measurement file](native_matrix_storage.json) covers all three
+distinct storage designs in the mapped matrix engine. The [extractor](../synth/dc_fm_openroad/native_matrix_storage.py)
+checks instance paths against the entire 192-definition import. The
+matrix has eight 2,048 × 144 instruction banks of four macros each,
+15 copies of one 16-macro MEM and one other 16-macro definition for
+chip 7 west. These account for the remaining **288 macro instances**
+in the 944-macro map after IMEM (512), CFG (80) and KV (64).
+
+**These are isolated routes of three definitions.** Each repeated
+definition was placed once. The measurements exclude parent wires,
+cross-partition clocks, and the rest of the 15.33 M-cell implementation.
+The three earlier storage measurements used the maps identified in their
+respective reports. No claim of full-cluster timing follows from adding
+these macro counts.
+
+OpenROAD v2.0-17598-ga008522d8 used a 2 ns clock, TT and SS RVT standard
+cells and identical TT fakeram tables for both corners. Values are worst
+slack in ps using estimated global-route parasitics. Each run finished
+with 0/0/0 global routing overflow and zero maximum capacitance violations.
+
+| Partition | TT setup | TT hold | SS setup | SS hold | Slew violations | Wire µm |
+|---|---:|---:|---:|---:|---:|---:|
+| Instruction bank, raw | +1416.4709 | +59.0933 | +1357.3760 | +17.7163 | 13 | 24281 |
+| Instruction bank, buffered | +1416.4709 | +59.0933 | +1357.3760 | +17.7163 | 0 | 25128 |
+| MEM, shared definition | −1512.1255 | +2.1851 | −2773.1321 | −36.2732 | 167 | 669104 |
+| MEM, chip 7 west | −1512.1255 | +2.1851 | −2773.1321 | −36.2732 | 167 | 669104 |
+
+The first instruction-bank hold repair requested 35 ps extra margin
+and reached RSZ-0060 after inserting 101 buffers. At zero extra margin
+both runs retained all four SRAM clock sinks and added 39 hold buffers.
+The [buffered trial](../synth/dc_fm_openroad/native_kernel_buffers.py)
+inserted one driver on each address and control wire feeding the four
+macros. The two SDCs differ only in the timestamp. The 13 new buffers
+are physical changes to the isolated bank. The assembled map still
+contains the original bank. Each of the 12 unconstrained endpoints
+was a separate grounded padding input.
+
+The two MEM exports were independently extracted and routed. Both
+contain 19,051 standard cells before placement, including 296 identity
+buffers. Both have 1,557 clock sinks and 4,278 hold buffers. All 64
+unconstrained endpoints per MEM were individually traced to distinct
+TIELOs on 16 address-extension pins and 48 data padding pins. All 16
+syndrome outputs now have drivers. The checks rejected 24 mutations
+on the four routed exports. RSZ-0065 and 20 STA-1212 warnings remain
+per run. Both MEMs also emitted RSZ-0062. Their SS reports each have
+726 nonpositive setup paths and 97 nonpositive hold paths.
+
+**VCS X-2025.06-SP1** replayed the unmodified global-route exports with
+the ASAP7 functional models at default delay, without SDF. Each
+instruction bank passed all 2,048 words (294,912 bits). Each MEM passed
+all 4,096 rows (524,288 bits) and 144 single-bit error injections. The
+[testbench](../synth/dc_fm_openroad/tb_matrix_memory.sv) derives Hamming
+positions independently and checks the syndrome including the overall
+parity bits that were [undriven in both earlier exports](#output-aliases-at-sram-boundaries).
+Each of the four replays detected a deliberately corrupted first write.
+The MEM builds each emitted 141 TFIPC warnings. Neither instruction bank
+build emitted a VCS compile warning. The runs used one thread on CPU 21
+of node02 and a 6 GiB limit per OpenROAD process.
+
+Use the [corrected import](#output-aliases-at-sram-boundaries). Use new
+output paths for each run. Omit `OR_NATIVE_KERNEL_BUFFERS` for the raw
+instruction bank.
+
+```bash
+flow=synth/dc_fm_openroad
+export OR_NATIVE_PERIOD_NS=2.00 OR_NATIVE_MEMORY=6g
+OR_HOLD_MARGIN_PS=0 OR_NATIVE_KERNEL_BUFFERS=1 \
+  bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/bank" native_matrix_mapped \
+    "$RUN/gates" "$RUN/import/native_cluster" kernel
+OR_HOLD_MARGIN_PS=35 bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/memory" \
+  native_matrix_mapped "$RUN/gates" "$RUN/import/native_cluster" lmem lmem7w
+for part in kernel lmem lmem7w; do
+    base="$RUN/memory"
+    if [ "$part" = kernel ]; then base="$RUN/bank"; fi
+    d="$base/native_$part"
+    bash "$flow/run_matrix_gate.sh" "$d" "$RUN/gl_$part"
+    python3 -B "$flow/native_matrix_receipt.py" "$d" "$RUN/gl_$part" "$ASAP7_PDK"
+    python3 -B "$flow/test_native_matrix_receipt.py" "$d"
+done
+```

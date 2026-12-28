@@ -132,6 +132,47 @@ run_fm_asap7() {
   grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
 }
 
+if [[ $MODE == native_matrix_mapped ]]; then
+  src=$(realpath "${3:?full map}")
+  prepared=$(realpath "${4:?checked native_cluster_import output}")
+  OR_CPUS=${OR_CPUS%%,*}
+  OR_THREADS=1
+  export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+  taskset -pc "$OR_CPUS" "$$"
+  (cd "$src"; sha256sum --quiet -c map.sha256)
+  sha256sum --quiet -c "$src/inputs.sha256"
+  (cd "$prepared"; sha256sum --quiet -c copied.sha256)
+  flow="$REPO/synth/dc_fm_openroad"
+  python3 -B "$flow/native_matrix_storage.py" "$src" "$prepared" "$OUT_ROOT"
+  shift 4
+  if [[ $# == 0 ]]; then set -- lmem lmem7w kernel; fi
+  for part in "$@"; do
+    case "$part" in
+      kernel) expected=4 ;;
+      lmem|lmem7w) expected=16 ;;
+      *) exit 2 ;;
+    esac
+    tag=native_$part
+    n="$OUT_ROOT/$tag"
+    test ! -e "$n/openroad.log"
+    if [[ $part == kernel && ${OR_NATIVE_KERNEL_BUFFERS:-0} == 1 ]]; then
+      python3 -B "$flow/native_kernel_buffers.py" "$n"
+    fi
+    sha256sum "$flow"/{native_matrix_storage.py,native_kernel_buffers.py,openroad_pr.tcl,asap7_literal_ties.tcl,native_bank_grt.py,native_cluster_import.py,native_gate_storage.py,native_output_alias.py} \
+      "$ASAP7_PDK"/lib_unpacked/fakeram7_2048x39{,_ss}.lib "$ASAP7_PDK"/lef/fakeram7_2048x39.lef \
+      "$n/extraction.json" "$prepared/feedthrough.json" > "$n/flow.sha256"
+    (cd "$n"; sha256sum --quiet -c copied.sha256)
+    OR_HOLD_MARGIN_PS=${OR_HOLD_MARGIN_PS:-35}
+    run_asap7_physical "$tag" "groq_$tag" "${OR_NATIVE_PERIOD_NS:-2.00}" 0.40 25 1 1 "${OR_NATIVE_MEMORY:-6g}"
+    grep -F "ASAP7_SRAM_FLOORPLAN macros=$expected " "$n/openroad.log"
+    sha256sum --quiet -c "$src/inputs.sha256" "$n/flow.sha256"
+    (cd "$n"; sha256sum --quiet -c copied.sha256)
+    python3 -B "$flow/native_bank_grt.py" "$n" "$ASAP7_PDK" >"$n/route.json"
+    echo ASAP7_NATIVE_GRT_DONE "$tag"
+  done
+  exit 0
+fi
+
 if [[ $MODE == native_cluster_import || $MODE == native_cluster_mapped || $MODE == native_storage_mapped ]]; then
   # Enter P&R only after the full hierarchical map has been checked.
   src=$(realpath "${3:?native_cluster map directory}")

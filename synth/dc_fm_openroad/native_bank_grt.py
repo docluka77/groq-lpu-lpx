@@ -7,7 +7,8 @@ import re
 
 from native_bank_receipt import require, single
 
-COUNTS = {"groq_native_params": 80, "groq_native_imem": 512, "groq_native_kv": 64, "groq_native_cluster": 944}
+COUNTS = {"groq_native_params": 80, "groq_native_imem": 512, "groq_native_kv": 64, "groq_native_cluster": 944,
+          "groq_native_kernel": 4, "groq_native_lmem": 16, "groq_native_lmem7w": 16}
 
 
 def file_hash(path):

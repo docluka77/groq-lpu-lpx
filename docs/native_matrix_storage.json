@@ -1,0 +1,537 @@
+{
+  "host": "rgsver (node02)",
+  "cpu": 21,
+  "threads": 1,
+  "openroad_memory_gib": 6,
+  "kernel_control_drivers": {
+    "addr_i[0]": "BUFx24_ASAP7_75t_R",
+    "addr_i[1]": "BUFx24_ASAP7_75t_R",
+    "addr_i[10]": "BUFx24_ASAP7_75t_R",
+    "addr_i[2]": "BUFx24_ASAP7_75t_R",
+    "addr_i[3]": "BUFx24_ASAP7_75t_R",
+    "addr_i[4]": "BUFx24_ASAP7_75t_R",
+    "addr_i[5]": "BUFx24_ASAP7_75t_R",
+    "addr_i[6]": "BUFx24_ASAP7_75t_R",
+    "addr_i[7]": "BUFx24_ASAP7_75t_R",
+    "addr_i[8]": "BUFx24_ASAP7_75t_R",
+    "addr_i[9]": "BUFx24_ASAP7_75t_R",
+    "en_i": "BUFx24_ASAP7_75t_R",
+    "we_i": "BUFx24_ASAP7_75t_R"
+  },
+  "normalized_kernel_sdc_equal": true,
+  "structural_negative_controls_rejected": 24,
+  "physical_definitions": 3,
+  "instances_in_matrix": 24,
+  "expanded_matrix_macros": 288,
+  "full_cluster_route": false,
+  "profiles": {
+    "kernel_raw": {
+      "extraction": {
+        "top": "groq_native_kernel",
+        "source_top": "\\groq_banked_sram$groq_native_cluster.mac.engine.compiled.kernel[0].bank",
+        "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+        "import_sha256": "6a2bd8651f0c932f27114be11868534240856cc30086e21c1d6bba7740bf1eb6",
+        "paths": [
+          "mac/engine/compiled.kernel[0].bank",
+          "mac/engine/compiled.kernel[1].bank",
+          "mac/engine/compiled.kernel[2].bank",
+          "mac/engine/compiled.kernel[3].bank",
+          "mac/engine/compiled.kernel[4].bank",
+          "mac/engine/compiled.kernel[5].bank",
+          "mac/engine/compiled.kernel[6].bank",
+          "mac/engine/compiled.kernel[7].bank"
+        ],
+        "definitions": 1,
+        "standard_cells": 0,
+        "feedthrough_buffers": 0,
+        "macros": 4,
+        "sha256": "6ca8ff8b5b021dbba03371fa916ae238d89d2163e96dc204b06f0c18148e29a2"
+      },
+      "route": {
+        "top": "groq_native_kernel",
+        "tie_audit": null,
+        "backend": "v2.0-17598-ga008522d8",
+        "period_ns": 2.0,
+        "stage": "global routing with estimated parasitics",
+        "checkpoint": null,
+        "sram_timing": "same TT table for both standard cell corners",
+        "macros": 4,
+        "die_um": [
+          373.68,
+          270.0
+        ],
+        "overflow": [
+          0,
+          0,
+          0
+        ],
+        "wirelength_um": 24281,
+        "warnings": {
+          "RSZ-0065": 1,
+          "STA-1212": 20
+        },
+        "paths": {
+          "tt_setup": {
+            "slack_ps": 1416.4709,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "tt_hold": {
+            "slack_ps": 59.0933,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "ss_setup": {
+            "slack_ps": 1357.376,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "ss_hold": {
+            "slack_ps": 17.7163,
+            "status": "MET",
+            "nonpositive_paths": 0
+          }
+        },
+        "electrical": {
+          "max slew": 13,
+          "max capacitance": 0
+        },
+        "coverage_lines": 13,
+        "coverage_head": [
+          "Warning: There are 12 unconstrained endpoints.",
+          "  hard.depth[0].width[3].ram/wd_in[27]",
+          "  hard.depth[0].width[3].ram/wd_in[28]"
+        ],
+        "sha256": {
+          "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+          "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+          "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+          "groq_native_kernel_mapped.v": "6ca8ff8b5b021dbba03371fa916ae238d89d2163e96dc204b06f0c18148e29a2",
+          "global.sdc": "bf0a5aac2d4955628d76e42fe9969c328e4675fcdc32ccc3baa15dd8b2c8e41d",
+          "global.odb": "7ed0b00d00f0995fbe65b58ef91a0ee1da0efc42d9e21f5839a0825adfd60614",
+          "openroad.log": "94710f73b3799819ef65032a4a1803292e2d71145f2096e7d1c02ad629425fd5",
+          "routed_netlist.v": "3b299dfb72f275139d5605d95dbd24ca952f181b1153cf46e9a555be029fa42f",
+          "setup_coverage.rpt": "6515fc8e42226363c9d285daf076c2a10f5a6e2d1b9d002f820fa42c087cbfb1",
+          "limits.rpt": "3418dcd2b4760d9580dd01a2a16c25f5835fb0168a3b6d1868ac64e6e41f72ad"
+        },
+        "hold_margin_ps": 0.0,
+        "hold_buffers": 39,
+        "clock_sinks": 4
+      },
+      "pins": {
+        "unconstrained": 12,
+        "confirmed_ground": 12,
+        "other_unconstrained": 0,
+        "address_padding": 0,
+        "data_padding": 12
+      },
+      "vcs": {
+        "version": "X-2025.06-SP1_Full64",
+        "sdf": false,
+        "positive": "KERNEL_PASS words=2048 bits=294912",
+        "flipped_write_detected": true,
+        "compile_warnings": {},
+        "inputs": {
+          "route.json": "5748049853c68bad872609441d7014718e1fd444860f3e3468826e75d67b4ea2",
+          "routed_netlist.v": "3b299dfb72f275139d5605d95dbd24ca952f181b1153cf46e9a555be029fa42f",
+          "tb_matrix_memory.sv": "000028a8810e0e7252587b22ff00f6105bde2d416f3a9b181953c149b1950a52",
+          "asap7sc7p5t_AO_RVT_TT_201020.v": "7f090e9e240090f5523f69d1c03d8b48f1cc5a0d045b60d97a323245aefa97ec",
+          "asap7sc7p5t_INVBUF_RVT_TT_201020.v": "951dd7b6e285580650e2773b8310cd856f0d5ebb49dced65be3838a3f0df1295",
+          "asap7sc7p5t_OA_RVT_TT_201020.v": "bc129deee409f2d4be7063e81486d677e5a67cfc90c136a7929b01630d34dbde",
+          "asap7sc7p5t_SIMPLE_RVT_TT_201020.v": "1fd88d95694b293e455d859b79327b0f04218a5d1ef6247f02110d634f3fcfec",
+          "asap7sc7p5t_SEQ_RVT_TT_220101.v": "b0f7b3988f47ba3149d245f8610363a579d506abcdc52af54a8c49004d3ba937",
+          "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+          "run_matrix_gate.sh": "20efb3bf9135f83d4dd34e7b8450b7ddb4e21f7c3d56c21191b3ad2b27725c51"
+        },
+        "logs": {
+          "sim.log": "2955df61385393815cc665d38144402305b8457a046392284de533fd595ec66d",
+          "negative.log": "10682f842c8a7de58b2664ea95c17a1d53e154959fe342a3932dc0a7afbbaa99",
+          "compile.log": "bde3295878b7d18f3517a07e60a9aa7e29ffc8c2adfad63b1cbf6516606afb3d"
+        }
+      }
+    },
+    "kernel": {
+      "extraction": {
+        "top": "groq_native_kernel",
+        "source_top": "\\groq_banked_sram$groq_native_cluster.mac.engine.compiled.kernel[0].bank",
+        "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+        "import_sha256": "6a2bd8651f0c932f27114be11868534240856cc30086e21c1d6bba7740bf1eb6",
+        "paths": [
+          "mac/engine/compiled.kernel[0].bank",
+          "mac/engine/compiled.kernel[1].bank",
+          "mac/engine/compiled.kernel[2].bank",
+          "mac/engine/compiled.kernel[3].bank",
+          "mac/engine/compiled.kernel[4].bank",
+          "mac/engine/compiled.kernel[5].bank",
+          "mac/engine/compiled.kernel[6].bank",
+          "mac/engine/compiled.kernel[7].bank"
+        ],
+        "definitions": 1,
+        "standard_cells": 13,
+        "feedthrough_buffers": 0,
+        "macros": 4,
+        "sha256": "fb8b63d61f2503ae03b80c45ef671be42e5534cfbd86065ebdc86278161e93ad",
+        "raw_sha256": "6ca8ff8b5b021dbba03371fa916ae238d89d2163e96dc204b06f0c18148e29a2",
+        "port_buffers": 13
+      },
+      "route": {
+        "top": "groq_native_kernel",
+        "tie_audit": null,
+        "backend": "v2.0-17598-ga008522d8",
+        "period_ns": 2.0,
+        "stage": "global routing with estimated parasitics",
+        "checkpoint": null,
+        "sram_timing": "same TT table for both standard cell corners",
+        "macros": 4,
+        "die_um": [
+          373.68,
+          270.0
+        ],
+        "overflow": [
+          0,
+          0,
+          0
+        ],
+        "wirelength_um": 25128,
+        "warnings": {
+          "RSZ-0065": 1,
+          "STA-1212": 20
+        },
+        "paths": {
+          "tt_setup": {
+            "slack_ps": 1416.4709,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "tt_hold": {
+            "slack_ps": 59.0933,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "ss_setup": {
+            "slack_ps": 1357.376,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "ss_hold": {
+            "slack_ps": 17.7163,
+            "status": "MET",
+            "nonpositive_paths": 0
+          }
+        },
+        "electrical": {
+          "max slew": 0,
+          "max capacitance": 0
+        },
+        "coverage_lines": 13,
+        "coverage_head": [
+          "Warning: There are 12 unconstrained endpoints.",
+          "  hard.depth[0].width[3].ram/wd_in[27]",
+          "  hard.depth[0].width[3].ram/wd_in[28]"
+        ],
+        "sha256": {
+          "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+          "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+          "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+          "groq_native_kernel_mapped.v": "fb8b63d61f2503ae03b80c45ef671be42e5534cfbd86065ebdc86278161e93ad",
+          "global.sdc": "35457fe8beb50d4700d721463b9ee010dc91c5c41e4a98495e27e1ced47a7a8c",
+          "global.odb": "bbf2a21a3123ce6288c4a6f5e03e15e3dbfbdb328d2b65825cfb5ef1deb356bd",
+          "openroad.log": "24c67d1aae2ae0071625ed55a4e58955f55341615a07db4b67ab0d57b36257c0",
+          "routed_netlist.v": "c8edc9c99d2ac9bbc40133ceb6674ed2a08b0bd895fc5feecfe8aa4ed9a569a2",
+          "setup_coverage.rpt": "6515fc8e42226363c9d285daf076c2a10f5a6e2d1b9d002f820fa42c087cbfb1",
+          "limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "hold_margin_ps": 0.0,
+        "hold_buffers": 39,
+        "clock_sinks": 4
+      },
+      "pins": {
+        "unconstrained": 12,
+        "confirmed_ground": 12,
+        "other_unconstrained": 0,
+        "address_padding": 0,
+        "data_padding": 12
+      },
+      "vcs": {
+        "version": "X-2025.06-SP1_Full64",
+        "sdf": false,
+        "positive": "KERNEL_PASS words=2048 bits=294912",
+        "flipped_write_detected": true,
+        "compile_warnings": {},
+        "inputs": {
+          "route.json": "2852101bfe5627c15e621a3e5a21829b8d0357b2d1324658fa6ca819e5ed8004",
+          "routed_netlist.v": "c8edc9c99d2ac9bbc40133ceb6674ed2a08b0bd895fc5feecfe8aa4ed9a569a2",
+          "tb_matrix_memory.sv": "000028a8810e0e7252587b22ff00f6105bde2d416f3a9b181953c149b1950a52",
+          "asap7sc7p5t_AO_RVT_TT_201020.v": "7f090e9e240090f5523f69d1c03d8b48f1cc5a0d045b60d97a323245aefa97ec",
+          "asap7sc7p5t_INVBUF_RVT_TT_201020.v": "951dd7b6e285580650e2773b8310cd856f0d5ebb49dced65be3838a3f0df1295",
+          "asap7sc7p5t_OA_RVT_TT_201020.v": "bc129deee409f2d4be7063e81486d677e5a67cfc90c136a7929b01630d34dbde",
+          "asap7sc7p5t_SIMPLE_RVT_TT_201020.v": "1fd88d95694b293e455d859b79327b0f04218a5d1ef6247f02110d634f3fcfec",
+          "asap7sc7p5t_SEQ_RVT_TT_220101.v": "b0f7b3988f47ba3149d245f8610363a579d506abcdc52af54a8c49004d3ba937",
+          "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+          "run_matrix_gate.sh": "20efb3bf9135f83d4dd34e7b8450b7ddb4e21f7c3d56c21191b3ad2b27725c51"
+        },
+        "logs": {
+          "sim.log": "9ef43d26ff39a5dd19a31df62e8359d25058638d39093c1b4ed1ce1939b15b89",
+          "negative.log": "8c5dec76c3a1b933264a07b6d4799e663638058229478549cc22cf7f2cb3bf4a",
+          "compile.log": "f48fb08b151841b12533d61e379956c8ff1d62c2ec90712561cc6c24ab548c04"
+        }
+      }
+    },
+    "lmem": {
+      "extraction": {
+        "top": "groq_native_lmem",
+        "source_top": "\\groq_mem_slice$groq_native_cluster.mac.engine.cluster.gen_chip[0].u_lpu.u_mem_e",
+        "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+        "import_sha256": "6a2bd8651f0c932f27114be11868534240856cc30086e21c1d6bba7740bf1eb6",
+        "paths": [
+          "mac/engine/cluster/gen_chip[0].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[0].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[1].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[1].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[2].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[2].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[3].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[3].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[4].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[4].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[5].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[5].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[6].u_lpu/u_mem_e",
+          "mac/engine/cluster/gen_chip[6].u_lpu/u_mem_w",
+          "mac/engine/cluster/gen_chip[7].u_lpu/u_mem_e"
+        ],
+        "definitions": 4,
+        "standard_cells": 19051,
+        "feedthrough_buffers": 296,
+        "macros": 16,
+        "sha256": "877366b2a6b345ca44383ae86a1fab5f3e319ea5cd1614ddd4a79cae80d02881"
+      },
+      "route": {
+        "top": "groq_native_lmem",
+        "tie_audit": null,
+        "backend": "v2.0-17598-ga008522d8",
+        "period_ns": 2.0,
+        "stage": "global routing with estimated parasitics",
+        "checkpoint": null,
+        "sram_timing": "same TT table for both standard cell corners",
+        "macros": 16,
+        "die_um": [
+          533.52,
+          486.0
+        ],
+        "overflow": [
+          0,
+          0,
+          0
+        ],
+        "wirelength_um": 669104,
+        "warnings": {
+          "RSZ-0062": 1,
+          "RSZ-0065": 1,
+          "STA-1212": 20
+        },
+        "paths": {
+          "tt_setup": {
+            "slack_ps": -1512.1255,
+            "status": "VIOLATED",
+            "nonpositive_paths": 144
+          },
+          "tt_hold": {
+            "slack_ps": 2.1851,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "ss_setup": {
+            "slack_ps": -2773.1321,
+            "status": "VIOLATED",
+            "nonpositive_paths": 726
+          },
+          "ss_hold": {
+            "slack_ps": -36.2732,
+            "status": "VIOLATED",
+            "nonpositive_paths": 97
+          }
+        },
+        "electrical": {
+          "max slew": 167,
+          "max capacitance": 0
+        },
+        "coverage_lines": 65,
+        "coverage_head": [
+          "Warning: There are 64 unconstrained endpoints.",
+          "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/addr_in[10]",
+          "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/wd_in[33]"
+        ],
+        "sha256": {
+          "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+          "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+          "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+          "groq_native_lmem_mapped.v": "877366b2a6b345ca44383ae86a1fab5f3e319ea5cd1614ddd4a79cae80d02881",
+          "global.sdc": "73c7a1112811ae5330530946fb945228a2b2402a78eeaa6d305fdf8a88b8acf3",
+          "global.odb": "07ba230ac70faf2ad351bee49b42669e8cc6577b4f5166892f13a430af035e95",
+          "openroad.log": "969b041e0af668bd713136b360b0e259aef72c0fb59ee06463dc73c6577322d2",
+          "routed_netlist.v": "1f58ad249ad18e8e3857bc3581ce9a55d843392bc643a0a7cc972ea8df0063f9",
+          "setup_coverage.rpt": "57189d1b924de10a15dc8aa390834c6c57811267779e8aad8c9814582ab99473",
+          "limits.rpt": "80c7f6ebbae70132802a5b1f0deed0330d374045e3a31ea029887dd905899960"
+        },
+        "hold_margin_ps": 35.0,
+        "hold_buffers": 4278,
+        "clock_sinks": 1557
+      },
+      "pins": {
+        "unconstrained": 64,
+        "confirmed_ground": 64,
+        "other_unconstrained": 0,
+        "address_padding": 16,
+        "data_padding": 48
+      },
+      "vcs": {
+        "version": "X-2025.06-SP1_Full64",
+        "sdf": false,
+        "positive": "LMEM_PASS words=4096 bits=524288 secded=144",
+        "flipped_write_detected": true,
+        "compile_warnings": {
+          "TFIPC": 141
+        },
+        "inputs": {
+          "route.json": "1036c8dfd3d3b02f9642ff5e87841543661d09e431c193a5234b81bf9fed6388",
+          "routed_netlist.v": "1f58ad249ad18e8e3857bc3581ce9a55d843392bc643a0a7cc972ea8df0063f9",
+          "tb_matrix_memory.sv": "000028a8810e0e7252587b22ff00f6105bde2d416f3a9b181953c149b1950a52",
+          "asap7sc7p5t_AO_RVT_TT_201020.v": "7f090e9e240090f5523f69d1c03d8b48f1cc5a0d045b60d97a323245aefa97ec",
+          "asap7sc7p5t_INVBUF_RVT_TT_201020.v": "951dd7b6e285580650e2773b8310cd856f0d5ebb49dced65be3838a3f0df1295",
+          "asap7sc7p5t_OA_RVT_TT_201020.v": "bc129deee409f2d4be7063e81486d677e5a67cfc90c136a7929b01630d34dbde",
+          "asap7sc7p5t_SIMPLE_RVT_TT_201020.v": "1fd88d95694b293e455d859b79327b0f04218a5d1ef6247f02110d634f3fcfec",
+          "asap7sc7p5t_SEQ_RVT_TT_220101.v": "b0f7b3988f47ba3149d245f8610363a579d506abcdc52af54a8c49004d3ba937",
+          "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+          "run_matrix_gate.sh": "20efb3bf9135f83d4dd34e7b8450b7ddb4e21f7c3d56c21191b3ad2b27725c51"
+        },
+        "logs": {
+          "sim.log": "3c796eb007e897a78b3c301967ea5ed72dfb4a482ce2062fb7aebb45721941b9",
+          "negative.log": "4994ad24ad9405f31e95dfb3b2b91fd00fcf3f82dd50218e4e223cf285f04ba3",
+          "compile.log": "18c39e888a257384dbc46f08fdb23161c54aeb82efd96668969bafd76cd99aed"
+        }
+      }
+    },
+    "lmem7w": {
+      "extraction": {
+        "top": "groq_native_lmem7w",
+        "source_top": "\\groq_mem_slice$groq_native_cluster.mac.engine.cluster.gen_chip[7].u_lpu.u_mem_w",
+        "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+        "import_sha256": "6a2bd8651f0c932f27114be11868534240856cc30086e21c1d6bba7740bf1eb6",
+        "paths": [
+          "mac/engine/cluster/gen_chip[7].u_lpu/u_mem_w"
+        ],
+        "definitions": 5,
+        "standard_cells": 19051,
+        "feedthrough_buffers": 296,
+        "macros": 16,
+        "sha256": "8700ce1187ce63c672be312a630b4646bba2595548a7e90b9429f23531f5bd08"
+      },
+      "route": {
+        "top": "groq_native_lmem7w",
+        "tie_audit": null,
+        "backend": "v2.0-17598-ga008522d8",
+        "period_ns": 2.0,
+        "stage": "global routing with estimated parasitics",
+        "checkpoint": null,
+        "sram_timing": "same TT table for both standard cell corners",
+        "macros": 16,
+        "die_um": [
+          533.52,
+          486.0
+        ],
+        "overflow": [
+          0,
+          0,
+          0
+        ],
+        "wirelength_um": 669104,
+        "warnings": {
+          "RSZ-0062": 1,
+          "RSZ-0065": 1,
+          "STA-1212": 20
+        },
+        "paths": {
+          "tt_setup": {
+            "slack_ps": -1512.1255,
+            "status": "VIOLATED",
+            "nonpositive_paths": 144
+          },
+          "tt_hold": {
+            "slack_ps": 2.1851,
+            "status": "MET",
+            "nonpositive_paths": 0
+          },
+          "ss_setup": {
+            "slack_ps": -2773.1321,
+            "status": "VIOLATED",
+            "nonpositive_paths": 726
+          },
+          "ss_hold": {
+            "slack_ps": -36.2732,
+            "status": "VIOLATED",
+            "nonpositive_paths": 97
+          }
+        },
+        "electrical": {
+          "max slew": 167,
+          "max capacitance": 0
+        },
+        "coverage_lines": 65,
+        "coverage_head": [
+          "Warning: There are 64 unconstrained endpoints.",
+          "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/addr_in[10]",
+          "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/wd_in[33]"
+        ],
+        "sha256": {
+          "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+          "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+          "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+          "groq_native_lmem7w_mapped.v": "8700ce1187ce63c672be312a630b4646bba2595548a7e90b9429f23531f5bd08",
+          "global.sdc": "896109b19142cfc0802fd08d7a6ecc604ac5c717f0f72bc8f1329b02bbf5d7a5",
+          "global.odb": "836c04ce368efb594fefa3f77ac979ba42c4cdbff45df2d5fdb74848467282ba",
+          "openroad.log": "78ad310afaf5b79102c6032314af7d11c4a9965ad9b4215d8be9e4974d8cd310",
+          "routed_netlist.v": "b62950aa41a994b7e8ada6d69b3198315f250bb9bcd061ddb8be298a765ead94",
+          "setup_coverage.rpt": "57189d1b924de10a15dc8aa390834c6c57811267779e8aad8c9814582ab99473",
+          "limits.rpt": "80c7f6ebbae70132802a5b1f0deed0330d374045e3a31ea029887dd905899960"
+        },
+        "hold_margin_ps": 35.0,
+        "hold_buffers": 4278,
+        "clock_sinks": 1557
+      },
+      "pins": {
+        "unconstrained": 64,
+        "confirmed_ground": 64,
+        "other_unconstrained": 0,
+        "address_padding": 16,
+        "data_padding": 48
+      },
+      "vcs": {
+        "version": "X-2025.06-SP1_Full64",
+        "sdf": false,
+        "positive": "LMEM_PASS words=4096 bits=524288 secded=144",
+        "flipped_write_detected": true,
+        "compile_warnings": {
+          "TFIPC": 141
+        },
+        "inputs": {
+          "route.json": "9726c4fe76d23f0e704c9b25f326241f045eb4bb5458ea96f89cd93c903b16fa",
+          "routed_netlist.v": "b62950aa41a994b7e8ada6d69b3198315f250bb9bcd061ddb8be298a765ead94",
+          "tb_matrix_memory.sv": "000028a8810e0e7252587b22ff00f6105bde2d416f3a9b181953c149b1950a52",
+          "asap7sc7p5t_AO_RVT_TT_201020.v": "7f090e9e240090f5523f69d1c03d8b48f1cc5a0d045b60d97a323245aefa97ec",
+          "asap7sc7p5t_INVBUF_RVT_TT_201020.v": "951dd7b6e285580650e2773b8310cd856f0d5ebb49dced65be3838a3f0df1295",
+          "asap7sc7p5t_OA_RVT_TT_201020.v": "bc129deee409f2d4be7063e81486d677e5a67cfc90c136a7929b01630d34dbde",
+          "asap7sc7p5t_SIMPLE_RVT_TT_201020.v": "1fd88d95694b293e455d859b79327b0f04218a5d1ef6247f02110d634f3fcfec",
+          "asap7sc7p5t_SEQ_RVT_TT_220101.v": "b0f7b3988f47ba3149d245f8610363a579d506abcdc52af54a8c49004d3ba937",
+          "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+          "run_matrix_gate.sh": "20efb3bf9135f83d4dd34e7b8450b7ddb4e21f7c3d56c21191b3ad2b27725c51"
+        },
+        "logs": {
+          "sim.log": "5cb753b255e7299986de261c25b33a10bf8836fc96cbd3da165adb0bfa8e6c3c",
+          "negative.log": "abb6c28e4963f6538e5c6653fb6548d793f4a84d6282d4ea7b762ae3f375d798",
+          "compile.log": "4b0810df3b6defbd014b135c31fc00248f068c053af2971786829daa213c0490"
+        }
+      }
+    }
+  }
+}
