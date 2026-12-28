@@ -1251,3 +1251,64 @@ run used one thread on CPU 21, node02, with a 25 GiB address space
 limit, 20,931 MB peak and 8,417 seconds elapsed. Use the
 [writeback commands](#matrix-writeback-proof-boundary) with
 `NATIVE_OUTER_SVF=top` and fresh output directories to replay it.
+
+## Arithmetic cutpoint proof
+
+**Formality X-2025.06 returned SUCCEEDED for 93,933 of 93,933 points**
+in the outer `groq_native_cluster` comparison on node02. The [full
+inventory](native_arithmetic_fm.json) includes every original pair and
+every cut source. This supersedes the [unresolved writeback
+diagnostic](#top-guidance-and-writeback) for this boundary.
+
+| Obligations | Passed |
+|---|---:|
+| Original black-box input pins | 70,201 |
+| Original DFFs, including 4,608 DFF0 pairs | 16,369 |
+| Original output ports | 195 |
+| First and second signed product results, 32 × 64 each | 4,096 |
+| Both quotient branches, 32 × 32 each | 2,048 |
+| Matrix result bus | 1,024 |
+
+The [dequant function](../rtl/groq_native_cluster.sv#L144) multiplies
+three signed inputs, rounds the magnitude and restores the sign. The
+[generator](../synth/dc_fm_openroad/native_arithmetic.py) checks the
+first product against the next multiplier input and enumerates every
+used output bit of 64 multipliers and 64 dividers. The second product
+retains the low 64 bits and each quotient retains the low 32 bits.
+The [Tcl profile](../synth/dc_fm_openroad/native_arithmetic.tcl) looks
+up the RTL and implementation nets from each operator pin and matches
+them without inversion. A single unrestricted verify checked the
+downstream logic **and** all 7,168 sources. No point selection or
+explicit exclusion was active. There were zero failed, aborted,
+unverified or unmatched comparison points.
+
+The same 769 instances on each side form the boundary, comprising 656
+SRAMs, 112 instances of seven separately checked logic types and one
+[matrix engine](#matrix-shell-equivalence). The LPU internals have
+their own proof obligation. This result applies to the DC `class.db`
+implementation and the reported Synopsys Auto Setup assumptions.
+It does not check the ASAP7 mapping, SRAM internals or timing.
+Formality lists 1,040 constant and 112 unread registers outside
+comparison, plus 128 unmatched reference unread points at match.
+All three FMR_ELAB-147 warnings on KV indexing remain open.
+
+The run used all eleven SVFs, one thread on CPU 21 and a 25 GiB
+address-space cap. It took 6,929 seconds and peaked at 20,957 MB.
+The profile accepted 1,762 of 2,056 guidance commands including 130
+multiplier commands. Two share and 292 uniquify commands were rejected.
+Fourteen negative controls detected corrupted bindings, point reports,
+scope changes and other evidence errors.
+
+Use the same uncut diagnostic directory, leaf proofs and mapped
+partitions as in the [writeback run](#matrix-writeback-proof-boundary).
+The diagnostic supplies the original point inventory for the audit.
+
+```bash
+flow=synth/dc_fm_openroad
+export NATIVE_OUTER_BASE="$(realpath "$RUN/diag")"
+NATIVE_OUTER_PROFILE=arithmetic NATIVE_OUTER_SVF=top \
+    bash "$flow/run_native_outer_fm.sh" "$RUN/arithmetic" "$elab" "$partitions" \
+    "$RUN/leaves" "$RUN/leaves" mapped0 mapped1 mapped2
+python3 -B "$flow/test_native_arithmetic.py" "$RUN/arithmetic" "$RUN/negative" \
+    --base "$NATIVE_OUTER_BASE"
+```

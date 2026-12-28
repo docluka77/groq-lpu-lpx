@@ -68,6 +68,14 @@ if [[ ${NATIVE_OUTER_PROFILE:-default} == writeback ]]; then
     export FM_SCRIPT="$out/proof.tcl"
 fi
 case "${NATIVE_OUTER_PROFILE:-default}" in
+    arithmetic)
+        [[ ${NATIVE_OUTER_SVF:-top} == top && ${NATIVE_OUTER_BASE:-} == /* ]] || exit 2
+        base=$(realpath "$NATIVE_OUTER_BASE")
+        (cd "$base"; sha256sum --quiet -c inputs.sha256)
+        cmp "$base/outer.v" "$out/outer.v"
+        python3 -B "$flow/native_arithmetic.py" "$out" --prepare
+        export FM_SCRIPT="$out/proof.tcl"
+        ;;
     default|writeback) ;;
     diagnostic)
         sed -e '/^set verification_failing_point_limit/a set verification_datapath_effort_level low\nset verification_effort_level Super_Low\nset verification_timeout_limit 1:00:00' \
@@ -82,6 +90,9 @@ sha256sum $FM_RTL_FILES $includes "$FM_GATE_NETLIST" "$FM_SCRIPT" "${guidance[@]
 if [[ ${NATIVE_OUTER_PROFILE:-default} == writeback ]]; then
     sha256sum *.names "$flow"/native_writeback.{py,tcl} "$flow/native_fm_inventory.py" >> inputs.sha256
 fi
+if [[ ${NATIVE_OUTER_PROFILE:-default} == arithmetic ]]; then
+    sha256sum ops.names "$flow"/native_arithmetic.{py,tcl} "$flow/native_fm_inventory.py" >> inputs.sha256
+fi
 if [[ "${NATIVE_PREPARE_ONLY:-0}" == 1 ]]; then
     echo PREPARED_ONLY outer
     exit 0
@@ -93,6 +104,8 @@ grep -Fx 'OUTER_BOUNDARY_OK' fm.log
 grep -Fx 'Verification SUCCEEDED' fm.log
 if [[ ${NATIVE_OUTER_PROFILE:-default} == writeback ]]; then
     python3 -B "$flow/native_writeback.py" "$out" > writeback.json
+elif [[ ${NATIVE_OUTER_PROFILE:-default} == arithmetic ]]; then
+    python3 -B "$flow/native_arithmetic.py" "$out" --base "$base" > arithmetic.json
 else
     grep -Fx "FM_OUTER_VERIFY top=$FM_TOP" fm.log
 fi

@@ -1,0 +1,83 @@
+{
+  "result": "SUCCEEDED",
+  "matched": 93933,
+  "original": 86765,
+  "cuts": 7168,
+  "counts": {
+    "Passing": 93933,
+    "Failing": 0,
+    "Aborted": 0,
+    "Unverified": 0
+  },
+  "reference_types": {
+    "Passing": {
+      "DFF": 11761,
+      "DFF0": 4608,
+      "BBPin": 70201,
+      "Cut": 7168,
+      "Port": 195
+    },
+    "Failing": {},
+    "Aborted": {},
+    "Unverified": {}
+  },
+  "cut_sources": {
+    "Passing": {
+      "mult_146_C433": 2048,
+      "mult_146_2_C433": 2048,
+      "div_147_C433": 1024,
+      "div_147_2_C433": 1024,
+      "matrix_words": 1024
+    },
+    "Failing": {},
+    "Aborted": {},
+    "Unverified": {}
+  },
+  "constant_registers_not_compared": 1040,
+  "missing_original": 0,
+  "outer_proven": true,
+  "sha256": {
+    "fm.log": "dc021501551d6d6781bfc6969b0dc59ff716b186d836c697e13457056af0e914",
+    "pre_match_boxes.rpt": "51f30e6467651642b914c577f2b39d046404ceb1128a096bfb393254503f29b4",
+    "black_boxes.rpt": "6882e66575526424e7d992b383d77aad588c9b19f272511bac8e1621380bb329",
+    "final_exclusions.rpt": "ce7d31499347b169bf9c3ec5486e7b158547edc20c83ecbd250a68dc951926b9",
+    "final_selection.rpt": "7640820f207ee28d465446f668a49564eeebde98e543c0c8ed9bdf5659584aff",
+    "unmatched.rpt": "a7265245db1a37b585ed6eeea5db2a68be111b905718775d381951722e3b28c9",
+    "after.rpt": "e718a823aafc4c4959622fbe15a51b1ab906848609e2cdfa3353698672c7a511",
+    "proof.tcl": "bfe29c18f3cf831ee6ba5ad3f00df4870554f481879a0c76f08cf9a0b4fdb86d",
+    "ops.names": "8468ba8be98c0b317bb6ee783e2c114defc8ff3d1a61b91dd166c63edd170f93",
+    "arith_pins.rpt": "ae6c2a6891987954b350960281b3332894eda92c7c7c0b7920e9603d91ead328",
+    "cutpoints.rpt": "7f63f563089b128333ba306ee22f8c17e5698fb6e797298af6c078f421de4767",
+    "outer.v": "37166f553a8fdb73fe2caafd45965f7fefc7b2b5aa3b205484f1bc1efed3ba34",
+    "complete_status.rpt": "291d7c21d9baa495c7a6db41028311952d56c3db7a77cad602f400ad19a91d06",
+    "passing.rpt": "7a265894f2aba818b76bc8d60620293151f3fdc297a668fe3193d7ca25f979a3",
+    "failing.rpt": "b23d5bc010f0496c35571fa1b6a63e26d2acb30e72828db14cddc6503e40f957",
+    "aborted.rpt": "cb80126f5a8fa7f82e1ecd89e907bbfe8e573733edaa1bdaf0a880dd51e35439",
+    "remaining.rpt": "920442566b4eda79b35e8c8b24258720dff77dc71c2ddb2e7ac7903e7cb00101"
+  },
+  "host": "rgsver (node02)",
+  "tool": "Formality X-2025.06",
+  "cpu": 21,
+  "threads": 1,
+  "limit_gib": 25,
+  "elapsed_s": 6929,
+  "peak_mb": 20957,
+  "scope": "groq_native_cluster outer vs DC class.db",
+  "black_boxes_per_side": {
+    "sram": 656,
+    "logic": 112,
+    "matrix": 1
+  },
+  "selection": null,
+  "exclusions": null,
+  "unmatched_compare_points": 0,
+  "unmatched_reference_unread": 128,
+  "unread_not_compared": 112,
+  "svf_files": 11,
+  "accepted": 1762,
+  "rejected": 294,
+  "negative_controls_rejected": 14,
+  "kv_index_warnings": 3,
+  "lpu_internal": false,
+  "asap7_lec": false
+}
