@@ -42,7 +42,17 @@ for name in ("routed_netlist.v","openroad.log","global.odb","global.sdc"):
         raise ValueError(name)
 PY
 sha256sum "$src/route.json" "$net" "${inputs[@]}" "${models[@]}" "$here/run_gate.sh" > inputs.sha256
-vcs -full64 -sverilog -timescale=1ns/1ps -top "$top" -cc "${VCS_CC:-gcc}" -cpp "${VCS_CXX:-g++}" \
+# Keep the original default-delay failure reproducible on the same CTS gates.
+delay=""
+if [[ $part == imem ]]; then
+    case "${NATIVE_IMEM_DELAY:-unit}" in
+        unit) delay=+delay_mode_unit ;;
+        default) ;;
+        *) exit 2 ;;
+    esac
+fi
+echo "VCS_DELAY=${delay:-default}" > simulation_mode.txt
+vcs $delay -full64 -sverilog -timescale=1ns/1ps -top "$top" -cc "${VCS_CC:-gcc}" -cpp "${VCS_CXX:-g++}" \
     +define+SYNTH_ASAP7_SRAM "${models[@]}" "$net" "${inputs[@]}" > compile.log 2>&1
 ./simv > sim.log 2>&1
 grep -Fx "$pass" sim.log

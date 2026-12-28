@@ -1,0 +1,37 @@
+{
+  "host": "rgsver (node02)",
+  "cpu": 20,
+  "tool": "VCS X-2025.06-SP1",
+  "sdf": false,
+  "macros": 512,
+  "routed_verilog_sha256": "70807bd48cebabb2597924001a4f20ae662014274f90b7dd0d9130674c1e7eae",
+  "TFIPC_clkload_per_build": 271,
+  "default_delay": {
+    "result": "FAIL",
+    "row": 2048,
+    "slot": 6,
+    "sim_log_sha256": "99f1f2d63578887b3a9697eec10fab09fbdd1f7d7212a6aecc8e94bf427a21f4"
+  },
+  "focused_diagnostic": {
+    "rows": 2063,
+    "first_trace": "MISMATCH row=2048 slot=6 exp=d0b0094e0c0cd132e50b3febbb825be0262f rtl=d0b0094e0c0cd132e50b3febbb825be0262f map=d0b0094e0c0cd132e50b3febbb825be0262f route=a15717de074d310002169a9199909dda6561 v=ff/ff pc=0800/0800 f=00",
+    "original_log_sha256": "0d7c32ce1e6f31ef9ed3337f55d3aa136b9d85c56d40eb35c6fcf53869d210ad",
+    "clock_diagnostic_sha256": "7ce7f2fd6de97a0798009e07b6caed22cc5d5a067c255291ae5f871a085978ed",
+    "aligned_pins_in_diagnostic_only": 1496
+  },
+  "unit_delay": {
+    "result": "PASS",
+    "option": "+delay_mode_unit",
+    "rows": 32768,
+    "slot_bits": 144,
+    "slots": 262144,
+    "page_boundary_delays": 15,
+    "stalls": 128,
+    "flipped_bit_detected": [
+      0,
+      0
+    ],
+    "sim_log_sha256": "014c63a5cde50c351023b1151ce60bfd053b4322db5b945b34152c8bd73dccc5",
+    "negative_log_sha256": "917010b8e474fdbf63c0fb1ed77d003cde4404c9987678df6546b47326f0e282"
+  }
+}

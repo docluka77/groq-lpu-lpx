@@ -946,3 +946,34 @@ OR_NATIVE_MEMORY=12g OR_NATIVE_PERIOD_NS=2.00 bash "$flow/run_asap7_7nm_signoff.
     "$RUN/kv_route" native_storage_mapped "$RUN/gates" kv
 bash uvm_tb/vcs/native_sram/run_gate.sh kv "$RUN/kv_route/native_kv" "$RUN/kv_gate"
 ```
+
+## IMEM gate replay
+
+[The IMEM gate test](native_imem_gate.json) writes all 262,144 physical
+slots and checks the payload at the 1,152-bit issue interface. It
+programs a two-cycle NOP delay before each of 15 page crossings, stalls
+once every 256 rows, checks drain sidebands and terminates with HALT.
+The VCS X-2025.06-SP1 results depend on the delay model.
+
+| Same OpenROAD export | Observed result |
+|---|---|
+| Default cell delays, no SDF | Failed at row 2,048, slot 6, immediately after the first page crossing |
+| `+delay_mode_unit`, no SDF | All 32,768 rows and 262,144 slot payloads matched. Flipping bit 0 failed at row 0, slot 0 |
+
+A focused three-way comparison through row 2,062 found the expected
+word on the RTL and pre-placement gates at the first divergence. The
+routed version issued the preceding delay word again. Only in a
+diagnostic copy, connecting all 1,496 clock pins to the root clock
+eliminated that divergence. A trace on the original CTS nets showed
+timer 6 changing from 2 to 3 during the clock event. This is evidence
+of event ordering sensitivity. The unit-delay pass uses the original
+routed gates and standard-cell models. It establishes neither the
+correctness of the default simulation nor physical setup and hold.
+Both builds emitted 271 TFIPC warnings at clock-load cells.
+
+```bash
+testbench=uvm_tb/vcs/native_sram/run_gate.sh
+bash "$testbench" imem "$RUN/imem_grt" "$RUN/issue_unit"
+# Diagnostic reproduction of the failure. Expect a nonzero exit.
+NATIVE_IMEM_DELAY=default bash "$testbench" imem "$RUN/imem_grt" "$RUN/issue_default"
+```

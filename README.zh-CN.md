@@ -59,6 +59,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | 完整集群 ASAP7 门级映射 | 18 组网表组装出 192 个逻辑模块定义，按实例展开为 15,323,298 个标准单元和 944 个预测 SRAM 宏 | [实测计数、检查和复现步骤](docs/NATIVE_BANKS.md#complete-asap7-gate-map) |
 | 完整深度 IMEM 布图 | OpenROAD 已安放全部 512 个 IMEM 宏，核实 1,536 个独立补零驱动。完整集群导入触及 20 GiB 上限 | [布图检查及导入限制](docs/NATIVE_BANKS.md#hierarchical-storage-floorplans) |
 | IMEM 全局布线 | 512 个宏、1,496 个时钟接收端，溢出 0/0/0。2 ns 下 SS 的 setup 和 hold 裕量为 −4,623.54 和 −2,272.33 ps，时序未收敛 | [双角数据及合法化方法](docs/NATIVE_BANKS.md#compact-imem-global-route) |
+| IMEM 门级验证 | 单位延迟下 262,144 个槽全部一致。默认延迟在第 2,048 行第 6 槽失败。未加 SDF | [跨页诊断](docs/NATIVE_BANKS.md#imem-gate-replay) |
 | KV 布线后门级验证 | 恢复 512 个断连输入，VCS 读回 786,432 位全对。64 个 SRAM，全局布线零溢出，608 个寄存器端点仍无约束 | [导入故障与双角数据](docs/NATIVE_BANKS.md#kv-global-route-and-gate-replay) |
 | 集群映射前清单 | DC 和 Yosys 均确认 944 个 SRAM 实例，另有 218 个逻辑数组。首轮映射触及进程内存上限 | [逐实例检查与原始告警](docs/NATIVE_BANKS.md#full-pre-map-inventory) |
 | 参数与取指存储 | DC 保留 80 个参数宏和 512 个外层指令宏。Formality 分别通过 5,784 和 29,235 个比对点。宏内部行为另用 VCS 模型验证 | [地址映射、实测与边界](docs/NATIVE_BANKS.md) |
