@@ -3,9 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from audit_snapshot import audit_suite, check_log
+from audit_snapshot import audit, audit_suite, check_log
 
 BUILD = Path('/run/vxm_nim')
 FLAGS = '+INJECT_DUT_BUG'
@@ -22,6 +23,23 @@ UVM_FATAL : 1
 
 
 class SnapshotTest(unittest.TestCase):
+    def test_resolved_archive_boundary(self):
+        with TemporaryDirectory() as td, patch("audit_snapshot.read_manifests", return_value={"s": ()}), \
+                patch("audit_snapshot.audit_suite", return_value={"cases": []}) as read_case:
+            base = Path(td).resolve()
+            root = base / "archive"
+            (root / "runs").mkdir(parents=True)
+            sibling = base / "archive-other"
+            sibling.mkdir()
+            (root / "link").symlink_to(sibling, target_is_directory=True)
+            for name in (".", "runs", "../archive/runs"):
+                result = audit(root, {"manifest_commit": "index", "runs": {"s": name}})
+                self.assertEqual(result["suite_count"], 1)
+            for name in ("..", "../archive-other", "link", str(sibling)):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "outside archive"):
+                    audit(root, {"manifest_commit": "index", "runs": {"s": name}})
+            self.assertEqual(read_case.call_count, 3)
+
     def test_multiblock_injection(self):
         verdict, report = check_log(NEG, BUILD, NEGATIVE, 'DONE', False)
         self.assertEqual(verdict, 'EXPECTED_FAIL')

@@ -119,7 +119,7 @@ def audit(root, spec):
     root = root.resolve(strict=True)
     for suite, manifest in manifests.items():
         folder = (root / runs[suite]).resolve(strict=True)
-        require(folder.is_relative_to(root), 'run outside archive')
+        require(folder == root or root in folder.parents, 'run outside archive')
         suites[suite] = audit_suite(folder, suite, manifest)
     counts = Counter(c['verdict'] for subset in suites.values() for c in subset['cases'])
     return dict(manifest_commit=commit, runs=runs, suite_count=len(suites),

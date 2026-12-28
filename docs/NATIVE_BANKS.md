@@ -1095,3 +1095,23 @@ bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/probes" native_cluster_import "$RUN/
 python3 -B "$flow/test_native_cluster_import.py" "$RUN/probes/native_cluster"
 # native_cluster_mapped also runs these import checks before full P&R.
 ```
+
+## Server replay audit
+
+Python 3.8.8 on node02 lacks Path.is_relative_to. The
+[archive verifier](../uvm_tb/vcs/audit_snapshot.py) now compares the
+resolved folder and its parents to the resolved archive root.
+All five unit tests passed, including rejection of an external
+symlink and a sibling with the same path prefix.
+
+The verifier also reread the 18 original simulation logs for the
+[banked regression](native_regression_measured.json) against manifests
+at `ac78643`. It found 11 clean positives and seven expected injections
+with matching simulator commands, seeds, scoreboards and fatal tags.
+These are the same 18 invocations, including both native SRAM profiles.
+The separate [48-suite archive](REGRESSION_4AB2E8C.md) came from a
+different host.
+
+```bash
+python3 -B uvm_tb/vcs/test_audit_snapshot.py
+```
