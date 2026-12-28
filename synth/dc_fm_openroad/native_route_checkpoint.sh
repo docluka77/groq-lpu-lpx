@@ -13,6 +13,11 @@ grep -q '^ASAP7_SRAM_FLOORPLAN macros=80 ' "$base/openroad.log"
 grep -q '^=== OR_POST_CTS_CHECKPOINT top=groq_native_params .* period_ps=2000.0 ' "$base/openroad.log"
 mkdir "$work"
 cp "$base/groq_native_params_mapped.v" "$work/"
+if [[ -e "$base/extraction.json" ]]; then
+  (cd "$base"; sha256sum --quiet -c copied.sha256)
+  awk '/^ASAP7_TIES /{nodes++; n+=$NF} END{exit (nodes!=24 || n!=560)}' "$base/openroad.log"
+  cp "$base/extraction.json" "$work/"
+fi
 sha256sum "$base"/post_cts.{odb,sdc} "$base/groq_native_params_mapped.v" > "$work/base.sha256"
 cat >"$work/checkpoint.tcl" <<'TCL'
 set_thread_count 1
@@ -46,10 +51,15 @@ foreach inst [$block getInsts] {
 }
 if {$count!=80} {error "macro count changed"}
 puts "ASAP7_SRAM_FLOORPLAN macros=$count die_w=$side die_h=$height"
-puts "NATIVE_CHECKPOINT post_cts with literal ties, no setup or hold repair"
-source /repo/synth/dc_fm_openroad/asap7_literal_ties.tcl
-materialize_asap7_ties 1
-detailed_placement
+if {[file exists /work/extraction.json]} {
+    # The hierarchical flow already materializes each literal before placement.
+    puts "NATIVE_CHECKPOINT post_cts with hierarchical ties, no setup or hold repair"
+} else {
+    puts "NATIVE_CHECKPOINT post_cts with literal ties, no setup or hold repair"
+    source /repo/synth/dc_fm_openroad/asap7_literal_ties.tcl
+    materialize_asap7_ties 1
+    detailed_placement
+}
 set_routing_layers -signal M2-M7 -clock M4-M7
 set_global_routing_layer_adjustment M2-M7 0.25
 check_placement
@@ -70,3 +80,4 @@ docker run --rm --network none --cpuset-cpus="${OR_CPUS%%,*}" --memory=14g --mem
 sha256sum --quiet -c "$work/base.sha256"
 grep '^OPENROAD_DONE top=groq_native_params tech=asap7' "$work/openroad.log"
 python3 -B "$REPO/synth/dc_fm_openroad/native_bank_grt.py" "$work" "$ASAP7_PDK" > "$work/measurements.json"
+cp "$work/measurements.json" "$work/route.json"

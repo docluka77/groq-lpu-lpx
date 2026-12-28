@@ -22,13 +22,18 @@ def verify_ties(root, coverage):
     """Resolve every bit against the physical TIELO pin and expected macro lane."""
     netlist = (root/"routed_netlist.v").read_text()
     require(not re.search(r"\b(?:zero_|one_)\b",netlist), "unmaterialized literal")
-    low = re.findall(r"^\s*TIELOx1_ASAP7_75t_R\s+\w+\s+\(\.L\((\w+)\)\);",netlist,re.M)
+    low = re.findall(r"^\s*TIELOx1_ASAP7_75t_R\s+\S+\s+\(\.L\((\w+)\)\);",netlist,re.M)
     require(len(low)==len(set(low))==560, "expected 560 distinct physical ties")
     instances = re.findall(r"^\s*fakeram7_2048x39\s+\\(\S+)\s+\((.*?)\);",netlist,re.M|re.S)
     require(len(instances)==80, "wrong routed macro count")
     expected = {f"replica[{i}].bank.hard.depth[0].width[0].ram":32 for i in range(16)}
     expected.update({f"stripe[{i}].bank.hard.depth[{d}].width[{w}].ram":11 if w==3 else 39
                      for i in range(8) for d in range(2) for w in range(4)})
+    if (root/"extraction.json").exists():
+        info = json.loads((root/"extraction.json").read_text())
+        require(info["macros"]==80 and
+                info["sha256"]==file_hash(root/"groq_native_params_mapped.v"), "different CFG gates")
+        expected = {k.replace(".bank.hard.",".bank/hard."):v for k,v in expected.items()}
     used = set()
     pins = set()
     for name, body in instances:

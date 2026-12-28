@@ -977,3 +977,43 @@ bash "$testbench" imem "$RUN/imem_grt" "$RUN/issue_unit"
 # Diagnostic reproduction of the failure. Expect a nonzero exit.
 NATIVE_IMEM_DELAY=default bash "$testbench" imem "$RUN/imem_grt" "$RUN/issue_default"
 ```
+
+## Hierarchical parameter gate replay
+
+The [80-macro CFG and LUT subsystem](native_cfg_hier_grt.json) came
+from the full cluster gate map. The input has 2,537 standard cells and
+three logic definitions. Its eight stripe and sixteen replica hierarchies
+already contained the 560 physical low ties before floorplanning.
+OpenROAD placed the macros on a 1,013.04 × 918.0 µm die and built a tree
+with 88 clock sinks. The normal repair pass found 3,013 hold endpoints
+and stopped at the buffer limit (9,057 insertions, RSZ-0060).
+
+The diagnostic used the saved database **before** either setup or hold
+repair. It preserved the hierarchy's physical tie drivers. The resulting
+global route has 1,615,071 µm of wire, zero overflow, 140 slew and zero
+capacitance violations. All 560 unconstrained endpoints are distinct
+write-padding pins driven by separate TIELO cells. The same check still
+passes the earlier independently mapped flat parameter block.
+
+| Standard cells at 2 ns | Setup WNS (ps) | Hold WNS (ps) | Nonpositive max / min paths |
+|---|---:|---:|---:|
+| TT | −312.9608 | −887.4766 | 271 / 3,050 |
+| SS | −798.9332 | −1,226.0160 | 1,024 / 3,406 |
+
+OpenROAD v2.0-17598-ga008522d8 ran on CPU 20 of node02 with 12 GiB for
+the initial run and 14 GiB for the diagnostic. Both standard-cell corners
+share the same predictive SRAM timing table. VCS X-2025.06-SP1 verified
+3,072 lines, 16,400 LUT values and 17,480 DMA beat observations including
+repeated beat seven on the routed logic, without SDF. The same testbench
+also checks an independent single 32K-word bank. The 512-macro issue
+interface has its own [gate replay](#imem-gate-replay).
+
+```bash
+flow=synth/dc_fm_openroad
+# The measured repair attempt exited nonzero after saving post_cts.odb.
+OR_NATIVE_MEMORY=12g OR_NATIVE_PERIOD_NS=2.00 bash "$flow/run_asap7_7nm_signoff.sh" \
+    "$RUN/cfg" native_storage_mapped "$RUN/gates" params
+# Run separately from the saved, pre-repair checkpoint.
+bash "$flow/native_route_checkpoint.sh" "$RUN/cfg/native_params" "$RUN/cfg_diag"
+bash uvm_tb/vcs/native_sram/run_gate.sh params "$RUN/cfg_diag" "$RUN/cfg_gls"
+```
