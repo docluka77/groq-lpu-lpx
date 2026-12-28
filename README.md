@@ -109,6 +109,14 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[Integrated DOT and DMA](docs/DOT_DMA_INTEGRATION.md) retains two-cycle
+DOT latency and II=1. The [48-suite replay](uvm_tb/vcs/snapshot_dot_dma.json)
+has 137 passes and 23 intended failures. DC/Formality proved 269 DOT
+points. A separate ABC check proved all 164 next-state and 105 output
+bits against ASAP7. Global routing clears hold in both corners. The
+two-net repair still misses setup by 1137.3966 ps TT and 2224.2964 ps
+SS and has one slew violation. Historical FP32 checks remain open.
+
 [DOT and FIFO path measurements](docs/CHIP_DOT_DMA_PROBES.md) on the
 archived B map isolate the two SRAM grants and the parity error path.
 The FIFO census checks the hold and write function of every storage bit.

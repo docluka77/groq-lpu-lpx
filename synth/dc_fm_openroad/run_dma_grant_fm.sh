@@ -6,7 +6,7 @@ export DMA_WIDTH=${2:?chip address width 3 or module default 16}
 case "$DMA_WIDTH" in 3|16) ;; *) exit 2 ;; esac
 flow="$REPO/synth/dc_fm_openroad"
 export FM_SCRIPT="$flow/fm_dma_grant.tcl"
-base=a01898d408b7faa6fc0200f74cee675d8fc3b2da
+base=f9de6f33725e59dfc5d2645d98a247b60c00d1b7
 mkdir "$out"
 mkdir "$out/ref" "$out/impl" "$out/scratch"
 export TMPDIR="$out/scratch" TEMP="$out/scratch" TMP="$out/scratch"

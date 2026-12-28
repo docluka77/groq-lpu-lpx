@@ -19,25 +19,9 @@ check_design > dc/check_design.rpt
 create_clock -name clk -period 1.2 [get_ports clk]
 set_input_delay 0.12 -clock clk [remove_from_collection [all_inputs] [get_ports clk]]
 set_output_delay 0.12 -clock clk [all_outputs]
-# Keep the four sign-conversion banks recommended by analyze_points
-# separate from the reduction. Leave the adds and multipliers available
-# for normal datapath extraction and rebalancing.
-# Preserve the original 164 register bits for one-to-one point accounting.
+# The signed lane / carry-save experiment has different arithmetic cells.
+# Preserve every register for the original 269-point direct comparison.
 set_app_var compile_enable_register_merging false
-set dot_ops {}
-foreach op {sub_207 sub_218 sub_229 sub_234} {
-    lappend dot_ops $op
-    for {set lane 2} {$lane <= 16} {incr lane} {
-        lappend dot_ops ${op}_I$lane
-    }
-}
-set dot_cells [get_cells $dot_ops]
-if {[sizeof_collection $dot_cells] != 64} {
-    puts "Error: expected 64 DOT sign operators before compile_ultra"
-    exit 1
-}
-set_verification_priority $dot_cells
-puts "DOT_SVP_OPERATORS=[sizeof_collection $dot_cells]"
 compile_ultra
 report_qor > dc/qor.rpt
 report_area > dc/area.rpt

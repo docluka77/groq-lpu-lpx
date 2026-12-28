@@ -50,7 +50,8 @@ check_run
 if [[ $mode == fm ]]; then
   export FM_TOP=$top FM_OUT="$out/reports" FM_RTL_FILES=dut.sv
   export FM_GATE_NETLIST="$out/mapped.v" FM_PARAMS=P_LANES=16
-  export FM_LIB_MODE=asap7_v FM_SVF="" FM_HIER_LEAF="" FM_MERGE_DUP_REGS=0
+  export FM_LIB_MODE=asap7_v FM_SVF="" FM_HIER_LEAF="" FM_MERGE_DUP_REGS=${GROQ_DOT_MERGE_DUP_REGS:-0}
+  [[ $FM_MERGE_DUP_REGS =~ ^[01]$ ]]
   export FM_ASAP7_STD_V="${comb[*]} $seq" FM_SCRIPT="$flow/fm_equiv.tcl"
   source "$flow/fm_local.sh"
   check_run

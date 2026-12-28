@@ -176,8 +176,11 @@ module groq_pcie_c2c_dma #(
   assign sram_window_blocked = west_window_blocked || east_window_blocked;
 
 
-  assign payload_parity_err_o = dma_payload_valid_i &&
-                                (calc_payload_parity16(dma_payload_data_i) != dma_payload_parity_i);
+  // Compute a syndrome for each byte independently of the destination.
+  // The bridge stores the reference parity with the asynchronous FIFO beat.
+  wire [15:0] byte_errors = calc_payload_parity16(dma_payload_data_i) ^ dma_payload_parity_i;
+  wire parity_bad = |byte_errors;
+  assign payload_parity_err_o = dma_payload_valid_i && parity_bad;
 
   assign dma_busy_o          = dma_active_q;
   assign dma_window_stall_o  = dma_active_q && dma_payload_valid_i && sram_window_blocked;
@@ -192,7 +195,10 @@ module groq_pcie_c2c_dma #(
 
   // Qualify each destination before the per-bank arbitration arrives.
   // A broadcast may retire only when both hemispheres accept the beat.
-  wire sram_req = dma_active_q && dma_payload_valid_i && !payload_parity_err_o &&
+  // Decode the target and both bank conflicts while checking the bytes.
+  // Qualify the veto with valid to preserve X/Z behavior at the grant.
+  // Both sides of a broadcast use this same predicate.
+  wire sram_req = dma_active_q && dma_payload_valid_i &&
                   !vliw_sram_busy_i && !vliw_active_window_i;
   wire req_w    = sram_req && (dma_target_q == DMA_TGT_SRAM_W);
   wire req_e    = sram_req && (dma_target_q == DMA_TGT_SRAM_E);
@@ -201,8 +207,8 @@ module groq_pcie_c2c_dma #(
   always_comb begin
     case (dma_target_q)
       DMA_TGT_IMEM, DMA_TGT_SRAM_W, DMA_TGT_SRAM_E, DMA_TGT_BCAST_BOTH: begin
-        host_mem_w_wr_en_o = !vliw_sram_w_busy_i && (req_w || (req_both && !vliw_sram_e_busy_i));
-        host_mem_e_wr_en_o = !vliw_sram_e_busy_i && (req_e || (req_both && !vliw_sram_w_busy_i));
+        host_mem_w_wr_en_o = !payload_parity_err_o && !vliw_sram_w_busy_i && (req_w || (req_both && !vliw_sram_e_busy_i));
+        host_mem_e_wr_en_o = !payload_parity_err_o && !vliw_sram_e_busy_i && (req_e || (req_both && !vliw_sram_w_busy_i));
       end
       // For an X/Z target the original decoded window terms can also be X.
       default: begin

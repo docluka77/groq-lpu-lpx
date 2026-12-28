@@ -71,6 +71,7 @@ module groq_axis_dma_bridge #(
   logic              core_rx_valid;
   logic [PACK_W-1:0] core_rx_pack;
   logic              core_rx_ready;
+  logic [15:0]       rx_parity;
 
   generate
     if (P_ASYNC_CDC) begin : gen_async_cdc
@@ -89,21 +90,24 @@ module groq_axis_dma_bridge #(
         .rst_sync_n_o (wr_rst_sync_n)
       );
 
+      // Store byte parity with the same write enable and address as the beat.
+      // The DMA checker independently recomputes it on the core side. Keep
+      // TUSER fault injection downstream so it also exercises that checker.
       groq_async_fifo_cdc #(
-        .P_DATA_W (PACK_W),
+        .P_DATA_W (PACK_W + 16),
         .P_ADDR_W (P_FIFO_ADDR_W)
       ) u_cdc_fifo (
         .wr_clk     (s_axis_aclk),
         .wr_rst_n   (wr_rst_sync_n),
         .wr_valid_i (s_axis_tvalid && wr_rst_sync_n),
-        .wr_data_i  (ingress_pack),
+        .wr_data_i  ({calc_even_parity16(s_axis_tdata), ingress_pack}),
         .wr_ready_o (fifo_wr_ready),
         .wr_full_o  (cdc_fifo_full_o),
         .wr_level_o (wr_lvl_unused),
         .rd_clk     (core_clk),
         .rd_rst_n   (core_rst_n),
         .rd_valid_o (core_rx_valid),
-        .rd_data_o  (core_rx_pack),
+        .rd_data_o  ({rx_parity, core_rx_pack}),
         .rd_ready_i (core_rx_ready),
         .rd_empty_o (cdc_fifo_empty_o),
         .rd_level_o (rd_lvl_unused)
@@ -113,6 +117,7 @@ module groq_axis_dma_bridge #(
     end else begin : gen_sync_bypass
       assign core_rx_valid    = s_axis_tvalid;
       assign core_rx_pack     = ingress_pack;
+      assign rx_parity        = calc_even_parity16(core_rx_pack[P_STREAM_WIDTH-1:0]);
       assign s_axis_tready    = core_rx_ready;
       assign cdc_fifo_full_o  = !core_rx_ready;
       assign cdc_fifo_empty_o = !s_axis_tvalid;
@@ -135,7 +140,7 @@ module groq_axis_dma_bridge #(
 
   assign dma_payload_valid_o   = core_rx_valid && !is_desc_beat;
   assign dma_payload_data_o    = rx_tdata;
-  assign dma_payload_parity_o  = calc_even_parity16(rx_tdata) ^ {15'd0, rx_tuser[1]};
+  assign dma_payload_parity_o  = rx_parity ^ {15'd0, rx_tuser[1]};
 
   assign core_rx_ready         = is_desc_beat ? dma_desc_push_ready_i : dma_payload_ready_i;
 

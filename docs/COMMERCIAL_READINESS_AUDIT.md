@@ -1,5 +1,12 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [Integrated DOT and DMA](DOT_DMA_INTEGRATION.md) completed 160 replay
+> cases with all 23 designated fault detections. Engine-level DC FM and
+> independent ASAP7 next-state equivalence passed. The ASAP7 FM job still
+> left 34 points unverified. The two-net route has positive hold at TT
+> and SS, one slew violation and negative setup in both corners. Full-chip
+> RTL-to-gate equivalence, historical FP32 equality and signoff remain open.
+
 > [Shared bank-address control](CHIP_BANK_ADDRESS_TIMING.md) removes a
 > further 3,191 TT failures on the sibling map and 455 on J. SS counts
 > stay flat. The two buffer cuts preserve their respective raw maps.
