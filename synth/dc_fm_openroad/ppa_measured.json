@@ -1,4 +1,524 @@
 {
+  "dot_csa_trial": {
+    "base": "d2cedc1051cd0bbf145134577329b8d67fb6c3f9",
+    "default_rtl_changed": false,
+    "host": "HC-202609011030 WSL 2 Ubuntu 24.04",
+    "cpus": {
+      "chip": 16,
+      "engine": 17,
+      "threads_each": 1,
+      "gpu": false
+    },
+    "tools": {
+      "yosys": "0.53+81",
+      "opensta": "2.6.0",
+      "dc": "X-2025.06-SP4",
+      "fm": "X-2025.06",
+      "vcs": "X-2025.06-SP1",
+      "verilator": "5.054"
+    },
+    "scope": "Single superlane reduced chip. Predictive ASAP7 RVT before placement. Ideal clocks, zero wire RC. Full-chip RTL-to-gate LEC open.",
+    "core_period_ps": 1200,
+    "lanes": 16,
+    "II": 1,
+    "register_stages": 2,
+    "compression": [
+      16,
+      11,
+      8,
+      6,
+      4,
+      3,
+      2
+    ],
+    "width": 29,
+    "scripts_sha256": {
+      "dot_signed_scale_trial.patch": "7b98a9097da29e7f6012224e9391a8b003844160a3885b60a4e8eae93c51d75b",
+      "dot_csa_trial.patch": "90e71e5659114ea0bced71a915153e8554f980a0e744ec7cb9904a54c934c25d",
+      "prove_dot_csa.py": "7e20902f3151c79b926ad77267a3e33c0451ad789fc223139981962f4f917f02"
+    },
+    "production_to_signed": {
+      "candidate": "5f76ed79f1bdddb13dee08bcb4d72d8d093a23a3bdddcd78b3f91c766b8cbd26",
+      "cut_manifest": "95210dbb0225e9ce6d6ac4e519f3c375b78c87cf20fb23296a989c08cce6eb9a",
+      "fm_sum_cut": 269,
+      "inputs": 345,
+      "loop_sat": 1,
+      "reference": "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee",
+      "stage_manifest": "d1236ac5677002ba010235fd451dc4176a5a768b55d9f1b6882e8682bd335607",
+      "stage_sat": 19,
+      "status": "DOT_COMPOSITION_PASS",
+      "unmatched": 0
+    },
+    "signed_to_csa": {
+      "left": "5f76ed79f1bdddb13dee08bcb4d72d8d093a23a3bdddcd78b3f91c766b8cbd26",
+      "candidate": "4e48a85b8a7c4d1b6f6b69b4e6a955a77078dd767da2aeeef71999054737173b",
+      "compressors": 14,
+      "forwarded": 6,
+      "final_add": 1,
+      "carry_mutant_detected": true,
+      "files": {
+        "carry_fault.log": "4acbf58c6c461a264a855b3416544a46f3b7c1e03b67172f3e5913d77d34a837",
+        "carry_fault.sv": "bdbec0bbd216d626a1ef937bf56217f5153bca586397027c1f4634103ca61834",
+        "carry_fault.ys": "79518fa6aae5c2c3201376606367940018a732282deb5649ead9a1a18ab679df",
+        "csa.log": "854f4938d4f7f1688acc2a60e37f59d15475d858eb9baa1909e93e84a5bda594",
+        "csa.sv": "1266114a77fb12922c19853b8117d835b5dd6f8a8017053af0420d946095ecc9",
+        "csa.ys": "f7452b1348302415752e35bb799a00a75efe75743a7ba277105778090430f427"
+      }
+    },
+    "direct_engine_dc_fm": {
+      "passing": 269,
+      "primary_inputs": 281,
+      "outputs": 105,
+      "dff": 164,
+      "sum_bits": 32,
+      "failing": 0,
+      "aborted": 0,
+      "unverified": 0,
+      "unmatched": 0,
+      "cuts": 0,
+      "svf_accepted": 1076,
+      "svf_rejected": 0,
+      "leaf_cells": 39136,
+      "class_db": {
+        "period": 1.2,
+        "levels": 77,
+        "setup": -31.99,
+        "hold": -0.28,
+        "cell_area": 63403.0
+      },
+      "sha256": {
+        "dot.sv": "4e48a85b8a7c4d1b6f6b69b4e6a955a77078dd767da2aeeef71999054737173b",
+        "dc/dot.v": "11721df8da5b1697977d1a9efea0736158b731a7faf3459c820f346190174f99",
+        "dc/dot.svf": "b13bd8f370d26c1981e50602f613879944ff9d90f07e56b21b9d94a244b7fab9",
+        "dc/qor.rpt": "328db3228befc6afbed9e5060ccff23c622980bae76c794b1882b6738c27ccaf",
+        "fm.log": "309568f255ebd437dd1489016116f947cf4a53b9db03cacb7f5a6710e57894c2",
+        "fm/passing.rpt": "5b982b15ac276d80ac246bb0aab8952a8ddee764de0f9708c476191b1b0d5de5",
+        "fm/unverified.rpt": "ca8cb2a1931997051167ea5a36356a1fa6b0ec8f3ed939f8009e32271c8f11af",
+        "fm/failing.rpt": "6ab55cc2254bde483dd084d60415fc39988e80d16b62b8305b3d9e228f26b222",
+        "fm/aborted.rpt": "6bd271e979d76c73b95db37d78e3859961291147162a17fe48feb0f18e2bef09",
+        "fm/unmatched.rpt": "5bed0a1d1bb9e557c2073c5f33e8f8b2d00f6de6b448a3fd4704a3b6cedc6ee6"
+      }
+    },
+    "dc_precompile_LINT_1": 182,
+    "dc_library": "class.db",
+    "vcs": {
+      "totals": {
+        "chip_commercial": {
+          "PASS": 7
+        },
+        "prog_cluster": {
+          "PASS": 6
+        },
+        "lpx_mxfp8_dma": {
+          "PASS": 1,
+          "EXPECTED_FAIL": 1
+        },
+        "high_intensity_cross_ref": {
+          "PASS": 1,
+          "EXPECTED_FAIL": 1
+        },
+        "llm_accel_engines": {
+          "PASS": 1
+        }
+      },
+      "preselect": "DOT_PRESELECT_PASS cycles=39575 modes=8 byte_pairs_per_mode=65536 packed_pairs=512 mixed_pairs=4096 directed=20 xz=4464 resets=3 invalid_acc=92 saturated=500 exact_min=5",
+      "left": "SIGNED_LEFT_PASS total=269824 binary=8704 xz=261120",
+      "e4": {
+        "vectors": 262144,
+        "failures": 0
+      },
+      "first_attempts": "pre and leftCheck refused stale digest pins before simulation. Candidate hashes corrected in both scripts.",
+      "proofs_sha256": {
+        "cases_audit.json": "82fddc319062651c65b82aa664ca77f6059c42866988fb5752a52fa4ccd29541",
+        "step.log": "260c289c0a6593b746bc8f08bcda67023e105ad91b9ad5bd3fd9b6efd2cc8f18",
+        "preCSA.log": "e2d10a9822685652fbd31d4bae9b8c14c075e15e8d655fe90fd1896ae451a2e6",
+        "leftCSA.log": "690f6ce121adf5f489c22c6a31ec4adcb2f06871c01ace9af4b9eda8fd58b431",
+        "proofCSA.json": "4d1a1ce4467d1d8ddb060135851660840e880008659d26cb7800759291ae9245",
+        "bindL.log": "23008a9259658b4ccda8eb020822e319e772036513faa3ca59b161fe1a73133c",
+        "dc_proof.json": "78c76030e0ac68d726dc1da916d7eaff55eaf389251d0d020274612c5cb7a711"
+      },
+      "e4_report_sha256": "fbbb9350c5b6a1bf205bb8cad14a8372a07a976272f4061a74593bc894980cb3"
+    },
+    "yosys_raw": {
+      "cells": 781607,
+      "scopeinfo": 654,
+      "area_um2": 103353.33348
+    },
+    "prior_maps": {
+      "chipB": {
+        "map_sha256": "333cf04d482b8747c7043faf590d8647105324e64a77304d4068b0a9d47b973c",
+        "tt": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -963.3474,
+          "endpoints": 87180,
+          "violating": 11822,
+          "negative_sum_ps": -910203.5971
+        },
+        "ss": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -2066.3027,
+          "endpoints": 87180,
+          "violating": 33938,
+          "negative_sum_ps": -14892403.5949
+        }
+      },
+      "chipF": {
+        "map_sha256": "f7e07fad8c787dba770f3fbbc0e0e1b2b5c7613bc1c41d3a85b22db263e807c2",
+        "tt": {
+          "start": "dot_act_stream_i[40]",
+          "end": "_0785235_",
+          "worst_ps": -943.3392,
+          "endpoints": 87180,
+          "violating": 11161,
+          "negative_sum_ps": -541692.4848
+        },
+        "ss": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "worst_ps": -2025.0275,
+          "endpoints": 87180,
+          "violating": 33938,
+          "negative_sum_ps": -13652729.4253
+        }
+      }
+    },
+    "measurements": {
+      "csa": {
+        "mapped_sha256": "1ffc5cc5d1d6a10f2928123dbf2c2673b35d4aabfafca7042e00b9fc0b8c42b8",
+        "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+        "tt": {
+          "core_max": {
+            "start": "dot_act_scale_i[6]",
+            "end": "_0778083_",
+            "worst_ps": -777.6227,
+            "endpoints": 87177,
+            "violating": 12484,
+            "negative_sum_ps": -1193648.4953
+          },
+          "core_min": {
+            "start": "_0796519_",
+            "end": "_0796845_",
+            "worst_ps": 42.3979,
+            "endpoints": 87177,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_max": {
+            "start": "s_axis_tvalid",
+            "end": "_0736447_",
+            "worst_ps": 1922.5621,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_min": {
+            "start": "_0736439_",
+            "end": "_0736443_",
+            "worst_ps": 46.6328,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0,
+          "recovery": {
+            "endpoints": 63066,
+            "worst_ps": 960.3944,
+            "violating": 0
+          },
+          "removal": {
+            "endpoints": 63066,
+            "worst_ps": 133.3149,
+            "violating": 0
+          },
+          "directed_ps": {
+            "telemetry": 170.0667,
+            "mbist": 324.3216,
+            "icu": -64.2881,
+            "product": 41.0012,
+            "reduce": -68.8404
+          }
+        },
+        "ss": {
+          "core_max": {
+            "start": "dot_act_scale_i[6]",
+            "end": "_0778083_",
+            "worst_ps": -1715.8754,
+            "endpoints": 87177,
+            "violating": 33980,
+            "negative_sum_ps": -15356976.4826
+          },
+          "core_min": {
+            "start": "_0796519_",
+            "end": "_0796845_",
+            "worst_ps": 62.6402,
+            "endpoints": 87177,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_max": {
+            "start": "_0737518_",
+            "end": "_0736447_",
+            "worst_ps": 1758.4227,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "host_clk_min": {
+            "start": "_0736439_",
+            "end": "_0736443_",
+            "worst_ps": 67.2266,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0,
+          "recovery": {
+            "endpoints": 63066,
+            "worst_ps": 848.6581,
+            "violating": 0
+          },
+          "removal": {
+            "endpoints": 63066,
+            "worst_ps": 201.4131,
+            "violating": 0
+          },
+          "directed_ps": {
+            "telemetry": -303.6714,
+            "mbist": -118.5753,
+            "icu": -707.0919,
+            "product": -551.6669,
+            "reduce": -712.8311
+          }
+        },
+        "dff_d": 87533,
+        "outputs": 754,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0,
+        "dot_sum_registers": 29,
+        "timed_by_group": {
+          "core": 87177,
+          "host_clk": 1062
+        },
+        "buffer_lec": {
+          "inputs": 4902,
+          "outputs": 579008,
+          "buffers": 45151,
+          "max_buffer_pins": 21,
+          "max_depth": 5
+        },
+        "report_sha256": {
+          "groups/groups.json": "fe2075d74bb2f63c4e79c505ec5c0dcf811dd859fc786a74b43a6d94f62d42af",
+          "census.log": "be52222d36e04f7eb69eb4ae8f13fbf0a1b4c578a87be4c36905871d18d6f038",
+          "resets.log": "352b31d9ef9d258c8fd9b043e78aca985df1985d7c514e139271502aa36f7ce2",
+          "dual.log": "3ac404222553726a6e9f4ae0bb73a4a69632b6f6a58f1ad7c1bc8702f9fc4bd9",
+          "buffers/fm.log": "77d5b185715154c2d3b7d79017341791e7269bb9c2530659a3f4f0b40fcecc1a"
+        }
+      },
+      "csaF": {
+        "mapped_sha256": "471af9eb554f58bfadb9201ad82bd17c91ea9bb8b280589a65e95e203dd801c7",
+        "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+        "tt": {
+          "core_max": {
+            "start": "dot_act_scale_i[6]",
+            "end": "_0778083_",
+            "worst_ps": -777.6227,
+            "endpoints": 87177,
+            "violating": 11696,
+            "negative_sum_ps": -712538.6766,
+            "gained": 21092,
+            "lost": 0,
+            "min_delta_ps": 0.0,
+            "max_delta_ps": 42.3972,
+            "new_failures": 0,
+            "fixed": 788,
+            "delta_wns_ps": 0.0,
+            "delta_sum_ps": 481109.8187
+          },
+          "core_min": {
+            "start": "_0796519_",
+            "end": "_0796845_",
+            "worst_ps": 42.3979,
+            "endpoints": 87177,
+            "violating": 0,
+            "negative_sum_ps": 0,
+            "gained": 0,
+            "lost": 1,
+            "min_delta_ps": -0.0026,
+            "max_delta_ps": 0.0,
+            "new_failures": 0,
+            "fixed": 0
+          },
+          "host_clk_max": {
+            "start": "s_axis_tvalid",
+            "end": "_0736447_",
+            "worst_ps": 1922.5621,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0,
+            "gained": 0,
+            "lost": 0,
+            "min_delta_ps": 0.0,
+            "max_delta_ps": 0.0,
+            "new_failures": 0,
+            "fixed": 0
+          },
+          "host_clk_min": {
+            "start": "_0736439_",
+            "end": "_0736443_",
+            "worst_ps": 46.6328,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0,
+            "gained": 0,
+            "lost": 0,
+            "min_delta_ps": 0.0,
+            "max_delta_ps": 0.0,
+            "new_failures": 0,
+            "fixed": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0,
+          "recovery": {
+            "endpoints": 63066,
+            "worst_ps": 960.3944,
+            "violating": 0
+          },
+          "removal": {
+            "endpoints": 63066,
+            "worst_ps": 133.3149,
+            "violating": 0
+          },
+          "directed_ps": {
+            "telemetry": 170.0667,
+            "mbist": 324.3216,
+            "icu": -64.2881,
+            "product": 41.0012,
+            "reduce": -68.8404
+          }
+        },
+        "ss": {
+          "core_max": {
+            "start": "dot_act_scale_i[6]",
+            "end": "_0778083_",
+            "worst_ps": -1715.8754,
+            "endpoints": 87177,
+            "violating": 33980,
+            "negative_sum_ps": -14024655.8549,
+            "gained": 21092,
+            "lost": 0,
+            "min_delta_ps": 0.0,
+            "max_delta_ps": 64.0568,
+            "new_failures": 0,
+            "fixed": 0,
+            "delta_wns_ps": 0.0,
+            "delta_sum_ps": 1332320.6277
+          },
+          "core_min": {
+            "start": "_0796519_",
+            "end": "_0796845_",
+            "worst_ps": 62.6402,
+            "endpoints": 87177,
+            "violating": 0,
+            "negative_sum_ps": 0,
+            "gained": 0,
+            "lost": 1,
+            "min_delta_ps": -0.0015,
+            "max_delta_ps": 0.0,
+            "new_failures": 0,
+            "fixed": 0
+          },
+          "host_clk_max": {
+            "start": "_0737518_",
+            "end": "_0736447_",
+            "worst_ps": 1758.4227,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0,
+            "gained": 0,
+            "lost": 0,
+            "min_delta_ps": 0.0,
+            "max_delta_ps": 0.0,
+            "new_failures": 0,
+            "fixed": 0
+          },
+          "host_clk_min": {
+            "start": "_0736439_",
+            "end": "_0736443_",
+            "worst_ps": 67.2266,
+            "endpoints": 1062,
+            "violating": 0,
+            "negative_sum_ps": 0,
+            "gained": 0,
+            "lost": 0,
+            "min_delta_ps": 0.0,
+            "max_delta_ps": 0.0,
+            "new_failures": 0,
+            "fixed": 0
+          },
+          "max_slew_violations": 0,
+          "max_capacitance_violations": 0,
+          "recovery": {
+            "endpoints": 63066,
+            "worst_ps": 848.6581,
+            "violating": 0
+          },
+          "removal": {
+            "endpoints": 63066,
+            "worst_ps": 201.4131,
+            "violating": 0
+          },
+          "directed_ps": {
+            "telemetry": -303.6714,
+            "mbist": -118.5753,
+            "icu": -707.0919,
+            "product": -551.6669,
+            "reduce": -712.8311
+          }
+        },
+        "dff_d": 87533,
+        "outputs": 754,
+        "constant_count": 40,
+        "gray_cdc_count": 8,
+        "unaccounted": 0,
+        "dot_sum_registers": 29,
+        "timed_by_group": {
+          "core": 87177,
+          "host_clk": 1062
+        },
+        "buffer_lec": {
+          "inputs": 4902,
+          "outputs": 579007,
+          "buffers": 45151,
+          "max_buffer_pins": 21,
+          "max_depth": 5
+        },
+        "report_sha256": {
+          "groups/groups.json": "b5eff05176c31afa5e5e7dc3638c08210c3560186c784ead3d1ecc14c1558a32",
+          "census.log": "5361f0942984334db427718d1e06872268e637b2d86ff8df5fd3ae9a975baeee",
+          "resets.log": "16e31c0c075d8c4d99792d7957864f307e5f9b15e4dbd1e37b1ad7b94c025b53",
+          "dual.log": "3ac404222553726a6e9f4ae0bb73a4a69632b6f6a58f1ad7c1bc8702f9fc4bd9",
+          "buffers/fm.log": "56d7695ba00ad75bb4540e512dc534a8baa314c3bdbb6ad8d8efd59f353a7239"
+        },
+        "pins": [
+          {
+            "sink": "_0732804_/A",
+            "root": "_0052829_[2]",
+            "leaf": "lpx_eco_n16691",
+            "depth": 2,
+            "corners": [
+              "ss",
+              "tt"
+            ]
+          }
+        ]
+      }
+    }
+  },
   "chip_fifo_bypass": {
     "rtl_commit": "4ab2e8c660627424202231090e330106511dfe7d",
     "host": "HC-202609011030 WSL 2 Ubuntu 24.04",

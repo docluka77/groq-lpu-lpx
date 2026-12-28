@@ -110,6 +110,12 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+The [16-lane DOT carry-save trial](docs/DOT_CSA_TIMING.md) passed 269/269
+direct engine RTL-to-DC points. The reduced-chip 1200 ps pre-placement
+setup WNS was −777.6227 ps TT and −1715.8754 ps SS. The trial remains
+optional because aggregate slack and endpoint counts trail the earlier
+FIFO map. The five-suite regression covers this trial only.
+
 [Full VCS replay of `4ab2e8c`](docs/REGRESSION_4AB2E8C.md) completed
 **48 suites, 160 cases** on one RTL revision. All 137 positives passed
 and all 23 injections failed as expected. The [case snapshot](uvm_tb/vcs/snapshot_4ab2e8c.json)

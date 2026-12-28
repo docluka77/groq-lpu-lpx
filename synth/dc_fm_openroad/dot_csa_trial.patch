@@ -1,0 +1,119 @@
+--- a/rtl/groq_mxfp8_nvfp4_dot_engine.sv
++++ b/rtl/groq_mxfp8_nvfp4_dot_engine.sv
+@@ -197,7 +197,6 @@
+   assign regular_block_zero = (act_scale_e8m0_i == 8'h00) || (wt_scale_e8m0_i == 8'h00);
+
+   always_comb begin
+-    lane16_tree_sum = '0;
+     for (int i = 0; i < P_LANES; i++) begin
+       logic [7:0] a, w, ai, wi, af, wf, am;
+       logic [3:0] nib;
+@@ -262,10 +261,52 @@
+         end
+       endcase
+       if (lane16_is_zero[i]) lane16_signed[i] = 32'sd0;
+-      lane16_tree_sum = lane16_tree_sum + SUM_W'(lane16_signed[i]);
+-    end
+-    lane16_tree_sum_comb = 32'(lane16_tree_sum);
+-  end
++    end
++  end
++
++  // Six 3:2 compression layers. Each pair represents the three inputs
++  // modulo 2^29. The 16 signed lane terms fit without final overflow.
++  function automatic logic [57:0] compress29(
++      input logic [28:0] a, b, c);
++    compress29 = {a ^ b ^ c, ((a & b) | (a & c) | (b & c)) << 1};
++  endfunction
++
++  if (P_LANES == 16) begin : gen_csa16
++    logic [28:0] a [0:10];
++    logic [28:0] b [0:7];
++    logic [28:0] c [0:5];
++    logic [28:0] d [0:3];
++    logic [28:0] e [0:2];
++    logic [28:0] f [0:1];
++    always_comb begin
++      for (int j = 0; j < 5; j++) begin
++        {a[2*j], a[2*j+1]} = compress29(lane16_signed[3*j][28:0],
++            lane16_signed[3*j+1][28:0], lane16_signed[3*j+2][28:0]);
++      end
++      a[10] = lane16_signed[15][28:0];
++      for (int j = 0; j < 3; j++)
++        {b[2*j], b[2*j+1]} = compress29(a[3*j], a[3*j+1], a[3*j+2]);
++      b[6] = a[9];
++      b[7] = a[10];
++      for (int j = 0; j < 2; j++)
++        {c[2*j], c[2*j+1]} = compress29(b[3*j], b[3*j+1], b[3*j+2]);
++      c[4] = b[6];
++      c[5] = b[7];
++      for (int j = 0; j < 2; j++)
++        {d[2*j], d[2*j+1]} = compress29(c[3*j], c[3*j+1], c[3*j+2]);
++      {e[0], e[1]} = compress29(d[0], d[1], d[2]);
++      e[2] = d[3];
++      {f[0], f[1]} = compress29(e[0], e[1], e[2]);
++      lane16_tree_sum = $signed(f[0] + f[1]);
++    end
++  end else begin : gen_other_width
++    always_comb begin
++      lane16_tree_sum = '0;
++      for (int j = 0; j < P_LANES; j++)
++        lane16_tree_sum = lane16_tree_sum + SUM_W'(lane16_signed[j]);
++    end
++  end
++  assign lane16_tree_sum_comb = 32'(lane16_tree_sum);
+
+   // 3C. Zero-Skip Lane Count, NaN/Inf Reduction & Tree Selection
+   logic [5:0] zero_cnt16_comb;
+--- a/synth/dc_fm_openroad/dc_dot_ultra.tcl
++++ b/synth/dc_fm_openroad/dc_dot_ultra.tcl
+@@ -19,25 +19,9 @@
+ create_clock -name clk -period 1.2 [get_ports clk]
+ set_input_delay 0.12 -clock clk [remove_from_collection [all_inputs] [get_ports clk]]
+ set_output_delay 0.12 -clock clk [all_outputs]
+-# Keep the four sign-conversion banks recommended by analyze_points
+-# separate from the reduction. Leave the adds and multipliers available
+-# for normal datapath extraction and rebalancing.
+-# Preserve the original 164 register bits for one-to-one point accounting.
++# The signed lane / carry-save experiment has different arithmetic cells.
++# Preserve every register for the original 269-point direct comparison.
+ set_app_var compile_enable_register_merging false
+-set dot_ops {}
+-foreach op {sub_207 sub_218 sub_229 sub_234} {
+-    lappend dot_ops $op
+-    for {set lane 2} {$lane <= 16} {incr lane} {
+-        lappend dot_ops ${op}_I$lane
+-    }
+-}
+-set dot_cells [get_cells $dot_ops]
+-if {[sizeof_collection $dot_cells] != 64} {
+-    puts "Error: expected 64 DOT sign operators before compile_ultra"
+-    exit 1
+-}
+-set_verification_priority $dot_cells
+-puts "DOT_SVP_OPERATORS=[sizeof_collection $dot_cells]"
+ compile_ultra
+ report_qor > dc/qor.rpt
+ report_area > dc/area.rpt
+--- a/synth/dc_fm_openroad/run_dot_preselect.sh
++++ b/synth/dc_fm_openroad/run_dot_preselect.sh
+@@ -24,7 +24,7 @@
+ cp "$tb" "$out/tb.sv"
+ cd "$out"
+ echo "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee  original.sv" | sha256sum -c -
+-echo "5f76ed79f1bdddb13dee08bcb4d72d8d093a23a3bdddcd78b3f91c766b8cbd26  candidate.sv" | sha256sum -c -
++echo "4e48a85b8a7c4d1b6f6b69b4e6a955a77078dd767da2aeeef71999054737173b  candidate.sv" | sha256sum -c -
+ if cmp -s original.sv candidate.sv; then
+   echo "No DOT RTL change. Apply dot_preselect_trial.patch in a separate worktree to reproduce the trial." >&2
+   exit 2
+--- a/synth/dc_fm_openroad/run_dot_signed_left.sh
++++ b/synth/dc_fm_openroad/run_dot_signed_left.sh
+@@ -5,7 +5,7 @@
+ w=$(realpath -m "${1:?fresh signed-left output}")
+ cd "$REPO"
+ dot=rtl/groq_mxfp8_nvfp4_dot_engine.sv
+-echo "bcbaa0796755eb3771f960588be7021b2766e9c9e2e88cc5fd24b94022fc37b2  $dot" | sha256sum -c -
++echo "4e48a85b8a7c4d1b6f6b69b4e6a955a77078dd767da2aeeef71999054737173b  $dot" | sha256sum -c -
+ taskset -pc "$OR_CPUS" $$
+ mkdir "$w" "$w/tmp";cp "$dot" "$w/candidate.sv";cd "$w"
+ export TMPDIR="$w/tmp" TMP="$w/tmp" TEMP="$w/tmp"

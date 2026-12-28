@@ -1,5 +1,10 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [DOT carry-save trial](DOT_CSA_TIMING.md) passed direct standalone
+> engine equivalence on class.db (269 points) and 18 targeted cases
+> including two expected injections. The chip checks cover buffer
+> connectivity. Both setup corners fail. Production RTL is unchanged.
+
 > [Fresh 48-suite VCS replay](REGRESSION_4AB2E8C.md) reconciled all
 > 160 cases at `4ab2e8c`, with 137 passes and 23 expected failures.
 > The native-layer warning gate and historical FP32 table comparison
