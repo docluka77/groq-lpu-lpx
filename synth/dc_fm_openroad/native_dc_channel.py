@@ -34,6 +34,13 @@ def audit(text):
                            ('cluster_readback_data_o',128),('cluster_readback_valid_o',1),
                            ('cluster_sink_valid_o',1)]:
             bits=lpu[i].get(port,[])
+            if port=='c2c_tx_dst_chip_o':
+                # Native Dragonfly uses only dst[2:0] for the eight chips.
+                require(len(bits)==4 and re.fullmatch(r'SYNOPSYS_UNCONNECTED__\d+',bits[0]),
+                        f'LPU {i} unexpected unused destination MSB')
+                bits=bits[1:]
+                width=3
+                require(bits==[f'\\lpu_tx_dst[{i}][{b}]' for b in (2,1,0)],f'LPU {i} destination')
             require(len(bits)==width and all(bit and "'" not in bit and
                     'UNCONNECTED' not in bit for bit in bits),f'LPU {i} missing or tied {port}')
             require(len(set(bits))==width and not live.intersection(bits),f'aliased {i} {port}')
@@ -42,6 +49,14 @@ def audit(text):
             require(pcs[i].get(port)==lpu[i][src],f'PCS {i} bad connection {port}')
         require(pcs[i].get('tx_opcode_i')==lpu[i]['c2c_tx_crc8_o'][-4:],f'PCS {i} opcode')
         require(pcs[i].get('tx_hop_cnt_i',[])[-2:]==lpu[i]['c2c_tx_port_sel_o'],f'PCS {i} hops')
+        require(pcs[i]['tx_hop_cnt_i'][:2]==["1'b0"]*2 and len(pcs[i]['tx_hop_cnt_i'])==4,
+                f'PCS {i} hop prefix')
+        require(pcs[i].get('tx_dst_chip_i')==["1'b0"]+
+                [f'\\cluster_routed_dst_o[{i}][{b}]' for b in (2,1,0)],f'PCS {i} routed destination')
+        for name,width in [('ts',64),('crc8',32)]:
+            pattern=rf'^\s+FD2\s+\\gen_chip\[{i}\]\.{name}_replay_flat_q_reg\[(\d+)\]\s+\('
+            bits=sorted(map(int,re.findall(pattern,text,re.M)))
+            require(bits==list(range(width)),f'chip {i} missing {name} replay register')
     return len(live)
 
 

@@ -47,19 +47,10 @@ write -format verilog -output $root/verilog/$wrapper.v
 puts "ADAPTER_EXPORTED $core [sizeof_collection [all_inputs]] [sizeof_collection [all_outputs]]"
 set_dont_touch $child false
 set_dont_touch [get_designs $core] false
-remove_cell $child
+remove_cell [get_cells *]
 set nets [get_nets -quiet *]
 if {[sizeof_collection $nets]} {remove_net $nets}
-# Preserve the internal disconnected Logic0 source in this temporary
-# mapping interface. A completely empty interface changes DC timing
-# treatment of this very wide child. No such DDC enters the final gates.
-set residual [get_cells -quiet *]
-if {[sizeof_collection $residual]!=1} {puts "UNEXPECTED_RESIDUAL"; exit 1}
-foreach_in_collection c $residual {
-    set type [get_attribute $c ref_name]
-    puts "TEMPORARY_CELL [get_object_name $c] $type"
-    if {$type ne "**logic_0**"} {puts "RESIDUAL_CELL"; exit 1}
-}
+if {[sizeof_collection [get_cells -quiet *]]} {puts "RESIDUAL_CELL"; exit 1}
 write -format ddc -output $root/interface.ddc
 remove_design -all
 foreach index {2 18 19} {

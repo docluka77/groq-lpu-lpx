@@ -1,0 +1,125 @@
+{
+  "scope": "Reassembled DC hierarchy and structural LPU parent audit only",
+  "host": "rgsver (node02)",
+  "tool": "DC X-2025.06-SP4",
+  "library": "class.db",
+  "period_ns": 100,
+  "stages": [
+    "sh06",
+    "tap30",
+    "sh08"
+  ],
+  "original_assembly": "657634ea551daecfe55728fb76b93f548183d41d80189954e7b125d791615d54",
+  "netlist_sha256": "0d5d03d1777e3fbab948b8fd08be208f4bdbf4ccc0302f71ae79b6233ac91601",
+  "netlist_bytes": 148965454,
+  "definitions": 1634,
+  "partition_roots": 43,
+  "expanded_instances": {
+    "groq_native_cluster": 1,
+    "groq_native_imem": 1,
+    "groq_native_params": 1,
+    "groq_linear32_P_PROGRAM1": 1,
+    "groq_native_kv": 1,
+    "groq_sxm_slice_P_ELEM_BITS32_P_STREAM_WIDTH512": 1,
+    "groq_q12_root": 1,
+    "groq_vxm_q12_lane": 16,
+    "groq_q12_exp": 16,
+    "groq_q12_div": 16,
+    "groq_native_rows": 50,
+    "groq_native_rows_W8": 12,
+    "groq_banked_sram_W128_AW12": 8,
+    "groq_banked_sram_W32_AW11": 16,
+    "fakeram7_2048x39": 944,
+    "groq_mem_slice_7_128_1": 4,
+    "groq_mem_agu_00000007_00000007": 8,
+    "groq_sram_ecc_secded_0": 72,
+    "groq_sram_macro_sp_00000007_00000080_64_8_1": 32,
+    "groq_banked_sram_W144_AW15": 8,
+    "groq_icu_slice": 1,
+    "groq_matvec_cluster_1_1": 1,
+    "groq_head_reduce": 1,
+    "groq_retire_port_LG_DEPTH3": 8,
+    "groq_banked_sram_W144_AW11": 8,
+    "groq_dragonfly_8chip_cluster_0_0_0": 1,
+    "groq_pcie_c2c_dma_128_144_4_s00000002_s0000000a": 1,
+    "groq_native_lpu_link": 8,
+    "groq_c2c_serdes_pcs_P_STREAM_WIDTH128_P_META_WIDTH16_P_CRC_WIDTH16_P_REPLAY_DEPTH4": 8,
+    "groq_switch_elastic_W189": 8,
+    "groq_lpu_top_8_16_16_128_00000004_00000002_0000000a_0_632242": 8,
+    "groq_icu_slice_8_16_64_0": 8,
+    "groq_stream_fabric_P_NUM_SLICES8_P_NUM_EAST_STREAMS16_P_NUM_WEST_STREAMS16_P_STREAM_WIDTH128": 8,
+    "groq_nim_realsync_P_LANES16_P_ELEM_BITS8_P_STREAM_WIDTH128_P_DESKEW_DEPTH4": 8,
+    "groq_mem_slice_00000004_00000002_0000000a_00000400_1_1_1": 16,
+    "groq_sxm_slice_P_LANES16_P_ELEM_BITS8_P_STREAM_WIDTH128": 8,
+    "groq_vxm_slice_16_8_128_0": 8,
+    "groq_mxm_slice_16_8_128_32_2_1_1": 16,
+    "groq_vxm_reduce16": 8,
+    "groq_vxm_lane": 128,
+    "groq_vxm_mul8s": 128,
+    "groq_mxm_mul8s": 4096,
+    "groq_mem_agu_0000000a_0000000a": 32,
+    "groq_sram_macro_sp_0000000a_00000400_64_8_1": 128
+  },
+  "matrix_netlist_sha256": "e5b276ddfeaddc64d0130a8178923976e90cd9ded7013aabdf61c91d322547b1",
+  "changed_exports": [
+    {
+      "design": "groq_native_lpu_link",
+      "references": {
+        "groq_lpu_top_8_16_16_128_00000004_00000002_0000000a_0_632242": 1
+      },
+      "expanded_macros": 32,
+      "gate_sha256": "a7d432e3d567c05714d6c93819087f7857b2e2b37f6a1c9a7687b16dd5d088b0"
+    },
+    {
+      "design": "groq_dragonfly_8chip_cluster_0_0_0",
+      "references": {
+        "groq_pcie_c2c_dma_128_144_4_s00000002_s0000000a": 1,
+        "groq_native_lpu_link": 8,
+        "groq_c2c_serdes_pcs_P_STREAM_WIDTH128_P_META_WIDTH16_P_CRC_WIDTH16_P_REPLAY_DEPTH4": 8,
+        "groq_switch_elastic_W189": 8
+      },
+      "expanded_macros": 256,
+      "gate_sha256": "0fd340cce68aff95058e7e48ecac4f95ed448a380342f2a44788496a1db325ac"
+    }
+  ],
+  "interconnect": {
+    "cpu": 20,
+    "threads": 1,
+    "address_space_GiB": 12,
+    "memory_report_MB": 1057,
+    "wall_s": 8621,
+    "warnings": {
+      "VER-329": 1,
+      "VER-318": 7,
+      "ELAB-311": 2,
+      "ELAB-335": 1,
+      "TIM-134": 1,
+      "VO-11": 1,
+      "VO-4": 1
+    },
+    "potential_problems": 12458,
+    "high_fanout_nets": 10,
+    "writer_unconnected_nets": 9776,
+    "svf_sha256": "d538bf0b05df23c6f6eec630962ebc9ca266dbfdf557f36e7fea7da8d4a937c5",
+    "status": "SHARDS_COMPLETE. Initial check rejected unused dst[3]. Corrected separate audit passed.",
+    "valid_channels": 8,
+    "active_adapter_output_bits_checked": 2304,
+    "replay_registers": 768,
+    "rejected_mutants": [
+      "zero_valid",
+      "wrong_chip",
+      "tied_payload",
+      "lost_readback",
+      "live_dst_open",
+      "bad_hops",
+      "bad_opcode",
+      "routed_dst",
+      "lost_ts",
+      "lost_crc8"
+    ],
+    "rejected_prior_parents": [
+      "tap09",
+      "tap13"
+    ]
+  }
+}

@@ -496,8 +496,8 @@ passed its own pin audit, which did not check its parent instances.
 The [assembly guard](../synth/dc_fm_openroad/native_dc_channel.py)
 now requires the adapter output bindings, distinct live bits and
 same-chip valid, data, hop and opcode wiring. It rejected both retained
-bad parent exports. A new parent and renewed equivalence checks are
-necessary. The independent memory-subtree proofs, VCS RTL simulations
+bad parent exports. A [new parent](#rebuilt-dc-interconnect) passed the structural checks.
+Full equivalence remains open. The independent memory-subtree proofs, VCS RTL simulations
 and the Yosys-based predictive ASAP7 flow do not use this parent.
 
 The [assembly receipt](native_dc_cluster_mapped.json) records a
@@ -820,4 +820,42 @@ flow=synth/dc_fm_openroad
 IMEM_STOP_AT_SIZED=1 OR_NATIVE_MEMORY=18g bash "$flow/run_asap7_7nm_signoff.sh" \
     "$RUN/compact" native_storage_mapped "$RUN/gates" imem
 bash "$flow/run_native_imem_sparse.sh" "$RUN/compact/native_imem" "$RUN/sparse"
+```
+
+## Rebuilt DC interconnect
+
+The [replacement hierarchy](native_dc_reassembled.json) contains
+1,634 Verilog definitions and 944 SRAM instances. The parent now
+connects all eight LPU transmit enables and 128-bit payloads to the
+correct PCS instances. Rebuilding changed the Dragonfly parent and
+only the date comment in the link adapter. The other 41 partition
+exports have identical hashes. The rejected assembly remains in the
+[historical record](#complete-hierarchical-dc-export).
+
+DC mapped the parent using a truly empty temporary interface. Removing
+the last internal logic-zero cell changed the parent mapping. The
+previously exported adapter with its real child remains in the
+assembly. The new check covers 2,304 live adapter output bits and
+768 timestamp and CRC replay registers. The first check stopped after
+DC completed because it required all four destination bits. In
+`groq_dragonfly_8chip_cluster.sv`, routing consumes only bits 2 through
+0. The revised checker requires those exact three wires and the explicit
+unused net at bit 3. A separate audit of the unchanged export passed.
+Both old parent files and ten mutations of the new export were rejected.
+
+On node02 the replacement DC X-2025.06-SP4 session took 8,621 seconds on
+CPU 20 and reported 1,057 MB. Its 14 warnings include high fanout and
+Verilog export diagnostics. The writer created 9,776 unconnected nets.
+DC also flagged 12,458 potential issues (LINT-99). The focused check
+does not clear those diagnostics. The 100 ns class.db run is a
+structural synthesis experiment. Neither cluster equivalence nor
+physical timing follows from the channel check.
+
+The partition launcher now uses the corrected interface. The channel
+audit runs in the assembler. Replay the negative tests on the exported
+parent alone with the following command.
+
+```bash
+python3 -B synth/dc_fm_openroad/native_dc_channel_test.py \
+    "$partitions/mapped1/verilog/groq_dragonfly_8chip_cluster_0_0_0.v"
 ```

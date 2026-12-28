@@ -54,7 +54,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | 两段文本 | 每次 124,864 个定点值与独立 PyTorch 逐项相同。第五层残差与 FP32 的余弦相似度分别为 0.999582 和 0.999491 | [逐层误差](docs/STORIES_FULL_VLIW.md) |
 | 历史 KV | 先输入 15 个 token，再只输入第 16 个。与一次性输入 16 个 token 的 1,856 条记录逐项相同 | [原生实测数据](docs/native_layer_measured.json) |
 | 原生集群结构检查 | 原参数表的 105 个逻辑读口已拆为 8 个同步分银行和 16 份查找表。两级指令存储都按 8 槽分银行 | [端口统计与复测](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
-| 原生集群 DC 网表已撤回 | 首版 class.db 组装网表将 8 个 PCS 发送有效输入接成 0，新增检查已拒绝该网表。三个独立存储子树仍有 43,577 个比较点通过 | [互连审计与验证范围](docs/NATIVE_BANKS.md#complete-hierarchical-dc-export) |
+| 原生集群 DC 互连修复 | 已恢复全部 8 条 LPU 到 PCS 的有效信号和数据连接，复核 2,304 个有效位和 768 个回放寄存器。完整等价性仍待验证 | [新版网表和失效基线](docs/NATIVE_BANKS.md#rebuilt-dc-interconnect) |
 | 完整集群 ASAP7 门级映射 | 18 组网表组装出 192 个逻辑模块定义，按实例展开为 15,323,298 个标准单元和 944 个预测 SRAM 宏 | [实测计数、检查和复现步骤](docs/NATIVE_BANKS.md#complete-asap7-gate-map) |
 | 完整深度 IMEM 布图 | OpenROAD 已安放全部 512 个 IMEM 宏，核实 1,536 个独立补零驱动。完整集群导入触及 20 GiB 上限 | [布图检查及导入限制](docs/NATIVE_BANKS.md#hierarchical-storage-floorplans) |
 | IMEM 全局布线 | 512 个宏、1,496 个时钟接收端，溢出 0/0/0。2 ns 下 SS 的 setup 和 hold 裕量为 −4,623.54 和 −2,272.33 ps，时序未收敛 | [双角数据及合法化方法](docs/NATIVE_BANKS.md#compact-imem-global-route) |
