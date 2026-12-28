@@ -1017,3 +1017,38 @@ OR_NATIVE_MEMORY=12g OR_NATIVE_PERIOD_NS=2.00 bash "$flow/run_asap7_7nm_signoff.
 bash "$flow/native_route_checkpoint.sh" "$RUN/cfg/native_params" "$RUN/cfg_diag"
 bash uvm_tb/vcs/native_sram/run_gate.sh params "$RUN/cfg_diag" "$RUN/cfg_gls"
 ```
+
+## Outer comparison boundary
+
+The [outer preparation check](native_outer_boundary.json) verified
+769 named instances on **each** side of the comparison. These include
+656 SRAMs, 112 instances of the seven previously proved logic leaf
+types, and the matrix shell. The 288 other SRAMs are below that shell.
+The [report checker](../synth/dc_fm_openroad/native_outer_boxes.py)
+requires exact instance types and paths. It rejected five changes to
+the macro, row file, arithmetic and matrix entries.
+
+The consolidated launcher rebuilds all 944 SRAM instances from the DC
+exports, rechecks the leaf results, then regenerates the outer
+comparison. The resulting implementation matches the original
+outer input byte for byte even after the PCS repair because that
+repair is below the matrix boundary. A fresh preparation reproduced
+the two RTL trees, gate inputs and both guidance lists on node02.
+
+The storage-guided run matched 86,765 compare points and 43,477
+inputs and black-box outputs with zero unmatched in those categories.
+It reported 128 unmatched unread reference objects. Matching checks
+which objects correspond. **The outer proof and full-cluster LEC
+remain open.** The run with top guidance adds the root SVF while
+retaining the ten storage guidance files and the same proof boundary.
+Both runs use CPU 20 at different times. No points are waived.
+
+```bash
+flow=synth/dc_fm_openroad
+# Run the leaf checks before using their results at this boundary.
+bash "$flow/run_native_leaf_fm.sh" "$RUN/leaves" "$elab" "$partitions" mapped2
+# NATIVE_PREPARE_ONLY=1 stops after the input checks.
+# NATIVE_OUTER_SVF=storage selects the ten-file variant.
+bash "$flow/run_native_outer_fm.sh" "$RUN/outer" "$elab" "$partitions" \
+    "$RUN/leaves" "$RUN/leaves" mapped0 mapped1 mapped2
+```

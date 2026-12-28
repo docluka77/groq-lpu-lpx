@@ -1,0 +1,44 @@
+{
+  "scope": "Boundary validation and matching only",
+  "tool": "Formality X-2025.06",
+  "host": "rgsver (node02)",
+  "cpu": 20,
+  "library": "class.db",
+  "full_gate_sha256": "0d5d03d1777e3fbab948b8fd08be208f4bdbf4ccc0302f71ae79b6233ac91601",
+  "outer_sha256": "37166f553a8fdb73fe2caafd45965f7fefc7b2b5aa3b205484f1bc1efed3ba34",
+  "instances_per_side": {
+    "fakeram7_2048x39": 656,
+    "groq_linear32_P_PROGRAM1": 1,
+    "groq_native_rows": 50,
+    "groq_native_rows_W8": 12,
+    "groq_q12_root": 1,
+    "groq_sxm_slice_P_ELEM_BITS32_P_STREAM_WIDTH512": 1,
+    "groq_q12_div": 16,
+    "groq_q12_exp": 16,
+    "groq_vxm_q12_lane": 16
+  },
+  "negative_checks": 5,
+  "storage_guided_matching": {
+    "matched_compare": 86765,
+    "matched_inputs_and_box_outputs": 43477,
+    "unmatched_compare": [
+      0,
+      0
+    ],
+    "unmatched_inputs_and_box_outputs": [
+      0,
+      0
+    ],
+    "unmatched_unread": [
+      128,
+      0
+    ],
+    "black_boxes_report_sha256": "a7ffe07c08bbddf911207265b9e4e9f0589dc9365024797dcac67d231a5094f5",
+    "unmatched_report_sha256": "29ed4536c0894d843ec67412568137ea90d8d824801b13e2debc883a23c0dcf9"
+  },
+  "guidance_variants": [
+    10,
+    11
+  ],
+  "equivalence_proven_by_this_check": false
+}
