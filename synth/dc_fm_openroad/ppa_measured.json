@@ -1,4 +1,183 @@
 {
+  "chip_dot_dma_probe_b": {
+    "core_period_ps": 1200,
+    "host_period_ps": 2400,
+    "revision": "4ab2e8c",
+    "map": "chipB",
+    "scope": "OpenSTA 2.6.0, predictive ASAP7 RVT before placement, ideal clocks, zero wire RC",
+    "host": "HC-202609011030 WSL 2 Ubuntu 24.04",
+    "threads": 1,
+    "scripts_sha256": {
+      "probe_dot_dma.py": "1459b33f112b537c63508ac7be22cc8e36136c786aa705e809bcdebee234b5b7",
+      "check_chip_census.py": "866d4e2c5c4e6ae5214ce540e2ce12556fabef1cd2091cbd25f3bf45b5287035",
+      "test_probe_dot_dma.py": "d7b3cb60f51b81cca344ee36454394cfb36d68821ec6f3353e63ef1b62ea3322",
+      "test_chip_census.py": "e918286aed19f69ccb64271a75ba73386b253e98cbd3784e2490471ea106daf5"
+    },
+    "census": {
+      "total": 88290,
+      "timed": 88242,
+      "constant_count": 40,
+      "gray_cdc_count": 8,
+      "unaccounted": 0,
+      "fifo_rows": 8,
+      "fifo_width": 131,
+      "fifo_storage_dff": 1048,
+      "fifo_parity_dff": 0,
+      "dot_sum_registers": 32
+    },
+    "paths": {
+      "mapped_sha256": "333cf04d482b8747c7043faf590d8647105324e64a77304d4068b0a9d47b973c",
+      "targets": {
+        "ptr": [
+          "_0740208_",
+          "_0740209_",
+          "_0740210_"
+        ],
+        "sums": [
+          "_0785207_/D",
+          "_0785208_/D",
+          "_0785209_/D",
+          "_0785210_/D",
+          "_0785211_/D",
+          "_0785212_/D",
+          "_0785213_/D",
+          "_0785214_/D",
+          "_0785215_/D",
+          "_0785216_/D",
+          "_0785217_/D",
+          "_0785218_/D",
+          "_0785219_/D",
+          "_0785220_/D",
+          "_0785221_/D",
+          "_0785222_/D",
+          "_0785223_/D",
+          "_0785224_/D",
+          "_0785225_/D",
+          "_0785226_/D",
+          "_0785227_/D",
+          "_0785228_/D",
+          "_0785229_/D",
+          "_0785230_/D",
+          "_0785231_/D",
+          "_0785232_/D",
+          "_0785233_/D",
+          "_0785234_/D",
+          "_0785235_/D",
+          "_0785236_/D",
+          "_0785237_/D",
+          "_0785238_/D"
+        ],
+        "skip": [
+          "_1424861_"
+        ]
+      },
+      "libraries": {
+        "asap7sc7p5t_OA_RVT_TT_nldm_211120.lib": "6529c6c72465cd133dfbfb03952327ab2774bb6aa4be866d78fd7bc6c58c9f6f",
+        "asap7sc7p5t_INVBUF_RVT_TT_nldm_220122.lib": "a4ceb32e418e1aac8667e28fbd8e9e46baf520180be4db075598a4d7c681a56e",
+        "asap7sc7p5t_SIMPLE_RVT_TT_nldm_211120.lib": "fa92e6ab1481810602811b1eea54bc016a341f11fb5188d7512c026599adf038",
+        "asap7sc7p5t_AO_RVT_TT_nldm_211120.lib": "b1ece108c0a2acd8d01c05cee6daee2834425037b1d9aad625d6f1dd640f1940",
+        "asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib": "d7645ec4770eb270530bfb853b079e0ba4e4ab1d71c9a4e21dac68d34215b089",
+        "asap7sc7p5t_SEQ_RVT_SS_nldm_220123.lib": "ad7e63d10310a85b37d8e55cde79cad9710c76ea1aaeebe40105c32ba1f72410",
+        "asap7sc7p5t_OA_RVT_SS_nldm_211120.lib": "bf962aaa931b8bfeb8133719db6f6da0dde86fb373dd03629bf492f33f75c649",
+        "asap7sc7p5t_SIMPLE_RVT_SS_nldm_211120.lib": "29f2d9c5153299a3907df523633bb84fda8f291d90b3b0058d22ed5d67e719ee",
+        "asap7sc7p5t_INVBUF_RVT_SS_nldm_220122.lib": "971247fdbb98c969300444c440ce5a5f3bc64a17c402e2025cf09c87908e97c0",
+        "asap7sc7p5t_AO_RVT_SS_nldm_211120.lib": "55584f8ac4910eefdbaf0183b021681cd87b3b9d62a62d6f802a601e79002df9"
+      },
+      "tt": {
+        "core": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "slack_ps": -963.3474
+        },
+        "scale": {
+          "start": "dot_act_scale_i[6]",
+          "end": "_0785235_",
+          "slack_ps": -948.6329
+        },
+        "stream": {
+          "start": "dot_act_stream_i[60]",
+          "end": "_0785235_",
+          "slack_ps": -958.5628
+        },
+        "skip": {
+          "start": "_1424861_",
+          "end": "_0785235_",
+          "slack_ps": -877.368
+        },
+        "fifo_w": {
+          "start": "_0740210_",
+          "end": "_0957937_",
+          "slack_ps": -131.9094
+        },
+        "fifo_e": {
+          "start": "_0740210_",
+          "end": "_0933220_",
+          "slack_ps": -100.3551
+        },
+        "fifo_error": {
+          "start": "_0740210_",
+          "end": "_1424508_",
+          "slack_ps": 437.0172
+        }
+      },
+      "ss": {
+        "core": {
+          "start": "_1424860_",
+          "end": "_0785235_",
+          "slack_ps": -2066.3027
+        },
+        "scale": {
+          "start": "dot_act_scale_i[6]",
+          "end": "_0785235_",
+          "slack_ps": -1979.9602
+        },
+        "stream": {
+          "start": "dot_act_stream_i[60]",
+          "end": "_0785235_",
+          "slack_ps": -1999.7755
+        },
+        "skip": {
+          "start": "_1424861_",
+          "end": "_0785235_",
+          "slack_ps": -1936.6238
+        },
+        "fifo_w": {
+          "start": "_0740210_",
+          "end": "_0957937_",
+          "slack_ps": -809.4681
+        },
+        "fifo_e": {
+          "start": "_0740210_",
+          "end": "_0933220_",
+          "slack_ps": -759.1314
+        },
+        "fifo_error": {
+          "start": "_0740210_",
+          "end": "_1424508_",
+          "slack_ps": 44.2435
+        }
+      },
+      "sha256": {
+        "map.sdc": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+        "probe.tcl": "5df88d689985d146dc26bd486b86b86e621c29e1bd2c2f67373c2e8751299a8c",
+        "ss_core.rpt": "eea54597a02871165cfdf8003fabcc3f17233193c23fe3f4cf2d6110e3cda8c1",
+        "ss_fifo_e.rpt": "8ed1dc9928eace9c81e58be20f2a9f39c32604128a591b5e1aa7c9db935dcab0",
+        "ss_fifo_error.rpt": "5c313046726c26b4477cfb883b6f82ada4d53638bf08d96761849e844b1a2ced",
+        "ss_fifo_w.rpt": "b14a81bdf96657757f63ac3534519ed4d3a002b0e111107b53db0d88ff7efe9e",
+        "ss_scale.rpt": "56204afb64cf5b0e54c04ebce4014d8dffeb6e26ee8f0fd6723178defb697605",
+        "ss_skip.rpt": "532c14fe531a0b868abde0e3d3252530390b217c471ddefe8c30742c93dae751",
+        "ss_stream.rpt": "61386d8bbed4bffd81eaf65d161111df1533ab49a48034a545c51c259b858ec9",
+        "sta.log": "3e063a3e56a2361afa85988d8062a53336cbba1f50ec82de31c8eec93b49e898",
+        "tt_core.rpt": "9ac2be5a5defc38da2daccfc688f587ee3de1bb3b9c32fab7eac16720ab1b2a9",
+        "tt_fifo_e.rpt": "31ff424eb53743866af3688000bee86b66b225061565af6dfa1fbe22ec96aaea",
+        "tt_fifo_error.rpt": "d0ddfac4fce97e8564a29e8a16f793a5ad0696860da3b78458c3bdf21b8bebb2",
+        "tt_fifo_w.rpt": "37381437923c95854ed180811323343c7cefa04b9bd9a76b909da6ad156f04fc",
+        "tt_scale.rpt": "e9f31c252460962b8c14aa46689b01f7a41c56ff794ccec6a1de55e5d6882281",
+        "tt_skip.rpt": "b690f72a0adf706cfd9feb749eef7fcb8c2ac2b510ce6b29ac89aa36819f1cda",
+        "tt_stream.rpt": "a600e12abf7031762804ecb28e8da799ebd612d7a84cdc47a1fc4c7586a2c56c"
+      }
+    }
+  },
   "chip_bank_address_tap": {
     "core_period_ps": 1200,
     "host": "HC-202609011030 WSL 2 Ubuntu 24.04",
