@@ -696,3 +696,53 @@ checkpoint instead of depending on any failed run's artifacts.
 bash synth/dc_fm_openroad/run_native_gate_map.sh "$RUN/aligned" "$RUN/gates"
 (cd "$RUN/gates" && sha256sum -c map.sha256)
 ```
+
+## Hierarchical storage floorplans
+
+OpenROAD v2.0-17598-ga008522d8 read the TT and SS libraries on node02.
+The full 15.32 M-cell import hit the 20 GiB container limit before a
+floorplan was saved. Docker recorded an OOM and exit 137. There are no
+full-cluster routed metrics from this run. The [breakdown by child
+instance](native_storage_floorplan.json) identifies 11,100,025 cells
+under the matrix engine alone. All physical runs here used CPU 21 and
+one thread per process.
+
+The extraction script checks the full netlist hash and standard-cell
+counts by master before copying each self-contained subtree. Only the
+root module identifier changes. It checks each original header by
+reversing the edit and re-counts all macros in the emitted Verilog.
+
+| Subtree | Standard cells before ties | ASAP7 SRAMs |
+|---|---:|---:|
+| IMEM | 35,956 | 512 |
+| CFG and LUTs | 2,537 | 80 |
+| Historical KV | 59,219 | 64 |
+
+The IMEM run used a 16 GiB container. The first database retained eight
+local ground nets with 192 loads each and one ICU power net with 952
+loads. The original routine visited only top-level literals. After
+stopping that placement, we converted every hierarchical literal into
+individual physical ties. A readback test verified polarity and
+one-to-one drivers on all 2,488 affected pins.
+
+A new 2,291.76 × 2,214 µm floorplan contains all 8 × 16 × 4 macros,
+fixed, inside the core, with no pairwise overlap. The independent
+[OpenDB check](../synth/dc_fm_openroad/native_imem_floorplan.tcl)
+inspects every write-data pin. Each of the 1,536 padding pins has
+a distinct TIELO. Together with 53 top-level low loads and 952 high
+loads there are 2,541 physical tie cells. This checker passes on the
+corrected database and rejects the original one. These numbers cover
+the saved macro floorplan only.
+
+Use a new output directory for each mode. The full command reproduces
+the attempted configuration and requires more memory to go further.
+The storage command also accepts `params` and `kv`. Run the checker
+inside the same OpenROAD environment with the IMEM directory mounted
+read-only at `/base`.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_NATIVE_MEMORY=20g bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/full" native_cluster_mapped "$RUN/gates"
+OR_NATIVE_MEMORY=16g bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/imem" native_storage_mapped "$RUN/gates" imem
+openroad -no_init -exit "$flow/native_imem_floorplan.tcl"
+```

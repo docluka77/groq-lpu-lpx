@@ -1,0 +1,130 @@
+{
+  "host": "rgsver (node02)",
+  "tool": "OpenROAD v2.0-17598-ga008522d8",
+  "process_affinity": [
+    21
+  ],
+  "threads": 1,
+  "root_local_standard_cells": 647528,
+  "child_columns": [
+    "instances",
+    "standard_cells_per_instance",
+    "macros_per_instance"
+  ],
+  "root_children": {
+    "groq_native_div_const": [
+      32,
+      19759,
+      0
+    ],
+    "\\groq_native_rows$groq_native_cluster.a_rows[0].block_rf": [
+      50,
+      42789,
+      0
+    ],
+    "\\groq_q12_div$groq_native_cluster.arithmetic[0].divide": [
+      16,
+      11305,
+      0
+    ],
+    "\\groq_q12_exp$groq_native_cluster.arithmetic[0].expo": [
+      16,
+      1523,
+      0
+    ],
+    "\\groq_vxm_q12_lane$groq_native_cluster.arithmetic[0].lane": [
+      16,
+      19059,
+      0
+    ],
+    "\\groq_native_kv$groq_native_cluster.cache": [
+      1,
+      59219,
+      64
+    ],
+    "\\groq_native_imem$groq_native_cluster.imem": [
+      1,
+      35956,
+      512
+    ],
+    "\\groq_linear32$groq_native_cluster.mac": [
+      1,
+      11100025,
+      288
+    ],
+    "\\groq_native_rows$groq_native_cluster.packed_rows[0].block_rf": [
+      12,
+      10541,
+      0
+    ],
+    "\\groq_native_params$groq_native_cluster.params": [
+      1,
+      2537,
+      80
+    ],
+    "\\groq_q12_root$groq_native_cluster.sqrt_unit": [
+      1,
+      8144,
+      0
+    ],
+    "\\groq_sxm_slice$groq_native_cluster.sxm": [
+      1,
+      61467,
+      0
+    ]
+  },
+  "storage_subtrees": {
+    "imem": {
+      "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+      "source_top": "\\groq_native_imem$groq_native_cluster.imem",
+      "sha256": "db16698ec1650ee565c70050e8b59eca524454dcda0b97221744bc68271726ab",
+      "definitions": 3,
+      "macros": 512,
+      "standard_cells": 35956
+    },
+    "params": {
+      "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+      "source_top": "\\groq_native_params$groq_native_cluster.params",
+      "sha256": "c833e78a0e40856f5f230cb9927d5c07f2363cbe90673284706f3fbf84b423b8",
+      "definitions": 3,
+      "macros": 80,
+      "standard_cells": 2537
+    },
+    "kv": {
+      "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+      "source_top": "\\groq_native_kv$groq_native_cluster.cache",
+      "sha256": "2b7eace62b92a23f62088d5bdd1fc1a22e407f1e622cc3cf3db503b58e184963",
+      "definitions": 5,
+      "macros": 64,
+      "standard_cells": 59219
+    }
+  },
+  "full_cluster": {
+    "limit_GiB": 20,
+    "container_event": "oom",
+    "exit": 137,
+    "stage": "before macro floorplan",
+    "global_route": false
+  },
+  "imem_floorplan": {
+    "limit_GiB": 16,
+    "die_um": [
+      2291.76,
+      2214.0
+    ],
+    "assertion": "IMEM_FLOORPLAN_OK macros=512 padding=1536 ties=L 1589 H 952",
+    "hierarchy_correction": {
+      "sram_padding": 1536,
+      "icu_high": 952
+    },
+    "original_top_level_tie_low": 53,
+    "negative_test": "old ODB rejected with unmaterialized literal",
+    "sha256": {
+      "before.odb": "1ec632c979fff2c68362b778bc95fbb6282fa0704f1b95837d0413d85ff840b9",
+      "after.odb": "d0617c34308d23ca2aaf108a4bd11048511df583cde9be4e601ad254944940b9",
+      "checker": "97e7774046dd8bb07b09156102f17a2b884dfe9ac60abed75003a06718dcf67b",
+      "pass_log": "601260bc1e27b046114ae9a49a59b340fb72dc15779bfb49ab1d083b845d80b5",
+      "negative_log": "d516aa2c1944cd9826d52bf8bd336715c1a74d058c476048961cb1272b69ed01"
+    }
+  }
+}

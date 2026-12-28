@@ -326,7 +326,7 @@ if {$tech eq "sg13"} {
         if {!$has_sram} {error "Native floorplan requires SRAM macros"}
         set sorted_macros [lsort -dictionary -index 0 $sram_macros]
         set n_mac [llength $sorted_macros]
-        set expected [dict get {groq_native_params 80 groq_native_imem 512 groq_native_cluster 944} $top]
+        set expected [dict get {groq_native_params 80 groq_native_imem 512 groq_native_kv 64 groq_native_cluster 944} $top]
         if {$n_mac != $expected} {error "Expected $expected SRAM macros, got $n_mac"}
         # Group the 4 width slices of a page. Alternate facing rows and
         # reserve routing channels on both sides of each long memory edge.
@@ -493,7 +493,7 @@ if {$tech eq "sg13"} {
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
     place_pins -hor_layers M4 -ver_layers M5
-    if {$top in {groq_native_params groq_native_imem}} {
+    if {$top in {groq_native_params groq_native_imem groq_native_kv}} {
         global_placement -density $gp_dens -bin_grid_count 128 -timing_driven
     } elseif {$top eq "groq_lpu_chip_top" && [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"} {
         # Avoid the area jump from retained resizing inside Nesterov.

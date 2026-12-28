@@ -3,12 +3,27 @@
 proc materialize_asap7_ties {placed} {
     set block [ord::get_db_block]
     if {$placed} {set core [$block getCoreArea]}
-    foreach {name sig cell pin} {
-        one_ POWER TIEHIx1_ASAP7_75t_R H
-        zero_ GROUND TIELOx1_ASAP7_75t_R L
-    } {
+    # Hierarchical imports retain one supply-like literal net per scope.
+    # Collect first, then mutate. Never touch special or unrelated supply nets.
+    set literals {}
+    foreach net [$block getNets] {
+        set name [$net getName]
+        if {[regexp {(^|/)(one_|zero_)$} $name]} {lappend literals $name}
+    }
+    set scope 0
+    foreach name [lsort -dictionary $literals] {
         set net [$block findNet $name]
-        if {$net eq "NULL"} {continue}
+        set key [lindex [split $name /] end]
+        if {$key eq "one_"} {
+            lassign {POWER TIEHIx1_ASAP7_75t_R H} sig cell pin
+        } else {
+            lassign {GROUND TIELOx1_ASAP7_75t_R L} sig cell pin
+        }
+        set prefix lpx_tie_${key}
+        if {$name ne $key} {
+            incr scope
+            set prefix lpx_tie_h${scope}_${key}
+        }
         if {[$net getSigType] ne $sig || [$net isSpecial]} {
             error "Unexpected literal net $name"
         }
@@ -28,7 +43,10 @@ proc materialize_asap7_ties {placed} {
                         set y [$rect yMin]
                     }
                 }
-                set tag lpx_tie_${name}${i}
+                set tag ${prefix}${i}
+                if {[$block findNet $tag] ne "NULL" || [$block findInst ${tag}_src] ne "NULL"} {
+                    error "Duplicate literal driver $tag"
+                }
                 set n [odb::dbNet_create $block $tag]
                 set inst [odb::dbInst_create $block $master ${tag}_src]
                 if {$placed} {

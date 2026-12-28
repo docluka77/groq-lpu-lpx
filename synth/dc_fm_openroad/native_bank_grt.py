@@ -7,7 +7,7 @@ import re
 
 from native_bank_receipt import require, single
 
-COUNTS = {"groq_native_params": 80, "groq_native_imem": 512, "groq_native_cluster": 944}
+COUNTS = {"groq_native_params": 80, "groq_native_imem": 512, "groq_native_kv": 64, "groq_native_cluster": 944}
 
 
 def file_hash(path):
@@ -52,15 +52,68 @@ def verify_ties(root, coverage):
             "unconstrained_reported":len(coverage[1:]),"other_unconstrained":0}
 
 
+def mapped_sram_count(path, top):
+    """Count expanded instances in Yosys write_verilog -noattr output.
+
+    This deliberately accepts only the unparameterized mapped module and
+    instance headers produced by this flow. Each child instance contributes
+    its own macro count even when several instances share a definition.
+    """
+    from collections import Counter
+    mod = re.compile(r"^module (\\\S+|[\w$]+)\s*\(")
+    inst = re.compile(r"^  (\\\S+|[\w$]+) +(\\\S+|[\w$]+) +\(")
+    defs = {}
+    current = None
+    with path.open() as stream:
+        for line in stream:
+            if line.startswith("module "):
+                match = mod.match(line)
+                require(current is None and match, "malformed mapped module")
+                current = match[1]
+                require(current not in defs, "repeated module "+current)
+                defs[current] = Counter()
+            elif line.startswith("endmodule"):
+                require(current is not None, "unexpected endmodule")
+                current = None
+            elif line.startswith("  ") and line[2:3] != " ":
+                if line.startswith(("  wire ", "  input ", "  output ", "  assign ", "  inout ", "  );", "  /*")):
+                    continue
+                match = inst.match(line)
+                require(current and match, "unexpected mapped construct "+line[:100])
+                defs[current][match[1]] += 1
+    require(current is None and top in defs, "missing top or incomplete module")
+    seen = {}
+    active = set()
+
+    def count(name):
+        if name in seen:
+            return seen[name]
+        require(name not in active, "hierarchy cycle "+name)
+        active.add(name)
+        total = 0
+        for child, n in defs[name].items():
+            if child == "fakeram7_2048x39":
+                total += n
+            elif child in defs:
+                total += n * count(child)
+            else:
+                require(child.endswith("_ASAP7_75t_R"), "unknown leaf "+child)
+        active.remove(name)
+        seen[name] = total
+        return total
+
+    total = count(top)
+    require(seen.keys() == defs.keys(), "unreachable mapped module")
+    return total
+
+
 def record(root, platform):
     text = (root/"openroad.log").read_text()
     top = single(r"^OPENROAD_DONE top=(\w+) tech=asap7$", text)
     n, w, h = single(r"^ASAP7_SRAM_FLOORPLAN macros=(\d+) die_w=([.\d]+) die_h=([.\d]+)$", text)
     require(int(n) == COUNTS[top], "SRAM instance loss")
     design = root/(top+"_mapped.v")
-    with design.open() as stream:
-        require(sum(line.lstrip().startswith("fakeram7_2048x39 ") for line in stream) == int(n),
-                "mapped SRAM count differs from floorplan")
+    require(mapped_sram_count(design, top) == int(n), "mapped SRAM count differs from floorplan")
     require(not re.search(r"^\[ERROR",text,re.M), "OpenROAD error")
     report = text.split("=== OR_METRICS_BEGIN ")[1].split("=== OR_METRICS_END")[0]
     corners = {}

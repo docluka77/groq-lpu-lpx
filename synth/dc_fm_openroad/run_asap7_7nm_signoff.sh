@@ -80,6 +80,12 @@ BBEOF
     sha256sum "$SEQ_LIB" "$COMB_LIB" "$DFF_MAP" "$work/${top}_mapped.v" > "$work/map.sha256"
     return 0
   fi
+  run_asap7_physical "$tag" "$top" "$period_ns" "$util" "$rep_tns" "$rep_hold" "$sram_mac" "$mem_gb"
+}
+
+run_asap7_physical() {
+  local tag="$1" top="$2" period_ns="$3" util="$4" rep_tns="$5" rep_hold="$6" sram_mac="$7" mem_gb="$8"
+  local work="$OUT_ROOT/$tag"
   docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="$mem_gb" --memory-swap="$mem_gb" \
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
@@ -116,6 +122,64 @@ run_fm_asap7() {
     > "$OUT_ROOT/fm_asap7/${tag}.log" 2>&1 || echo "FM_ASAP7_RC=$?"
   grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
 }
+
+if [[ $MODE == native_cluster_mapped || $MODE == native_storage_mapped ]]; then
+  # Enter P&R only after the full hierarchical map has been checked.
+  src=$(realpath "${3:?native_cluster map directory}")
+  OR_CPUS=${OR_CPUS%%,*}
+  OR_THREADS=1
+  export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+  taskset -pc "$OR_CPUS" "$$"
+  (cd "$src"; sha256sum --quiet -c map.sha256)
+  sha256sum --quiet -c "$src/inputs.sha256"
+  test -s "$src/groq_native_cluster_mapped.v"
+  if [[ $MODE == native_cluster_mapped ]]; then
+    tag=native_cluster
+    expected=944
+    n="$OUT_ROOT/$tag"
+    mkdir "$n"
+    cp "$src/groq_native_cluster_mapped.v" "$n/"
+    grep '  groq_native_cluster_mapped.v$' "$src/map.sha256" > "$n/copied.sha256"
+  else
+    case "${4:?imem, kv or params}" in
+      imem) expected=512 ;;
+      kv) expected=64 ;;
+      params) expected=80 ;;
+      *) exit 2 ;;
+    esac
+    tag=native_$4
+    n="$OUT_ROOT/$tag"
+    python3 -B synth/dc_fm_openroad/native_gate_storage.py "$src" "$OUT_ROOT"
+    python3 -B - "$n/extraction.json" "groq_${tag}_mapped.v" > "$n/copied.sha256" <<'PYMETA'
+import json, sys
+print(json.load(open(sys.argv[1]))["sha256"], " "+sys.argv[2])
+PYMETA
+  fi
+  cp "$src/inputs.sha256" "$n/"
+  (cd "$n"; sha256sum --quiet -c copied.sha256)
+  python3 -B - "$REPO/synth/dc_fm_openroad" "$n" "groq_$tag" "$expected" <<'PYCOUNT'
+from pathlib import Path
+import sys
+sys.path.insert(0,sys.argv[1])
+from native_bank_grt import mapped_sram_count
+count=mapped_sram_count(Path(sys.argv[2])/(sys.argv[3]+'_mapped.v'), sys.argv[3])
+if count!=int(sys.argv[4]):
+    raise ValueError("hierarchy count: "+str(count))
+print("MAPPED_SRAM_COUNT",count)
+PYCOUNT
+  cd "$REPO"
+  sha256sum "$REPO"/synth/dc_fm_openroad/{openroad_pr.tcl,asap7_literal_ties.tcl,native_bank_grt.py} \
+    "$ASAP7_PDK"/lib_unpacked/fakeram7_2048x39{,_ss}.lib \
+    "$ASAP7_PDK"/lef/fakeram7_2048x39.lef >"$n/flow.sha256"
+  OR_HOLD_MARGIN_PS=${OR_HOLD_MARGIN_PS:-35}
+  run_asap7_physical "$tag" "groq_$tag" "${OR_NATIVE_PERIOD_NS:-2.00}" 0.40 25 1 1 "${OR_NATIVE_MEMORY:-14g}"
+  grep -F "ASAP7_SRAM_FLOORPLAN macros=$expected " "$n/openroad.log"
+  sha256sum --quiet -c "$n/inputs.sha256" "$n/flow.sha256"
+  (cd "$n"; sha256sum --quiet -c copied.sha256)
+  python3 -B synth/dc_fm_openroad/native_bank_grt.py "$n" "$ASAP7_PDK" >"$n/route.json"
+  echo ASAP7_NATIVE_GRT_DONE "$tag"
+  exit 0
+fi
 
 if [[ $MODE == native_params || $MODE == native_imem || $MODE == native_cluster ]]; then
   # No reduced-depth overrides. Everything below is single-threaded.
