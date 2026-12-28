@@ -25,6 +25,9 @@ a 32-bit loop. Measurements and proofs below cover 16 lanes only.
 
 ## Measurements
 
+[The follow-up on the same map](DOT_CSA_MEMORY.md) traces the other
+FIFO launch and measures IMEM paths hidden by the global search.
+
 HC-202609011030, WSL 2 Ubuntu 24.04, CPU 16 for Yosys 0.53+81,
 OpenSTA 2.6.0 and tree checks, CPU 17 for engine verification. Each
 flow used one logical CPU and one math thread with no GPU. All four

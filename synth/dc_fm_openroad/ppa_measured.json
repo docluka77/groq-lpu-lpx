@@ -1,4 +1,939 @@
 {
+  "dot_csa_memory_control": {
+    "host": "HC-202609011030 WSL 2 Ubuntu 24.04",
+    "cpus": "16 for STA and FM, 17 for fixedJ, one thread each",
+    "core_period_ps": 1200,
+    "scope": "Pre-placement reduced chip. Same DOT trial and constraints as dot_csa_trial. Buffer-only LEC.",
+    "direct_selector_on_csaF": "Stopped before edits. No global tt_w path from the IMEM launch. Repeated with the row start fixed.",
+    "variants": {
+      "csaW": {
+        "relative_to": "csaF",
+        "selection": {
+          "reference_sha256": "13f39fec4f68b09d28302beaa261908e8623412c8cc82d6d4b1546e27be6e56f",
+          "input_sha256": "471af9eb554f58bfadb9201ad82bd17c91ea9bb8b280589a65e95e203dd801c7",
+          "mapped_sha256": "73e84d0adc370a09a27062eb59d467e263a6656c5facfb90c60e442c3afc2d94",
+          "buffers": 45151,
+          "remaining_buffered_pins": 579006,
+          "launch": "_0736448_/QN",
+          "label": "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [0]",
+          "direct": [
+            {
+              "sink": "_0732802_/A",
+              "root": "_0052829_[0]",
+              "leaf": "lpx_eco_n16657",
+              "depth": 2,
+              "corners": [
+                "ss",
+                "tt"
+              ]
+            }
+          ]
+        },
+        "sta": {
+          "mapped_sha256": "73e84d0adc370a09a27062eb59d467e263a6656c5facfb90c60e442c3afc2d94",
+          "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+          "tt": {
+            "core_max": {
+              "start": "dot_act_scale_i[6]",
+              "end": "_0778083_",
+              "worst_ps": -777.6227,
+              "endpoints": 87177,
+              "violating": 11484,
+              "negative_sum_ps": -681003.5474,
+              "gained": 21067,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 3.137,
+              "new_failures": 0,
+              "fixed": 212,
+              "delta_wns_ps": 0.0,
+              "delta_sum_ps": 31535.1292
+            },
+            "core_min": {
+              "start": "_0796519_",
+              "end": "_0796845_",
+              "worst_ps": 42.3979,
+              "endpoints": 87177,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 1,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0002,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_max": {
+              "start": "s_axis_tvalid",
+              "end": "_0736447_",
+              "worst_ps": 1922.5621,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_min": {
+              "start": "_0736439_",
+              "end": "_0736443_",
+              "worst_ps": 46.6328,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "max_slew_violations": 0,
+            "max_capacitance_violations": 0,
+            "recovery": {
+              "endpoints": 63066,
+              "worst_ps": 960.3944,
+              "violating": 0
+            },
+            "removal": {
+              "endpoints": 63066,
+              "worst_ps": 133.3149,
+              "violating": 0
+            },
+            "directed_ps": {
+              "telemetry": 170.0667,
+              "mbist": 324.3216,
+              "icu": -64.2881,
+              "product": 41.0012,
+              "reduce": -68.8404
+            }
+          },
+          "ss": {
+            "core_max": {
+              "start": "dot_act_scale_i[6]",
+              "end": "_0778083_",
+              "worst_ps": -1715.8754,
+              "endpoints": 87177,
+              "violating": 33980,
+              "negative_sum_ps": -14014738.5576,
+              "gained": 21067,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.6358,
+              "new_failures": 0,
+              "fixed": 0,
+              "delta_wns_ps": 0.0,
+              "delta_sum_ps": 9917.2973
+            },
+            "core_min": {
+              "start": "_0796519_",
+              "end": "_0796845_",
+              "worst_ps": 62.6402,
+              "endpoints": 87177,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 1,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0003,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_max": {
+              "start": "_0737518_",
+              "end": "_0736447_",
+              "worst_ps": 1758.4227,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_min": {
+              "start": "_0736439_",
+              "end": "_0736443_",
+              "worst_ps": 67.2266,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "max_slew_violations": 0,
+            "max_capacitance_violations": 0,
+            "recovery": {
+              "endpoints": 63066,
+              "worst_ps": 848.6581,
+              "violating": 0
+            },
+            "removal": {
+              "endpoints": 63066,
+              "worst_ps": 201.4131,
+              "violating": 0
+            },
+            "directed_ps": {
+              "telemetry": -303.6714,
+              "mbist": -118.5753,
+              "icu": -707.0919,
+              "product": -551.6669,
+              "reduce": -712.8311
+            }
+          },
+          "dff_d": 87533,
+          "outputs": 754,
+          "constant_count": 40,
+          "gray_cdc_count": 8,
+          "unaccounted": 0,
+          "dot_sum_registers": 29,
+          "timed_by_group": {
+            "core": 87177,
+            "host_clk": 1062
+          },
+          "buffer_lec": {
+            "inputs": 4902,
+            "outputs": 579006,
+            "buffers": 45151,
+            "max_buffer_pins": 21,
+            "max_depth": 5
+          },
+          "report_sha256": {
+            "groups/groups.json": "e5e47cd3122458d6ec9cf4c793bbe577d2bcf5aa1bb3fc596326dc0f113a079e",
+            "census.log": "79acc517c61536052980529e39753f95b741b7965919489ea44c90216dcd20bb",
+            "resets.log": "c3e2a37d6d2827fd34bea83e5599578ad93134d64fd0e7f8fa578ef59a710cff",
+            "dual.log": "3ac404222553726a6e9f4ae0bb73a4a69632b6f6a58f1ad7c1bc8702f9fc4bd9",
+            "buffers/fm.log": "4b53c9b2c2ecf18f01674f3e86b222e56135829be5f6b3d7a666be354c5c77dc"
+          },
+          "pins": [
+            {
+              "sink": "_0732802_/A",
+              "root": "_0052829_[0]",
+              "leaf": "lpx_eco_n16657",
+              "depth": 2,
+              "corners": [
+                "ss",
+                "tt"
+              ]
+            }
+          ]
+        },
+        "fixed_launch": {
+          "launch": {
+            "row": [
+              "_0907922_/QN",
+              "INV:u_imem.gen_predecode.gen_fetch[1].row_hit [2]"
+            ],
+            "winner": [
+              "_0736448_/QN",
+              "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [0]"
+            ],
+            "fifo2": [
+              "_0736450_/QN",
+              "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]"
+            ]
+          },
+          "targets": {
+            "tt_w": {
+              "end": "_0947518_/D"
+            },
+            "tt_e": {
+              "end": "_0919439_/D"
+            },
+            "tt_unnamed": {
+              "end": "_0947260_/D"
+            },
+            "ss_w": {
+              "end": "_0947518_/D"
+            },
+            "ss_e": {
+              "end": "_0919439_/D"
+            },
+            "ss_unnamed": {
+              "end": "_0947260_/D"
+            }
+          },
+          "paths": {
+            "before_tt_w": {
+              "report_sha256": "176ef34ecda3743e6507b0114f9b6d71368402dd5e7ec0bc341e05c81809964c",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "after_tt_w": {
+              "report_sha256": "176ef34ecda3743e6507b0114f9b6d71368402dd5e7ec0bc341e05c81809964c",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "before_tt_e": {
+              "report_sha256": "4fc04edb4d6e3861b92f2cb024c6c14d5083bb791c692a060961de646b38c968",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_e_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_e.gen_banks[1].bank_addr[0]"
+              ]
+            },
+            "after_tt_e": {
+              "report_sha256": "4fc04edb4d6e3861b92f2cb024c6c14d5083bb791c692a060961de646b38c968",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_e_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_e.gen_banks[1].bank_addr[0]"
+              ]
+            },
+            "before_tt_unnamed": {
+              "report_sha256": "daa2bf8b3110bea320a4b4ccd3eca86372f538d1a9d29ea21eedcdeeb06b41de",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "after_tt_unnamed": {
+              "report_sha256": "daa2bf8b3110bea320a4b4ccd3eca86372f538d1a9d29ea21eedcdeeb06b41de",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "before_ss_w": {
+              "report_sha256": "3efbe3269694f634c8eebf124ca1d45db3b1601c9a469748d97b2b38dbe9c68b",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "after_ss_w": {
+              "report_sha256": "3efbe3269694f634c8eebf124ca1d45db3b1601c9a469748d97b2b38dbe9c68b",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "before_ss_e": {
+              "report_sha256": "abe84a6968e34436c42a147cf2b124f10a5d5b560ada1f04ea7ec943b0b87516",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_e_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_e.gen_banks[1].bank_addr[0]"
+              ]
+            },
+            "after_ss_e": {
+              "report_sha256": "abe84a6968e34436c42a147cf2b124f10a5d5b560ada1f04ea7ec943b0b87516",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_e_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_e.gen_banks[1].bank_addr[0]"
+              ]
+            },
+            "before_ss_unnamed": {
+              "report_sha256": "6b9445a3a021cf47fa2fb5118eea9b6ad0431d7fe5c94486ec89fe424a984e22",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            },
+            "after_ss_unnamed": {
+              "report_sha256": "6b9445a3a021cf47fa2fb5118eea9b6ad0431d7fe5c94486ec89fe424a984e22",
+              "labels": [
+                "u_imem.gen_predecode.gen_fetch[1].row_hit[2]",
+                "gen_superlane[0].u_lpu_core.imem_vliw_bundle_i[281]",
+                "gen_superlane[0].u_lpu_core.slice_vliw_valid_o[1]",
+                "kv_w_hit",
+                "dma_mem_w_wr_en",
+                "gen_superlane[0].u_lpu_core.u_mem_w.gen_banks[1].bank_addr[2]"
+              ]
+            }
+          },
+          "before": {
+            "tt_row": {
+              "start": "_0907922_",
+              "end": "_0947260_",
+              "worst_ps": -64.7091,
+              "endpoints": 12935,
+              "violating": 10096,
+              "negative_sum_ps": -319650.0393,
+              "table_sha256": "4558b5753a2f44cfedfc14e8b90c8212ecf10fe63cf9d33d0d8419a70af28e72"
+            },
+            "tt_winner": {
+              "start": "_0736448_",
+              "end": "_0947260_",
+              "worst_ps": -87.8717,
+              "endpoints": 21222,
+              "violating": 10720,
+              "negative_sum_ps": -482329.7077,
+              "table_sha256": "acef3fc5c0d71890f8c01a61931eef46abc1399c24fc192e1ad68912ffd76c7f"
+            },
+            "tt_fifo2": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -84.8962,
+              "endpoints": 21222,
+              "violating": 10507,
+              "negative_sum_ps": -450791.5216,
+              "table_sha256": "4c98f0f55fa1a69af3f0357b3d60ef3f3ed4c8a7befaa2e01ec062eb245ec19a"
+            },
+            "tt_w": -9.4639,
+            "tt_e": -7.4935,
+            "tt_unnamed": -64.7091,
+            "ss_row": {
+              "start": "_0907922_",
+              "end": "_0934140_",
+              "worst_ps": -696.9422,
+              "endpoints": 12935,
+              "violating": 12410,
+              "negative_sum_ps": -7530588.2924,
+              "table_sha256": "b84217cb64fd7b01e60514129a17cca93143d36d38d88d69b5fba6117fa9867c"
+            },
+            "ss_winner": {
+              "start": "_0736448_",
+              "end": "_0947260_",
+              "worst_ps": -742.9618,
+              "endpoints": 21222,
+              "violating": 20852,
+              "negative_sum_ps": -9883978.3063,
+              "table_sha256": "e5ccfcdb7990cfa1a20498129e8c3fc98b8594ec8e09da38a800f5970ca9d93a"
+            },
+            "ss_fifo2": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -742.4844,
+              "endpoints": 21222,
+              "violating": 20852,
+              "negative_sum_ps": -9874026.1811,
+              "table_sha256": "dda8e709d9db95493428678bcc830d9fb74604c07c83222b98066514f4ed46c8"
+            },
+            "ss_w": -612.1133,
+            "ss_e": -609.7356,
+            "ss_unnamed": -694.9038,
+            "reports_sha256": "5b0ccfdd9853b7b1891c6b43dfc81c6beca69702c290180e282b2dc5a102127a",
+            "map_sha256": "471af9eb554f58bfadb9201ad82bd17c91ea9bb8b280589a65e95e203dd801c7"
+          },
+          "after": {
+            "tt_row": {
+              "start": "_0907922_",
+              "end": "_0947260_",
+              "worst_ps": -64.7091,
+              "endpoints": 12935,
+              "violating": 10096,
+              "negative_sum_ps": -319650.0393,
+              "table_sha256": "6ba174fe6a2623e914875d88f87cae20233f45595b715220d47e04977d705b49"
+            },
+            "tt_winner": {
+              "start": "_0736448_",
+              "end": "_0947260_",
+              "worst_ps": -47.5323,
+              "endpoints": 21222,
+              "violating": 5152,
+              "negative_sum_ps": -134614.1448,
+              "table_sha256": "2a6ea5e543cb885e3432e6e67001b0d806ab56a29a15d7903fa948c251a27627"
+            },
+            "tt_fifo2": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -84.8962,
+              "endpoints": 21222,
+              "violating": 10507,
+              "negative_sum_ps": -450791.5216,
+              "table_sha256": "4c98f0f55fa1a69af3f0357b3d60ef3f3ed4c8a7befaa2e01ec062eb245ec19a"
+            },
+            "tt_w": -9.4639,
+            "tt_e": -7.4935,
+            "tt_unnamed": -64.7091,
+            "ss_row": {
+              "start": "_0907922_",
+              "end": "_0934140_",
+              "worst_ps": -696.9422,
+              "endpoints": 12935,
+              "violating": 12410,
+              "negative_sum_ps": -7530588.2802,
+              "table_sha256": "ecb8c26ecacf56bf9c3b1d5b7ea8c4b3d4643e13f4515eef0d0e433690c28c46"
+            },
+            "ss_winner": {
+              "start": "_0736448_",
+              "end": "_0947260_",
+              "worst_ps": -689.5484,
+              "endpoints": 21222,
+              "violating": 20841,
+              "negative_sum_ps": -8770442.6066,
+              "table_sha256": "3bb3348f5377369387219919e40130846b535b203923e9f5109412f60e9e556c"
+            },
+            "ss_fifo2": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -742.4844,
+              "endpoints": 21222,
+              "violating": 20852,
+              "negative_sum_ps": -9874026.1811,
+              "table_sha256": "bb898b9f67e5c10ff7525554ce6995c89ddd6293a28250837ce662cc625815a2"
+            },
+            "ss_w": -612.1133,
+            "ss_e": -609.7356,
+            "ss_unnamed": -694.9038,
+            "reports_sha256": "5b131098db3ece47ea8b712423b986797c3b38ba1993184dc998a24e4c6d3dde",
+            "map_sha256": "73e84d0adc370a09a27062eb59d467e263a6656c5facfb90c60e442c3afc2d94"
+          },
+          "changes": {
+            "tt_row": {
+              "gain": 7,
+              "loss": 0,
+              "fixed": 0,
+              "newly_failing": 0,
+              "min_ps": 0.0,
+              "max_ps": 0.001
+            },
+            "tt_winner": {
+              "gain": 21222,
+              "loss": 0,
+              "fixed": 5568,
+              "newly_failing": 0,
+              "min_ps": 40.3392,
+              "max_ps": 49.598
+            },
+            "tt_fifo2": {
+              "gain": 0,
+              "loss": 0,
+              "fixed": 0,
+              "newly_failing": 0,
+              "min_ps": 0.0,
+              "max_ps": 0.0
+            },
+            "ss_row": {
+              "gain": 7,
+              "loss": 0,
+              "fixed": 0,
+              "newly_failing": 0,
+              "min_ps": 0.0,
+              "max_ps": 0.0021
+            },
+            "ss_winner": {
+              "gain": 21222,
+              "loss": 0,
+              "fixed": 11,
+              "newly_failing": 0,
+              "min_ps": 53.4131,
+              "max_ps": 74.6907
+            },
+            "ss_fifo2": {
+              "gain": 1,
+              "loss": 0,
+              "fixed": 0,
+              "newly_failing": 0,
+              "min_ps": 0.0,
+              "max_ps": 0.0001
+            }
+          }
+        }
+      },
+      "csaJ": {
+        "relative_to": "csaW",
+        "selection": {
+          "reference_sha256": "13f39fec4f68b09d28302beaa261908e8623412c8cc82d6d4b1546e27be6e56f",
+          "input_sha256": "73e84d0adc370a09a27062eb59d467e263a6656c5facfb90c60e442c3afc2d94",
+          "mapped_sha256": "60d321650f1eb449e25b939e8ebae948f89316570111a54b503a8bf4669cb5a1",
+          "buffers": 45151,
+          "remaining_buffered_pins": 579006,
+          "direct": [],
+          "reports": {
+            "ss_e": "abe84a6968e34436c42a147cf2b124f10a5d5b560ada1f04ea7ec943b0b87516",
+            "ss_unnamed": "6b9445a3a021cf47fa2fb5118eea9b6ad0431d7fe5c94486ec89fe424a984e22",
+            "ss_w": "3efbe3269694f634c8eebf124ca1d45db3b1601c9a469748d97b2b38dbe9c68b",
+            "tt_e": "4fc04edb4d6e3861b92f2cb024c6c14d5083bb791c692a060961de646b38c968",
+            "tt_unnamed": "daa2bf8b3110bea320a4b4ccd3eca86372f538d1a9d29ea21eedcdeeb06b41de",
+            "tt_w": "176ef34ecda3743e6507b0114f9b6d71368402dd5e7ec0bc341e05c81809964c"
+          },
+          "tap": {
+            "sink": "_0904464_/A",
+            "root": "_0177506_",
+            "leaf": "lpx_eco_n26693",
+            "depth": 2,
+            "corners": [
+              "ss",
+              "tt"
+            ],
+            "tap": "lpx_eco_n26692",
+            "parent": "lpx_eco_n26691"
+          }
+        },
+        "sta": {
+          "mapped_sha256": "60d321650f1eb449e25b939e8ebae948f89316570111a54b503a8bf4669cb5a1",
+          "sdc_sha256": "c88c96fd2e4e3bc3c6c54fc5626657a909d905aa2d1b2d1f96fbfc711b4452d3",
+          "tt": {
+            "core_max": {
+              "start": "dot_act_scale_i[6]",
+              "end": "_0778083_",
+              "worst_ps": -777.6227,
+              "endpoints": 87177,
+              "violating": 11484,
+              "negative_sum_ps": -681010.9104,
+              "gained": 174,
+              "lost": 60,
+              "min_delta_ps": -0.7363,
+              "max_delta_ps": 25.0535,
+              "new_failures": 0,
+              "fixed": 0,
+              "delta_wns_ps": 0.0,
+              "delta_sum_ps": -7.363
+            },
+            "core_min": {
+              "start": "_0796519_",
+              "end": "_0796845_",
+              "worst_ps": 42.3979,
+              "endpoints": 87177,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_max": {
+              "start": "s_axis_tvalid",
+              "end": "_0736447_",
+              "worst_ps": 1922.5621,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_min": {
+              "start": "_0736439_",
+              "end": "_0736443_",
+              "worst_ps": 46.6328,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "max_slew_violations": 0,
+            "max_capacitance_violations": 0,
+            "recovery": {
+              "endpoints": 63066,
+              "worst_ps": 960.3944,
+              "violating": 0
+            },
+            "removal": {
+              "endpoints": 63066,
+              "worst_ps": 133.3149,
+              "violating": 0
+            },
+            "directed_ps": {
+              "telemetry": 170.0667,
+              "mbist": 324.3216,
+              "icu": -64.2881,
+              "product": 41.0012,
+              "reduce": -68.8404
+            }
+          },
+          "ss": {
+            "core_max": {
+              "start": "dot_act_scale_i[6]",
+              "end": "_0778083_",
+              "worst_ps": -1715.8754,
+              "endpoints": 87177,
+              "violating": 33980,
+              "negative_sum_ps": -14014749.7947,
+              "gained": 182,
+              "lost": 60,
+              "min_delta_ps": -1.1238,
+              "max_delta_ps": 37.6032,
+              "new_failures": 0,
+              "fixed": 0,
+              "delta_wns_ps": 0.0,
+              "delta_sum_ps": -11.2371
+            },
+            "core_min": {
+              "start": "_0796519_",
+              "end": "_0796845_",
+              "worst_ps": 62.6402,
+              "endpoints": 87177,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_max": {
+              "start": "_0737518_",
+              "end": "_0736447_",
+              "worst_ps": 1758.4227,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "host_clk_min": {
+              "start": "_0736439_",
+              "end": "_0736443_",
+              "worst_ps": 67.2266,
+              "endpoints": 1062,
+              "violating": 0,
+              "negative_sum_ps": 0,
+              "gained": 0,
+              "lost": 0,
+              "min_delta_ps": 0.0,
+              "max_delta_ps": 0.0,
+              "new_failures": 0,
+              "fixed": 0
+            },
+            "max_slew_violations": 0,
+            "max_capacitance_violations": 0,
+            "recovery": {
+              "endpoints": 63066,
+              "worst_ps": 848.6581,
+              "violating": 0
+            },
+            "removal": {
+              "endpoints": 63066,
+              "worst_ps": 201.4131,
+              "violating": 0
+            },
+            "directed_ps": {
+              "telemetry": -303.6714,
+              "mbist": -118.5753,
+              "icu": -707.0919,
+              "product": -551.6669,
+              "reduce": -712.8311
+            }
+          },
+          "dff_d": 87533,
+          "outputs": 754,
+          "constant_count": 40,
+          "gray_cdc_count": 8,
+          "unaccounted": 0,
+          "dot_sum_registers": 29,
+          "timed_by_group": {
+            "core": 87177,
+            "host_clk": 1062
+          },
+          "buffer_lec": {
+            "inputs": 4902,
+            "outputs": 579006,
+            "buffers": 45151,
+            "max_buffer_pins": 21,
+            "max_depth": 5
+          },
+          "report_sha256": {
+            "groups/groups.json": "5d7f0db09116e2e6f2ad272938363c12ae3a1725aef04fe1316a4ce924e58df4",
+            "census.log": "6fc79018c79fe9572f9d7ef9c51d54fb4b0e854926c20032247d335ea4829344",
+            "resets.log": "c3e2a37d6d2827fd34bea83e5599578ad93134d64fd0e7f8fa578ef59a710cff",
+            "dual.log": "3ac404222553726a6e9f4ae0bb73a4a69632b6f6a58f1ad7c1bc8702f9fc4bd9",
+            "buffers/fm.log": "9c2d95927dfac99fce1b202442c7bcf26dea697b2a837a039c37cc712ca5b7f9"
+          },
+          "pins": []
+        },
+        "fixed_launch": {
+          "launch": {
+            "row": [
+              "_0907922_/QN",
+              "INV:u_imem.gen_predecode.gen_fetch[1].row_hit [2]"
+            ],
+            "fifo": [
+              "_0736450_/QN",
+              "D:gen_axis_cdc_bridge.u_axis_bridge.gen_async_cdc.u_cdc_fifo.rd_bin_next [2]"
+            ]
+          },
+          "before": {
+            "tt_row": {
+              "start": "_0907922_",
+              "end": "_0947260_",
+              "worst_ps": -64.7091,
+              "endpoints": 12935,
+              "violating": 10096,
+              "negative_sum_ps": -319650.0393,
+              "table_sha256": "6ba174fe6a2623e914875d88f87cae20233f45595b715220d47e04977d705b49"
+            },
+            "tt_fifo": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -84.8962,
+              "endpoints": 21222,
+              "violating": 10507,
+              "negative_sum_ps": -450791.5216,
+              "table_sha256": "4c98f0f55fa1a69af3f0357b3d60ef3f3ed4c8a7befaa2e01ec062eb245ec19a"
+            },
+            "tt_w": -9.4639,
+            "tt_e": -7.4935,
+            "tt_unnamed": -64.7091,
+            "ss_row": {
+              "start": "_0907922_",
+              "end": "_0934140_",
+              "worst_ps": -696.9422,
+              "endpoints": 12935,
+              "violating": 12410,
+              "negative_sum_ps": -7530588.2802,
+              "table_sha256": "ecb8c26ecacf56bf9c3b1d5b7ea8c4b3d4643e13f4515eef0d0e433690c28c46"
+            },
+            "ss_fifo": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -742.4844,
+              "endpoints": 21222,
+              "violating": 20852,
+              "negative_sum_ps": -9874026.1811,
+              "table_sha256": "bb898b9f67e5c10ff7525554ce6995c89ddd6293a28250837ce662cc625815a2"
+            },
+            "ss_w": -612.1133,
+            "ss_e": -609.7356,
+            "ss_unnamed": -694.9038,
+            "reports_sha256": "1c333727339bc4d350d32487436f91b3c3f27d204db14f2ba2f19b504ac0f7ac",
+            "map_sha256": "73e84d0adc370a09a27062eb59d467e263a6656c5facfb90c60e442c3afc2d94"
+          },
+          "after": {
+            "tt_row": {
+              "start": "_0907922_",
+              "end": "_0947260_",
+              "worst_ps": -40.892,
+              "endpoints": 12935,
+              "violating": 4219,
+              "negative_sum_ps": -134670.3162,
+              "table_sha256": "c1100811129fec9bafef1a83f197cbd513950be204e66bba7a728ba2cbf5bdc4"
+            },
+            "tt_fifo": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -84.8962,
+              "endpoints": 21222,
+              "violating": 10507,
+              "negative_sum_ps": -450791.5216,
+              "table_sha256": "4c98f0f55fa1a69af3f0357b3d60ef3f3ed4c8a7befaa2e01ec062eb245ec19a"
+            },
+            "tt_w": 14.3533,
+            "tt_e": 16.3237,
+            "tt_unnamed": -40.892,
+            "ss_row": {
+              "start": "_0907922_",
+              "end": "_0947260_",
+              "worst_ps": -660.5244,
+              "endpoints": 12935,
+              "violating": 12407,
+              "negative_sum_ps": -7082948.9843,
+              "table_sha256": "41a9dd7a7552993feb7af3d618a4ade35195c0f64ccc84a30f614a501ec6739a"
+            },
+            "ss_fifo": {
+              "start": "_0736450_",
+              "end": "_0947260_",
+              "worst_ps": -742.4844,
+              "endpoints": 21222,
+              "violating": 20852,
+              "negative_sum_ps": -9874026.1811,
+              "table_sha256": "bb898b9f67e5c10ff7525554ce6995c89ddd6293a28250837ce662cc625815a2"
+            },
+            "ss_w": -577.7339,
+            "ss_e": -575.3562,
+            "ss_unnamed": -660.5244,
+            "reports_sha256": "b4d4d1eb0bde2433f95ea71bea6e5a99c266405be648f303b97d8237e6a39fe8",
+            "map_sha256": "60d321650f1eb449e25b939e8ebae948f89316570111a54b503a8bf4669cb5a1"
+          },
+          "changes": {
+            "tt_row": {
+              "gain": 12834,
+              "loss": 60,
+              "fixed": 5877,
+              "newly_failing": 0,
+              "min_ps": -0.7363,
+              "max_ps": 25.0535
+            },
+            "tt_fifo": {
+              "gain": 0,
+              "loss": 0,
+              "fixed": 0,
+              "newly_failing": 0,
+              "min_ps": 0.0,
+              "max_ps": 0.0
+            },
+            "ss_row": {
+              "gain": 12842,
+              "loss": 60,
+              "fixed": 3,
+              "newly_failing": 0,
+              "min_ps": -1.1238,
+              "max_ps": 37.6033
+            },
+            "ss_fifo": {
+              "gain": 0,
+              "loss": 0,
+              "fixed": 0,
+              "newly_failing": 0,
+              "min_ps": 0.0,
+              "max_ps": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
   "chip_imem_grant": {
     "input_rtl": "4ab2e8c660627424202231090e330106511dfe7d",
     "base": "d2cedc1051cd0bbf145134577329b8d67fb6c3f9",

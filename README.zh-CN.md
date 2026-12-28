@@ -74,6 +74,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[DOT 与存储控制组合实验](docs/DOT_CSA_MEMORY.md)在归约树试验网表上优化两处 FIFO 负载，TT 全局减少 1,000 个违例。后续 IMEM 抽头在固定起点下消除 5,877 个 TT 违例，但全局违例数未降。两角仍未闭合。
+
 [IMEM 行命中到 DMA 存储控制的缓冲优化](docs/IMEM_GRANT_TIMING.md)在使用默认 DOT 的 F 网表上消除了 1,353 个 TT、18 个 SS 违例，两角均无新增违例。各有 18 个端点裕量下降。1200 ps 布局前仍有 9,808/33,920 个违例端点，与下方 DOT 实验分开计量。
 
 [16 路 DOT 进位保存归约实验](docs/DOT_CSA_TIMING.md)通过独立引擎 RTL 到 DC 门级直接等价 269/269 点及 5 套专项回归。缩存储全芯片在 1200 ps 布局前的 TT/SS setup WNS 为 −777.6227/−1715.8754 ps。相对先前 FIFO 方案，两角总负裕量与违例数仍有回退，默认 RTL 保持不变。

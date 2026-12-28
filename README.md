@@ -110,6 +110,10 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[DOT with two FIFO load changes](docs/DOT_CSA_MEMORY.md) clears 1,000
+TT failures on the trial map. A further IMEM tap clears 5,877 TT failures
+from one fixed launch and zero globally. The two corners still fail setup.
+
 [One IMEM decode tap](docs/IMEM_GRANT_TIMING.md) on the frozen F map
 removed 1,353 TT and 18 SS setup failures without adding new ones.
 At each corner 18 endpoints lost some margin. The reduced chip still
