@@ -1312,3 +1312,42 @@ NATIVE_OUTER_PROFILE=arithmetic NATIVE_OUTER_SVF=top \
 python3 -B "$flow/test_native_arithmetic.py" "$RUN/arithmetic" "$RUN/negative" \
     --base "$NATIVE_OUTER_BASE"
 ```
+
+## Output aliases at SRAM boundaries
+
+VCS X-2025.06-SP1 exposed a second import issue on the first two
+LPU memory exports. Reading a clean word at address 0 returned
+`ecc_syndrome=Z0Z0` instead of `0000` in each test. Both routed netlists
+omitted the drivers of bits 7 and 15. These are the high bits of two
+SECDED syndromes. The gate definition connects `syndrome[7]` to the
+`single_err_detected` output. OpenDB had retained the data path but lost
+this output connection. Both exports are rejected. The other aliases
+below are handled preventively.
+
+The [updated import](native_output_alias.json) retains the 5,192
+[input adapters](#cluster-import-feedthroughs) and covers all 20 direct
+output-to-output assignments across nine definitions in this map.
+After hierarchy expansion, the additional 5,143 BUFx2 instances comprise
+648 SECDED, 1,296 PCS, 24 DMA, 2,048 MXM, 199 head reduction and 928
+division connections. The new import contains **15,333,633 standard
+cells and 944 SRAM macros** before placement. The original mapped
+artifact is unchanged.
+
+The [independent bit specification](../synth/dc_fm_openroad/native_output_alias.py)
+checks slices, concatenations and repeated sign bits. Reversing each
+edit must reproduce the original Verilog bytes. In each isolated output
+probe OpenDB checked the driver count, source and destination terminals
+and physical buffer master. The nine new probes covered 969 buffer
+connections. All nine and the four earlier probes passed. Each emitted
+20 STA-1212 library warnings. Python rejected 45 additional corruptions
+and all 20 original ones. This is a connectivity check of extracted
+definitions. Full-cluster placement and routing remain open. The
+measurements used node02, CPU 21, one thread and a 1 GiB cap per
+OpenROAD process.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/import" native_cluster_import "$RUN/gates"
+python3 -B "$flow/test_native_cluster_import.py" "$RUN/import/native_cluster"
+python3 -B "$flow/test_native_output_alias.py" "$RUN/import/native_cluster"
+```

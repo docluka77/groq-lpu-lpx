@@ -1,4 +1,4 @@
-"""Materialize input-to-output aliases at the full native ASAP7 import boundary.
+"""Materialize port aliases at the full native ASAP7 import boundary.
 
 Accept the exact Yosys write_verilog -noattr subset in this map. Keep the
 mapped artifact immutable. Check the expanded inventory, invert every edit
@@ -105,6 +105,8 @@ def adapt(name, block, root):
 
 
 def prepare(src, out):
+    from native_output_alias import materialize, census, export_probes
+    output_edits = {}
     path = src/'groq_native_cluster_mapped.v'
     inventory = json.loads((src/'gates.json').read_bytes())
     graph = {}
@@ -126,6 +128,9 @@ def prepare(src, out):
                 new, n = adapt(name, block, out)
                 if n:
                     additions[name] = n
+                new, detail = materialize(name, new, PORT, ASSIGN)
+                if detail:
+                    output_edits[name] = detail
                 graph[name] = Counter(INSTANCE.findall(new))
                 f.write(new)
                 offset = m.end()
@@ -149,11 +154,14 @@ def prepare(src, out):
         result[top] = dict(instances=copies, buffers_per_instance=additions[name])
     extra = sum(used[name]*n for name, n in additions.items())
     counts = Counter({k.encode(): v for k, v in inventory['master_counts'].items()})
-    counts[CELL] += extra
+    alias_counts = census(output_edits, used)
+    counts[CELL] += extra + sum(alias_counts.values())
     require(extra == 5192 and cells == counts, 'standard cell drift')
+    export_probes(dest, output_edits, graph, HEADER)
     digest = file_hash(dest)
     info = dict(input_sha256=original.hexdigest(), output_sha256=digest, cell=CELL.decode(),
-                expanded_buffers=extra, standard_cells=sum(cells.values()), macros=944, by_type=result)
+                expanded_buffers=extra, output_buffers=alias_counts,
+                total_adapters=extra+sum(alias_counts.values()), standard_cells=sum(cells.values()), macros=944, by_type=result)
     (out/'feedthrough.json').write_text(json.dumps(info, indent=2)+'\n')
     (out/'copied.sha256').write_text(f'{digest}  {dest.name}\n')
     print(json.dumps(info))

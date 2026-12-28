@@ -1,7 +1,14 @@
 # Confirm actual OpenDB terminal identity, independently on each edited definition.
 set_thread_count 1
 set top $::env(FEED_TOP)
-set expected [dict get {ecc 65 dma 384 pcs0 16 pcs1 16} $top]
+set aliases [string match alias_* $top]
+set expected [dict get {ecc 65 dma 384 pcs0 16 pcs1 16 alias_mxm0 128 alias_mxm1 128 alias_mxm2 128
+    alias_pcs0 162 alias_pcs1 162 alias_ecc0 9 alias_dma0 24 alias_div0 29 alias_head0 199} $top]
+set unique $expected
+if {$top eq "dma"} {set unique 128}
+if {$top eq "alias_dma0"} {set unique 12}
+if {$top eq "alias_div0"} {set unique 1}
+if {$top eq "alias_head0"} {set unique 33}
 set pdk /asap7
 read_lef $pdk/lef/asap7_tech_1x_201209.lef
 read_lef $pdk/lef/asap7sc7p5t_28_R_1x_220121a.lef
@@ -36,6 +43,7 @@ while {[gets $f line] >= 0} {
     if {[dict exists $seen $name]} {error "duplicate instance $name"}
     dict set seen $name 1
     foreach pin {A Y} direction {INPUT OUTPUT} label [list $in $out] {
+        if {$aliases} {set direction OUTPUT}
         set term [dict get $ports $label]
         set net [$term getNet]
         set iterm [$inst findITerm $pin]
@@ -46,13 +54,20 @@ while {[gets $f line] >= 0} {
         if {$pin eq "Y"} {
             dict set destinations $net 1
         } else {
+            if {$aliases} {
+                set drivers 0
+                foreach it [$net getITerms] {
+                    if {[[$it getMTerm] getIoType] eq "OUTPUT"} {incr drivers}
+                }
+                if {$drivers != 1} {error "expected one source for $label, got $drivers"}
+            }
             dict set sources $net 1
         }
     }
 }
 close $f
 if {[dict size $seen] != $expected || [dict size $destinations] != $expected ||
-    [dict size $sources] != ($top eq "dma" ? 128 : $expected)} {
+    [dict size $sources] != $unique} {
     error "wrong buffer count or shared nets"
 }
 puts "NATIVE_FEED_PASS $top buffers=[dict size $seen] sources=[dict size $sources] outputs=[dict size $destinations]"

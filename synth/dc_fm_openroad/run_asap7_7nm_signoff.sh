@@ -148,7 +148,7 @@ if [[ $MODE == native_cluster_import || $MODE == native_cluster_mapped || $MODE 
     n="$OUT_ROOT/$tag"
     mkdir "$n"
     python3 -B synth/dc_fm_openroad/native_cluster_import.py "$src" "$n"
-    (cd "$n"; sha256sum *.pins ecc.v dma.v pcs0.v pcs1.v feedthrough.json >>copied.sha256)
+    (cd "$n"; sha256sum *.pins ecc.v dma.v pcs0.v pcs1.v alias_*.v feedthrough.json >>copied.sha256)
   else
     case "${4:?imem, kv or params}" in
       imem) expected=512 ;;
@@ -188,8 +188,8 @@ PYCOUNT
     sha256sum "$REPO/synth/dc_fm_openroad/native_kv_import.py" >>"$n/flow.sha256"
   fi
   if [[ $tag == native_cluster ]]; then
-    sha256sum "$REPO"/synth/dc_fm_openroad/{native_cluster_import.py,native_cluster_pins.tcl,native_gate_storage.py} >>"$n/flow.sha256"
-    for unit in ecc dma pcs0 pcs1; do
+    sha256sum "$REPO"/synth/dc_fm_openroad/{native_cluster_import.py,native_cluster_pins.tcl,native_gate_storage.py,native_output_alias.py} >>"$n/flow.sha256"
+    for unit in ecc dma pcs0 pcs1 alias_ecc0 alias_div0 alias_dma0 alias_head0 alias_mxm{0,1,2} alias_pcs{0,1}; do
       docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory=1g --memory-swap=1g \
         --user "$(id -u):$(id -g)" \
         -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$n:/work" \

@@ -62,7 +62,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | IMEM 全局布线 | 512 个宏、1,496 个时钟接收端，溢出 0/0/0。2 ns 下 SS 的 setup 和 hold 裕量为 −4,623.54 和 −2,272.33 ps，时序未收敛 | [双角数据及合法化方法](docs/NATIVE_BANKS.md#compact-imem-global-route) |
 | IMEM 门级验证 | 单位延迟下 262,144 个槽全部一致。默认延迟在第 2,048 行第 6 槽失败。未加 SDF | [跨页诊断](docs/NATIVE_BANKS.md#imem-gate-replay) |
 | KV 布线后门级验证 | 恢复 512 个断连输入，VCS 读回 786,432 位全对。64 个 SRAM，全局布线零溢出，608 个寄存器端点仍无约束 | [导入故障与双角数据](docs/NATIVE_BANKS.md#kv-global-route-and-gate-replay) |
-| 集群网表导入 | OpenDB 独立导入 4 个模块，核对 481 条逐位连接。944 颗 SRAM 的网表展开后新增 5,192 个同相缓冲器 | [引脚检查与范围](docs/NATIVE_BANKS.md#cluster-import-feedthroughs) |
+| 集群网表导入 | VCS 发现两个悬空校验位。修正后 OpenDB 独立导入 13 组探针，944 颗 SRAM 的网表含 5,192 个输入缓冲和 5,143 个输出缓冲 | [引脚检查与范围](docs/NATIVE_BANKS.md#output-aliases-at-sram-boundaries) |
 | 分层 CFG 门级验证 | 80 宏诊断布线网表通过 3,072 行、16,400 个 LUT 值和 17,480 次 DMA 检查。hold 修复触发缓冲器上限 | [时钟树和时序数据](docs/NATIVE_BANKS.md#hierarchical-parameter-gate-replay) |
 | 集群映射前清单 | DC 和 Yosys 均确认 944 个 SRAM 实例，另有 218 个逻辑数组。首轮映射触及进程内存上限 | [逐实例检查与原始告警](docs/NATIVE_BANKS.md#full-pre-map-inventory) |
 | 参数与取指存储 | DC 保留 80 个参数宏和 512 个外层指令宏。Formality 分别通过 5,784 和 29,235 个比对点。宏内部行为另用 VCS 模型验证 | [地址映射、实测与边界](docs/NATIVE_BANKS.md) |
