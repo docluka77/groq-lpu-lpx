@@ -261,6 +261,7 @@ exceptions were applied.
 | Broad shortening | −1146.2665 | −2254.7083 | 24.1424 | 44.1120 | 29 / 0 |
 | Two-net repair | −1137.3966 | −2224.2964 | 24.6836 | 31.2221 | 1 / 0 |
 | Four-bit trial | −1127.7931 | −2223.4373 | 26.0770 | 44.0217 | 11 / 0 |
+| Single-net control | −1171.8379 | −2263.3982 | 26.0770 | 44.0217 | 25 / 0 |
 
 The [directed edits](../synth/dc_fm_openroad/run_chip_native_eco.sh)
 start from the previous placed database. Each step routes the complete
@@ -307,8 +308,17 @@ chip again. The original route and all ECO attempts remain separate.
   modification. Each of those four chains loses 12 of 26 stages. Six
   drive buffers are added on the earlier violating net. The worst
   launch moves to bit 5. WNS improves by 9.6035 ps TT and 0.8591 ps SS,
-  but the number of slew violations rises to 11. The two-net result
-  therefore remains the electrical reference for these trials.
+  but the number of slew violations rises to 11.
+* **Single-net control.** From the same two-net checkpoint, keep all
+  DOT chains intact. Apply the same six buffers on `lpx_eco_n17925`
+  used by the four-bit trial. The original failing pin clears but the
+  new routing produces 25 violating pins in the combined report
+  (all 25 at SS, 14 of those also at TT). Both worst setup paths
+  still start at bit 86. Relative to this control, the four-bit trial
+  gains 44.0448 ps TT and 39.9609 ps SS with identical worst hold
+  values. Rerouting also changes other nets, so these deltas include
+  routing effects. Neither trial replaces the two-net checkpoint,
+  which has the fewest electrical violations among routes passing hold.
 
 | Fixed routed setup slack in ps, two-net repair | TT | SS |
 |---|---:|---:|
@@ -319,7 +329,7 @@ chip again. The original route and all ECO attempts remain separate.
 | FIFO address through east grant | −392.1985 | −1144.3546 |
 | FIFO address through error | +187.6366 | −244.4445 |
 
-All eight routes have zero global-routing overflow. The FIFO paths
+All nine routes have zero global-routing overflow. The FIFO paths
 that were near zero before placement fail after routing. The routed
 SS parity-error path is also negative. The projected 1200 ps cycle
 remains out of reach on this mapping. Timing on a previous floorplan
@@ -330,6 +340,54 @@ cell polarity at each step. It does not cover cell timing or prove
 the rest of the SoC against RTL. Every complete report still fails
 the 1200 ps setup gate. There is no detailed route, production DRC,
 extracted SPEF, SDF or silicon frequency claim.
+
+### What limits the routed chip
+
+The [launch audit](../synth/dc_fm_openroad/chip_routed_launches.py)
+checks product hashes, unique endpoints, search bounds, and the
+identity and slack of the worst core path at each corner. On each
+export it traces one overlap control and all 64 IMEM row-hit nets
+through inverters to 65 distinct QN pins. The counts below use the
+single worst reported launch per nonpositive max endpoint. A launch
+can be hidden by a worse one. These counts describe exposure and
+cannot predict the improvement from changing the drivers.
+
+| Trial | Corner | DMA overlap | IMEM row hit | Other | Total |
+|---|---|---:|---:|---:|---:|
+| Two-net repair | TT | 25,802 | 16,222 | 1,921 | 43,945 |
+| Two-net repair | SS | 26,723 | 16,468 | 17,677 | 60,868 |
+| Four-bit trial | TT | 25,790 | 16,221 | 1,918 | 43,929 |
+| Four-bit trial | SS | 26,578 | 16,452 | 17,995 | 61,025 |
+| Single-net control | TT | 25,790 | 16,283 | 1,962 | 44,035 |
+| Single-net control | SS | 26,576 | 16,468 | 17,742 | 60,786 |
+
+The [chip arbitration logic](../rtl/groq_lpu_chip_top.sv) uses
+`csr_dma_overlap_en` in the VLIW window, both bank conflicts and
+`effective_icu_en`. Any local copy must preserve how a control write
+affects dispatch and the two grant decisions on the same beat.
+Moving only one consumer by a cycle risks changing arbitration.
+
+The same audit also splits the directed data arrival times at named
+pins. For the two-net repair, the DOT measurements start at the port
+after external delay and input slew modeling. The split is the last
+input delay-buffer output. FIFO measurements start at the read-pointer
+QN and split at the driver of the named DMA write enable. Each
+measurement ends at the capture D pin. All times are in ps.
+
+| Two-net path | TT to split | TT remaining | SS to split | SS remaining |
+|---|---:|---:|---:|---:|
+| Weight bit 86, 26 buffers | 484.3401 | 2256.5511 | 746.3205 | 3265.5547 |
+| Weight scale bit 6, 31 buffers | 612.9902 | 1862.0271 | 931.9625 | 2773.3907 |
+| FIFO through west grant | 869.7742 | 676.5349 | 1254.1484 | 993.3272 |
+| FIFO through east grant | 868.2728 | 641.3300 | 1251.7978 | 954.3884 |
+
+On the SS weight path, the interval downstream of the input chain
+alone exceeds the 1200 ps period. It includes distribution, cell and
+wire delays through the first DOT stage. The FIFO path spends almost
+another nanosecond after the grant. Both portions warrant attention
+before another round of input buffering. These intervals describe
+the original routed timing paths. New placements change net delays,
+slew, hold constraints and the identity of the worst path.
 
 ## Replay the checks
 
@@ -439,6 +497,10 @@ route_edit leaf trimA leafA
 route_edit shorten leafA shortA
 route_edit polish leafA polishA
 route_edit focus polishA focusA
+route_edit polish polishA polishB
+for id in polishA focusA polishB; do
+    python3 -B "$s/chip_routed_launches.py" "$O/$id" > "$O/${id}_routed.json"
+done
 ```
 
 The final launcher includes added read-only directed diagnostics for

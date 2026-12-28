@@ -115,7 +115,10 @@ has 137 passes and 23 intended failures. DC/Formality proved 269 DOT
 points. A separate ABC check proved all 164 next-state and 105 output
 bits against ASAP7. Global routing clears hold in both corners. The
 two-net repair still misses setup by 1137.3966 ps TT and 2224.2964 ps
-SS and has one slew violation. Historical FP32 checks remain open.
+SS and has one slew violation. A subsequent one-net trial raises the
+count to 25. The [routed path audit](docs/DOT_DMA_INTEGRATION.md#what-limits-the-routed-chip)
+identifies the worst DOT paths and counts endpoints launched by DMA
+overlap and IMEM row-hit registers. Historical FP32 checks remain open.
 
 [DOT and FIFO path measurements](docs/CHIP_DOT_DMA_PROBES.md) on the
 archived B map isolate the two SRAM grants and the parity error path.

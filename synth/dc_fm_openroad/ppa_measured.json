@@ -871,6 +871,92 @@
             "fifo_error": -244.4449
           }
         }
+      },
+      "polishB": {
+        "artifacts": {
+          "inputs.sha256": "c70c65ee1fb323eae10e66e03fd8fad82297f8d2606bf4e26225abdb0861d31e",
+          "products.sha256": "d83295cf7bf3dcf763df736ffec65fbec786813da4c6df53ec9d22d0805777d7",
+          "metrics.json": "73977931f24344bda185fec588e904537b267a7949cf320ebec39e1dd9f0b92b"
+        },
+        "routed_netlist_sha256": "026b5602cc2ed042011210fbca592c7d35983fed93f75a948743e2dbe2235bd9",
+        "routed_sdc_sha256": "80e961de5ec89c884517706ad0ea6ea901b77fbea002b048a5579f3d2a24851f",
+        "peak_rss_kib": 14035544,
+        "structural": "DELAY_STRUCTURAL_MATCH 37753 1831327 75289e0c33932470be6cf445c7bc2b6a2b15c97281876a3d6ab876b4411e2d65",
+        "grt_overflow": [
+          0,
+          0,
+          0
+        ],
+        "design_area_um2": 134105.0,
+        "wirelength_um": 9024098,
+        "tt_vectorless_power_mw": 299.538,
+        "tns_ps": -49314768.0,
+        "nonpositive_path_counts": {
+          "tt_max": 44035,
+          "tt_min": 0,
+          "ss_max": 60786,
+          "ss_min": 0
+        },
+        "electrical_violations": {
+          "max slew": 25,
+          "max capacitance": 0
+        },
+        "min_delay_pass": true,
+        "grt_electrical_pass": false,
+        "grt_timing_pass": false,
+        "tt": {
+          "core_setup": {
+            "slack_ps": -1171.8379,
+            "status": "VIOLATED",
+            "start": "dot_wt_stream_i[86]",
+            "end": "_0779095_"
+          },
+          "core_hold": {
+            "slack_ps": 26.077,
+            "status": "MET",
+            "start": "_1381201_",
+            "end": "_1113085_"
+          },
+          "host_setup_ps": 1735.203,
+          "host_hold_ps": 47.677,
+          "recovery_ps": 613.8264,
+          "removal_ps": 135.3266,
+          "fixed_paths_ps": {
+            "scale": -887.5349,
+            "stream": -1171.8379,
+            "skip": -989.7246,
+            "fifo_w": -432.5077,
+            "fifo_e": -392.171,
+            "fifo_error": 187.6366
+          }
+        },
+        "probes_sha256": "0a912996225dfca5eb322198015c700538ea4ee35d90267602d53299ae69ca3b",
+        "ss": {
+          "core_setup": {
+            "slack_ps": -2263.3982,
+            "status": "VIOLATED",
+            "start": "dot_wt_stream_i[86]",
+            "end": "_0779095_"
+          },
+          "core_hold": {
+            "slack_ps": 44.0217,
+            "status": "MET",
+            "start": "_0803556_",
+            "end": "_0803859_"
+          },
+          "host_setup_ps": 1553.536,
+          "host_hold_ps": 69.6793,
+          "recovery_ps": 399.1932,
+          "removal_ps": 209.7237,
+          "fixed_paths_ps": {
+            "scale": -1930.5914,
+            "stream": -2263.3982,
+            "skip": -2053.6023,
+            "fifo_w": -1176.7638,
+            "fifo_e": -1144.3535,
+            "fifo_error": -244.4449
+          }
+        }
       }
     },
     "vcs_regression": {
@@ -893,7 +979,552 @@
       "dot_state_aig.py": "a06afe2cb220bb64a4ec64b6465c313a37c0291eaf6fd395a56c0f3ecb22b47c",
       "dot_state_cec.py": "b138555516151a396918f755568c26b7f14bfe70876b399eec148ba74f7437a7",
       "prove_dot_scale_mask.py": "49ff1d06df5b53368a920dec4fa6a9889cb648b17402282e25789a081978db71",
-      "check_chip_delay.py": "4f4a4b179d09aad352554cd6f99e80ff677050bf9e27d8d24d59ae5c4c11cf98"
+      "check_chip_delay.py": "4f4a4b179d09aad352554cd6f99e80ff677050bf9e27d8d24d59ae5c4c11cf98",
+      "chip_routed_launches.py": "1c0b67d29336a957401f17204877cad390c0f8aa3dce5082fca9477eb3b28e30"
+    },
+    "routed_launch_audits": {
+      "polishA": {
+        "mapped_launches": 65,
+        "routed_sha256": "7dc4c1cb90f43cc36521e2070aac777042b5243d1a801d797e9343894a1c881d",
+        "tt": {
+          "report_sha256": "67a0bad470bb2c20cf01648db3b4d2a33d9bc04eb46f22b857e064fd20ad59b8",
+          "groups": {
+            "dma_overlap": {
+              "starts": 1,
+              "endpoints": 25802,
+              "sum_ps": -10852095.614,
+              "worst_ps": -1055.9492,
+              "start": "_1418189_/QN",
+              "end": "_1382531_/D",
+              "net": "csr_dma_overlap_en"
+            },
+            "imem_row_hit": {
+              "starts": 4,
+              "endpoints": 16222,
+              "sum_ps": -5089096.4894,
+              "worst_ps": -823.9949,
+              "start": "_0909054_/QN",
+              "end": "_1047181_/D",
+              "net": "u_imem.gen_predecode.gen_fetch[6].row_hit [7]"
+            },
+            "other": {
+              "starts": 71,
+              "endpoints": 1921,
+              "sum_ps": -617168.4683,
+              "worst_ps": -1137.3966,
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_/D"
+            }
+          },
+          "directed": {
+            "scale": {
+              "start": "dot_wt_scale_i[6]",
+              "end": "_0779095_",
+              "slack_ps": -851.998,
+              "input_buffer_count": 31,
+              "origin_ps": 123.5257,
+              "split_pin": "lpx_hold_8079_src/Y",
+              "split_ps": 736.5159,
+              "arrival_ps": 2598.543,
+              "to_split_ps": 612.9902,
+              "after_split_ps": 1862.0271,
+              "sha256": "e79ab1c4e397ba6802ec0f65a2f03619079b7e388ef552845bb7d46116a881fd"
+            },
+            "stream": {
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_",
+              "slack_ps": -1137.3966,
+              "input_buffer_count": 26,
+              "origin_ps": 143.0505,
+              "split_pin": "lpx_hold_10999_src/Y",
+              "split_ps": 627.3906,
+              "arrival_ps": 2883.9417,
+              "to_split_ps": 484.3401,
+              "after_split_ps": 2256.5511,
+              "sha256": "e51b495cd373af9b11f81e6cb8d6eaaef3d699818d11fbb14f682f2fe94e9466"
+            },
+            "fifo_w": {
+              "start": "_0737274_",
+              "end": "_0957616_",
+              "slack_ps": -431.4158,
+              "origin_ps": 640.0945,
+              "split_pin": "_1420002_/Y",
+              "split_ps": 1509.8687,
+              "arrival_ps": 2186.4036,
+              "to_split_ps": 869.7742,
+              "after_split_ps": 676.5349,
+              "sha256": "b86265948579db5a1caa871aff606f725247eb2c13ca2331dbf1f0443a972e6a"
+            },
+            "fifo_e": {
+              "start": "_0737274_",
+              "end": "_0921044_",
+              "slack_ps": -392.1985,
+              "origin_ps": 640.0945,
+              "split_pin": "_1420003_/Y",
+              "split_ps": 1508.3673,
+              "arrival_ps": 2149.6973,
+              "to_split_ps": 868.2728,
+              "after_split_ps": 641.33,
+              "sha256": "dbdba86e2710bc50f0b754d4abb5901747427c896caceeb0891a3691f111156c"
+            }
+          }
+        },
+        "ss": {
+          "report_sha256": "09e12c68741e49869e7bdefdba699b3664e8f994d328275cfc95371ec010deb0",
+          "groups": {
+            "dma_overlap": {
+              "starts": 1,
+              "endpoints": 26723,
+              "sum_ps": -28993785.4614,
+              "worst_ps": -1971.364,
+              "start": "_1418189_/QN",
+              "end": "_1382531_/D",
+              "net": "csr_dma_overlap_en"
+            },
+            "imem_row_hit": {
+              "starts": 5,
+              "endpoints": 16468,
+              "sum_ps": -14522032.2029,
+              "worst_ps": -1607.5009,
+              "start": "_0909054_/QN",
+              "end": "_1047181_/D",
+              "net": "u_imem.gen_predecode.gen_fetch[6].row_hit [7]"
+            },
+            "other": {
+              "starts": 347,
+              "endpoints": 17677,
+              "sum_ps": -5517333.4194,
+              "worst_ps": -2224.2964,
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_/D"
+            }
+          },
+          "directed": {
+            "scale": {
+              "start": "dot_wt_scale_i[6]",
+              "end": "_0779095_",
+              "slack_ps": -1890.3248,
+              "input_buffer_count": 31,
+              "origin_ps": 125.1663,
+              "split_pin": "lpx_hold_8079_src/Y",
+              "split_ps": 1057.1288,
+              "arrival_ps": 3830.5195,
+              "to_split_ps": 931.9625,
+              "after_split_ps": 2773.3907,
+              "sha256": "d5b6c66ecb3284a8d815a11f2d37528c189cfdced291c8deed45e18497fa64a1"
+            },
+            "stream": {
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_",
+              "slack_ps": -2224.2964,
+              "input_buffer_count": 26,
+              "origin_ps": 152.616,
+              "split_pin": "lpx_hold_10999_src/Y",
+              "split_ps": 898.9365,
+              "arrival_ps": 4164.4912,
+              "to_split_ps": 746.3205,
+              "after_split_ps": 3265.5547,
+              "sha256": "8abca76b698de063770d75e8cfe44590ed34c827b1283039738441c4b3d0792b"
+            },
+            "fifo_w": {
+              "start": "_0737274_",
+              "end": "_0957616_",
+              "slack_ps": -1175.7184,
+              "origin_ps": 882.0994,
+              "split_pin": "_1420002_/Y",
+              "split_ps": 2136.2478,
+              "arrival_ps": 3129.575,
+              "to_split_ps": 1254.1484,
+              "after_split_ps": 993.3272,
+              "sha256": "5e800b751585dd176924e330ab6b7b1d3453c92864bb4f7b6339273aeb55a3b6"
+            },
+            "fifo_e": {
+              "start": "_0737274_",
+              "end": "_0935825_",
+              "slack_ps": -1144.3546,
+              "origin_ps": 882.0994,
+              "split_pin": "_1420003_/Y",
+              "split_ps": 2133.8972,
+              "arrival_ps": 3088.2856,
+              "to_split_ps": 1251.7978,
+              "after_split_ps": 954.3884,
+              "sha256": "ed25d975d3586980627a6382a11b72e78fb3f571eb9dc651c2360522ae97e388"
+            }
+          }
+        }
+      },
+      "focusA": {
+        "mapped_launches": 65,
+        "routed_sha256": "de73d61d43425e1e6adeeeee17436505a400bb597c42cec0f1b108a9b7c6546f",
+        "tt": {
+          "report_sha256": "76ce486d2b9f3c04a0da0e44465fd239cfbc9e71f68b9009f5c88e5179623bae",
+          "groups": {
+            "dma_overlap": {
+              "starts": 1,
+              "endpoints": 25790,
+              "sum_ps": -11074937.4236,
+              "worst_ps": -1073.5502,
+              "start": "_1418189_/QN",
+              "end": "_1382531_/D",
+              "net": "csr_dma_overlap_en"
+            },
+            "imem_row_hit": {
+              "starts": 4,
+              "endpoints": 16221,
+              "sum_ps": -5087636.4207,
+              "worst_ps": -833.004,
+              "start": "_0909054_/QN",
+              "end": "_1085868_/D",
+              "net": "u_imem.gen_predecode.gen_fetch[6].row_hit [7]"
+            },
+            "other": {
+              "starts": 74,
+              "endpoints": 1918,
+              "sum_ps": -620851.3402,
+              "worst_ps": -1127.7931,
+              "start": "dot_wt_stream_i[5]",
+              "end": "_0779095_/D"
+            }
+          },
+          "directed": {
+            "scale": {
+              "start": "dot_wt_scale_i[6]",
+              "end": "_0779095_",
+              "slack_ps": -887.5349,
+              "input_buffer_count": 31,
+              "origin_ps": 123.5257,
+              "split_pin": "lpx_hold_8079_src/Y",
+              "split_ps": 736.5159,
+              "arrival_ps": 2598.5388,
+              "to_split_ps": 612.9902,
+              "after_split_ps": 1862.0229,
+              "sha256": "04b8cb776fb7b6e2fbc6e04b186e401f57454ffa65a01e3cbba42aacd7732b31"
+            },
+            "stream": {
+              "start": "dot_wt_stream_i[5]",
+              "end": "_0779095_",
+              "slack_ps": -1127.7931,
+              "input_buffer_count": 26,
+              "origin_ps": 132.5036,
+              "split_pin": "lpx_hold_10245_src/Y",
+              "split_ps": 610.1091,
+              "arrival_ps": 2838.7969,
+              "to_split_ps": 477.6055,
+              "after_split_ps": 2228.6878,
+              "sha256": "417898e68dca61cda167b2a1cb3a6d8d5b5bfafca485d18ba03cf4d73255473d"
+            },
+            "fifo_w": {
+              "start": "_0737274_",
+              "end": "_0957616_",
+              "slack_ps": -431.3431,
+              "origin_ps": 604.9624,
+              "split_pin": "_1420002_/Y",
+              "split_ps": 1474.7352,
+              "arrival_ps": 2151.2664,
+              "to_split_ps": 869.7728,
+              "after_split_ps": 676.5312,
+              "sha256": "6908a133b1fe7a14bebf3dc5a2c6db42423f57313e0a70bb197de9dd05b74ec1"
+            },
+            "fifo_e": {
+              "start": "_0737274_",
+              "end": "_0921044_",
+              "slack_ps": -392.171,
+              "origin_ps": 604.9624,
+              "split_pin": "_1420003_/Y",
+              "split_ps": 1473.2339,
+              "arrival_ps": 2114.5376,
+              "to_split_ps": 868.2715,
+              "after_split_ps": 641.3037,
+              "sha256": "a05813426348de5a5ec303488998393bd37a1790a8285b5e9593ce20db4a69c1"
+            }
+          }
+        },
+        "ss": {
+          "report_sha256": "0bff2c7f660c9b87d92ceb6a318ec9f80594743b00ea6f1c5a9f806abe013824",
+          "groups": {
+            "dma_overlap": {
+              "starts": 1,
+              "endpoints": 26578,
+              "sum_ps": -29105523.3353,
+              "worst_ps": -1997.2135,
+              "start": "_1418189_/QN",
+              "end": "_1382531_/D",
+              "net": "csr_dma_overlap_en"
+            },
+            "imem_row_hit": {
+              "starts": 5,
+              "endpoints": 16452,
+              "sum_ps": -14545218.7967,
+              "worst_ps": -1606.4628,
+              "start": "_0909054_/QN",
+              "end": "_1085868_/D",
+              "net": "u_imem.gen_predecode.gen_fetch[6].row_hit [7]"
+            },
+            "other": {
+              "starts": 269,
+              "endpoints": 17995,
+              "sum_ps": -5673725.3295,
+              "worst_ps": -2223.4373,
+              "start": "dot_wt_stream_i[5]",
+              "end": "_0779095_/D"
+            }
+          },
+          "directed": {
+            "scale": {
+              "start": "dot_wt_scale_i[6]",
+              "end": "_0779095_",
+              "slack_ps": -1930.5914,
+              "input_buffer_count": 31,
+              "origin_ps": 125.1663,
+              "split_pin": "lpx_hold_8079_src/Y",
+              "split_ps": 1057.1288,
+              "arrival_ps": 3830.5007,
+              "to_split_ps": 931.9625,
+              "after_split_ps": 2773.3719,
+              "sha256": "08032f848a1b4928f5974465004b67033183783c5bdc94a12f8c32f139c0dc64"
+            },
+            "stream": {
+              "start": "dot_wt_stream_i[5]",
+              "end": "_0779095_",
+              "slack_ps": -2223.4373,
+              "input_buffer_count": 26,
+              "origin_ps": 138.3391,
+              "split_pin": "lpx_hold_10245_src/Y",
+              "split_ps": 875.3965,
+              "arrival_ps": 4123.3467,
+              "to_split_ps": 737.0574,
+              "after_split_ps": 3247.9502,
+              "sha256": "a00bef2174bec54e7960316a5bc73c4e94c89c777741069a785eb0d766838c9d"
+            },
+            "fifo_w": {
+              "start": "_0737274_",
+              "end": "_0957616_",
+              "slack_ps": -1175.6433,
+              "origin_ps": 842.5123,
+              "split_pin": "_1420002_/Y",
+              "split_ps": 2096.6597,
+              "arrival_ps": 3089.9829,
+              "to_split_ps": 1254.1474,
+              "after_split_ps": 993.3232,
+              "sha256": "f9a7f8f5dbf5759de47400fb27a9c45a1960a624eefcf17bfbc727b2221b1b20"
+            },
+            "fifo_e": {
+              "start": "_0737274_",
+              "end": "_0935825_",
+              "slack_ps": -1144.3535,
+              "origin_ps": 842.5123,
+              "split_pin": "_1420003_/Y",
+              "split_ps": 2094.3091,
+              "arrival_ps": 3048.6975,
+              "to_split_ps": 1251.7968,
+              "after_split_ps": 954.3884,
+              "sha256": "2fa6015600d1e4ba22d5c4fd7fc0d566f7152b0c3b6713e420ab5995f19308df"
+            }
+          }
+        }
+      },
+      "polishB": {
+        "mapped_launches": 65,
+        "routed_sha256": "026b5602cc2ed042011210fbca592c7d35983fed93f75a948743e2dbe2235bd9",
+        "tt": {
+          "report_sha256": "6b5e33102ea73691f303f84f8a900a4ea51d533773cc89b037eb99ef3c074c49",
+          "groups": {
+            "dma_overlap": {
+              "starts": 1,
+              "endpoints": 25790,
+              "sum_ps": -10783004.6952,
+              "worst_ps": -1049.955,
+              "start": "_1418189_/QN",
+              "end": "_1382531_/D",
+              "net": "csr_dma_overlap_en"
+            },
+            "imem_row_hit": {
+              "starts": 4,
+              "endpoints": 16283,
+              "sum_ps": -5339715.8143,
+              "worst_ps": -872.0479,
+              "start": "_0909054_/QN",
+              "end": "_1085868_/D",
+              "net": "u_imem.gen_predecode.gen_fetch[6].row_hit [7]"
+            },
+            "other": {
+              "starts": 73,
+              "endpoints": 1962,
+              "sum_ps": -623735.3886,
+              "worst_ps": -1171.8379,
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_/D"
+            }
+          },
+          "directed": {
+            "scale": {
+              "start": "dot_wt_scale_i[6]",
+              "end": "_0779095_",
+              "slack_ps": -887.5349,
+              "input_buffer_count": 31,
+              "origin_ps": 123.5257,
+              "split_pin": "lpx_hold_8079_src/Y",
+              "split_ps": 736.5159,
+              "arrival_ps": 2598.5388,
+              "to_split_ps": 612.9902,
+              "after_split_ps": 1862.0229,
+              "sha256": "04b8cb776fb7b6e2fbc6e04b186e401f57454ffa65a01e3cbba42aacd7732b31"
+            },
+            "stream": {
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_",
+              "slack_ps": -1171.8379,
+              "input_buffer_count": 26,
+              "origin_ps": 143.0505,
+              "split_pin": "lpx_hold_10999_src/Y",
+              "split_ps": 627.3936,
+              "arrival_ps": 2882.8418,
+              "to_split_ps": 484.3431,
+              "after_split_ps": 2255.4482,
+              "sha256": "cfa9ab1f300565901232b7fb907d72366d9a58212fe24cf3cb76fa5c22ef35a7"
+            },
+            "fifo_w": {
+              "start": "_0737274_",
+              "end": "_0957616_",
+              "slack_ps": -432.5077,
+              "origin_ps": 604.9624,
+              "split_pin": "_1420002_/Y",
+              "split_ps": 1474.7352,
+              "arrival_ps": 2151.2712,
+              "to_split_ps": 869.7728,
+              "after_split_ps": 676.536,
+              "sha256": "794d16e10f02575783ffeadf343c36b2390ca3e1328028bbf63211d5dd1cd6a7"
+            },
+            "fifo_e": {
+              "start": "_0737274_",
+              "end": "_0921044_",
+              "slack_ps": -392.171,
+              "origin_ps": 604.9624,
+              "split_pin": "_1420003_/Y",
+              "split_ps": 1473.2339,
+              "arrival_ps": 2114.5376,
+              "to_split_ps": 868.2715,
+              "after_split_ps": 641.3037,
+              "sha256": "a05813426348de5a5ec303488998393bd37a1790a8285b5e9593ce20db4a69c1"
+            }
+          }
+        },
+        "ss": {
+          "report_sha256": "f6809abe4ee165b83c612db583059ba78bad072f4b5e86ba40081fa000a1e044",
+          "groups": {
+            "dma_overlap": {
+              "starts": 1,
+              "endpoints": 26576,
+              "sum_ps": -28862091.3307,
+              "worst_ps": -1972.7921,
+              "start": "_1418189_/QN",
+              "end": "_1382531_/D",
+              "net": "csr_dma_overlap_en"
+            },
+            "imem_row_hit": {
+              "starts": 4,
+              "endpoints": 16468,
+              "sum_ps": -14821948.6276,
+              "worst_ps": -1647.3691,
+              "start": "_0909054_/QN",
+              "end": "_1085868_/D",
+              "net": "u_imem.gen_predecode.gen_fetch[6].row_hit [7]"
+            },
+            "other": {
+              "starts": 270,
+              "endpoints": 17742,
+              "sum_ps": -5630635.329,
+              "worst_ps": -2263.3982,
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_/D"
+            }
+          },
+          "directed": {
+            "scale": {
+              "start": "dot_wt_scale_i[6]",
+              "end": "_0779095_",
+              "slack_ps": -1930.5914,
+              "input_buffer_count": 31,
+              "origin_ps": 125.1663,
+              "split_pin": "lpx_hold_8079_src/Y",
+              "split_ps": 1057.1288,
+              "arrival_ps": 3830.5007,
+              "to_split_ps": 931.9625,
+              "after_split_ps": 2773.3719,
+              "sha256": "08032f848a1b4928f5974465004b67033183783c5bdc94a12f8c32f139c0dc64"
+            },
+            "stream": {
+              "start": "dot_wt_stream_i[86]",
+              "end": "_0779095_",
+              "slack_ps": -2263.3982,
+              "input_buffer_count": 26,
+              "origin_ps": 152.616,
+              "split_pin": "lpx_hold_10999_src/Y",
+              "split_ps": 898.9396,
+              "arrival_ps": 4163.3076,
+              "to_split_ps": 746.3236,
+              "after_split_ps": 3264.368,
+              "sha256": "bec391f46d3a417cea1a4d3d8ef20a35b3b0df7aea4553994a257dc1b6911991"
+            },
+            "fifo_w": {
+              "start": "_0737274_",
+              "end": "_0957616_",
+              "slack_ps": -1176.7638,
+              "origin_ps": 842.5123,
+              "split_pin": "_1420002_/Y",
+              "split_ps": 2096.6597,
+              "arrival_ps": 3089.9875,
+              "to_split_ps": 1254.1474,
+              "after_split_ps": 993.3278,
+              "sha256": "2a2017c485882f7b7216524cf9ff15f01647adf1cad8513ceaff6b46fec59312"
+            },
+            "fifo_e": {
+              "start": "_0737274_",
+              "end": "_0935825_",
+              "slack_ps": -1144.3535,
+              "origin_ps": 842.5123,
+              "split_pin": "_1420003_/Y",
+              "split_ps": 2094.3091,
+              "arrival_ps": 3048.6975,
+              "to_split_ps": 1251.7968,
+              "after_split_ps": 954.3884,
+              "sha256": "2fa6015600d1e4ba22d5c4fd7fc0d566f7152b0c3b6713e420ab5995f19308df"
+            }
+          }
+        }
+      }
+    },
+    "electrical_reports": {
+      "polishA": {
+        "tt": {
+          "violating_pins": 1,
+          "sha256": "b95158d6aa1418ec21ae3ee0e042e610fbae15c3d25961f31853456585bafea7"
+        },
+        "ss": {
+          "violating_pins": 1,
+          "sha256": "1cdc0e7c71b3ad787ae3f8c775395c8b39f1f49349343059c83900ae9719c3df"
+        }
+      },
+      "focusA": {
+        "tt": {
+          "violating_pins": 10,
+          "sha256": "9b44056d3691ffbae5dd9419d819a7aea37c2d5292c880ed6c7f933577533d71"
+        },
+        "ss": {
+          "violating_pins": 11,
+          "sha256": "2c5cf01223f6f9306a5647ac66ad5c2693d69d60f90d98653c37146312b9aad8"
+        }
+      },
+      "polishB": {
+        "tt": {
+          "violating_pins": 14,
+          "sha256": "6fdb3a2089208ec240a09e10c0850500fa338006453bfb7f20a530d56c04aa33"
+        },
+        "ss": {
+          "violating_pins": 25,
+          "sha256": "c7a097778635f2f1b6cc9327aae60fa493f8a07ad92cbf66ab752ee44a12ee38"
+        }
+      }
     }
   },
   "chip_dot_dma_probe_b": {

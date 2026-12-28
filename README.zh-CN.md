@@ -77,7 +77,9 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 [48 套回归](uvm_tb/vcs/snapshot_dot_dma.json)包含 137 个正常通过和 23 个预期失败。
 DC/Formality 通过 269 点，独立 ABC 证明覆盖 ASAP7 网表的 164 个次态位和 105 个输出位。
 双角全局布线后的 hold 已转正。两条网络修复版的 TT/SS setup WNS 仍为
-−1137.3966/−2224.2964 ps，有 1 个转换时间违例。历史 FP32 精确比对仍未通过。
+−1137.3966/−2224.2964 ps，有 1 个转换时间违例。后续单网对照产生 25 个违例，
+保留两网修复版作为后续起点。[布线路径审计](docs/DOT_DMA_INTEGRATION.md#what-limits-the-routed-chip)
+给出了 DOT、FIFO 分段延迟和 DMA、IMEM 控制寄存器对应的端点数量。历史 FP32 精确比对仍未通过。
 
 [DOT 与 FIFO 路径实测](docs/CHIP_DOT_DMA_PROBES.md)按固定起点分别追踪
 两侧 SRAM 写授权和奇偶校验错误路径。新版审计逐位核对 FIFO 的写入与保持逻辑，
