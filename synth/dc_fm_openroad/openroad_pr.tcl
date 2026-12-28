@@ -296,6 +296,24 @@ if {$tech eq "sg13"} {
     read_verilog $::env(OR_NETLIST)
     link_design $top
 
+    # Audit the ECC input feedthrough before sizing can change the load count.
+    if {$top eq "groq_native_kv"} {
+        set block [ord::get_db_block]
+        set data_nets {}
+        set loads 0
+        foreach port [$block getBTerms] {
+            if {![regexp {^data_i\\?\[([0-9]+)\\?\]$} [$port getName] _ index]} {continue}
+            set net [$port getNet]
+            if {$net eq "NULL" || ![llength [$net getITerms]]} {continue}
+            if {$index >= 512 || [$port getIoType] ne "INPUT"} {error "unexpected KV data terminal"}
+            lappend data_nets [$net getName]
+            incr loads [llength [$net getITerms]]
+        }
+        set n [llength [lsort -unique $data_nets]]
+        puts "KV_DATA_CONNECTED $n loads=$loads"
+        if {$n != 512} {error "KV ECC data inputs disconnected or shorted"}
+    }
+
     # The chip is mapped with literal constants. Give each such load
     # a physical driver before computing area, placing cells and timing.
     # Reproduce the saved parameter checkpoint for the separate GRT

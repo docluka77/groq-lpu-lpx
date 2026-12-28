@@ -1,0 +1,127 @@
+{
+  "top": "groq_native_kv",
+  "tie_audit": {
+    "traced_data_inputs": 512,
+    "macro_address_padding": 256,
+    "macro_write_padding": 192,
+    "distinct_low_drivers": 448,
+    "uncovered_active_memory_pins": 0,
+    "unconstrained_register_inputs": 608,
+    "unclassified_registers_sha256": "55c74000aedb8c5b29bc9aa67ad66a6dd00685ebdf70e0461e8c7e999105d4f7",
+    "checked_files": {
+      "setup_coverage.rpt": "0da635928144705146852b61eb3a4ccdbd010f532e0b217203453d388959837f",
+      "routed_netlist.v": "3fb03acf2ff77da3c692a397d165a65cad150fe61d2188b065754bf0fc43295a"
+    }
+  },
+  "backend": "v2.0-17598-ga008522d8",
+  "period_ns": 2.0,
+  "stage": "global routing with estimated parasitics",
+  "checkpoint": null,
+  "sram_timing": "same TT table for both standard cell corners",
+  "macros": 64,
+  "die_um": [
+    853.2,
+    918.0
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 2487440,
+  "warnings": {
+    "RSZ-0062": 1,
+    "RSZ-0065": 1,
+    "STA-1212": 20
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": -2543.043,
+      "status": "VIOLATED",
+      "nonpositive_paths": 517
+    },
+    "tt_hold": {
+      "slack_ps": -29.7286,
+      "status": "VIOLATED",
+      "nonpositive_paths": 154
+    },
+    "ss_setup": {
+      "slack_ps": -4120.9053,
+      "status": "VIOLATED",
+      "nonpositive_paths": 567
+    },
+    "ss_hold": {
+      "slack_ps": -86.3345,
+      "status": "VIOLATED",
+      "nonpositive_paths": 105
+    }
+  },
+  "electrical": {
+    "max slew": 426,
+    "max capacitance": 0
+  },
+  "coverage_lines": 1057,
+  "coverage_head": [
+    "Warning: There are 1056 unconstrained endpoints.",
+    "  stripe[0].mem/gen_banks[0].gen_sub_macro[0].u_sram_macro/_2442_/D",
+    "  stripe[0].mem/gen_banks[0].gen_sub_macro[0].u_sram_macro/_2443_/D"
+  ],
+  "sha256": {
+    "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+    "groq_native_kv_mapped.v": "8d9b524e6b994a8cb7474d635463b182bcd327e2c33e2fc66899ed36a69382a8",
+    "global.sdc": "136eb42cfc75981c8c5142ede1a9bee315bee744bda6517931a505ffcf798e8b",
+    "global.odb": "865cca5c805c1b7c4a46f63f10dea1ac2b754585ad0cd1974af05182257e71ac",
+    "openroad.log": "5dbff94f6a15bf835c92f81752aaccfcc40d903574ff7964f229005f170dfa3d",
+    "routed_netlist.v": "3fb03acf2ff77da3c692a397d165a65cad150fe61d2188b065754bf0fc43295a",
+    "setup_coverage.rpt": "0da635928144705146852b61eb3a4ccdbd010f532e0b217203453d388959837f",
+    "limits.rpt": "1f8e19b3229b6edb825d4be54b78a773dee86ccd432d2a696ccaba67d9531c8d"
+  },
+  "host": "rgsver (node02)",
+  "cpu": 20,
+  "container_limit_GiB": 12,
+  "extraction": {
+    "source_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+    "source_top": "\\groq_native_kv$groq_native_cluster.cache",
+    "sha256": "2b7eace62b92a23f62088d5bdd1fc1a22e407f1e622cc3cf3db503b58e184963",
+    "definitions": 5,
+    "macros": 64,
+    "standard_cells": 59219
+  },
+  "feedthrough": {
+    "input_sha256": "2b7eace62b92a23f62088d5bdd1fc1a22e407f1e622cc3cf3db503b58e184963",
+    "output_sha256": "8d9b524e6b994a8cb7474d635463b182bcd327e2c33e2fc66899ed36a69382a8",
+    "cell": "BUFx2_ASAP7_75t_R",
+    "bits_per_word": 64,
+    "expanded_buffers": 512,
+    "original_standard_cells": 59219,
+    "standard_cells": 59731
+  },
+  "cts_sinks": 6348,
+  "hold_buffers": 15951,
+  "rejected_original_import": {
+    "connected_data_inputs": 0,
+    "unconstrained_wd": 2496,
+    "unconstrained_total": 3360
+  },
+  "fixed_import": {
+    "connected_data_inputs": 512,
+    "loads": 2568
+  },
+  "gate_sim": {
+    "tool": "VCS X-2025.06-SP1",
+    "sdf": false,
+    "rows": 512,
+    "writes": 1536,
+    "reads": 1536,
+    "matched_bits": 786432,
+    "write_flip_failed_at_row": 0,
+    "TFIPC_clkload": 432,
+    "sha256": {
+      "compile.log": "513a40d0f11830dae34a178144840be4283bcd72234d026d218af77e305a9750",
+      "sim.log": "81058cf03daed99f6d64526977178fac91ae8340d2e4ffc6369808b7c9d025bd",
+      "negative.log": "f6d7eefe4a6984490b860c1a1357a1c008f1f515b0a71f182ac9254b83be8c8b"
+    }
+  }
+}

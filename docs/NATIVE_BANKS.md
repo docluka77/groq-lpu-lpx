@@ -891,3 +891,58 @@ flow=synth/dc_fm_openroad
 bash "$flow/run_native_matrix_fm.sh" "$RUN/matrix" "$elab" "$partitions" mat mapped0 mapped1 mapped2
 bash "$flow/run_native_matrix_fm.sh" "$RUN/lpu" "$elab" "$partitions" lpu mapped0 mapped1 mapped2
 ```
+
+## KV global route and gate replay
+
+The [64-macro experiment](native_kv_grt.json) exposed a lost payload path
+at the OpenROAD Verilog import boundary. The extracted Yosys SECDED
+encoder contains `assign codeword_out[63:0] = data_in`. The ports on
+opposite sides of that assignment are connected in the source. Immediately
+after `link_design`, **zero of the 512 top-level data inputs had loads**.
+All 2,496 SRAM write data pins appeared in the first route's unconstrained
+endpoint report. We reject that route even though it had zero overflow.
+
+[The import adapter](../synth/dc_fm_openroad/native_kv_import.py) replaces
+that one assignment with 64 identity buffers per encoder. Reversing the
+rewrite must recover every byte of the extracted file. Across eight
+encoders, the input to physical design now contains 59,731 standard
+cells and 64 SRAMs. The original 59,219-cell extraction is retained
+separately. A second import found 512 connected data inputs with 2,568
+loads. The full cluster map has not been requalified for this import
+issue. Do not transfer this subtree result to other SECDED instances.
+
+OpenROAD v2.0-17598-ga008522d8 ran on CPU 20 of node02 with a 12 GiB
+container limit. The 853.2 × 918.0 µm floorplan reached CTS with 6,348
+sinks. The run attempted setup repair on 141 of 565 endpoints, inserted
+15,951 hold buffers and completed global routing. Total wire length was
+2,487,440 µm with 0/0/0 overflow. Timing and slew still fail at 2 ns.
+
+| Standard cells | Setup WNS (ps) | Hold WNS (ps) | Nonpositive max / min paths |
+|---|---:|---:|---:|
+| TT | −2,543.0430 | −29.7286 | 517 / 154 |
+| SS | −4,120.9053 | −86.3345 | 567 / 105 |
+
+The SRAMs use the same predictive timing table in both runs of STA.
+Estimated global-route parasitics give 426 slew and zero capacitance
+violations. The [post-route check](../synth/dc_fm_openroad/native_kv_pins.py)
+traces the 512 payload feeds and classifies all 448 constant SRAM pins
+as 256 address bits and 192 write-data bits with independent low ties.
+The other 608 unconstrained endpoints are register D pins, 19 in each
+of 32 wrappers. They remain open. The check rejected the first route,
+two rewiring errors, a routed payload alias and a misclassified pin.
+
+VCS X-2025.06-SP1 read the routed Verilog, original ASAP7 standard cells
+including the sequential UDPs and the functional SRAM model. Walking ones,
+walking zeros and deterministic mixed words covered all 512 physical rows,
+including layer addresses outside the five model blocks. All 1,536 reads
+matched the 1,536 writes, or 786,432 payload bits. A deliberate bit flip
+failed at row 0. VCS reported 432 TFIPC warnings for clock-load cells
+with unused outputs. This is functional gate simulation without SDF.
+Detailed routing, extraction and complete timing coverage remain open.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_NATIVE_MEMORY=12g OR_NATIVE_PERIOD_NS=2.00 bash "$flow/run_asap7_7nm_signoff.sh" \
+    "$RUN/kv_route" native_storage_mapped "$RUN/gates" kv
+bash uvm_tb/vcs/native_sram/run_gate.sh kv "$RUN/kv_route/native_kv" "$RUN/kv_gate"
+```

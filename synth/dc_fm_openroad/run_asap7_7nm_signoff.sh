@@ -166,6 +166,10 @@ PYMETA
   fi
   cp "$src/inputs.sha256" "$n/"
   (cd "$n"; sha256sum --quiet -c copied.sha256)
+  if [[ $tag == native_kv ]]; then
+    python3 -B synth/dc_fm_openroad/native_kv_import.py "$n"
+    (cd "$n"; sha256sum --quiet -c copied.sha256)
+  fi
   python3 -B - "$REPO/synth/dc_fm_openroad" "$n" "groq_$tag" "$expected" <<'PYCOUNT'
 from pathlib import Path
 import sys
@@ -180,6 +184,9 @@ PYCOUNT
   sha256sum "$REPO"/synth/dc_fm_openroad/{openroad_pr.tcl,asap7_literal_ties.tcl,native_bank_grt.py} \
     "$ASAP7_PDK"/lib_unpacked/fakeram7_2048x39{,_ss}.lib \
     "$ASAP7_PDK"/lef/fakeram7_2048x39.lef >"$n/flow.sha256"
+  if [[ $tag == native_kv ]]; then
+    sha256sum "$REPO/synth/dc_fm_openroad/native_kv_import.py" >>"$n/flow.sha256"
+  fi
   OR_HOLD_MARGIN_PS=${OR_HOLD_MARGIN_PS:-35}
   run_asap7_physical "$tag" "groq_$tag" "${OR_NATIVE_PERIOD_NS:-2.00}" 0.40 25 1 1 "${OR_NATIVE_MEMORY:-14g}"
   grep -F "ASAP7_SRAM_FLOORPLAN macros=$expected " "$n/openroad.log"
@@ -190,6 +197,9 @@ PYCOUNT
     exit 0
   fi
   python3 -B synth/dc_fm_openroad/native_bank_grt.py "$n" "$ASAP7_PDK" >"$n/route.json"
+  if [[ $tag == native_kv ]]; then
+    python3 -B synth/dc_fm_openroad/native_kv_pins.py "$n" >"$n/pins.json"
+  fi
   echo ASAP7_NATIVE_GRT_DONE "$tag"
   exit 0
 fi
