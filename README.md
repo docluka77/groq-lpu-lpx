@@ -109,6 +109,10 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[DOT and FIFO path measurements](docs/CHIP_DOT_DMA_PROBES.md) on the
+archived B map isolate the two SRAM grants and the parity error path.
+The FIFO census checks the hold and write function of every storage bit.
+
 [Twelve bank-address control taps](docs/CHIP_BANK_ADDRESS_TIMING.md)
 bring the default-engine chip to 6,617 TT and 33,920 SS failing setup
 endpoints, down from 11,161 and 33,938 on F. The carry-save variant
