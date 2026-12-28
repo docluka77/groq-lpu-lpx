@@ -1,5 +1,9 @@
 # Groq LPU / TSP / LPX — Commercial-Readiness Audit & Closure Report
 
+> [IMEM sibling tap](IMEM_GRANT_TIMING.md) preserves buffer connectivity
+> across 584,441 sinks and removes 1,353 TT and 18 SS failing endpoints
+> from F. Neither setup corner closes. This is a pre-placement map ECO.
+
 > [DOT carry-save trial](DOT_CSA_TIMING.md) passed direct standalone
 > engine equivalence on class.db (269 points) and 18 targeted cases
 > including two expected injections. The chip checks cover buffer

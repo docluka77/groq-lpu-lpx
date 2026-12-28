@@ -110,6 +110,11 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[One IMEM decode tap](docs/IMEM_GRANT_TIMING.md) on the frozen F map
+removed 1,353 TT and 18 SS setup failures without adding new ones.
+At each corner 18 endpoints lost some margin. The reduced chip still
+fails 1200 ps before placement. This map uses the default DOT engine.
+
 The [16-lane DOT carry-save trial](docs/DOT_CSA_TIMING.md) passed 269/269
 direct engine RTL-to-DC points. The reduced-chip 1200 ps pre-placement
 setup WNS was −777.6227 ps TT and −1715.8754 ps SS. The trial remains

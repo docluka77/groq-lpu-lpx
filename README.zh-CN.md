@@ -74,6 +74,8 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 
 ## 验证与时序
 
+[IMEM 行命中到 DMA 存储控制的缓冲优化](docs/IMEM_GRANT_TIMING.md)在使用默认 DOT 的 F 网表上消除了 1,353 个 TT、18 个 SS 违例，两角均无新增违例。各有 18 个端点裕量下降。1200 ps 布局前仍有 9,808/33,920 个违例端点，与下方 DOT 实验分开计量。
+
 [16 路 DOT 进位保存归约实验](docs/DOT_CSA_TIMING.md)通过独立引擎 RTL 到 DC 门级直接等价 269/269 点及 5 套专项回归。缩存储全芯片在 1200 ps 布局前的 TT/SS setup WNS 为 −777.6227/−1715.8754 ps。相对先前 FIFO 方案，两角总负裕量与违例数仍有回退，默认 RTL 保持不变。
 
 [`4ab2e8c` 全量 VCS 回归](docs/REGRESSION_4AB2E8C.md)在同一版 RTL 上跑完 **48 套、160 个用例**。137 项正例通过，23 项故障注入均按预期触发，未出现非预期结果。[逐案记录](uvm_tb/vcs/snapshot_4ab2e8c.json)包含种子、判据及日志哈希。三组五层整数轨迹逐字节一致。单独的零编译警告检查和历史 FP32 统计值严格比对仍未通过。
