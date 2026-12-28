@@ -1052,3 +1052,46 @@ bash "$flow/run_native_leaf_fm.sh" "$RUN/leaves" "$elab" "$partitions" mapped2
 bash "$flow/run_native_outer_fm.sh" "$RUN/outer" "$elab" "$partitions" \
     "$RUN/leaves" "$RUN/leaves" mapped0 mapped1 mapped2
 ```
+
+## Cluster import feedthroughs
+
+The KV failure prompted a check of the complete 18-group ASAP7 map.
+One SECDED definition serves eight KV encoders and 64 LPU encoders.
+The [import adapter](../synth/dc_fm_openroad/native_cluster_import.py)
+replaces direct input-to-output aliases with noninverting BUFx2 cells
+in a separate physical input file. It also covers the DMA payload
+and two PCS receive metadata implementations. Only KV had a measured
+loss of 512 inputs in the earlier run. This change guards the other
+instances against the same potential loss.
+
+| Definition | Instances | Paths checked per definition | Expanded buffers |
+|---|---:|---:|---:|
+| SECDED data and valid | 72 | 65 | 4,680 |
+| DMA payload to three buses | 1 | 384 | 384 |
+| PCS receive fields, chip 0 | 1 | 16 | 16 |
+| PCS receive fields, chips 1–7 | 7 | 16 | 112 |
+| Total | 81 | 481 | 5,192 |
+
+The importer checks both the original SHA-256 and the reversibility
+of every edit. A separate pin map specifies the intended bit ordering.
+Recounting all cell masters gives 15,328,490 standard cells and 944 SRAMs.
+The source map still contains 15,323,298 standard cells. Two preparations
+produced identical files. [Measured checks](native_cluster_import.json)
+include the hashes and the four isolated imports with TT/SS libraries.
+OpenROAD checked each buffer master and the actual A and Y nets against
+the corresponding block terminals. Twenty deliberate input, output,
+deletion, duplication and cell-type errors failed the Python checks.
+
+The check covers the direct input-to-output aliases in these four
+definitions. Output-to-output aliases and whole-cluster connectivity
+after flattening remain outside its scope. Neither timing nor routing
+is inferred from a leaf import. Full placement still requires a larger
+memory budget or a hierarchical implementation.
+
+```bash
+flow=synth/dc_fm_openroad
+# Keep all 18 mapped groups with the checked map.
+bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/probes" native_cluster_import "$RUN/gates"
+python3 -B "$flow/test_native_cluster_import.py" "$RUN/probes/native_cluster"
+# native_cluster_mapped also runs these import checks before full P&R.
+```

@@ -132,7 +132,7 @@ run_fm_asap7() {
   grep -E 'FM_EQUIV_PASS|FM_EQUIV_FAIL|Verification |Passing compare|Failing compare' "$OUT_ROOT/fm_asap7/${tag}.log" | tail -n 6 || true
 }
 
-if [[ $MODE == native_cluster_mapped || $MODE == native_storage_mapped ]]; then
+if [[ $MODE == native_cluster_import || $MODE == native_cluster_mapped || $MODE == native_storage_mapped ]]; then
   # Enter P&R only after the full hierarchical map has been checked.
   src=$(realpath "${3:?native_cluster map directory}")
   OR_CPUS=${OR_CPUS%%,*}
@@ -142,13 +142,13 @@ if [[ $MODE == native_cluster_mapped || $MODE == native_storage_mapped ]]; then
   (cd "$src"; sha256sum --quiet -c map.sha256)
   sha256sum --quiet -c "$src/inputs.sha256"
   test -s "$src/groq_native_cluster_mapped.v"
-  if [[ $MODE == native_cluster_mapped ]]; then
+  if [[ $MODE != native_storage_mapped ]]; then
     tag=native_cluster
     expected=944
     n="$OUT_ROOT/$tag"
     mkdir "$n"
-    cp "$src/groq_native_cluster_mapped.v" "$n/"
-    grep '  groq_native_cluster_mapped.v$' "$src/map.sha256" > "$n/copied.sha256"
+    python3 -B synth/dc_fm_openroad/native_cluster_import.py "$src" "$n"
+    (cd "$n"; sha256sum *.pins ecc.v dma.v pcs0.v pcs1.v feedthrough.json >>copied.sha256)
   else
     case "${4:?imem, kv or params}" in
       imem) expected=512 ;;
@@ -186,6 +186,25 @@ PYCOUNT
     "$ASAP7_PDK"/lef/fakeram7_2048x39.lef >"$n/flow.sha256"
   if [[ $tag == native_kv ]]; then
     sha256sum "$REPO/synth/dc_fm_openroad/native_kv_import.py" >>"$n/flow.sha256"
+  fi
+  if [[ $tag == native_cluster ]]; then
+    sha256sum "$REPO"/synth/dc_fm_openroad/{native_cluster_import.py,native_cluster_pins.tcl,native_gate_storage.py} >>"$n/flow.sha256"
+    for unit in ecc dma pcs0 pcs1; do
+      docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory=1g --memory-swap=1g \
+        --user "$(id -u):$(id -g)" \
+        -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$n:/work" \
+        -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+        -e FEED_TOP="$unit" ubuntu:22.04 bash -lc \
+        'source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:$LD_LIBRARY_PATH && openroad -no_init -exit /repo/synth/dc_fm_openroad/native_cluster_pins.tcl' \
+        >"$n/$unit.import.log" 2>&1
+      grep "^NATIVE_FEED_PASS $unit " "$n/$unit.import.log"
+    done
+    sha256sum --quiet -c "$n/inputs.sha256" "$n/flow.sha256"
+    (cd "$n"; sha256sum --quiet -c copied.sha256)
+    if [[ $MODE == native_cluster_import ]]; then
+      echo NATIVE_CLUSTER_LEAF_IMPORT_DONE
+      exit 0
+    fi
   fi
   OR_HOLD_MARGIN_PS=${OR_HOLD_MARGIN_PS:-35}
   run_asap7_physical "$tag" "groq_$tag" "${OR_NATIVE_PERIOD_NS:-2.00}" 0.40 25 1 1 "${OR_NATIVE_MEMORY:-14g}"

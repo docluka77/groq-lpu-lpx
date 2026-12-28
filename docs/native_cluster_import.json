@@ -1,0 +1,75 @@
+{
+  "input_sha256": "18347e4601fe0b2723209a1e0f12752028ed73d8eba77af1e4bd01dede7333f2",
+  "output_sha256": "afa7a15c99c825794332efc2d9d905bcb9902c384eabfcb4be59e1007f13cc18",
+  "cell": "BUFx2_ASAP7_75t_R",
+  "expanded_buffers": 5192,
+  "standard_cells": 15328490,
+  "macros": 944,
+  "by_type": {
+    "ecc": {
+      "instances": 72,
+      "buffers_per_instance": 65
+    },
+    "dma": {
+      "instances": 1,
+      "buffers_per_instance": 384
+    },
+    "pcs0": {
+      "instances": 1,
+      "buffers_per_instance": 16
+    },
+    "pcs1": {
+      "instances": 7,
+      "buffers_per_instance": 16
+    }
+  },
+  "host": "rgsver (node02)",
+  "cpu": 22,
+  "threads": 1,
+  "openroad_memory_limit_gib": 1,
+  "mode": "native_cluster_import",
+  "full_cluster_openroad_link": false,
+  "prepared_twice_byte_identical": true,
+  "negative_controls_rejected": 20,
+  "openroad_leaves": {
+    "ecc": {
+      "inputs": 65,
+      "outputs": 65,
+      "buffers": 65,
+      "sta_1212": 20
+    },
+    "dma": {
+      "inputs": 128,
+      "outputs": 384,
+      "buffers": 384,
+      "sta_1212": 20
+    },
+    "pcs0": {
+      "inputs": 16,
+      "outputs": 16,
+      "buffers": 16,
+      "sta_1212": 20
+    },
+    "pcs1": {
+      "inputs": 16,
+      "outputs": 16,
+      "buffers": 16,
+      "sta_1212": 20
+    }
+  },
+  "sha256": {
+    "ecc.pins": "483c103000c43af243b9570ee1c11b370552ce99a172ca2327eb5b55be6529bc",
+    "ecc.v": "a1c16d8019136bcd5c249af257a73c803fde251094fdd78bc336d3221159a72b",
+    "ecc.import.log": "7bda2f64cfce1debe142e755e07e97a69d147ea87c345ca1089afd9b23ac3e71",
+    "dma.pins": "8d1764576e77575ca741fadbf276a89e3aaf4560eae7161b741e13ec45ab99f0",
+    "dma.v": "68435740653797cb731dfa756333be1ca2aad7248c26cbd672b886b93577fefc",
+    "dma.import.log": "8aebe03fa1a47734e77693706cf0520bf3c601009f97bb48260adca9ab5e849a",
+    "pcs0.pins": "898b6ab686c92dafa1150c097398760183fd42dfbd50319d589b690106ae663f",
+    "pcs0.v": "862e74b217b20f7b79273fb9ebd29a8accb250bb47168e92a34ec243e3d38056",
+    "pcs0.import.log": "0af605d3f90f22929a0d4b3b5ef9abb750d02d8abde050458640ff4bcda4694b",
+    "pcs1.pins": "898b6ab686c92dafa1150c097398760183fd42dfbd50319d589b690106ae663f",
+    "pcs1.v": "7a6304b404688f028afec3041a1834aa089441b5e8370bda328df336affc25d0",
+    "pcs1.import.log": "ed23df8ee11c1deadf15a83490c863183df843bacc4e1ecad25cb6873220aee7"
+  },
+  "tool": "OpenROAD v2.0-17598-ga008522d8"
+}
