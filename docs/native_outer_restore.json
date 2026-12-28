@@ -1,0 +1,37 @@
+{
+  "result": "INCONCLUSIVE",
+  "host": "rgsver (node02)",
+  "tool": "Formality X-2025.06",
+  "cpu": 21,
+  "restored_from": "83d8ef9a6a97f29523a9cbad2e52230a5012420ebb1b3c1293fab9765d6b6203",
+  "output_checkpoint": "6fc584c81d00fcaf275c84996365f93f65b63cafbe1efce7227a8f1adcc66be2",
+  "effort": "High",
+  "time_limit": "1:30:00",
+  "partition_limit": "0:03:00",
+  "elapsed_seconds": 5989,
+  "peak_mb": 23745,
+  "memory_cap_gib": 24,
+  "counts": {
+    "Passing": 41334,
+    "Failing": 0,
+    "Aborted": 0,
+    "Unverified": 45431
+  },
+  "newly_proved": 0,
+  "passed_pair_set_unchanged": true,
+  "complete_pair_set_unchanged": true,
+  "sha256": {
+    "restore.tcl": "46d4d2880432c565d6a8c3c671a8077e473e782ea4f614b5751dcd99eea5492a",
+    "fm.log": "a51c22aae7a32d2b46921c6f7fe8c461b130bf6f45dacdbc35fa269a08d3b1f8",
+    "previous.rpt": "855d7a8a6a79b559b62fe5284ea7bc1660b02f92731bf58fb84cb9ef5254b56e",
+    "exclusions.rpt": "1e995202b24b82f23285d64e93274cad4233455a0804d20054c1c1465f1b39e9",
+    "selection.rpt": "ab29e7f5b115db0a344122d37fd0b5804813f7ba1885d61bbdd16b1bc1e5974b",
+    "unmatched.rpt": "7fa74702d0b8fa6722b27d966d24cb27f0ed512a2b898148e9e5be0fcb61cc1b",
+    "after.rpt": "ff37689c66bea7462a3ce117a0529531cfb0ee99f8c85713e375743ace8eaa70",
+    "black_boxes.rpt": "52b62cea89558267f0868bdbb0d3a4e4d49163753bd4b32ddbbdc48b91e68732",
+    "passing.rpt": "e3d1d606d8faff84481cd0c088a3be825b83739ffa9c52932a681e494c6b6b70",
+    "failing.rpt": "7271501860924ed1c03ddc217cdbcedc32f46254656881899d9dc0736fdc075e",
+    "aborted.rpt": "5323e23dfe197c809a6ee7b14cc2cdb97c09ce4ef4b88d0b0373a84cf1f7ddc6",
+    "remaining.rpt": "9c19abde5c1be8dd7a65866e4bebd88f0d761f52ac9725c16886d46ebb34c49e"
+  }
+}

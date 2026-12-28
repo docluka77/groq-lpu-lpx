@@ -1,0 +1,109 @@
+{
+  "outer_netlist_sha256": "37166f553a8fdb73fe2caafd45965f7fefc7b2b5aa3b205484f1bc1efed3ba34",
+  "proof_tcl_sha256": "9b77d2eaa4b95d39542285e95a77019830cbf48281273485171424b66cc1f6bc",
+  "comparison_points": 87789,
+  "priority": {
+    "result": "INCONCLUSIVE",
+    "counts": {
+      "Passing": 34083,
+      "Failing": 0,
+      "Aborted": 3034,
+      "Unverified": 49648
+    },
+    "by_reference_type": {
+      "Passing": {
+        "DFF": 3908,
+        "BBPin": 30141,
+        "Port": 34
+      },
+      "Failing": {},
+      "Aborted": {
+        "DFF": 2015,
+        "BBPin": 1019
+      },
+      "Unverified": {
+        "DFF": 10446,
+        "BBPin": 39041,
+        "Port": 161
+      }
+    }
+  },
+  "complete": {
+    "result": "INCONCLUSIVE",
+    "counts": {
+      "Passing": 83759,
+      "Failing": 0,
+      "Aborted": 0,
+      "Unverified": 4030
+    },
+    "by_reference_type": {
+      "Passing": {
+        "DFF": 9760,
+        "DFF0": 4608,
+        "BBPin": 69196,
+        "Port": 195
+      },
+      "Failing": {},
+      "Aborted": {},
+      "Unverified": {
+        "DFF": 2001,
+        "BBPin": 1005,
+        "Cut": 1024
+      }
+    }
+  },
+  "sha256": {
+    "fm.log": "9878a9a6e82e08f8cb0dd4c20e1c6dcaa751cbc8868728fc7debeaa9a298c9de",
+    "pre_match_boxes.rpt": "66f19179e29393bb10feb6c72cf203fa1309643c353d9d5d2f8e183227f9d005",
+    "black_boxes.rpt": "3415b0d291374be954c317282ba8c54f9d4f1df4e6c9f56c5f9ab405e506f6d7",
+    "exclusions.rpt": "937763539a504dfd8e10483e581f91f400b487c5f3d8218cef3a6f80adf9ecd1",
+    "final_exclusions.rpt": "25a38d4ee4a407fbb857ccc70b4da5428f4dca180962e5dd099c054754b60570",
+    "final_selection.rpt": "62299077ff3d3f61de777a63e2d930d2ab4bf03d3e4244e57ceed4388d8ac19e",
+    "unmatched.rpt": "a2de3e177a25c1e17ff21275f9525146f5f1f21b281cab86964074704d2b50fe",
+    "after.rpt": "faae14e3073401f086ac4656d09d1eec73e8f592650576c32f2851584ea5cac6",
+    "cutpoints.rpt": "768988e1301aa5e167f38da4d00b180696b4bc5db0198d89fbf7c069af6e60fb",
+    "first_selection.rpt": "47e0db7fa4bbd87ce904142936c69447a0643c5dbb213e5bb90a7cf82b43331b",
+    "pin.names": "6aca4e2d5e0ac47cf026178039d74ff328dafb493621bb8fe769ea55a96a3d1b",
+    "port.names": "b7b0556a418593818f2d764a964ed8e0f494911ffe7dda220b20fed7bd4a565d",
+    "cell.names": "a2ae35e36a6ffcb355aadbb1afbad5341a6e3a26b7bd5d50e74d84a26a804685",
+    "first_status.rpt": "26ede21306ac30aa0e1eddfd6e4e3447aa55cc9535ca0f937e1d514254f33a9b",
+    "first_passing.rpt": "8a975cc479df81d70a04253914dbe1a924a461f07df6f81fa4d13041e27e9719",
+    "first_failing.rpt": "3fc58f25fdf57cdc4859ff6c611f003be21fab6a102657d615f4e64372d1f2b4",
+    "first_aborted.rpt": "55a899a5908ed2f53b7d0e57dde88220fc62341dde90df0d6bf9bf0461112ddc",
+    "first_remaining.rpt": "c5f82cbef88c14d835272986ca565fdc9caab87b91a112ab54e6cc6c8bfef36e",
+    "complete_status.rpt": "04beed373ce82d6108f539bedc96ebe83bf06afdf85d7642bfc5f33a6ac877a9",
+    "passing.rpt": "8061aef6b84f8b2f9df78f30110c94bc302bd25740b75253c585257b92b00206",
+    "failing.rpt": "1dcd9ecf5b5e96ce12830b266d307282b384ff640b10d39bb966ed99749bcf32",
+    "aborted.rpt": "a93fad8e2a3a0f527b46f5294f4ec1ef4a89736237de361724fe1734ffb18e22",
+    "remaining.rpt": "23900d2c7e361d1d80f54ebfdc619c6fec0a5c740b2db9369cd7c9a3b89f53e3"
+  },
+  "outer_proven": false,
+  "host": "rgsver (node02)",
+  "tool": "Formality X-2025.06",
+  "library": "class.db",
+  "cpu": 21,
+  "elapsed_seconds": 6666,
+  "peak_mb": 13806,
+  "address_space_limit_gib": 22,
+  "unverified_by_signal": {
+    "best_reg": 64,
+    "den_reg": 21,
+    "err_reg": 1,
+    "scores_reg": 955,
+    "sumsq_reg": 960,
+    "num_i": 944,
+    "addr_in": 2,
+    "radicand_i": 59,
+    "matrix_words": 1024
+  },
+  "unverified_address_pins": [
+    "params/replica[8].bank/hard.depth[0].width[0].ram/addr_in[0]",
+    "params/replica[9].bank/hard.depth[0].width[0].ram/addr_in[0]"
+  ],
+  "all_matrix_row_data_inputs_passing": 23552,
+  "user_exclusions": 0,
+  "final_selection": null,
+  "svf_files": 10,
+  "negative_controls_rejected": 6,
+  "auto_session_sha256": "1970cea8a6a88eed27cc5dfd5ffd13093c75ac0baabe6417a460586c29d0b457"
+}

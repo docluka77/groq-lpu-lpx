@@ -1168,3 +1168,53 @@ NATIVE_OUTER_PROFILE=diagnostic bash "$flow/run_native_outer_fm.sh" \
 # Run separately after a completed inconclusive verification with all four reports.
 python3 -B "$flow/native_fm_inventory.py" "$RUN/diag"
 ```
+
+## Matrix writeback proof boundary
+
+The first [high-effort restore](native_outer_restore.json) preserved
+all 41,334 passing pairs from the earlier diagnostic. The 1,474
+complexity aborts went back into the work queue. No new pair passed
+in 90 minutes. The second session left 45,431 unverified.
+
+The [staged comparison](native_writeback_fm.json) adds hard cutpoints
+on both copies of the 1,024-bit `matrix_words` bus in the same DC
+implementation. Each cutpoint is a separate proof obligation. Its
+downstream users must work for arbitrary values at that boundary.
+There are no cutpoint black boxes. Both sides retained the same 769
+storage, matrix and leaf instances. The first phase selected exactly
+the original points. The final phase cleared that selection, retained
+no exclusions and checked the full 87,789-point set.
+
+| Formality X-2025.06, node02 | Passing | Failing | Aborted | Unverified |
+|---|---:|---:|---:|---:|
+| Priority phase, original 86,765 | 34,083 | 0 | 3,034 | 49,648 |
+| Complete scope including bus, 87,789 | 83,759 | 0 | 0 | 4,030 |
+
+**Both phases were inconclusive.** The final passing set contains
+all 195 ports and every one of the 23,552 A, Down, FF and QKV row
+data input pins. The 4,030 remaining points include all 1,024 bits
+of the arithmetic result, 2,001 register points, 944 divider numerator
+bits, 59 square-root radicand bits and `addr_in[0]` at LUT replicas
+8 and 9. The remaining two addresses concern logic feeding the
+previously verified parameter subtree. Compare-point results from
+different runs are never added.
+
+This run used the ten storage SVFs, CPU 21 and a 22 GiB address
+space limit. Peak memory was 13,806 MB over 6,666 seconds. Phase
+limits were 32 and 55 minutes. The launcher and
+[report checker](../synth/dc_fm_openroad/native_writeback.py) both
+return nonzero for incomplete verification. The checker rejected
+six damaged copies covering the cutpoints, priority selection, final
+selection, exclusions, pair list and summary.
+
+```bash
+flow=synth/dc_fm_openroad
+export NATIVE_OUTER_BASE="$(realpath "$RUN/diag")"
+# Use the uncut diagnostic directory described above. Keep its inputs.
+NATIVE_OUTER_PROFILE=writeback NATIVE_OUTER_SVF=storage \
+    bash "$flow/run_native_outer_fm.sh" "$RUN/cuts" "$elab" "$partitions" \
+    "$RUN/leaves" "$RUN/leaves" mapped0 mapped1 mapped2
+# Run these separately on the completed reports, including timeouts.
+python3 -B "$flow/native_writeback.py" "$RUN/cuts"
+python3 -B "$flow/test_native_writeback.py" "$RUN/cuts" "$RUN/cut_negative"
+```

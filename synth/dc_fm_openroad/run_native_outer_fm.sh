@@ -60,8 +60,15 @@ done
 export FM_SVF="${guidance[*]}"
 # The bounded diagnostic preserves a complete point inventory on timeout.
 # The same acceptance checks below apply, including the unmatched report.
+if [[ ${NATIVE_OUTER_PROFILE:-default} == writeback ]]; then
+    [[ ${NATIVE_OUTER_BASE:-} == /* ]] || { echo "Set an absolute NATIVE_OUTER_BASE" >&2; exit 2; }
+    base=$(realpath "${NATIVE_OUTER_BASE:?absolute path to diagnostic directory}")
+    (cd "$base"; sha256sum --quiet -c inputs.sha256)
+    python3 -B "$flow/native_writeback.py" "$out" --base "$base" --variant "${NATIVE_OUTER_SVF:-top}"
+    export FM_SCRIPT="$out/proof.tcl"
+fi
 case "${NATIVE_OUTER_PROFILE:-default}" in
-    default) ;;
+    default|writeback) ;;
     diagnostic)
         sed -e '/^set verification_failing_point_limit/a set verification_datapath_effort_level low\nset verification_effort_level Super_Low\nset verification_timeout_limit 1:00:00' \
             -e '/^set ok \[verify\]/a report_aborted_points > all_aborted.rpt\nreport_unverified_points > remaining.rpt\nreport_passing_points > passing.rpt' \
@@ -72,6 +79,9 @@ case "${NATIVE_OUTER_PROFILE:-default}" in
 esac
 sha256sum $FM_RTL_FILES $includes "$FM_GATE_NETLIST" "$FM_SCRIPT" "${guidance[@]}" \
     full.v assembled.json live.json "$flow/native_outer_cut.py" "$flow/native_outer_boxes.py" > inputs.sha256
+if [[ ${NATIVE_OUTER_PROFILE:-default} == writeback ]]; then
+    sha256sum *.names "$flow"/native_writeback.{py,tcl} "$flow/native_fm_inventory.py" >> inputs.sha256
+fi
 if [[ "${NATIVE_PREPARE_ONLY:-0}" == 1 ]]; then
     echo PREPARED_ONLY outer
     exit 0
@@ -81,7 +91,11 @@ sha256sum --quiet -c inputs.sha256
 if grep '^Error:' fm.log; then exit 1; fi
 grep -Fx 'OUTER_BOUNDARY_OK' fm.log
 grep -Fx 'Verification SUCCEEDED' fm.log
-grep -Fx "FM_OUTER_VERIFY top=$FM_TOP" fm.log
+if [[ ${NATIVE_OUTER_PROFILE:-default} == writeback ]]; then
+    python3 -B "$flow/native_writeback.py" "$out" > writeback.json
+else
+    grep -Fx "FM_OUTER_VERIFY top=$FM_TOP" fm.log
+fi
 grep 'Passing compare points' fm.log
 grep -Fx 'No unmatched points.' unmatched.rpt
 python3 -B "$flow/native_outer_boxes.py" pre_match_boxes.rpt black_boxes.rpt
