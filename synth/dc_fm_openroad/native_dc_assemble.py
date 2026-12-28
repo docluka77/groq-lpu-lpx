@@ -74,6 +74,9 @@ def collect(root,work,final=None,subtree=None):
         check(not re.search(r"^\s*(GTECH_|\$_|SEQGEN|SELECT_OP)",text,re.M), "unmapped logic")
         names.update(mods)
         impl = re.split(r"\bmodule\s+"+re.escape(design)+r"\s*\(",text,1)[1].split("endmodule",1)[0]
+        if design.startswith("groq_dragonfly_8chip_cluster_"):
+            from native_dc_channel import audit
+            audit(text)
         refs=Counter(edges.findall(impl))
         refs={k:v for k,v in refs.items() if k not in mods}
         report=(base/"blocks"/(design+".ref")).read_text()

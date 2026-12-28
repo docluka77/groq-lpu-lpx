@@ -482,6 +482,24 @@ done
 
 ## Complete hierarchical DC export
 
+**The first DC assembly is rejected.** The historical figures below
+describe the file that failed the parent connectivity audit. Do not
+use it for equivalence, implementation or performance measurement.
+The matrix partition matched its black-box boundaries, then reported
+924 unmatched reference and 496 unmatched implementation compare
+points before verification. Inspection of the exported parent found
+that all eight LPU instances were missing the `c2c_tx_valid_o` binding
+and all eight PCS `tx_flit_valid_i` pins were tied to zero. The source
+connects these pins per chip. The separately exported wire adapter
+passed its own pin audit, which did not check its parent instances.
+
+The [assembly guard](../synth/dc_fm_openroad/native_dc_channel.py)
+now requires the adapter output bindings, distinct live bits and
+same-chip valid, data, hop and opcode wiring. It rejected both retained
+bad parent exports. A new parent and renewed equivalence checks are
+necessary. The independent memory-subtree proofs, VCS RTL simulations
+and the Yosys-based predictive ASAP7 flow do not use this parent.
+
 The [assembly receipt](native_dc_cluster_mapped.json) records a
 147,860,162-byte gate netlist for `groq_native_cluster` on rgsver.
 DC X-2025.06-SP4 exported all 42 planned specializations. A wiring

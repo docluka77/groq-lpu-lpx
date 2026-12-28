@@ -1,5 +1,14 @@
 {
-  "scope": "Complete hierarchical groq_native_cluster DC export and structural audit",
+  "scope": "Historical DC assembly. Invalid LPU-to-PCS connectivity",
+  "disposition": "REJECTED",
+  "interconnect_audit": {
+    "parent_sha256": "9a5d750572d4c1e949a964fbc4a40588a87e4a3b0506cf630866e342608ba750",
+    "disconnected_c2c_tx_valid_o": 8,
+    "constant_zero_tx_flit_valid_i": 8,
+    "reference_unmatched_compare_points_before_verify": 924,
+    "implementation_unmatched_compare_points_before_verify": 496,
+    "assembly_guard": "native_dc_channel.py"
+  },
   "host": "rgsver (node02)",
   "tool": "DC X-2025.06-SP4",
   "library": "class.db",
