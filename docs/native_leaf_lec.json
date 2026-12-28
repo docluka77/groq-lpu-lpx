@@ -1,5 +1,5 @@
 {
-  "scope": "Six standalone RTL vs assembled DC leaf implementations",
+  "scope": "Seven standalone RTL vs assembled DC leaf implementations",
   "host": "rgsver (node02)",
   "tool": "Formality X-2025.06",
   "library": "class.db",
@@ -65,7 +65,17 @@
       "unmatched_unread_reference": 0,
       "undriven_implementation_nets": 100,
       "missing_guide_file_info": 2
+    },
+    "groq_sxm_slice_P_ELEM_BITS32_P_STREAM_WIDTH512": {
+      "instances": 1,
+      "gate_sha256": "41fa251fa1f13e83730761e6a686a01f8227a14db8b2d2ac3a73a7984aacfec8",
+      "passing": 9730,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 0,
+      "undriven_implementation_nets": 8,
+      "missing_guide_file_info": 2
     }
   },
-  "passing": 12698
+  "passing": 22428
 }

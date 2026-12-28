@@ -600,10 +600,10 @@ on CPU 63. Both jobs used a 14 GiB virtual-memory limit and one worker.
 
 ## Register-file and arithmetic leaf proofs
 
-[Six additional comparisons](native_leaf_lec.json) on node02 used the
+[Seven additional comparisons](native_leaf_lec.json) on node02 used the
 exact gate bodies from the complete class.db export. The checker matches
 the gate SHA-256 against the assembly manifest and requires a dependency
-leaf. All six returned Verification SUCCEEDED with zero unmatched compare
+leaf. All seven returned Verification SUCCEEDED with zero unmatched compare
 points and zero instantiated black boxes. Each implementation is counted
 once regardless of the number of instances.
 
@@ -615,10 +615,18 @@ once regardless of the number of instances.
 | Q12 square root | 1 | 633 | 336 | 43 |
 | Q12 divide | 16 | 762 | 64 | 68 |
 | Q12 VXM lane | 16 | 359 | 0 | 100 |
-| Total | 111 | 12,698 | 400 | 277 |
+| SXM, 32-bit elements, 512-bit stream | 1 | 9,730 | 0 | 8 |
+| Total | 112 | 22,428 | 400 | 285 |
 
-Formality X-2025.06 reported missing SVF file metadata. The W=8
-reference used the parameter override in the Tcl script. These
+The SXM proof drove the full interface, including the transpose address.
+In the native parent that address is tied to zero. An initial outer match
+reported 480 implementation-only constant DFFs at column 8 in rows 1–15
+of the transpose buffer. The same match left 1,024 matrix outputs
+unpaired due to packed port flattening. That outer attempt was stopped
+and contributes zero passing points to this table.
+
+Formality X-2025.06 reported missing SVF file metadata. The W=8 and SXM
+references used the parameter overrides in the Tcl script. These
 design-level proofs do not check the parent connections.
 
 Two flat cluster comparisons using the same gate SHA-256 reached

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compare the six standalone implementations used under the outer cluster root.
+# Compare the seven standalone implementations used under the outer cluster root.
 set -euo pipefail
 flow=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 source "$flow/flow_env.sh"
@@ -19,7 +19,7 @@ done
 cmp "$flow/native_fakeram_bb.sv" "$elab/native_fakeram_bb.sv"
 mkdir "$dst"
 sha256sum "$flow"/{run_native_leaf_fm.sh,native_leaf_fm.tcl} "$parts/assembled.json" >"$dst/sources.sha256"
-for block in groq_native_rows groq_native_rows_W8 groq_q12_exp groq_q12_root groq_q12_div groq_vxm_q12_lane; do
+for block in groq_native_rows groq_native_rows_W8 groq_q12_exp groq_q12_root groq_q12_div groq_vxm_q12_lane groq_sxm_slice_P_ELEM_BITS32_P_STREAM_WIDTH512; do
     (
         echo "LEAF_BEGIN $block $(date +%T)"
         out=$dst/$block
