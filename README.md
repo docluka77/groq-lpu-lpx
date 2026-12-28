@@ -109,6 +109,27 @@ and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for
 
 ## Verification and timing
 
+[Twelve bank-address control taps](docs/CHIP_BANK_ADDRESS_TIMING.md)
+bring the default-engine chip to 6,617 TT and 33,920 SS failing setup
+endpoints, down from 11,161 and 33,938 on F. The carry-save variant
+has better worst slack but more failing endpoints. Both miss 1200 ps
+before placement on predictive ASAP7.
+
+[DOT with two FIFO load changes](docs/DOT_CSA_MEMORY.md) clears 1,000
+TT failures on the trial map. A further IMEM tap clears 5,877 TT failures
+from one fixed launch and zero globally. The two corners still fail setup.
+
+[One IMEM decode tap](docs/IMEM_GRANT_TIMING.md) on the frozen F map
+removed 1,353 TT and 18 SS setup failures without adding new ones.
+At each corner 18 endpoints lost some margin. The reduced chip still
+fails 1200 ps before placement. This map uses the default DOT engine.
+
+The [16-lane DOT carry-save trial](docs/DOT_CSA_TIMING.md) passed 269/269
+direct engine RTL-to-DC points. The reduced-chip 1200 ps pre-placement
+setup WNS was −777.6227 ps TT and −1715.8754 ps SS. The trial remains
+optional because aggregate slack and endpoint counts trail the earlier
+FIFO map. The five-suite regression covers this trial only.
+
 [Full VCS replay of `4ab2e8c`](docs/REGRESSION_4AB2E8C.md) completed
 **48 suites, 160 cases** on one RTL revision. All 137 positives passed
 and all 23 injections failed as expected. The [case snapshot](uvm_tb/vcs/snapshot_4ab2e8c.json)
