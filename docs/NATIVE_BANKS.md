@@ -597,3 +597,45 @@ The first argument is the directory with the recorded coarse checkpoint.
 The consolidated launcher was syntax-checked. The measured run used
 the same two Python files and tool commands in two sequential jobs
 on CPU 63. Both jobs used a 14 GiB virtual-memory limit and one worker.
+
+## Register-file and arithmetic leaf proofs
+
+[Six additional comparisons](native_leaf_lec.json) on node02 used the
+exact gate bodies from the complete class.db export. The checker matches
+the gate SHA-256 against the assembly manifest and requires a dependency
+leaf. All six returned Verification SUCCEEDED with zero unmatched compare
+points and zero instantiated black boxes. Each implementation is counted
+once regardless of the number of instances.
+
+| Design | Instances | Passing points | Unmatched unread reference | Undriven gate nets |
+|---|---:|---:|---:|---:|
+| Register rows, W=32 | 50 | 8,704 | 0 | 0 |
+| Register rows, W=8 | 12 | 2,176 | 0 | 0 |
+| Q12 exponent | 16 | 64 | 0 | 66 |
+| Q12 square root | 1 | 633 | 336 | 43 |
+| Q12 divide | 16 | 762 | 64 | 68 |
+| Q12 VXM lane | 16 | 359 | 0 | 100 |
+| Total | 111 | 12,698 | 400 | 277 |
+
+Formality X-2025.06 reported missing SVF file metadata. The W=8
+reference used the parameter override in the Tcl script. These
+design-level proofs do not check the parent connections.
+
+Two flat cluster comparisons using the same gate SHA-256 reached
+address-space limits of 21 GiB with all 22 SVFs and 24 GiB with 20
+child SVFs. The latter finished guidance processing before the memory
+failure. The second mode is selectable with `NATIVE_FM_SVF=leaves`.
+The only instantiated black boxes in the full pre-match reports were
+944 SRAMs on each side. The first matrix partition attempt was stopped
+because only one side recognized the specialized boundary. An explicit
+symmetric boundary counted 656 SRAMs and one matrix service per side
+but reached its 22 GiB limit during matching. None of these attempts
+establishes full cluster equivalence.
+
+The leaf sessions used CPU 20 and an 8 GiB address-space limit. The
+consolidated launcher below was syntax-checked. The measured run used
+the same Tcl and individual gate, SVF and RTL files from the assembly.
+
+```bash
+bash synth/dc_fm_openroad/run_native_leaf_fm.sh "$RUN/leaf_fm" "$elab" "$partitions" mapped2
+```

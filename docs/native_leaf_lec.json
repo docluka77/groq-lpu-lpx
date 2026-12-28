@@ -1,0 +1,71 @@
+{
+  "scope": "Six standalone RTL vs assembled DC leaf implementations",
+  "host": "rgsver (node02)",
+  "tool": "Formality X-2025.06",
+  "library": "class.db",
+  "cpu": 20,
+  "virtual_memory_limit_GiB": 8,
+  "designs": {
+    "groq_native_rows": {
+      "instances": 50,
+      "gate_sha256": "dc81df0511015d8b4b173a851c947214c064335b893504db52a63f24b68f97e0",
+      "passing": 8704,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 0,
+      "undriven_implementation_nets": 0,
+      "missing_guide_file_info": 1
+    },
+    "groq_native_rows_W8": {
+      "instances": 12,
+      "gate_sha256": "1ff2c1c13a87382f15ae4f66c6a00dd4ccb7637a80bb3518a74538354e425058",
+      "passing": 2176,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 0,
+      "undriven_implementation_nets": 0,
+      "missing_guide_file_info": 1
+    },
+    "groq_q12_div": {
+      "instances": 16,
+      "gate_sha256": "decff1325f9a4d939c48f38fa0c63b90efeee205fd9f244ed27107583626921a",
+      "passing": 762,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 64,
+      "undriven_implementation_nets": 68,
+      "missing_guide_file_info": 1
+    },
+    "groq_q12_exp": {
+      "instances": 16,
+      "gate_sha256": "b36ccadd7d3837fb90bddb7005af53a2fd59fef9a77944f102356299973820e4",
+      "passing": 64,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 0,
+      "undriven_implementation_nets": 66,
+      "missing_guide_file_info": 1
+    },
+    "groq_q12_root": {
+      "instances": 1,
+      "gate_sha256": "8ed6d0a065dfffb037ae93090edaccda989650135e87a74e701232f864127a9c",
+      "passing": 633,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 336,
+      "undriven_implementation_nets": 43,
+      "missing_guide_file_info": 1
+    },
+    "groq_vxm_q12_lane": {
+      "instances": 16,
+      "gate_sha256": "fca741b82c0127bc376824183a6b6d07514be4f1b764ea83035f40e11b5da855",
+      "passing": 359,
+      "unmatched_compare": 0,
+      "instantiated_black_boxes": 0,
+      "unmatched_unread_reference": 0,
+      "undriven_implementation_nets": 100,
+      "missing_guide_file_info": 2
+    }
+  },
+  "passing": 12698
+}

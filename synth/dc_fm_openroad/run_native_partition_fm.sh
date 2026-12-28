@@ -60,6 +60,24 @@ done < "$out/implementation.txt"
 # The first 20 checkpoints predate the per-design SVF sessions.
 test "${#guidance[@]}" -gt 0
 if [[ "$FM_TOP" == groq_native_cluster ]]; then test "${#guidance[@]}" = 22; fi
+# Preserve the exact implementation. Optional leaf-only guidance avoids
+# processing rewritten boundary sources in the full-cluster SVF session.
+case "${NATIVE_FM_SVF:-all}" in
+    all) ;;
+    leaves)
+        test "$FM_TOP" == groq_native_cluster
+        selected=()
+        for path in "${guidance[@]}"; do
+            case "${path##*/}" in
+                groq_dragonfly_8chip_cluster_0_0_0.svf|groq_native_cluster.svf) continue ;;
+            esac
+            selected+=("$path")
+        done
+        test "${#selected[@]}" = 20
+        guidance=("${selected[@]}")
+        ;;
+    *) exit 2 ;;
+esac
 export FM_SVF="${guidance[*]}"
 cd "$out"
 sha256sum $FM_RTL_FILES rtl/groq_banked_sram.sv rtl/groq_switch_elastic.sv rtl/groq_mxm_zero_select.sv "$FM_SCRIPT" "$FM_GATE_NETLIST" "${guidance[@]}" > inputs.sha256
