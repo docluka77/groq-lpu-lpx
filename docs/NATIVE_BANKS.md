@@ -1115,3 +1115,56 @@ different host.
 ```bash
 python3 -B uvm_tb/vcs/test_audit_snapshot.py
 ```
+
+## Outer proof diagnostic
+
+[The point inventory](native_fm_timeout.json) accounts for all 86,765
+matched pairs from the eleven-SVF run. **Formality X-2025.06 returned
+INCONCLUSIVE.** It proved 41,334, failed zero, aborted 1,474 as too
+complex and left 43,957 unverified. It separately listed 1,040
+constant registers and 112 unread objects under Not Compared. Matching
+found no unmatched compare points or primary inputs and black-box
+outputs. There were 128 unmatched unread reference objects.
+
+All 1,474 aborted points were `data_i` pins on A, Down, FF or QKV
+register files. Their row index selects the 16-word half of
+`matrix_words` in [the RTL](../rtl/groq_native_cluster.sv#L417-L474).
+Lanes 21 and 22 each account for 736 pins. Lane 16 accounts for
+two more, bit 18 on FF row file 1 and QKV row file 1. Another 22,078
+pins in this 23,552-pin group were unverified. These positions share
+a path through the matrix rescale expression. The report does not
+identify the arithmetic operation responsible or establish an error.
+
+On node02, CPU 20, the tool used 20,725 MB peak under a 24 GiB address
+space cap. It spent 8,236 seconds including the two one-hour limits
+on match and verify and checkpoint I/O. The explicit match timed out.
+The verify command completed matching and ran out of time in the SAT
+solver. The early unmatched report predates the completed match.
+The matching counts above are from the log. The separate restore on
+CPU 21 recovered all counts, with no unmatched points in its report
+and no user exclusions or point selection.
+
+The tool accepted 1,696 guidance commands and rejected 360, including
+66 multipliers. It printed 33 checksum-file warnings across 11 SVF
+paths. The external SHA-256 input checks passed. It reported 64
+reference and 7,330 implementation undriven nets. FMR_ELAB-147
+flagged three accesses to `kv_len` and `kv_next` at RTL lines 344,
+346 and 349. The three-bit layer field can encode 5–7. The error
+flag detects invalid layers, but indexing must still be guarded for
+malformed programs. These diagnostics are open.
+
+The [inventory checker](../synth/dc_fm_openroad/native_fm_inventory.py)
+requires disjoint point pairs on both sides and reconciles the count
+of each class with the tool summary. It rejected duplicated references,
+duplicated implementations, a missing pair, an out-of-range row bit and
+a wrong design name. It only processes inconclusive runs. A successful
+analysis command cannot serve as an LEC pass.
+
+```bash
+flow=synth/dc_fm_openroad
+# The diagnostic exits nonzero on the recorded timeout.
+NATIVE_OUTER_PROFILE=diagnostic bash "$flow/run_native_outer_fm.sh" \
+    "$RUN/diag" "$elab" "$partitions" "$RUN/leaves" "$RUN/leaves" mapped0 mapped1 mapped2
+# Run separately after a completed inconclusive verification with all four reports.
+python3 -B "$flow/native_fm_inventory.py" "$RUN/diag"
+```

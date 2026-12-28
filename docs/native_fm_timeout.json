@@ -1,0 +1,165 @@
+{
+  "matrix_writeback_positions": {
+    "Aborted": {
+      "21": 736,
+      "22": 736,
+      "16": 2
+    },
+    "Unverified": {
+      "0": 736,
+      "3": 736,
+      "4": 736,
+      "5": 736,
+      "6": 736,
+      "7": 736,
+      "8": 736,
+      "9": 736,
+      "10": 736,
+      "1": 736,
+      "11": 736,
+      "12": 736,
+      "13": 736,
+      "14": 736,
+      "15": 736,
+      "2": 736,
+      "16": 734,
+      "19": 736,
+      "20": 736,
+      "23": 736,
+      "24": 736,
+      "25": 736,
+      "26": 736,
+      "17": 736,
+      "27": 736,
+      "28": 736,
+      "29": 736,
+      "30": 736,
+      "31": 736,
+      "18": 736
+    }
+  },
+  "top": "groq_native_cluster",
+  "result": "INCONCLUSIVE",
+  "matched": 86765,
+  "breakdown": {
+    "Passing": {
+      "count": 41334,
+      "reference_types": {
+        "DFF": 7509,
+        "BBPin": 33775,
+        "Port": 50
+      },
+      "reference_groups": {
+        "(root)": 7515,
+        "cache": 1132,
+        "a_rows[].block_rf": 60,
+        "arithmetic[].divide": 1568,
+        "arithmetic[].expo": 2096,
+        "arithmetic[].lane": 746,
+        "down_rows[].block_rf": 20,
+        "ff_rows[].block_rf": 198,
+        "imem": 20544,
+        "mac": 160,
+        "packed_rows[].block_rf": 1836,
+        "params": 3200,
+        "qkv_rows[].block_rf": 40,
+        "sqrt_unit": 67,
+        "sxm": 20,
+        "x_rows[].block_rf": 2132
+      }
+    },
+    "Failing": {
+      "count": 0,
+      "reference_types": {},
+      "reference_groups": {}
+    },
+    "Aborted": {
+      "count": 1474,
+      "reference_types": {
+        "BBPin": 1474
+      },
+      "reference_groups": {
+        "a_rows[].block_rf": 384,
+        "down_rows[].block_rf": 128,
+        "ff_rows[].block_rf": 705,
+        "qkv_rows[].block_rf": 257
+      }
+    },
+    "Unverified": {
+      "count": 43957,
+      "reference_types": {
+        "DFF": 8860,
+        "BBPin": 34952,
+        "Port": 145
+      },
+      "reference_groups": {
+        "(root)": 3485,
+        "cache": 6912,
+        "imem": 7496,
+        "params": 1048,
+        "a_rows[].block_rf": 6000,
+        "arithmetic[].divide": 16,
+        "arithmetic[].expo": 16,
+        "arithmetic[].lane": 1414,
+        "down_rows[].block_rf": 2000,
+        "ff_rows[].block_rf": 10911,
+        "mac": 128,
+        "qkv_rows[].block_rf": 3999,
+        "sxm": 516,
+        "x_rows[].block_rf": 16
+      }
+    }
+  },
+  "sha256": {
+    "fm.log": "80f861582ba9be141d4e50cd3d40c540800cd512b890d9d150beebeb0ec20e95",
+    "passing.rpt": "06481705d1c181fbe4e0c194c6aed572305605a8f76af5fcaa9677d1650f081f",
+    "failing.rpt": "dec13a73e5a8c8377f3e476628dff13704e29ad1c2de09f494c96c1c1eaccd8c",
+    "aborted.rpt": "e09e3c1886773b637582444dde49d27efbaa03d353bdc6f60cc2618f694ad62d",
+    "remaining.rpt": "d90e1c01ed744045461d1474af71784e7a014427cd226f19d787559a198764f9",
+    "outer.v": "37166f553a8fdb73fe2caafd45965f7fefc7b2b5aa3b205484f1bc1efed3ba34",
+    "pre_match_boxes.rpt": "e3052b1c66d62b67e586ad1b0e99fdad5a8b646629dee7d0e8d9ac4ce4a66ec8",
+    "black_boxes.rpt": "93a0803737c06072181e35ebd40a99a660082ac409500f19f1618216a2edca9f",
+    "proof.tcl": "b479f93d4c510e5a840bd7e260a57f8385769f1a0c2048c3caee3cd701970e87",
+    "rtl/groq_native_cluster.sv": "3e37816d396983e0746f9e4b60b4366c53784ad8810661a2847a32dd2712230a",
+    "formality_auto.fss": "83d8ef9a6a97f29523a9cbad2e52230a5012420ebb1b3c1293fab9765d6b6203"
+  },
+  "host": "rgsver (node02)",
+  "cpu": 20,
+  "tool": "Formality X-2025.06",
+  "library": "class.db",
+  "memory_cap_gib": 24,
+  "elapsed_seconds": 8236,
+  "peak_mb": 20725,
+  "effort": "Super_Low",
+  "datapath_effort": "low",
+  "timeout_per_command_seconds": 3600,
+  "svf_files": 11,
+  "svf_accepted": 1696,
+  "svf_rejected": 360,
+  "rejected_multipliers": 66,
+  "svf_checksum_warnings": 33,
+  "unmatched_compare": [
+    0,
+    0
+  ],
+  "unmatched_inputs_and_box_outputs": [
+    0,
+    0
+  ],
+  "unmatched_unread": [
+    128,
+    0
+  ],
+  "constant_regs_not_compared": 1040,
+  "unread_not_compared": 112,
+  "undriven_nets": [
+    64,
+    7330
+  ],
+  "fmr_elab_147_lines": [
+    344,
+    346,
+    349
+  ],
+  "negative_controls_rejected": 5
+}

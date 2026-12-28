@@ -58,6 +58,18 @@ for name in "${blocks[@]}"; do
     guidance+=("${matches[0]}")
 done
 export FM_SVF="${guidance[*]}"
+# The bounded diagnostic preserves a complete point inventory on timeout.
+# The same acceptance checks below apply, including the unmatched report.
+case "${NATIVE_OUTER_PROFILE:-default}" in
+    default) ;;
+    diagnostic)
+        sed -e '/^set verification_failing_point_limit/a set verification_datapath_effort_level low\nset verification_effort_level Super_Low\nset verification_timeout_limit 1:00:00' \
+            -e '/^set ok \[verify\]/a report_aborted_points > all_aborted.rpt\nreport_unverified_points > remaining.rpt\nreport_passing_points > passing.rpt' \
+            "$FM_SCRIPT" > proof.tcl
+        export FM_SCRIPT="$out/proof.tcl"
+        ;;
+    *) exit 2 ;;
+esac
 sha256sum $FM_RTL_FILES $includes "$FM_GATE_NETLIST" "$FM_SCRIPT" "${guidance[@]}" \
     full.v assembled.json live.json "$flow/native_outer_cut.py" "$flow/native_outer_boxes.py" > inputs.sha256
 if [[ "${NATIVE_PREPARE_ONLY:-0}" == 1 ]]; then
