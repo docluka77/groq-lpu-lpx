@@ -859,3 +859,35 @@ parent alone with the following command.
 python3 -B synth/dc_fm_openroad/native_dc_channel_test.py \
     "$partitions/mapped1/verilog/groq_dragonfly_8chip_cluster_0_0_0.v"
 ```
+
+## Matrix shell equivalence
+
+[Formality X-2025.06](native_matrix_lec.json) verified the repaired
+`groq_linear32_P_PROGRAM1` shell against the class.db hierarchy. It
+proved all 46,333 matched points, including 16,176 black-box pins,
+1,066 primary outputs and 29,091 register points. There were zero
+failing or unmatched compare points. The final table separately lists
+13,115 constant and 2,164 unread registers outside that denominator.
+
+This experiment checks the Dragonfly and PCS logic, the eight kernel
+IMEM banks, retirement, DMA and reduction around the LPUs. The proof
+uses the [factored RTL](../synth/dc_fm_openroad/native_dc_link.py).
+Each side has the same eight LPU link black boxes and 32 SRAMs. Their
+instance names and the packed port order are checked before accepting
+a result. The kernel RAM inputs are observable. Their stored contents
+and the logic inside each LPU are outside the shell proof.
+
+The SVFs came from the repaired interconnect, retirement, matrix and
+linear stages. Formality accepted 160 guidance commands and rejected
+35. The matching report lists 348 unmatched unread reference objects.
+FM-399 flagged 130 undriven implementation nets. The run used one core
+on node02 (CPU 20), a 12 GiB address-space limit and 2,347 MB reported
+by the tool over 818 seconds. A fresh preparation with the consolidated
+launcher reproduced both cut inputs from the raw DC exports. Use a new
+output directory per run. Set `NATIVE_PREPARE_ONLY=1` to stop before FM.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_native_matrix_fm.sh" "$RUN/matrix" "$elab" "$partitions" mat mapped0 mapped1 mapped2
+bash "$flow/run_native_matrix_fm.sh" "$RUN/lpu" "$elab" "$partitions" lpu mapped0 mapped1 mapped2
+```

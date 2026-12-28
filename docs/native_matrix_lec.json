@@ -1,0 +1,65 @@
+{
+  "scope": "Matrix shell RTL vs repaired hierarchical DC export",
+  "host": "rgsver (node02)",
+  "tool": "Formality X-2025.06",
+  "library": "class.db",
+  "top": "groq_linear32_P_PROGRAM1",
+  "cpu": 20,
+  "address_space_limit_GiB": 12,
+  "elapsed_seconds": 818,
+  "maximum_memory_MB": 2347,
+  "full_dc_sha256": "0d5d03d1777e3fbab948b8fd08be208f4bdbf4ccc0302f71ae79b6233ac91601",
+  "matrix_dc_sha256": "e5b276ddfeaddc64d0130a8178923976e90cd9ded7013aabdf61c91d322547b1",
+  "sha256": {
+    "sub.v": "6f8775e365ce3fd5d38506cea3f058b50f4f1bf69cd78fd94e046098bf566725",
+    "adapter.sv": "b4aad6efffb177caed130962ae107f10fe5bd295753990bb66de973469ec3298",
+    "rtl/groq_dragonfly_8chip_cluster.sv": "ba8de18af1413415a12f5740aedf67a04aea876c6bfb0f8f1f990aed5a2d2b55",
+    "fm.log": "848d94b45c23cae5c969c9b4cd8f4c4daab60a9b7147923a7ac8a100385d502c",
+    "unmatched.rpt": "ccabe31bfe72b10c0afa74770565059744d14c4c9f0944b41d7bf52c1d302b96",
+    "black_boxes.rpt": "a91a9c94581bcfbe9ac3e368114d836bf26f1e72b20f98d7a4904c216b1e32c9"
+  },
+  "result": "Verification SUCCEEDED",
+  "passing": 46333,
+  "passing_by_type": {
+    "BBPin": 16176,
+    "Port": 1066,
+    "DFF": 29091
+  },
+  "failed": 0,
+  "matched_by_user": 1024,
+  "matched_by_name": 45309,
+  "matched_inputs_and_black_box_outputs": 3928,
+  "unmatched_compare": [
+    0,
+    0
+  ],
+  "unmatched_inputs_and_black_box_outputs": [
+    0,
+    0
+  ],
+  "unmatched_unread": [
+    348,
+    0
+  ],
+  "unmatched_order": [
+    "reference",
+    "implementation"
+  ],
+  "not_compared": {
+    "constant_reg": 13115,
+    "unread": 2164
+  },
+  "svf": {
+    "accepted": 160,
+    "rejected": 35
+  },
+  "undriven_nets": [
+    0,
+    130
+  ],
+  "black_boxes_per_design": {
+    "groq_native_lpu_link": 8,
+    "fakeram7_2048x39": 32
+  },
+  "negative_report_checks_rejected": 6
+}
