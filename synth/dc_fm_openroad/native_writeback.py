@@ -98,6 +98,8 @@ def audit(path):
             "original point set")
     output = dict(outer_netlist_sha256=digest(path/"outer.v"),
                   proof_tcl_sha256=digest(path/"proof.tcl"), comparison_points=SIZE+WIDTH)
+    priority_zero = set()
+    initial_constants = None
     for prefix, label in [("first_", "priority"), ("", "complete")]:
         summary = read(prefix+"status.rpt" if prefix else "complete_status.rpt")
         counts = {}
@@ -116,6 +118,8 @@ def audit(path):
             for k, ref, ik, impl in pairs:
                 require(ref.startswith(TOP+"/") and impl.startswith(TOP+"/") and
                         (KIND[ik], impl) not in seen_impl, "invalid or duplicate pair")
+                if prefix and state == "Passing" and k == ik == "DFF0" and ref == impl:
+                    priority_zero.add(ref)
                 if k == "Cut" or ik == "Cut":
                     require(ref in nets and ref == impl and ik == k, "cutpoint mismatch")
                 seen_impl.add((KIND[ik], impl))
@@ -124,12 +128,30 @@ def audit(path):
         if not prefix:
             expected.update(("net", "r:/WORK/"+n) for n in nets)
             require("Only a subset" not in summary, "restricted verification")
+        constants = int(single(r"^  Constant reg +(\d+) +0 +\d+", summary))
+        if prefix:
+            initial_constants = constants
+        elif seen_ref != expected:
+            # Do not relax the success criterion. Account for the observed
+            # reclassification only in the inconclusive diagnostic.
+            require("Verification INCONCLUSIVE" in summary.splitlines(), "different proof count")
+            spare = {f"{TOP}/cache/stripe[{s}].mem/gen_banks[{b}].gen_sub_macro[{j}].u_sram_macro/"
+                     f"{reg}_reg[{bit}]" for s in range(4) for b in range(4) for j in range(2)
+                     for reg in ("asap7_spare_rd_q", "spare_word") for bit in range(72)}
+            require(priority_zero == spare and len(spare) == constants-initial_constants == 4608,
+                    "unexpected constant reclassification")
+            reclassified = Counter(("cell", "r:/WORK/"+n) for n in spare)
+            require(expected-seen_ref == reclassified, "unexpected missing points")
+            expected.subtract(reclassified)
+            expected = +expected
+            output["reclassified_zero_registers"] = len(spare)
         require(seen_ref == expected, "missing or repeated proof obligations")
         result = single(r"^Verification (\w+)", summary)
         for state, n in counts.items():
             value = re.findall(r"^ +(\d+) "+state+" compare points", summary, re.M)
             require(value == [str(n)] or (n == 0 and not value), "summary "+state)
-        output[label] = dict(result=result, counts=counts, by_reference_type=kind_counts)
+        output[label] = dict(result=result, counts=counts, by_reference_type=kind_counts,
+                             constant_registers_not_compared=constants)
     output["sha256"] = hashes
     output["outer_proven"] = (output["complete"]["result"] == "SUCCEEDED" and
                               output["complete"]["counts"]["Passing"] == SIZE+WIDTH and

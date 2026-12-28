@@ -12,14 +12,21 @@ def test(original, scratch):
     for name in list(reference["sha256"])+["outer.v", "proof.tcl"]:
         copyfile(original/name, scratch/name)
     require(audit(scratch) == reference, "copy differs")
-    for name, src, dst in [
+    mutations = [
         ("cutpoints.rpt", "/matrix_words[0]", "/matrix_words[1]"),
         ("first_selection.rpt", " (MATCHED)", " (MISSING)"),
         ("final_selection.rpt", "Verify points: None", "Verify points: 10"),
         ("final_exclusions.rpt", "None", "matrix_words[0]"),
         ("passing.rpt", "  Impl ", "  Lost "),
         ("complete_status.rpt", " Passing compare points", " Missing compare points"),
-    ]:
+    ]
+    if reference.get("reclassified_zero_registers"):
+        mutations.extend([
+            ("first_passing.rpt", "  Ref  DFF0 ", "  Ref  DFF  "),
+            ("complete_status.rpt", "5648", "5647"),
+            ("complete_status.rpt", "Verification INCONCLUSIVE", "Verification SUCCEEDED"),
+        ])
+    for name, src, dst in mutations:
         path = scratch/name
         text = path.read_text()
         require(src in text, name)

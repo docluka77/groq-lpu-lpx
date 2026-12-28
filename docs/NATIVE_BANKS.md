@@ -1218,3 +1218,36 @@ NATIVE_OUTER_PROFILE=writeback NATIVE_OUTER_SVF=storage \
 python3 -B "$flow/native_writeback.py" "$RUN/cuts"
 python3 -B "$flow/test_native_writeback.py" "$RUN/cuts" "$RUN/cut_negative"
 ```
+
+## Top guidance and writeback
+
+With all eleven guidance files and a longer matching budget, Formality
+accepted 1,762 of 2,056 guidance commands, including all 130 multiplier
+commands. Two share and 292 uniquify commands were rejected. See the
+[per-stage measurements](native_writeback_top_fm.json), the
+[ten-file trial](#matrix-writeback-proof-boundary) and the
+[original timeout](#outer-proof-diagnostic).
+
+**The priority phase succeeded for all 86,765 selected points.** Those
+points include all row-file data inputs, divider inputs and LUT addresses.
+The 1,024 matrix result bits were independent variables for downstream
+verification. The priority phase did not verify their sources.
+
+**The unrestricted result was INCONCLUSIVE.** After removing the
+selection, 82,157 points passed, none failed or aborted and exactly
+`matrix_words[1023:0]` remained unverified. Two groups of 2,304
+registers left the comparison. Each of the 32 KV SRAM wrappers has
+72-bit `spare_word` and `asap7_spare_rd_q` registers. The KV instance
+[ties repair enable low](../rtl/groq_native_kv.sv#L34). Each of these
+4,608 reference and implementation pairs was DFF0 and passed in the
+priority phase. The final constant register count increased from
+1,040 to 5,648. The other 82,157 pairs were unchanged.
+
+The checker validates this exact set difference only for the
+inconclusive report and keeps a nonzero exit status. Nine negative
+controls caught damaged reports including a changed DFF type, constant
+count and result. The three KV indexing warnings remain open. This
+run used one thread on CPU 21, node02, with a 25 GiB address space
+limit, 20,931 MB peak and 8,417 seconds elapsed. Use the
+[writeback commands](#matrix-writeback-proof-boundary) with
+`NATIVE_OUTER_SVF=top` and fresh output directories to replay it.
