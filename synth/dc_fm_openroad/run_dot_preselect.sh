@@ -3,7 +3,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 out=$(realpath -m "${1:?fresh DOT simulation directory}")
-base=a5fd3c1d23679b5728b1e99b92f8a27234837577
+base=a01898d408b7faa6fc0200f74cee675d8fc3b2da
 rtl=rtl/groq_mxfp8_nvfp4_dot_engine.sv
 tb=uvm_tb/vcs/dot_preselect/tb.sv
 flow=synth/dc_fm_openroad
@@ -23,6 +23,8 @@ git show "$base:$rtl" >"$out/original.sv"
 cp "$rtl" "$out/candidate.sv"
 cp "$tb" "$out/tb.sv"
 cd "$out"
+echo "4d5d6e52da8e8654d2c21d087268a963cfe906a709ed4466699452850464dcee  original.sv" | sha256sum -c -
+echo "f6d7d60250bbafff857f87a31f54f2239d0edc10bba08d2e04e7667524fbd4bd  candidate.sv" | sha256sum -c -
 if cmp -s original.sv candidate.sv; then
   echo "No DOT RTL change. Apply dot_preselect_trial.patch in a separate worktree to reproduce the trial." >&2
   exit 2

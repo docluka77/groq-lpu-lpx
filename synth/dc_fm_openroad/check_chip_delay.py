@@ -10,8 +10,9 @@ import re
 
 NET = rb"lpx_(?:hold|rstspan|trim|drive)_\d+"
 CELL = re.compile(rb"BUFx\d+f?_ASAP7_75t_R (" + NET + rb")_src \(\.A\(([^()]+)\),\s+\.Y\(\1\)\)")
-# An output port keeps its name on the far side of a pad driver.
-PAD = re.compile(rb"BUFx12_ASAP7_75t_R (lpx_pad_\d+)_src \(\.A\(\1\),\s+\.Y\((\w+_o(?:\[\d+\])?)\)\)")
+# Only the last pad buffer keeps the port name on its Y pin.
+# Earlier pads can terminate on a separately checked pad in the same chain.
+PAD = re.compile(rb"BUFx12_ASAP7_75t_R (lpx_pad_\d+)_src \(\.A\(\1\),\s+\.Y\((\w+_o(?:\[\d+\])?|lpx_pad_\d+)\)\)")
 ALL = rb"(?:" + NET + rb"|lpx_pad_\d+)"
 WIRE = re.compile(rb"wire (" + ALL + rb")")
 TAP = re.compile(rb"\((" + ALL + rb")\)")

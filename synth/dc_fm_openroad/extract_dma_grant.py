@@ -40,6 +40,15 @@ def extract(gold, dut):
     lines = gold.splitlines(keepends=True)
     before, middle, after = (b"".join(part) for part in
                              (lines[:192], lines[194:198], lines[200:]))
+    # The parity variant also rewrites the error predicate. Pin the reviewed
+    # result and check unchanged prefix, middle, state and assertions.
+    if sha256(dut).hexdigest() in {
+        "6faf7f9f50026073174926144f60985c369680f7b67c37de02b09a868f70a947",
+    }:
+        before = b"".join(lines[:177])
+        common = b"".join(lines[180:192])
+        if dut.count(common) != 1:
+            raise ValueError("unexpected DMA handshake or retirement change")
     if not (dut.startswith(before) and dut.endswith(after) and
             dut[len(before):-len(after)].count(middle) == 1):
         raise ValueError("DMA changes outside the two grant sites")

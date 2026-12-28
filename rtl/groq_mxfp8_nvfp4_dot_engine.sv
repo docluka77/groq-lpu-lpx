@@ -99,18 +99,26 @@ module groq_mxfp8_nvfp4_dot_engine #(
     ((act_scale_e8m0_i == 8'h00) || (wt_scale_e8m0_i == 8'h00));
 
   // 3A. 32-Sublane Parallel NVFP4 (E2M1) Evaluation Tree
+  logic signed [13:0] raw_sum;
   always_comb begin
-    nvfp4_tree_sum_s14 = 14'sd0;
+    raw_sum = 14'sd0;
     for (int k = 0; k < P_SUBLANES; k++) begin
       logic [3:0] a_nib, w_nib;
-      logic       p_sign;
+      logic       p_sign, local_zero, mask_product;
       a_nib = act_stream_i[k*4 +: 4];
       w_nib = wt_stream_i[k*4 +: 4];
       nvfp4_act_mag_2x[k]  = fn_nvfp4_mag_2x(a_nib[2:0]);
       nvfp4_wt_mag_2x[k]   = fn_nvfp4_mag_2x(w_nib[2:0]);
-      sublane32_is_zero[k] = block_zero_skip_comb ||
-                             (a_nib[2:0] == 3'b000) || (w_nib[2:0] == 3'b000);
-      nvfp4_prod_mag_4x[k] = sublane32_is_zero[k] ? 8'd0 :
+      local_zero = (a_nib[2:0] == 3'b000) || (w_nib[2:0] == 3'b000);
+      sublane32_is_zero[k] = block_zero_skip_comb || local_zero;
+      // With a definite block decision, reduce the local products in
+      // parallel with scale decoding. Preserve the per-lane X/Z merge
+      // for an indeterminate skip, even when two terms would cancel.
+      case (block_zero_skip_comb)
+        1'b0, 1'b1: mask_product = local_zero;
+        default:    mask_product = sublane32_is_zero[k];
+      endcase
+      nvfp4_prod_mag_4x[k] = mask_product ? 8'd0 :
                              (nvfp4_act_mag_2x[k] * nvfp4_wt_mag_2x[k]);
       p_sign               = a_nib[3] ^ w_nib[3];
       if (nvfp4_prod_mag_4x[k] == 8'd0) begin
@@ -120,124 +128,211 @@ module groq_mxfp8_nvfp4_dot_engine #(
       end else begin
         nvfp4_sublane_signed[k] = $signed({24'd0, nvfp4_prod_mag_4x[k]});
       end
-      nvfp4_tree_sum_s14 = nvfp4_tree_sum_s14 + nvfp4_sublane_signed[k][13:0];
+      raw_sum = raw_sum + nvfp4_sublane_signed[k][13:0];
     end
+    nvfp4_tree_sum_s14 = block_zero_skip_comb ? 14'sd0 : raw_sum;
     nvfp4_tree_sum_comb = {{18{nvfp4_tree_sum_s14[13]}}, nvfp4_tree_sum_s14};
   end
 
-  // 3B. 16-Lane Parallel Evaluation (INT8_SYM, MXFP8_E4M3, MXFP8_E5M2, W4A8_MIXED)
+  // 3B. Decode the two FP8 formats in parallel, before mode selection.
+  // Launch exponent alignment directly from the streams. The multiplier
+  // still sees isolated mantissas. A definite skip clears the lane at the
+  // output. An unknown enable keeps the original bitwise merge in simulation.
+  function automatic logic [6:2] exponent_input(
+      input logic [6:2] raw, input logic isolate);
+    case (isolate)
+      1'b0, 1'b1: exponent_input = raw;
+      default:    exponent_input = isolate ? 5'd0 : raw;
+    endcase
+  endfunction
+
+  function automatic logic signed [24:0] signed_lane(
+      input logic negative, input logic [23:0] magnitude);
+    signed_lane = negative ? -$signed({1'b0, magnitude}) : $signed({1'b0, magnitude});
+  endfunction
+
+  // Negate the unsigned 8-bit product at 9 bits before a bounded
+  // left shift. In four-state simulation an unknown product must keep
+  // the former full-width negation, including any low X bits.
+  function automatic logic signed [24:0] signed_left(
+      input logic negative, input logic [7:0] product, input logic [5:0] shift);
+    logic signed [8:0] term;
+    term = negative ? -$signed({1'b0, product}) : $signed({1'b0, product});
+    case (^{negative, product, shift})
+      1'b0, 1'b1: signed_left = 25'(term) <<< shift;
+      default: signed_left = signed_lane(negative, {16'd0, product} << shift);
+    endcase
+  endfunction
+
+  function automatic logic signed [24:0] fp8_term(
+      input logic negative,
+      input logic [6:0] a, w, input logic [6:2] xa, xw, input logic e5);
+    logic [5:0] ea, ew, sum, bias, shift;
+    logic [3:0] sa, sw;
+    logic [7:0] product;
+    ea = e5 ? {1'b0, xa[6:2]} : {2'b0, xa[6:3]};
+    ew = e5 ? {1'b0, xw[6:2]} : {2'b0, xw[6:3]};
+    sa = {e5 ? (|a[6:2]) : (|a[6:3]), e5 ? {a[1:0], 1'b0} : a[2:0]};
+    sw = {e5 ? (|w[6:2]) : (|w[6:3]), e5 ? {w[1:0], 1'b0} : w[2:0]};
+    product = sa * sw;
+    sum = ((ea == 0) ? 6'd1 : ea) + ((ew == 0) ? 6'd1 : ew);
+    bias = e5 ? 6'd26 : 6'd10;
+    if (sum >= bias) begin
+      shift = (sum > bias + 6'd16) ? 6'd16 : sum - bias;
+      fp8_term = signed_left(negative, product, shift);
+    end else begin
+      shift = bias - sum;
+      // Keep unsigned right-shift truncation before applying the sign.
+      fp8_term = signed_lane(negative, {16'd0, (product >> shift)});
+    end
+  endfunction
+
+  function automatic logic signed [24:0] mixed_term(
+      input logic negative,
+      input logic [6:0] a, input logic [6:3] xa, input logic [2:0] w);
+    logic [7:0] product;
+    logic [3:0] exponent;
+    product = {|a[6:3], a[2:0]} * fn_nvfp4_mag_2x(w);
+    exponent = (xa[6:3] == 0) ? 4'd1 : xa[6:3];
+    mixed_term = signed_left(negative, product, {2'd0, exponent});
+  endfunction
+
+  // 225 << 16 fits in a signed 25-bit lane. Sixteen lanes need
+  // 29 bits for their exact sum. Keep the old width for other sizes.
+  localparam int SUM_W = (P_LANES == 16) ? 29 : 32;
+  logic signed [SUM_W-1:0] lane16_tree_sum;
   logic signed [31:0] lane16_tree_sum_comb;
+  // The scale test runs in parallel with the multiplier and compressor tree.
+  // Keep a four-state lane merge only when the block decision is indeterminate.
+  function automatic logic merge_unknown_skip(input logic skip);
+    case (skip)
+      1'b0, 1'b1: merge_unknown_skip = 1'b0;
+      default:    merge_unknown_skip = skip;
+    endcase
+  endfunction
 
+  logic regular_block_zero, merge_regular, merge_block;
+  assign regular_block_zero = (act_scale_e8m0_i == 8'h00) || (wt_scale_e8m0_i == 8'h00);
+
+  assign merge_regular = merge_unknown_skip(regular_block_zero);
+  assign merge_block = merge_unknown_skip(block_zero_skip_comb);
   always_comb begin
-    lane16_tree_sum_comb = 32'sd0;
     for (int i = 0; i < P_LANES; i++) begin
-      logic [7:0]  a_byte, w_byte;
-      logic [3:0]  w_fp4_nib;
-      logic        a_s, w_s, p_sign;
-      logic [7:0]  a_iso, w_iso;
-      logic [3:0]  a_e4, w_e4, a_ee4, w_ee4, a_sig4, w_sig4, a_sig5, w_sig5, w_fp4_mag;
-      logic [4:0]  sum_e4, sh_e4;
-      logic [5:0]  sum_e5, sh_e5;
-      logic [4:0]  a_e5, w_e5, a_ee5, w_ee5;
-      logic [7:0]  sig_prod8;
-      logic [15:0] int8_mag16;
-      logic [23:0] aligned_mag24;
+      logic [7:0] a, w, ai, wi, af, wf, am;
+      logic [3:0] nib;
+      logic [6:2] xa, xw;
+      logic [6:3] xm;
+      logic zi, zf, zm, iso_i, iso_f, iso_m;
+      logic signed [15:0] product;
+      logic signed [24:0] e4, e5, mixed;
+      logic sign_mix;
 
-      a_byte    = act_stream_i[i*8 +: 8];
-      w_byte    = wt_stream_i[i*8 +: 8];
-      w_fp4_nib = wt_stream_i[i*4 +: 4];
-
-      // Zero detection per lane (including signed -0.0 in FP8/FP4)
+      a   = act_stream_i[i*8 +: 8];
+      w   = wt_stream_i[i*8 +: 8];
+      nib = wt_stream_i[i*4 +: 4];
+      zi = merge_regular || (a == 0) || (w == 0);
+      zf = merge_regular || (a[6:0] == 0) || (w[6:0] == 0);
+      // Reserved encodings retain byte zero detection and byte sign.
       case (mode_i)
-        MODE_INT8_SYM:   lane16_is_zero[i] = block_zero_skip_comb || (a_byte == 8'h00) || (w_byte == 8'h00);
-        MODE_W4A8_MIXED: lane16_is_zero[i] = block_zero_skip_comb || (a_byte[6:0] == 7'd0) || (w_fp4_nib[2:0] == 3'd0);
-        default:         lane16_is_zero[i] = block_zero_skip_comb || (a_byte[6:0] == 7'd0) || (w_byte[6:0] == 7'd0);
+        MODE_W4A8_MIXED: zm = merge_regular || (a[6:0] == 0) || (nib[2:0] == 0);
+        default: zm = merge_block || (a[6:0] == 0) || (w[6:0] == 0);
       endcase
+      iso_i = zero_skip_en_i && zi;
+      iso_f = zero_skip_en_i && zf;
+      iso_m = zero_skip_en_i && zm;
+      ai = iso_i ? 8'd0 : a;
+      wi = iso_i ? 8'd0 : w;
+      af = iso_f ? 8'd0 : a;
+      wf = iso_f ? 8'd0 : w;
+      am = iso_m ? 8'd0 : a;
+      xa = exponent_input(a[6:2], iso_f);
+      xw = exponent_input(w[6:2], iso_f);
+      xm = 4'(exponent_input({1'b0, a[6:3]}, iso_m));
 
-      // Zero-skip operand isolation
-      a_iso     = (zero_skip_en_i && lane16_is_zero[i]) ? 8'h00 : a_byte;
-      w_iso     = (zero_skip_en_i && lane16_is_zero[i]) ? 8'h00 : w_byte;
+      product = $signed(ai) * $signed(wi);
+      sign_mix = am[7] ^ ((mode_i == MODE_W4A8_MIXED) ? nib[3] : (iso_m ? 1'b0 : w[7]));
+      e4 = fp8_term(af[7] ^ wf[7], af[6:0], wf[6:0], xa, xw, 1'b0);
+      e5 = fp8_term(af[7] ^ wf[7], af[6:0], wf[6:0], xa, xw, 1'b1);
+      mixed = mixed_term(sign_mix, am[6:0], xm, nib[2:0]);
 
-      a_s       = a_iso[7];
-      w_s       = (mode_i == MODE_W4A8_MIXED) ? w_fp4_nib[3] : w_iso[7];
-      p_sign    = a_s ^ w_s;
-
-      // E4M3 decode (exact Q10 alignment: 1.0 * 1.0 -> 64 << 4 = 1024)
-      a_e4       = a_iso[6:3];
-      w_e4       = w_iso[6:3];
-      a_ee4      = (a_e4 == 4'd0) ? 4'd1 : a_e4;
-      w_ee4      = (w_e4 == 4'd0) ? 4'd1 : w_e4;
-      a_sig4     = (a_e4 == 4'd0) ? {1'b0, a_iso[2:0]} : {1'b1, a_iso[2:0]};
-      w_sig4     = (w_e4 == 4'd0) ? {1'b0, w_iso[2:0]} : {1'b1, w_iso[2:0]};
-      sum_e4     = {1'b0, a_ee4} + {1'b0, w_ee4};
-      sh_e4      = 5'd0;
-
-      // E5M2 decode (exact Q10 alignment: 1.0 * 1.0 -> 64 << 4 = 1024)
-      a_e5       = a_iso[6:2];
-      w_e5       = w_iso[6:2];
-      a_ee5      = (a_e5 == 5'd0) ? 5'd1 : a_e5;
-      w_ee5      = (w_e5 == 5'd0) ? 5'd1 : w_e5;
-      a_sig5     = (a_e5 == 5'd0) ? {1'b0, a_iso[1:0], 1'b0} : {1'b1, a_iso[1:0], 1'b0};
-      w_sig5     = (w_e5 == 5'd0) ? {1'b0, w_iso[1:0], 1'b0} : {1'b1, w_iso[1:0], 1'b0};
-      sum_e5     = {1'b0, a_ee5} + {1'b0, w_ee5};
-      sh_e5      = 6'd0;
-
-      // W4A8 on-the-fly NVFP4 E2M1 weight dequantization
-      w_fp4_mag  = fn_nvfp4_mag_2x(w_fp4_nib[2:0]);
-
-      // NaN / Inf per-lane detection
       case (mode_i)
-        MODE_MXFP8_E4M3: lane16_nan_inf[i] = (a_byte[6:0] == 7'h7F) || (w_byte[6:0] == 7'h7F);
-        MODE_MXFP8_E5M2: lane16_nan_inf[i] = (a_byte[6:2] == 5'h1F) || (w_byte[6:2] == 5'h1F);
-        MODE_W4A8_MIXED: lane16_nan_inf[i] = (a_byte[6:0] == 7'h7F);
-        default:         lane16_nan_inf[i] = 1'b0;
+        MODE_INT8_SYM: begin
+          lane16_is_zero[i] = zi;
+          lane16_nan_inf[i] = 1'b0;
+          lane16_signed[i] = 32'(product);
+        end
+        MODE_MXFP8_E4M3: begin
+          lane16_is_zero[i] = zf;
+          lane16_nan_inf[i] = (a[6:0] == 7'h7f) || (w[6:0] == 7'h7f);
+          lane16_signed[i] = 32'(e4);
+        end
+        MODE_MXFP8_E5M2: begin
+          lane16_is_zero[i] = zf;
+          lane16_nan_inf[i] = (a[6:2] == 5'h1f) || (w[6:2] == 5'h1f);
+          lane16_signed[i] = 32'(e5);
+        end
+        default: begin
+          lane16_is_zero[i] = zm;
+          case (mode_i)
+            MODE_W4A8_MIXED: lane16_nan_inf[i] = (a[6:0] == 7'h7f);
+            default: lane16_nan_inf[i] = 1'b0;
+          endcase
+          lane16_signed[i] = 32'(mixed);
+        end
       endcase
-
-      // Mode-specific mantissa product & exponent alignment
-      sig_prod8     = 8'd0;
-      int8_mag16    = 16'd0;
-      aligned_mag24 = 24'd0;
-      if (lane16_is_zero[i]) begin
-        lane16_signed[i] = 32'sd0;
-      end else begin
-        case (mode_i)
-          MODE_INT8_SYM: begin
-            int8_mag16       = {8'd0, (a_s ? (-a_iso) : a_iso)} * {8'd0, (w_s ? (-w_iso) : w_iso)};
-            aligned_mag24    = {8'd0, int8_mag16};
-            lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
-          end
-          MODE_MXFP8_E4M3: begin
-            sig_prod8 = a_sig4 * w_sig4;
-            if (sum_e4 >= 5'd10) begin
-              sh_e4         = (sum_e4 > 5'd26) ? 5'd16 : (sum_e4 - 5'd10);
-              aligned_mag24 = {16'd0, sig_prod8} << sh_e4;
-            end else begin
-              sh_e4         = 5'd10 - sum_e4;
-              aligned_mag24 = {16'd0, (sig_prod8 >> sh_e4)};
-            end
-            lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
-          end
-          MODE_MXFP8_E5M2: begin
-            sig_prod8 = a_sig5 * w_sig5;
-            if (sum_e5 >= 6'd26) begin
-              sh_e5         = (sum_e5 > 6'd42) ? 6'd16 : (sum_e5 - 6'd26);
-              aligned_mag24 = {16'd0, sig_prod8} << sh_e5;
-            end else begin
-              sh_e5         = ((6'd26 - sum_e5) > 6'd8) ? 6'd8 : (6'd26 - sum_e5);
-              aligned_mag24 = {16'd0, (sig_prod8 >> sh_e5)};
-            end
-            lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
-          end
-          default: begin // MODE_W4A8_MIXED
-            sig_prod8        = a_sig4 * w_fp4_mag;
-            aligned_mag24    = {16'd0, sig_prod8} << a_ee4;
-            lane16_signed[i] = p_sign ? -$signed({8'd0, aligned_mag24}) : $signed({8'd0, aligned_mag24});
-          end
-        endcase
-      end
-      lane16_tree_sum_comb = lane16_tree_sum_comb + lane16_signed[i];
+      if (lane16_is_zero[i]) lane16_signed[i] = 32'sd0;
+      // Count skipped lanes even though the datapath masks the complete sum.
+      case (mode_i)
+        MODE_INT8_SYM, MODE_MXFP8_E4M3, MODE_MXFP8_E5M2, MODE_W4A8_MIXED:
+          lane16_is_zero[i] = regular_block_zero || lane16_is_zero[i];
+        default: lane16_is_zero[i] = block_zero_skip_comb || lane16_is_zero[i];
+      endcase
     end
   end
+
+  // Six 3:2 compression layers. Each pair represents the three inputs
+  // modulo 2^29. The 16 signed lane terms fit without final overflow.
+  function automatic logic [57:0] compress29(
+      input logic [28:0] a, b, c);
+    compress29 = {a ^ b ^ c, ((a & b) | (a & c) | (b & c)) << 1};
+  endfunction
+
+  if (P_LANES == 16) begin : gen_csa16
+    logic [28:0] a [0:10];
+    logic [28:0] b [0:7];
+    logic [28:0] c [0:5];
+    logic [28:0] d [0:3];
+    logic [28:0] e [0:2];
+    logic [28:0] f [0:1];
+    always_comb begin
+      for (int j = 0; j < 5; j++) begin
+        {a[2*j], a[2*j+1]} = compress29(lane16_signed[3*j][28:0],
+            lane16_signed[3*j+1][28:0], lane16_signed[3*j+2][28:0]);
+      end
+      a[10] = lane16_signed[15][28:0];
+      for (int j = 0; j < 3; j++)
+        {b[2*j], b[2*j+1]} = compress29(a[3*j], a[3*j+1], a[3*j+2]);
+      b[6] = a[9];
+      b[7] = a[10];
+      for (int j = 0; j < 2; j++)
+        {c[2*j], c[2*j+1]} = compress29(b[3*j], b[3*j+1], b[3*j+2]);
+      c[4] = b[6];
+      c[5] = b[7];
+      for (int j = 0; j < 2; j++)
+        {d[2*j], d[2*j+1]} = compress29(c[3*j], c[3*j+1], c[3*j+2]);
+      {e[0], e[1]} = compress29(d[0], d[1], d[2]);
+      e[2] = d[3];
+      {f[0], f[1]} = compress29(e[0], e[1], e[2]);
+      lane16_tree_sum = $signed(f[0] + f[1]);
+    end
+  end else begin : gen_other_width
+    always_comb begin
+      lane16_tree_sum = '0;
+      for (int j = 0; j < P_LANES; j++)
+        lane16_tree_sum = lane16_tree_sum + SUM_W'(lane16_signed[j]);
+    end
+  end
+  assign lane16_tree_sum_comb = block_zero_skip_comb ? 32'sd0 : 32'(lane16_tree_sum);
 
   // 3C. Zero-Skip Lane Count, NaN/Inf Reduction & Tree Selection
   logic [5:0] zero_cnt16_comb;
@@ -260,7 +355,11 @@ module groq_mxfp8_nvfp4_dot_engine #(
   assign act_m4 = (act_scale_e8m0_i[6:3] == 4'd0) ? {1'b0, act_scale_e8m0_i[2:0]} : {1'b1, act_scale_e8m0_i[2:0]};
   assign wt_m4  = (wt_scale_e8m0_i[6:3] == 4'd0)  ? {1'b0, wt_scale_e8m0_i[2:0]}  : {1'b1, wt_scale_e8m0_i[2:0]};
   assign scale_m8 = {4'd0, act_m4} * {4'd0, wt_m4};
-  assign nvfp4_e4m3_scaled_comb = (nvfp4_tree_sum_comb * $signed({24'd0, scale_m8})) >>> 6;
+  // Preserve the full scale product, then round negative values
+  // toward minus infinity with one arithmetic shift after reduction.
+  logic signed [22:0] scaled_product;
+  assign scaled_product = nvfp4_tree_sum_s14 * $signed({1'b0, scale_m8});
+  assign nvfp4_e4m3_scaled_comb = 32'(scaled_product >>> 6);
 
   assign zero_skip_lanes_comb = ((mode_i == MODE_NVFP4_E2M1) || (mode_i == MODE_NVFP4_E4M3_SCALE)) ? zero_cnt32_comb : zero_cnt16_comb;
   assign nan_inf_comb         = (mode_i == MODE_NVFP4_E2M1 || mode_i == MODE_INT8_SYM) ? 1'b0 :

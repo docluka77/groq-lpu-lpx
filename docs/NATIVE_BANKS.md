@@ -1354,6 +1354,11 @@ python3 -B "$flow/test_native_output_alias.py" "$RUN/import/native_cluster"
 
 ## Matrix SRAM partitions
 
+These measurements use the native RTL frozen at `9d0a188` and the
+gate hash recorded in the extraction receipt. They predate the parallel
+[DOT and DMA changes](DOT_DMA_INTEGRATION.md) at `a62ecac`. For an
+exact replay, use the tree at `33886a0` including these physical scripts.
+
 The [measurement file](native_matrix_storage.json) covers all three
 distinct storage designs in the mapped matrix engine. The [extractor](../synth/dc_fm_openroad/native_matrix_storage.py)
 checks instance paths against the entire 192-definition import. The

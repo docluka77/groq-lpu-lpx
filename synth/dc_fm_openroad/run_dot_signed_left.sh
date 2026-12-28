@@ -5,7 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 w=$(realpath -m "${1:?fresh signed-left output}")
 cd "$REPO"
 dot=rtl/groq_mxfp8_nvfp4_dot_engine.sv
-echo "bcbaa0796755eb3771f960588be7021b2766e9c9e2e88cc5fd24b94022fc37b2  $dot" | sha256sum -c -
+echo "f6d7d60250bbafff857f87a31f54f2239d0edc10bba08d2e04e7667524fbd4bd  $dot" | sha256sum -c -
 taskset -pc "$OR_CPUS" $$
 mkdir "$w" "$w/tmp";cp "$dot" "$w/candidate.sv";cd "$w"
 export TMPDIR="$w/tmp" TMP="$w/tmp" TEMP="$w/tmp"

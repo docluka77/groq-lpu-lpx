@@ -1,0 +1,26 @@
+[tasks]
+sync
+async
+
+[options]
+mode prove
+depth 5
+multiclock on
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+sync: read_slang --single-unit --top axis_bridge_equiv groq_rst_sync.sv groq_async_fifo_cdc.sv gold.sv groq_axis_dma_bridge.sv axis_bridge_equiv.sv
+async: read_slang --single-unit -DBRIDGE_ASYNC --top axis_bridge_equiv groq_rst_sync.sv groq_async_fifo_cdc.sv gold.sv groq_axis_dma_bridge.sv axis_bridge_equiv.sv
+read_verilog -sv -formal env.sv
+prep -top axis_fifo_env -flatten
+
+[files]
+groq_rst_sync.sv
+groq_async_fifo_cdc.sv
+groq_axis_dma_bridge.sv
+gold.sv
+axis_bridge_equiv.sv
+env.sv
