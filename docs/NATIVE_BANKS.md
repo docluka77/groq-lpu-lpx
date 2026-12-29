@@ -1848,3 +1848,38 @@ DMA comparison in a fresh directory.
 ```bash
 OR_CPUS=21 bash synth/dc_fm_openroad/run_dma_grant_fm.sh "$RUN/native_dma_10" 10
 ```
+
+## Lockstep fetch equivalence
+
+[The new IMEM](../rtl/groq_native_imem.sv) at `10fdb49` replaces the
+independent outer PCs with a lockstep pipeline. DC X-2025.06-SP4 kept
+all 512 SRAMs. Formality X-2025.06 used the new SVF and matched 29,580
+points with zero unmatched. The total comprises 27,136 macro input pins,
+1,195 output port bits and 1,249 registers. SRAM outputs are unconstrained
+on both sides of the same black box. The functional model is tested
+separately in [VCS](native_prefetch_layer.json).
+
+The [incremental assembly](native_prefetch_lec.json) removes the previous
+IMEM, 32K slot bank and its general ICU. It checks the old 1,152-bit
+slot order, the new bus width, the eight bank instances and the 512
+macro references. It preserves 147,481,254 bytes across 40 partitions,
+including the LPUs' own ICUs, and expands to 944 SRAMs in 1,607 module
+definitions. The earlier [DMA proof](native_dma_replay.json) covers
+the unchanged DMA gate partition. Only the new IMEM has a fresh RTL
+versus gate proof here. The assembly check verifies the identities and
+interfaces of reused blocks.
+
+Reproduce with one worker on an assigned CPU. Use fresh directories and
+the archived checked assembly and its RTL snapshot.
+
+```bash
+f=synth/dc_fm_openroad
+bash "$f/run_native_banked_lec.sh" "$run/imem" groq_native_imem
+mkdir "$run/assembly"
+checker=$(realpath "$f/native_prefetch_link.py")
+(cd "$run/assembly" && python3 -B "$checker" "$checked30" "$rtl_snapshot" "$run/imem" > joined.json)
+```
+
+The structural DC run uses class.db and 100 ns. It carries warnings for
+parameter syntax, sign conversion, high fanout, port aliases, identifier
+rules and Verilog output. This run gives no predictive 7 nm frequency.
