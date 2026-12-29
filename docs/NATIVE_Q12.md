@@ -1,6 +1,6 @@
 # Native 144-bit execution of five Stories260K blocks
 
-[Compiler](../compiler/groq_native_layer.py) · [RTL top](../rtl/groq_native_cluster.sv) · [Testbench](../uvm_tb/vcs/native_layer/tb.sv) · [Measured counts and trace hashes](native_prefetch_layer.json) · [Integer contract and FP32 metrics](STORIES_FULL_VLIW.md)
+[Compiler](../compiler/groq_native_layer.py) · [RTL top](../rtl/groq_native_cluster.sv) · [Testbench](../uvm_tb/vcs/native_layer/tb.sv) · [Measured counts and trace hashes](native_schedule_layer.json) · [Integer contract and FP32 metrics](STORIES_FULL_VLIW.md)
 
 The native build loads a sparse program of eight 144-bit slots per issue row.
 The native [fetch unit](../rtl/groq_native_imem.sv) shares one PC, one
@@ -146,6 +146,28 @@ under stall, sparse clearing, illegal rows and delays through 65,535.
 The second test checks 32,768 rows and 262,144 slot words with the
 functional macro model. Both are RTL tests.
 
+## Scheduling reduction consumers
+
+The compiler schedules the read of each operand at the stage that
+consumes it. Four independent vectors separate each embedding from
+its first reduction. QUANT_CLIP reads the running peak three clocks
+after issue, so a gap of one issue clock after MAX is sufficient.
+For a window of N tokens, the last SUM for the first token issues at
+clock 3, the root writes at 14 and the first divide samples at
+4N + wait + 3. Strictly later sampling needs max(0, 12 − 4N) idle clocks.
+The same spacing holds for later tokens. The compiler test reconstructs
+these clocks for window sizes 1, 2, 3 and 16 and shifted start positions.
+
+| Native schedule | Full busy clocks | Split busy clocks | Full IMEM writes |
+|---|---:|---:|---:|
+| [31257a8](native_layer_measured.json) | 83,946 | 145,856 | 104,110 |
+| [Fused delay fields](native_prefetch_layer.json) | 83,949 | 145,860 | 97,280 |
+| [Stage-aware reads](native_schedule_layer.json) | 83,750 | 145,536 | 97,187 |
+
+The final VCS runs each include 64 blocked output clocks. Host loading
+is separate. The prefix and append images require 89,660 and 8,312
+writes. All three raw traces match the archived files byte for byte.
+
 ## Measured verification
 
 VCS X-2025.06-SP1 and UVM 1.2 ran the complete native cluster against
@@ -157,9 +179,9 @@ Trace hashes for all three seeds matched the previous implementation.
 
 | Seed | Input | Issued rows | MXM tiles | Transfers committed | KV reads / writes | Busy cycles | b13fb09 cycles |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 9710 | A, full | 18,977 | 115 | 44,160 | 5,440 / 320 | 83,949 | 64,318 |
-| 9711 | A, 15 + 1 | 19,154 | 230 | 88,320 | 5,440 / 320 | 145,860 | 125,521 |
-| 9712 | B, full | 18,977 | 115 | 44,160 | 5,440 / 320 | 83,949 | 64,318 |
+| 9710 | A, full | 18,977 | 115 | 44,160 | 5,440 / 320 | 83,750 | 64,318 |
+| 9711 | A, 15 + 1 | 19,154 | 230 | 88,320 | 5,440 / 320 | 145,536 | 125,521 |
+| 9712 | B, full | 18,977 | 115 | 44,160 | 5,440 / 320 | 83,750 | 64,318 |
 
 The [first native schedule](https://github.com/docluka77/groq-lpu-lpx/blob/d17c114/docs/native_layer_measured.json)
 waited for all eight context quotients to retire before starting the next
@@ -242,7 +264,7 @@ python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$ihp_run" "$compat"
 ### Prior checks at `5f0cd8c`
 
 Verilator 5.037 development revision
-`v5.036-117-gcfbcfd913` reported zero warnings and errors on the 36-module
+`v5.036-117-gcfbcfd913` reported zero warnings and errors on the native
 hierarchy with the command below. VCS compilation also reported zero warnings.
 Yosys 0.53+81 (86282027c) with the slang frontend also reported zero
 errors and warnings compiling the AST for both native and legacy tops.

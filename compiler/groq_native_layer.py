@@ -46,17 +46,18 @@ def assemble(first, stop):
             bundle[op.target_slice] = op
         code.append(bundle)
 
-    # Co-issue the ICU delay field with the producer. The removed
-    # standalone delay row cost one issue clock in addition to its ticks.
-    def delay(cycles):
-        if not code or not 0 <= cycles < 65535:
+    # The producer issues once. Its ICU field delays only the following row.
+    def wait_ticks(ticks):
+        if not ticks:
+            return
+        if not code or not 1 <= ticks <= 65535:
             raise ValueError("delay outside 16-bit interval")
         for slot, op in enumerate(code[-1]):
             if op.icu_op or op.nop_delay_cnt:
                 raise ValueError("occupied ICU field")
             op.target_slice = slot
             op.icu_op = isa.RTL_ICU_NOP_DELAY
-            op.nop_delay_cnt = cycles + 1
+            op.nop_delay_cnt = ticks
 
     def mark(stage):
         # Passive UVM trace annotation. Hardware never interprets stage tags.
@@ -74,11 +75,13 @@ def assemble(first, stop):
         for r in rows:
             for i in range(4):
                 vector(isa.RTL_VXM_REDUCE_SUM, r, X, SUM, i)
-        delay(10)
+        # Root writes at +11. The first divide samples at +3 after
+        # issue. Each additional token hides four clocks of this gap.
+        wait_ticks(max(0, 12 - 4 * len(rows)))
         for r in rows:
             for i in range(4):
                 vector(isa.RTL_VXM_RMSNORM_RED, r, X, A, i, aux=int(second))
-        delay(10)
+        wait_ticks(11)
         mark(8 if second else 1)
 
     def project(start, dst, cols, width=64):
@@ -86,7 +89,10 @@ def assemble(first, stop):
             for r in rows:
                 for k in range(0, width, 16):
                     vector(op, r, A, dest, k//16, min(16, width-k))
-            delay(2 if dest == PEAK else 10)
+            # Peak is read at the divider input (+3), not at CLIP issue.
+            # Even a single row gets a full cycle after its last MAX write.
+            if dest == PACKED:
+                wait_ticks(11)
         for part in range((width+63)//64):
             for col in range(cols):
                 tile = start + part*cols + col
@@ -99,14 +105,14 @@ def assemble(first, stop):
         for r in rows:
             for i in range(4):
                 vector(isa.RTL_VXM_VADD, r, src, X, i)
-        delay(2)
+        wait_ticks(3)
         mark(marker)
 
     emit(word(1, mem_op=isa.RTL_MEM_STRIDE_CFG, mem_base_addr=first, vec_length=stop))
     for r in rows:
         for i in range(4):
             vector(isa.RTL_VXM_VADD, r, EMB, X, i)
-    delay(2)
+    # Four independent vectors per token hide the embedding writeback.
     for layer in range(5):
         rms(False)
         project(0, QKV, 4)
@@ -114,7 +120,7 @@ def assemble(first, stop):
         for r in rows:
             for i in range(6):
                 vector(isa.RTL_VXM_VFMA, r, QKV, QKV, i, swap=True)
-        delay(2)
+        wait_ticks(3)
         mark(3)
         for r in rows:
             for h in range(4):
@@ -127,16 +133,16 @@ def assemble(first, stop):
                     vector(isa.RTL_VXM_REDUCE_SUM, r, KV, SCORES, t, 8, h)
                 # Two wait ticks precede EXP. The last score
                 # commits at +3. EXP consumes it after SXM, at issue +1.
-                delay(1)
+                wait_ticks(2)
                 vector(isa.RTL_VXM_SOFTMAX_EXP, r, SCORES, MASS, 0, r+1, h)
                 # Mass commits at +3 and VMUL samples it at issue.
-                delay(2)
+                wait_ticks(3)
                 for lane in range(8):
                     vector(isa.RTL_VXM_VMUL, r, MASS, CTX, lane, r+1, h)
                 # The final VMUL has captured V. Its denominator is read
                 # at +3, before the next head can write new mass. Tagged
                 # quotients can retire concurrently with the next QK.
-        delay(10)  # Drain only before reading the complete context.
+        wait_ticks(11)  # Drain only before reading the complete context.
         mark(5)
         project(4, A, 2)
         mark(6)
@@ -147,7 +153,7 @@ def assemble(first, stop):
         for r in rows:
             for k in range(0, 172, 16):
                 vector(isa.RTL_VXM_SWIGLU, r, FF, A, k//16, min(16, 172-k))
-        delay(2)
+        wait_ticks(3)
         mark(10)
         project(17, DOWN, 2, 172)
         mark(11)

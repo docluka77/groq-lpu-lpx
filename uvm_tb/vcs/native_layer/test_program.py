@@ -90,7 +90,7 @@ class NativeImage(unittest.TestCase):
             self.assertEqual((overlaps, barriers), (5*(8*(stop-first)-1), 5))
 
     def test_fused_issue(self):
-        for window, rows, writes in [((0,16),18977,97280), ((0,15),17502,89753), ((15,16),1652,8375)]:
+        for window, rows, writes in [((0,16),18977,97187), ((0,15),17502,89660), ((15,16),1652,8312)]:
             code = assemble(*window)
             self.assertEqual(len(code), rows)
             self.assertEqual(sum(1 for b in code for i,w in enumerate(b) if not i or w.pack144()), writes)
@@ -98,8 +98,30 @@ class NativeImage(unittest.TestCase):
                 command = {(w.icu_op, w.nop_delay_cnt) for w in bundle}
                 self.assertEqual(len(command), 1)
                 if bundle[0].icu_op == 1:
-                    self.assertIn(bundle[0].nop_delay_cnt, (2,3,11))
+                    self.assertIn(bundle[0].nop_delay_cnt, (2,3,4,8,11))
                     self.assertTrue(bundle[3].vxm_op)
+
+    def test_reduction_dependencies(self):
+        for first, stop in ((0,1),(13,15),(7,10),(0,16),(15,16)):
+            root, peak, embed = {}, {}, {}
+            clock = 0
+            for b in assemble(first,stop):
+                src, dst = b[1].mem_base_addr, b[7].mem_base_addr
+                row, vec = (src >> 5) & 15, src & 31
+                if b[3].vxm_op:
+                    if src >> 12 == 6:
+                        embed[row,vec] = clock + 3
+                    if dst >> 12 == 15:
+                        self.assertGreater(clock, embed[row,vec])
+                        if vec == 3:
+                            root[row] = clock + 11
+                    if b[3].vxm_op == 6:
+                        self.assertGreater(clock + 3, root[row])
+                    if dst >> 12 == 8:
+                        peak[row] = clock + 3
+                    if dst >> 12 == 9:
+                        self.assertGreater(clock + 3, peak[row])
+                clock += 1 + b[0].nop_delay_cnt
 
     def test_invalid_ranges(self):
         for a,b in [(-1,1), (0,0), (2,1), (15,17)]:

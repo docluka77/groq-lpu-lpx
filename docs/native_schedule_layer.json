@@ -1,0 +1,185 @@
+{
+  "model": "Stories260K",
+  "vcs": "X-2025.06-SP1_Full64",
+  "image_sha256": {
+    "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
+    "linear.hex": "2d73084c863e9a465e7e35129e89766dd00a9c460504b6ac3ad182932fcf8b57",
+    "full.hex": "21b66199ec2fbbfbf5980009969c634f3bda6b29c9c45b1abf4c55b269686125",
+    "prefix.hex": "244fe9ae1a339cae11dfae142c13a7927c5326da2eab9426dd0f6ae0bf65e89c",
+    "append.hex": "d8a586512529a74e0bf08695e5e39a07a7cb558aa8c972435f9c5ec5e37b0e58",
+    "banked.hex": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d"
+  },
+  "tests": {
+    "9710": {
+      "verdict": "PASS",
+      "counts": {
+        "commands": 18977,
+        "tiles": 115,
+        "heads": 640,
+        "issue": 44160,
+        "commit": 44160,
+        "words": 256,
+        "stalls": 64,
+        "busy": 83750,
+        "kv_reads": 5440,
+        "kv_writes": 320
+      },
+      "ids": [
+        1,
+        403,
+        407,
+        261,
+        378,
+        432,
+        383,
+        286,
+        261,
+        376,
+        298,
+        315,
+        421,
+        395,
+        317,
+        426
+      ],
+      "trace_sha256": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+      "exact_values": 124864,
+      "rejected_trace_mutations": [
+        "rope",
+        "cached_value",
+        "normalizer",
+        "gate_tail",
+        "up_tail",
+        "down",
+        "port"
+      ]
+    },
+    "9711": {
+      "verdict": "PASS",
+      "counts": {
+        "commands": 19154,
+        "tiles": 230,
+        "heads": 640,
+        "issue": 88320,
+        "commit": 88320,
+        "words": 256,
+        "stalls": 64,
+        "busy": 145536,
+        "kv_reads": 5440,
+        "kv_writes": 320
+      },
+      "ids": [
+        1,
+        403,
+        407,
+        261,
+        378,
+        432,
+        383,
+        286,
+        261,
+        376,
+        298,
+        315,
+        421,
+        395,
+        317,
+        426
+      ],
+      "trace_sha256": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+      "exact_values": 124864,
+      "same_layer_metrics_as": "9710"
+    },
+    "9712": {
+      "verdict": "PASS",
+      "counts": {
+        "commands": 18977,
+        "tiles": 115,
+        "heads": 640,
+        "issue": 44160,
+        "commit": 44160,
+        "words": 256,
+        "stalls": 64,
+        "busy": 83750,
+        "kv_reads": 5440,
+        "kv_writes": 320
+      },
+      "ids": [
+        1,
+        410,
+        447,
+        262,
+        423,
+        388,
+        268,
+        420,
+        327,
+        416,
+        400,
+        428,
+        286,
+        278,
+        347,
+        433
+      ],
+      "trace_sha256": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63",
+      "exact_values": 124864
+    },
+    "9713": {
+      "verdict": "EXPECTED_FAIL",
+      "fatal": "KV_HISTORY"
+    },
+    "9714": {
+      "verdict": "EXPECTED_FAIL",
+      "fatal": "NO_DENOM"
+    }
+  },
+  "numeric_baseline": "b13fb09",
+  "program_rows_and_writes": {
+    "full": [
+      18977,
+      97187
+    ],
+    "prefix": [
+      17502,
+      89660
+    ],
+    "append": [
+      1652,
+      8312
+    ]
+  },
+  "audit": {
+    "vcs": "X-2025.06-SP1_Full64",
+    "uvm": "1.2",
+    "top": "groq_native_cluster",
+    "verilator": "Verilator 5.037 devel rev v5.036-117-gcfbcfd913",
+    "yosys": "0.53+81",
+    "sram_sha256": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+    "physical_image_sha256": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d",
+    "exact_fixed_point_values": 374592,
+    "tests": {
+      "9710": "PASS",
+      "9711": "PASS",
+      "9712": "PASS",
+      "9713": "EXPECTED_FAIL",
+      "9714": "EXPECTED_FAIL"
+    }
+  },
+  "host": "rgsver / node02",
+  "cpu_affinity": [
+    21
+  ],
+  "workers": 1,
+  "nested_threads": 1,
+  "load_average_1min": "6.04",
+  "rtl": "10fdb49",
+  "baseline_byte_comparisons": 3,
+  "reference": "31257a8",
+  "source_hashes": {
+    "rtl/groq_native_imem.sv": "b4268a574cddbc99dfdaa720c5e8367608d35de2e4ece5b70c49c4cc909a8948",
+    "uvm_tb/vcs/native_layer/tb.sv": "b260be7f9df046750ad4db398be2182336fa57c2b10ba9ff8935c44feb7ad06f",
+    "compiler/groq_native_layer.py": "fa40b6c4f3ac03e1bfb808e27706509f88e7f67b863a99070874f6497c602775",
+    "uvm_tb/vcs/native_layer/test_program.py": "47981031081d2b28afa095855705ff81bc512390ed9b66bc32288773815aaca6"
+  }
+}
