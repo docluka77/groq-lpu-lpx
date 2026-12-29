@@ -1,0 +1,127 @@
+{
+  "vcs": "X-2025.06-SP1_Full64",
+  "uvm": "1.2",
+  "top": "groq_native_cluster",
+  "verilator": "Verilator 5.037 devel rev v5.036-117-gcfbcfd913",
+  "yosys": "0.53+81",
+  "sram_sha256": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+  "physical_image_sha256": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d",
+  "exact_fixed_point_values": 374592,
+  "tests": {
+    "9710": "PASS",
+    "9711": "PASS",
+    "9712": "PASS",
+    "9713": "EXPECTED_FAIL",
+    "9714": "EXPECTED_FAIL"
+  },
+  "source": "579bc1b84f3b9eab2ee5a7623de2dfdc3bf8f8cc",
+  "reference": "9d0a1884aeca5e5c37eabda821c6b3fbcbeae5ba",
+  "host": "rgsver / node02",
+  "cpu": 21,
+  "workers": 1,
+  "vcs_vmem_limit_gib": 10,
+  "formality_vmem_limit_gib": 8,
+  "compiler_tests": 5,
+  "native_lint_warnings": {
+    "verilator_wall": 0,
+    "slang": 0
+  },
+  "vcs_suite": "native_layer",
+  "frozen_48_suite_rerun": false,
+  "dc_resynthesized_for_dma_change": false,
+  "full_cluster_route": false,
+  "sha256": {
+    "receipt.json": "75beb57832d673cff967fda951d44d5c18dc4744b4c1c6b279a5988b1cb6649c",
+    "lint.log": "008b582a98330eaaba72c72254373d8146008ddfd15c2b7437570fcdb73c347b",
+    "slang.log": "20892c6bb5aa9d289d3ea69f81a042144f0b64cc62690b288bf63ce2a8d34ebb",
+    "compile.log": "f9deb185175c96e8cf94e13dd36b222b93bfed23c21b3cc3ecd7574155d8502f",
+    "final102.sources": "eb716f2be1b310a0691b7db4a243caeb81a27116e7aa8d6c1e4643ac44a46c17"
+  },
+  "cases": {
+    "9710": {
+      "log_sha256": "b2a13e109073b8904cf72dbe8c779fdc9504af689590f9d767cda4839f234984",
+      "trace_sha256": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+      "exact_values": 124864,
+      "trace_records": 1856
+    },
+    "9711": {
+      "log_sha256": "ca6480b61717900b96c89ec0c04fb387f23298d41efaefc5740dde2c64904e13",
+      "trace_sha256": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+      "exact_values": 124864,
+      "trace_records": 1856
+    },
+    "9712": {
+      "log_sha256": "1bff96ab737e9c1253f711a00ce543d1f3de8b28a5e6ecc1603380a0fe34a405",
+      "trace_sha256": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63",
+      "exact_values": 124864,
+      "trace_records": 1856
+    },
+    "9713": {
+      "log_sha256": "392186537e0faafcebdd8fbf2529da21a8885aea40efe60701502a6a219def55"
+    },
+    "9714": {
+      "log_sha256": "2a39736122cbe0faf5c12b67d3f3ee5fc53f69bfda24118341ddb0a19c9e7635"
+    }
+  },
+  "formality": {
+    "3": {
+      "tool": "X-2025.06",
+      "reference": "f9de6f33725e59dfc5d2645d98a247b60c00d1b7",
+      "passing": 833,
+      "unmatched": 0,
+      "failed": 0,
+      "unread_dff": 236,
+      "sha256": {
+        "ref/groq_pcie_c2c_dma.sv": "4487ef711e6acd7f3c60f20bb8021af6bc0d4150b2b69cbe894e4672266d6a5c",
+        "impl/groq_pcie_c2c_dma.sv": "6faf7f9f50026073174926144f60985c369680f7b67c37de02b09a868f70a947",
+        "fm.log": "e9dd7c8934c37b6422d36962f3cf2d39445ca5275dd1c673caa1f79666b11547",
+        "unmatched.rpt": "5e8ad76295794829efce757605f5f19bf9fbd79c7be821f5ee8e386b452f070b",
+        "passing.rpt": "f9ea16218d84551e8774504b0238f6156bfc984eb31acb2892911c977e0ca9b6",
+        "failing.rpt": "556ffc53a54fbe4962440e9ff0d37855c8a55f91c3983672b7e096be32650f76"
+      }
+    },
+    "10": {
+      "tool": "X-2025.06",
+      "reference": "9d0a1884aeca5e5c37eabda821c6b3fbcbeae5ba",
+      "passing": 847,
+      "unmatched": 0,
+      "failed": 0,
+      "unread_dff": 236,
+      "sha256": {
+        "ref/groq_pcie_c2c_dma.sv": "4487ef711e6acd7f3c60f20bb8021af6bc0d4150b2b69cbe894e4672266d6a5c",
+        "impl/groq_pcie_c2c_dma.sv": "6faf7f9f50026073174926144f60985c369680f7b67c37de02b09a868f70a947",
+        "fm.log": "77305e2f4353b77e82d7b50b7b58febd88150d25d008908e456b2131492fc49a",
+        "unmatched.rpt": "6ad1bc1cc9a181fb074d40967df4df6288c5ebe9ec10df23d493aba5daf41b5d",
+        "passing.rpt": "52c06f810bedc70ea8bc9100495ec905eb077b136ae067da3c498ca410ec4ad1",
+        "failing.rpt": "faaeccc0694f9853d8f35f3079a1e8e0a9c342d54b13fbca66c369e94e262701"
+      }
+    },
+    "16": {
+      "tool": "X-2025.06",
+      "reference": "f9de6f33725e59dfc5d2645d98a247b60c00d1b7",
+      "passing": 859,
+      "unmatched": 0,
+      "failed": 0,
+      "unread_dff": 236,
+      "sha256": {
+        "ref/groq_pcie_c2c_dma.sv": "4487ef711e6acd7f3c60f20bb8021af6bc0d4150b2b69cbe894e4672266d6a5c",
+        "impl/groq_pcie_c2c_dma.sv": "6faf7f9f50026073174926144f60985c369680f7b67c37de02b09a868f70a947",
+        "fm.log": "f4e3793236039a2acb1e37b96ab68fc88e9ebff2fcd17802d47d0cee2d9c7d2f",
+        "unmatched.rpt": "0b7875bf23a5c04e6de16040ed73dbcf471c46c711fae5db10f2dd3a3a0e4534",
+        "passing.rpt": "7bdaa72cf5cc7ee2966b0e58064b20a705294b1ead7d2bfac2324067951c943d",
+        "failing.rpt": "7adfb0ae577a22a4799f55e39222cc73a8f75b946a03c4b83a6c60a0bfe8ec21"
+      }
+    }
+  },
+  "mutation": {
+    "width": 10,
+    "change": "invert parity_bad in payload_parity_err_o",
+    "failed": 20,
+    "failing_port": "payload_parity_err_o",
+    "sha256": {
+      "impl/groq_pcie_c2c_dma.sv": "fc5bbe2be0e784deba9aa9176883891c157e74a7d7c289027743e14d15d9d8df",
+      "fm.log": "0e2d38de9239571394ea2e10e2bda2ee55b49d0f80305d48efcdae8c9d382eaa",
+      "failing.rpt": "08b58ab7ed0b1873b48365d64ad6be82c9dfd95f44eb692e1a8c07c6a6d9bf1c"
+    }
+  }
+}

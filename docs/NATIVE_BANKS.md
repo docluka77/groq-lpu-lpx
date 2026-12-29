@@ -1810,3 +1810,41 @@ records negative slacks and electrical violations in `parent/route/parent.json`.
 ```bash
 bash synth/dc_fm_openroad/run_native_imem_parent.sh "$imem_dir" "$RUN/imem_parent"
 ```
+
+## Native replay after the DMA change
+
+[Measured results at 579bc1b](native_dma_replay.json) cover the current
+banked RTL after the parallel DOT and DMA changes. The [48-suite
+regression](#frozen-server-regression) stays pinned to `9d0a188`. Of the
+three changed RTL files, only `groq_pcie_c2c_dma.sv` occurs in the
+[native design file list](../uvm_tb/vcs/native_layer/dut.f).
+
+On rgsver (node02), VCS X-2025.06-SP1 with UVM 1.2 and the ASAP7
+functional model ran all five `native_layer` tests. Seeds 9710–9712
+matched **374,592 of 374,592** fixed-point values. Each 1,856-record
+trace was byte-identical to the earlier banked run and the corresponding
+frozen regression trace. The [numeric receipt](native_layer_measured.json)
+was also byte-identical. Seeds 9713 and 9714 rejected cold append and
+missing EXP respectively. Five compiler tests passed. Native Verilator
+5.037 `-Wall` and Yosys 0.53+81 slang checks were clean.
+
+The [DC inventory](native_dc_reassembled.json) contains one
+`groq_pcie_c2c_dma_128_144_4_s00000002_s0000000a` instance.
+Formality X-2025.06 compared the old and new RTL directly with that
+10-bit address width. All 847 compare points passed, comprising 485 ports
+and 362 DFFs. There were no unmatched or failing points. Formality
+listed 236 unread DFFs separately. In a disposable copy, inverting
+`parity_bad` in the assignment to `payload_parity_err_o` produced
+20 failing points including that output. The existing 3-bit and 16-bit
+checks also passed with 833 and 859 points respectively.
+
+This comparison covers the changed DMA at its native parameters. The
+[DC netlist and ten proof boundaries](#hierarchical-logic-equivalence)
+retain their archived inputs. We ran one worker on CPU 21 with per-process
+virtual-memory limits of 10 GiB for VCS and 8 GiB for Formality.
+Use the [native SRAM regression commands](NATIVE_Q12.md) and run the
+DMA comparison in a fresh directory.
+
+```bash
+OR_CPUS=21 bash synth/dc_fm_openroad/run_dma_grant_fm.sh "$RUN/native_dma_10" 10
+```

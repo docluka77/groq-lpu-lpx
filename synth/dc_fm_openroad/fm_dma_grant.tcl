@@ -3,7 +3,7 @@ set_host_options -max_cores 1
 set hdlin_sverilog_std 2017
 set hdlin_auto_top false
 set width $::env(DMA_WIDTH)
-if {$width ni {3 16}} {error "unknown address width"}
+if {$width ni {3 10 16}} {error "unknown address width"}
 set params P_MEM_ADDR_W=$width,P_RING_DEPTH=4,P_BANK_ID_W=2
 foreach side {r i} dir {ref impl} {
   set search_path [list $dir]
