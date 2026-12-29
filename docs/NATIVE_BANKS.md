@@ -2099,3 +2099,53 @@ from the archived [guided LPU proof](native_lpu_guided.json).
 OR_CPUS=37 bash synth/dc_fm_openroad/run_native_prefetch_link.sh \
     "$checked30" "$rtl_snapshot" "$run/imem" "$run/tiers"
 ```
+
+### Memory hold repair
+
+[Measured routes and gate tests](native_memory_repair.json) on rgsver
+used the same 2 ns constraint throughout. The table gives picoseconds
+after global routing with estimated parasitics. The SRAM uses a common
+TT table. TT and SS refer to the predictive standard-cell libraries.
+
+| Trial | TT setup | TT hold | SS setup | SS hold | Nonpositive SS setup / hold |
+|---|---:|---:|---:|---:|---:|
+| KV with local selects | +14.52 | +26.21 | −676.72 | −8.56 | 513 / 3 |
+| KV after hold repair and reroute | +17.10 | +58.27 | −676.54 | +45.73 | 513 / 0 |
+| LPU MEM with local wrapper controls | +327.34 | +42.42 | −216.22 | +31.92 | 160 / 0 |
+
+All three runs have zero routing overflow and zero max slew and max
+capacitance violations. TT has zero nonpositive setup and hold endpoints.
+All 448 KV and 64 LPU MEM uncovered endpoints were checked individually
+against low ties.
+
+KV replication adds 500 register copies and reduces peak bank select
+fanout from 1,152 to 9. Three SS hold violations remained on writes to
+the same macro, from data_i bits 98, 97 and 88. The second pass reads
+the first global database, repairs hold with 105 ps margin, checks legal
+placement and runs global routing again. The critical SS path still ends
+at fault_o. The initial replay guard rejected the reroute because two
+same-name checkpoint hashes had replaced final output hashes in the
+report. The parser now retains both digests. The guard passed after
+regenerating the report for the byte-identical routed database and gates.
+
+LPU MEM uses the same bank-select copies as the [previous trial](#native-memory-select-paths).
+It adds 37 register copies per SRAM wrapper definition for read clamping
+and spare control, reducing the maximum fanout on those controls from 82
+to 5. The checker verifies 218 redirected pins per definition. The critical
+path now starts at a replicated bank-select register. This experiment
+does not change architectural latency or the compiler schedule.
+
+Default VCS replay with no SDF checked all 786,432 KV bits on both routes.
+LPU MEM checked 524,288 payload bits and 144 SECDED injections. All three
+flipped-write negatives failed at row zero. The builds emitted TFIPC
+warnings. These physical variants remain separate from the assembled
+cluster map. Neither partition meets the SS setup target.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_CPUS=38-43 OR_THREADS=6 OR_NATIVE_MEMORY=9g bash "$flow/run_native_memory_grt.sh" kv \
+    "$kv_map/kv.v" "$run/kv_local" replicas
+OR_CPUS=38-41 bash "$flow/run_native_kv_eco.sh" "$run/kv_local/native_kv" "$run/kv_hold"
+OR_CPUS=38-41 OR_THREADS=4 OR_NATIVE_MEMORY=7g bash "$flow/run_native_memory_grt.sh" lmem \
+    "$matrix/native_lmem/groq_native_lmem_mapped.v" "$run/lmem_wrapper" wrapper
+```

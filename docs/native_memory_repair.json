@@ -1,0 +1,358 @@
+{
+  "lmem": {
+    "top": "groq_native_lmem",
+    "tie_audit": {
+      "low_pins": 64,
+      "high_padding": 48,
+      "address_padding": 16,
+      "unclassified": 0,
+      "pin_driver_sha256": "ea8d377048de3a89bde1884015950ed81af8e90d6ee5bc5d23d13238008957f7",
+      "routed_sha256": "c9a578a24d5641131035099acefd8f374770ec588fcb3bc2f7920618f6e9091d"
+    },
+    "backend": "v2.0-17598-ga008522d8",
+    "period_ns": 2.0,
+    "stage": "global routing with estimated parasitics",
+    "checkpoint": null,
+    "sram_timing": "same TT table for both standard cell corners",
+    "macros": 16,
+    "die_um": [
+      243.0,
+      389.88
+    ],
+    "overflow": [
+      0,
+      0,
+      0
+    ],
+    "wirelength_um": 422916,
+    "warnings": {
+      "RSZ-0062": 1,
+      "RSZ-0065": 2,
+      "STA-1212": 20
+    },
+    "paths": {
+      "tt_setup": {
+        "slack_ps": 327.3383,
+        "status": "MET",
+        "nonpositive_paths": 0
+      },
+      "tt_hold": {
+        "slack_ps": 42.4195,
+        "status": "MET",
+        "nonpositive_paths": 0
+      },
+      "ss_setup": {
+        "slack_ps": -216.2244,
+        "status": "VIOLATED",
+        "nonpositive_paths": 160
+      },
+      "ss_hold": {
+        "slack_ps": 31.9207,
+        "status": "MET",
+        "nonpositive_paths": 0
+      }
+    },
+    "electrical": {
+      "max slew": 0,
+      "max capacitance": 0
+    },
+    "coverage_lines": 65,
+    "coverage_head": [
+      "Warning: There are 64 unconstrained endpoints.",
+      "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/addr_in[10]",
+      "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/wd_in[33]"
+    ],
+    "sha256": {
+      "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+      "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+      "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+      "groq_native_lmem_mapped.v": "43fe8f9b0f6ebd17bcf245a58ae37dfe980c3959d1e2ca0fae549729f2413ee2",
+      "global.sdc": "1188807ab1c35bbda0cb95911a7d33d5a995fa3b96336fe90163498e5c385393",
+      "global.odb": "e7209248c87ae538520abb13b5434ecae83fca0a9a91d7f0110bf0c554605166",
+      "openroad.log": "9edaa5ea2fb90307edfe0e005f9ee8a4fb2c6492f79461e2ca8f6485e0906857",
+      "routed_netlist.v": "c9a578a24d5641131035099acefd8f374770ec588fcb3bc2f7920618f6e9091d",
+      "setup_coverage.rpt": "57189d1b924de10a15dc8aa390834c6c57811267779e8aad8c9814582ab99473",
+      "limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host": "rgsver / node02",
+    "threads": 4,
+    "cpuset": "38-41",
+    "vcs": {
+      "version": "X-2025.06-SP1_Full64",
+      "sdf": false,
+      "delay": "default",
+      "passed": "LMEM_PASS words=4096 bits=524288 secded=144",
+      "negative": "Data mismatch row=0",
+      "TFIPC": 102,
+      "sha256": {
+        "compile.log": "6621fd074fc9cf142c1b3c2918bb78310132369a63c7ec18663ece092df66966",
+        "sim.log": "537f49a161489c8e28cad446dad8b82369b57caa55cc2bd001d83befeba93f7c",
+        "negative.log": "5bfa1680336ec364706b0e537a95b55623c462ab63efc22551bc16391c5ad9aa"
+      }
+    },
+    "bank_select": {
+      "group": 8,
+      "driver_copies": 104,
+      "register_copies": 52,
+      "original_max_fanout": 289,
+      "new_max_fanout": 9,
+      "checked_source_pins": 864,
+      "drivers": [
+        "_2154_",
+        "_2155_",
+        "_0965_",
+        "_0966_"
+      ],
+      "source": "249e32a501d090035f64052bda2486afabd40f9270c6fca0f7ee871dd6fda7c7",
+      "result": "2e4bcd632360c434af9490d1f374b7350b368f679818fdb093cbc1ccd07a2854"
+    },
+    "wrapper_select_per_definition": {
+      "group": 4,
+      "driver_copies": 69,
+      "register_copies": 37,
+      "original_max_fanout": 82,
+      "new_max_fanout": 5,
+      "checked_source_pins": 218,
+      "drivers": [
+        "_1233_",
+        "_1234_",
+        "_0865_",
+        "_0866_"
+      ],
+      "source": "2e4bcd632360c434af9490d1f374b7350b368f679818fdb093cbc1ccd07a2854",
+      "result": "43fe8f9b0f6ebd17bcf245a58ae37dfe980c3959d1e2ca0fae549729f2413ee2"
+    },
+    "trial_tcl": "144d52b0085b68a4dcfa4c3fb523925a3a6e773e739b044ba15cdea9f5d6432f"
+  },
+  "kv_before": {
+    "top": "groq_native_kv",
+    "tie_audit": {
+      "low_pins": 448,
+      "high_padding": 192,
+      "address_padding": 256,
+      "unclassified": 0,
+      "pin_driver_sha256": "27e16db7c8f5a0687ae76e55d007005610b6b5372a67233d469f6a822fc394c2",
+      "routed_sha256": "95ca9220b3e4291ad19168392fcaa3c5f347aa60e69d2747fdf85ef237202dcf"
+    },
+    "backend": "v2.0-17598-ga008522d8",
+    "period_ns": 2.0,
+    "stage": "global routing with estimated parasitics",
+    "checkpoint": null,
+    "sram_timing": "same TT table for both standard cell corners",
+    "macros": 64,
+    "die_um": [
+      459.0,
+      752.76
+    ],
+    "overflow": [
+      0,
+      0,
+      0
+    ],
+    "wirelength_um": 1004989,
+    "warnings": {
+      "RSZ-0062": 1,
+      "RSZ-0065": 2,
+      "STA-1212": 20
+    },
+    "paths": {
+      "tt_setup": {
+        "slack_ps": 14.5247,
+        "status": "MET",
+        "nonpositive_paths": 0
+      },
+      "tt_hold": {
+        "slack_ps": 26.205,
+        "status": "MET",
+        "nonpositive_paths": 0
+      },
+      "ss_setup": {
+        "slack_ps": -676.7169,
+        "status": "VIOLATED",
+        "nonpositive_paths": 513
+      },
+      "ss_hold": {
+        "slack_ps": -8.5559,
+        "status": "VIOLATED",
+        "nonpositive_paths": 3
+      }
+    },
+    "electrical": {
+      "max slew": 0,
+      "max capacitance": 0
+    },
+    "coverage_lines": 449,
+    "coverage_head": [
+      "Warning: There are 448 unconstrained endpoints.",
+      "  stripe[0].mem.gen_banks[0].gen_sub_macro[0].u_sram_macro.gen_asap7_word.u_asap7_ram_hi/addr_in[10]",
+      "  stripe[0].mem.gen_banks[0].gen_sub_macro[0].u_sram_macro.gen_asap7_word.u_asap7_ram_hi/addr_in[7]"
+    ],
+    "sha256": {
+      "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+      "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+      "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+      "groq_native_kv_mapped.v": "078261ccce69b3128a26e173031c417ed34d3bbec169736de9044d6cab3dea5c",
+      "global.sdc": "b2dd6aa91a518676af0ede540ae22bb08145c8c267913372ed2b305957d28ab9",
+      "global.odb": "71b495dcfa90c8f5a5bf75098ec9ca8b105f1a6af3cba91aac2551cb6501ac5b",
+      "openroad.log": "e31f762b5db343fed2fcca79a492aafc2c603bd3d41cf9c42795e578c72889c6",
+      "routed_netlist.v": "95ca9220b3e4291ad19168392fcaa3c5f347aa60e69d2747fdf85ef237202dcf",
+      "setup_coverage.rpt": "7f3473636470b65bc635c59523854d7ecf4408acd804c7817336337511bcaa93",
+      "limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host": "rgsver / node02",
+    "threads": 6,
+    "cpuset": "38-43",
+    "vcs": {
+      "version": "X-2025.06-SP1_Full64",
+      "sdf": false,
+      "delay": "default",
+      "passed": "KV_GATE_PASS rows=512 writes=1536 reads=1536 bits=786432",
+      "negative": "KV mismatch pass=0 addr=0",
+      "TFIPC": 80,
+      "sha256": {
+        "compile.log": "775ac43c9b57685afa88466c149d6b21dd7aa2e840fee495991a520a6a24d118",
+        "sim.log": "fe6e3fc2170f53e03ebd75ff2485623850daa2a289dad758d3a48a6179a3fa67",
+        "negative.log": "cc75c9cf14e804afda4942f9ba944438aba726894b80e4a0b9a3fe8852468db6"
+      }
+    },
+    "bank_select": {
+      "group": 8,
+      "driver_copies": 856,
+      "register_copies": 500,
+      "original_max_fanout": 1152,
+      "new_max_fanout": 9,
+      "checked_source_pins": 4612,
+      "drivers": [
+        "_1747_",
+        "_1748_",
+        "_1749_",
+        "_1751_",
+        "_1752_",
+        "_1753_",
+        "_0008_",
+        "_0009_",
+        "_0018_",
+        "_0019_"
+      ],
+      "source": "e116422a9684110786271efe2f8f2bdbd5cea2bfac16cbf7929ee6ffbaeeb615",
+      "result": "078261ccce69b3128a26e173031c417ed34d3bbec169736de9044d6cab3dea5c"
+    },
+    "trial_tcl": "d90cd65c5c336aae0f1811967e13eaa68bacf18c8044b51319300e2a90184fbd"
+  },
+  "kv": {
+    "top": "groq_native_kv",
+    "tie_audit": {
+      "low_pins": 448,
+      "high_padding": 192,
+      "address_padding": 256,
+      "unclassified": 0,
+      "pin_driver_sha256": "27e16db7c8f5a0687ae76e55d007005610b6b5372a67233d469f6a822fc394c2",
+      "routed_sha256": "c3031b914e1f9a607c9f83e36450aae6b73025c05ff2e62fc88be581d3dadae8"
+    },
+    "backend": "v2.0-17598-ga008522d8",
+    "period_ns": 2.0,
+    "stage": "global routing with estimated parasitics",
+    "checkpoint": "KV global route with hold ECO and second GRT",
+    "sram_timing": "same TT table for both standard cell corners",
+    "macros": 64,
+    "die_um": [
+      459.0,
+      752.76
+    ],
+    "overflow": [
+      0,
+      0,
+      0
+    ],
+    "wirelength_um": 1008228,
+    "warnings": {
+      "STA-1212": 20
+    },
+    "paths": {
+      "tt_setup": {
+        "slack_ps": 17.1002,
+        "status": "MET",
+        "nonpositive_paths": 0
+      },
+      "tt_hold": {
+        "slack_ps": 58.2739,
+        "status": "MET",
+        "nonpositive_paths": 0
+      },
+      "ss_setup": {
+        "slack_ps": -676.538,
+        "status": "VIOLATED",
+        "nonpositive_paths": 513
+      },
+      "ss_hold": {
+        "slack_ps": 45.7278,
+        "status": "MET",
+        "nonpositive_paths": 0
+      }
+    },
+    "electrical": {
+      "max slew": 0,
+      "max capacitance": 0
+    },
+    "coverage_lines": 449,
+    "coverage_head": [
+      "Warning: There are 448 unconstrained endpoints.",
+      "  stripe[0].mem.gen_banks[0].gen_sub_macro[0].u_sram_macro.gen_asap7_word.u_asap7_ram_hi/addr_in[10]",
+      "  stripe[0].mem.gen_banks[0].gen_sub_macro[0].u_sram_macro.gen_asap7_word.u_asap7_ram_hi/addr_in[7]"
+    ],
+    "sha256": {
+      "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+      "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+      "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+      "groq_native_kv_mapped.v": "078261ccce69b3128a26e173031c417ed34d3bbec169736de9044d6cab3dea5c",
+      "global.sdc": "8837ec71f13977a08ea32725958aefd3c124e2bad1856ff329731d9029b12df9",
+      "global.odb": "bdaa23d572f587f389ab9432e65f70c33620516f5333cc1d1aa628b844862cd8",
+      "openroad.log": "21ed6e386d06252cadc9a9f013a42a31c5aab19508e664175a4d6b6613d1dd47",
+      "base/global.sdc": "b2dd6aa91a518676af0ede540ae22bb08145c8c267913372ed2b305957d28ab9",
+      "base/global.odb": "71b495dcfa90c8f5a5bf75098ec9ca8b105f1a6af3cba91aac2551cb6501ac5b",
+      "eco.tcl": "06be4cf3435dc7ab4af0204c49bffb5d6a33c19028d0190a0fbb32621075a6e5",
+      "metrics.tcl": "381d0a1c40a16b38c8c67d235603a63d5e482e98150d68e527a632f276ddd66f",
+      "routed_netlist.v": "c3031b914e1f9a607c9f83e36450aae6b73025c05ff2e62fc88be581d3dadae8",
+      "setup_coverage.rpt": "7f3473636470b65bc635c59523854d7ecf4408acd804c7817336337511bcaa93",
+      "limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host": "rgsver / node02",
+    "threads": 4,
+    "cpuset": "38-41",
+    "vcs": {
+      "version": "X-2025.06-SP1_Full64",
+      "sdf": false,
+      "delay": "default",
+      "passed": "KV_GATE_PASS rows=512 writes=1536 reads=1536 bits=786432",
+      "negative": "KV mismatch pass=0 addr=0",
+      "TFIPC": 80,
+      "sha256": {
+        "compile.log": "31444bd6db961e514d099d7e4f91ab5c64efcead7552937c1ee32c0a5fa244ad",
+        "sim.log": "ace3d3f70ed91538676c6c5a5f0b7ca5c27bc54386601e627337722726b09991",
+        "negative.log": "3faac6258ac9d98ab571b693cd3f9dde286121e2a34d6097a995a70192c5db75"
+      }
+    },
+    "bank_select": {
+      "group": 8,
+      "driver_copies": 856,
+      "register_copies": 500,
+      "original_max_fanout": 1152,
+      "new_max_fanout": 9,
+      "checked_source_pins": 4612,
+      "drivers": [
+        "_1747_",
+        "_1748_",
+        "_1749_",
+        "_1751_",
+        "_1752_",
+        "_1753_",
+        "_0008_",
+        "_0009_",
+        "_0018_",
+        "_0019_"
+      ],
+      "source": "e116422a9684110786271efe2f8f2bdbd5cea2bfac16cbf7929ee6ffbaeeb615",
+      "result": "078261ccce69b3128a26e173031c417ed34d3bbec169736de9044d6cab3dea5c"
+    }
+  }
+}

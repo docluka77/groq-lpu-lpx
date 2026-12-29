@@ -157,7 +157,13 @@ def record(root, platform, *, slot_parent=False):
         for line in (root/"base.sha256").read_text().splitlines():
             value, filename = line.split(maxsplit=1)
             require(file_hash(Path(filename)) == value, "checkpoint drift")
-            hashes[Path(filename).name] = value
+            # A reroute consumes and produces global.odb and global.sdc.
+            # Preserve the final digests under their literal file names.
+            name = Path(filename).name
+            if name in hashes and hashes[name] != value:
+                name = "base/" + name
+            require(name not in hashes or hashes[name] == value, "conflicting checkpoint names")
+            hashes[name] = value
     for filename in ("routed_netlist.v","setup_coverage.rpt","limits.rpt"):
         hashes[filename] = file_hash(root/filename)
     ties = verify_ties(root, coverage) if top=="groq_native_params" else None

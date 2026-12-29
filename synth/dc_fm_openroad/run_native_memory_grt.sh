@@ -8,7 +8,7 @@ src=$(realpath "${2:?mapped Verilog from the checked extraction or specialized K
 out=$(realpath -m "${3:?new run root}")
 mode=${4:-tree}
 case "$part:$mode" in
-    lmem:tree|lmem7w:tree|kv:specialized|lmem:replicas|kv:replicas) ;;
+    lmem:tree|lmem7w:tree|kv:specialized|lmem:replicas|kv:replicas|lmem:wrapper) ;;
     *) echo "unsupported map or mode" >&2; exit 2 ;;
 esac
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 MAKEFLAGS=-j1
@@ -26,7 +26,11 @@ else
     test "$(grep -c '^  fakeram7_2048x39 ' "$src")" = 64
     test "$(grep -c '^module .*groq_sram_ecc_secded' "$src")" = 8
 fi
-if [[ $mode == replicas ]]; then
+if [[ $mode == wrapper ]]; then
+    python3 -B "$F/native_select_replicas.py" "$base" local.v 8 >replicas.json
+    python3 -B "$F/native_select_replicas.py" local.v "$u/${top}_mapped.v" 4 --wrapper >wrapper.json
+    mode=replicas
+elif [[ $mode == replicas ]]; then
     python3 -B "$F/native_select_replicas.py" "$base" "$u/${top}_mapped.v" 8 >replicas.json
 else
     cp "$base" "$u/${top}_mapped.v"

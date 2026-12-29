@@ -7,27 +7,37 @@ cell = re.compile(r'^  (\w+)_ASAP7_75t_R (\w+) \(\n(.*?)^  \);\n',re.M|re.S)
 pin = re.compile(r'\.(\w+)\(([^)]+)\)')
 def require(b,k):
     if not b:raise ValueError(k)
-def build(text,step):
-    top,=re.findall(r'^module groq_native_(?:lmem(?:7w)?|kv)\(.*?^endmodule',text,re.S|re.M)
+def build(text,step,wrapper=False):
+    module = r'\\groq_sram_macro_sp\$[^\n]*? ' if wrapper else r'groq_native_(?:lmem(?:7w)?|kv)'
+    top,=re.findall(r'^module '+module+r'\(.*?^endmodule',text,re.S|re.M)
+    prefix = 'local_sram' if wrapper else 'local_sel'
     iskv=top.startswith('module groq_native_kv')
-    require('local_sel' not in top and step>0,'invalid map')
+    require(prefix not in top and step>0,'invalid map')
     defs={}
     for m in cell.finditer(top):
         pins=dict(pin.findall(m[3]))
         if m[1].startswith('DFF'):
             port='QN'
         else:port='Y'
+        if port not in pins and wrapper: continue
         require(pins[port] not in defs, m[2])
         defs[pins[port]]=m
-    roots=[y for y,m in defs.items() if m[1].startswith('DFF') and
-           (iskv and y!='_1750_' or not iskv and '.D(rd_req_bank[' in m[3])]
-    require(len(roots)==(6 if iskv else 2),'bank registers')
-    drivers=roots[:]
-    for y,m in defs.items():
-        if m[1].startswith(('INV','AND2')) and top.count('('+y+')')>100:
-            if all(val in roots for k,val in pin.findall(m[3]) if k!='Y'):
-                drivers.append(y)
-    require(len(drivers)==(10 if iskv else 4),'decode network')
+    if wrapper:
+        roots=['_1233_','_1234_']
+        drivers=roots+['_0865_','_0866_']
+        require(all(defs[y][1].startswith("DFF") for y in roots),'spare and clamp registers')
+        require(all(defs[y][1].startswith("INV") and pin.findall(defs[y][3])[0][1] in roots
+                    for y in drivers[2:]),'local inversions')
+    else:
+        roots=[y for y,m in defs.items() if m[1].startswith('DFF') and
+               (iskv and y!='_1750_' or not iskv and '.D(rd_req_bank[' in m[3])]
+        require(len(roots)==(6 if iskv else 2),'bank registers')
+        drivers=roots[:]
+        for y,m in defs.items():
+            if m[1].startswith(('INV','AND2')) and top.count('('+y+')')>100:
+                if all(val in roots for k,val in pin.findall(m[3]) if k!='Y'):
+                    drivers.append(y)
+        require(len(drivers)==(10 if iskv else 4),'decode network')
     nets=set(drivers)
     def inputs(m):
         return [val for k,val in pin.findall(m[3]) if k not in ('Y','QN') and val in nets]
@@ -45,7 +55,7 @@ def build(text,step):
         if g==0:return y
         if (y,g) in names:return names[y,g]
         m=defs[y]
-        z='local_sel_'+str(drivers.index(y))+'_'+str(g)
+        z=prefix+'_'+str(drivers.index(y))+'_'+str(g)
         names[y,g]=z
         wires.append('  wire '+z+';\n')
         s=m[0].replace(' '+m[2]+' (',' drv_'+z+' (').replace('('+y+')','('+z+')')
@@ -70,7 +80,7 @@ def build(text,step):
     # Check cloned cells independently, including both asynchronous controls.
     reverse={v:k[0] for k,v in names.items()}
     def collapse(s):
-        return re.sub(r'local_sel_\d+_\d+',lambda m:reverse[m[0]],s)
+        return re.sub(prefix+r'_\d+_\d+',lambda m:reverse[m[0]],s)
     require(collapse(body)==top,'changed original pins')
     for s in new:
         m=cell.fullmatch(s)
@@ -85,7 +95,13 @@ def build(text,step):
             checked_source_pins=sum(n.values()),drivers=drivers)
 if __name__=='__main__':
     src,dst=map(Path,sys.argv[1:3])
-    new,rec=build(src.read_text(),int(sys.argv[3]))
+    wrapper=sys.argv[4:]==['--wrapper']
+    require(wrapper or len(sys.argv)==4,'unknown mode')
+    if wrapper:
+        require(sha256(src.read_bytes()).hexdigest() ==
+                '2e4bcd632360c434af9490d1f374b7350b368f679818fdb093cbc1ccd07a2854',
+                'review wrapper names on a changed mapping')
+    new,rec=build(src.read_text(),int(sys.argv[3]),wrapper)
     with dst.open('x') as f:f.write(new)
     rec.update(source=sha256(src.read_bytes()).hexdigest(),result=sha256(dst.read_bytes()).hexdigest())
     print(json.dumps(rec,indent=2))
