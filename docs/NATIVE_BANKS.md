@@ -2399,3 +2399,41 @@ test -x simv_bound
 python3 -B "$REPO/synth/dc_fm_openroad/native_memory_link.py" \
     "$PWD" "$ASAP7_PDK" groq_native_cluster.v
 ```
+
+## LPU MEM clock groups
+
+The [two reroutes](native_lmem_group.json) start from the replicated
+wrapper checkpoint in [Memory hold repair](#memory-hold-repair).
+The mapped logic, sixteen macros, 2 ns clock and 200 ps I/O budgets
+stay fixed. The first ECO assigned 1,144 sinks to 88 local groups,
+legalized the cells and repaired hold. Two launch registers still
+dominated SS setup. Reconnecting `drv_local_sel_0_7` and
+`u_rd_agu/_1545_` to earlier branches shifted the worst path to SRAM
+read bit 14 in bank 2, submacro 1, through ECC to `stream_out_data[74]`.
+
+| Standalone LPU MEM | TT setup / hold (ps) | SS setup / hold (ps) | SS nonpositive setup paths |
+| --- | ---: | ---: | ---: |
+| Replicated wrapper | +327.34 / +42.42 | −216.22 / +31.92 | 160 |
+| Local clock groups | +401.48 / +55.68 | −115.01 / +16.03 | 37 |
+| Two launch branches | +395.63 / +55.68 | −96.44 / +16.03 | 33 |
+
+Both reroutes have zero slew and capacitance violations and zero GRT
+overflow. All 1,889 flop and 16 macro clocks trace to the input through
+noninverting buffers. All 64 uncovered endpoints are address or data
+padding pins driven by tie-low cells. Default-delay VCS X-2025.06-SP1
+checked 4,096 words, 524,288 bits and 144 SECDED cases per export. A
+flipped write failed at row zero on both. Each compile emitted 102
+warnings. OpenROAD emitted 20 STA-1212 warnings per reroute. These
+are predictive global-route estimates with the same TT SRAM tables
+under both standard-cell corners. The previously linked cluster still
+uses the replicated wrapper. No SDF or parent timing is implied.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+bash "$flow/run_native_lmem_group.sh" "$wrapper" "$run/group" group
+bash "$flow/run_native_lmem_group.sh" "$run/group/native_lmem" "$run/launch" launch
+python3 -B "$flow/native_lmem_receipt.py" "$wrapper" \
+    "$run/group/native_lmem" "$run/group/gate" group
+python3 -B "$flow/native_lmem_receipt.py" "$run/group/native_lmem" \
+    "$run/launch/native_lmem" "$run/launch/gate" launch
+```
