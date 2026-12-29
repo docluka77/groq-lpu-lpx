@@ -95,6 +95,14 @@ def bindings(path, log):
 
 
 def audit(path, base):
+    require(digest(path/"outer.v") == digest(base/"outer.v"), "uncut gate drift")
+    expected = original(base)
+    require(len(expected) == SIZE, "uncut population")
+    return verify_population(path, expected)
+
+
+def verify_population(path, expected):
+    """Check every original pair and every additional arithmetic obligation."""
     hashes = {}
 
     def read(name):
@@ -102,9 +110,6 @@ def audit(path, base):
         hashes[name] = digest(f)
         return f.read_text()
 
-    require(digest(path/"outer.v") == digest(base/"outer.v"), "uncut gate drift")
-    expected = original(base)
-    require(len(expected) == SIZE, "uncut population")
     log = read("fm.log")
     require(not re.search("^Error:", log, re.M) and all(x in log.splitlines() for x in
             ("OUTER_BOUNDARY_OK", "OPERATORS_BOUND 6144", "set ok [verify]")), "FM error")
@@ -122,7 +127,7 @@ def audit(path, base):
     require(re.findall(r"^Verification (\w+)", log, re.M) == [result] and
             "Only a subset" not in summary, "inconsistent result")
     matched = sum(map(int, re.findall(r"^ +(\d+) Compare points matched by", log.split("Matching Results")[-1], re.M)))
-    require(matched == SIZE+len(cuts), "match total")
+    require(matched == len(expected)+len(cuts), "match total")
     seen, invoked, states, types, sources = set(), set(), {}, {}, {}
     for state, filename in REPORTS.items():
         text = read(filename)

@@ -2437,3 +2437,40 @@ python3 -B "$flow/native_lmem_receipt.py" "$wrapper" \
 python3 -B "$flow/native_lmem_receipt.py" "$run/group/native_lmem" \
     "$run/launch/native_lmem" "$run/launch/gate" launch
 ```
+
+## Outer comparison inventory for the registered fetch pipeline
+
+The proof preparation and checker were exercised on rgsver (node02).
+Two independent preparations produced the same ordered input hashes,
+including the nine SVFs and the outer DC export with SHA-256
+`f330785607a1c741be123b36912211c1de6322f19a0a328cac5a9ac4f7655098`.
+The checker derives its expected population before inspecting any
+new passing report.
+
+| Population | Count |
+| --- | ---: |
+| Prior original pairs | 86,765 |
+| Retired independent ICU cells | −872 |
+| Registered fetch and issue cells | +1,217 |
+| New original pairs | 87,110 |
+| Arithmetic operator and matrix word cut sources | 6,144 + 1,024 |
+| Expected total for the new run | 94,278 |
+
+The 87,110 original pairs include 70,201 black-box pins, 16,714 cells
+and 195 ports. The new IMEM keeps the 32 page flops and the 27,136
+memory input pins. Every cut source requires its own passing pair.
+The checker reproduced the prior 93,933-point result from archived
+reports, rejected that report against the new population and rejected
+a single changed register name even with the old count intact. These
+are checker tests. The new expected count alone establishes no
+equivalence result. The proof uses class.db and SRAM contracts.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+NATIVE_PREPARE_ONLY=1 bash "$flow/run_native_prefetch_outer_fm.sh" \
+    "$old_outer" "$linked_tiers" "$imem_dc" "$run/prepare"
+python3 -B "$flow/test_native_prefetch_population.py" "$old_outer" "$run/prepare"
+bash "$flow/run_native_prefetch_outer_fm.sh" \
+    "$old_outer" "$linked_tiers" "$imem_dc" "$run/outer"
+python3 -B "$flow/native_prefetch_population.py" "$old_outer" "$run/outer"
+```
