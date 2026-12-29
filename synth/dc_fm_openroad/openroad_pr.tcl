@@ -318,6 +318,12 @@ if {$tech eq "sg13"} {
     # a physical driver before computing area, placing cells and timing.
     # Reproduce the saved parameter checkpoint for the separate GRT
     # diagnostic. Only that branch materializes literals after CTS.
+    set cfg_paired [expr {$top eq "groq_native_params" &&
+        [info exists ::env(OR_CFG_PAIRED)] && $::env(OR_CFG_PAIRED) eq "1"}]
+    if {$cfg_paired} {
+        source /repo/synth/dc_fm_openroad/native_cfg_placement.tcl
+        puts "NATIVE_CFG_PAIRED"
+    }
     set native_checkpoint [expr {$top eq "groq_native_params" &&
         [info exists ::env(OR_NATIVE_CHECKPOINT)] && $::env(OR_NATIVE_CHECKPOINT) eq "1"}]
     if {!$native_checkpoint && ($top eq "groq_lpu_chip_top" || [string match groq_native_* $top])} {
@@ -353,6 +359,14 @@ if {$tech eq "sg13"} {
         set margin 27.00
         set cols [expr {4*int(ceil(sqrt($n_mac*$pitch_y/$pitch_x)/4))}]
         set rows [expr {int(ceil(double($n_mac)/$cols))}]
+        if {$cfg_paired} {
+            set pitch_x 27.00
+            set pitch_y 181.44
+            set margin 13.50
+            set cols 20
+            set rows 4
+            set cfg_sites {}
+        }
         set compact [expr {$top eq "groq_native_imem" &&
             [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"}]
         if {$compact} {
@@ -377,7 +391,13 @@ if {$tech eq "sg13"} {
             if {$w>=$pitch_x || $h>=$pitch_y} {error "bad pitch for $name"}
             set col [expr {$i % $cols}]
             set row [expr {$i / $cols}]
-            if {$compact} {
+            if {$cfg_paired} {
+                lassign [native_cfg_site $name] col row
+                if {[dict exists $cfg_sites $col,$row]} {error "duplicate CFG site"}
+                dict set cfg_sites $col,$row $name
+                set x [expr {$margin+$col*$pitch_x+3.24}]
+                set y [expr {$margin+$row*$pitch_y+7.29}]
+            } elseif {$compact} {
                 set key [string map [list "\\" ""] $name]
                 if {![regexp {^banks\[([0-7])\]\.bank[./]hard\.depth\[([0-9]+)\]\.width\[([0-3])\]\.ram$} $key _ bank page lane] ||
                     $page>=16} {error "IMEM hierarchy mismatch: $name"}
@@ -534,6 +554,7 @@ if {$tech eq "sg13"} {
     }
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
+    if {$cfg_paired} {native_cfg_ports}
     place_pins -hor_layers M4 -ver_layers M5
     if {$top eq "groq_native_imem" && $compact} {
         global_placement -density $gp_dens -bin_grid_count 128 -timing_driven \
@@ -561,7 +582,9 @@ if {$tech eq "sg13"} {
         if {[info exists ::env(IMEM_STOP_AT_SIZED)] && $::env(IMEM_STOP_AT_SIZED) eq "1"} {exit}
     }
     detailed_placement
-    if {[string match groq_native_* $top]} {
+    if {$cfg_paired} {
+        native_cfg_clock
+    } elseif {[string match groq_native_* $top]} {
         clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R \
             -buf_list {BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R} -obstruction_aware \
             -sink_clustering_enable -sink_clustering_size 4 -sink_clustering_max_diameter 65
@@ -582,7 +605,7 @@ if {$tech eq "sg13"} {
         report_tns -digits 4
         write_sdc $work/post_cts.sdc
         write_db $work/post_cts.odb
-        if {$native_checkpoint} {
+        if {$native_checkpoint || $cfg_paired} {
             puts "NATIVE_POST_CTS_DONE top=$top"
             exit
         }

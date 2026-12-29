@@ -1568,3 +1568,57 @@ python3 -B uvm_tb/vcs/audit_snapshot.py "$archive" "$snapshot" > "$check/replaye
 cmp "$snapshot" "$check/replayed.json"
 python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$archive/runs/"{q12_pipeline,linear_vliw,full_layer_vliw,native_layer}
 ```
+
+## Paired CFG route
+
+The [80-macro CFG result](native_cfg_paired.json) uses the same hierarchical
+gate input as the [earlier diagnostic](#hierarchical-parameter-gate-replay).
+The SDC command sets at CTS and global routing match the earlier ones,
+including the 2 ns clock and 200 ps I/O delays. No new timing exception
+was added. OpenROAD v2.0-17598-ga008522d8 estimates parasitics from global
+routing. Both corners use the same TT SRAM timing table. Only the RVT
+standard-cell libraries change between TT and SS. These results cover
+the extracted parameter block. Detailed route, extraction, SDF timing
+and full-cluster timing remain open.
+
+| Corner | Setup WNS (ps) | Hold WNS (ps) | Nonpositive max / min paths |
+|---|---:|---:|---:|
+| TT | +680.6674 | +97.0486 | 0 / 0 |
+| SS | +100.9026 | +186.6749 | 0 / 0 |
+
+Each stripe now has its two pages adjacent by lane. The four rows hold
+two stripes apiece, one on each outer edge with four central LUT replicas.
+A separate readback of the routed ODB passed placement checks and verified
+80 macro locations and the pin regions of 1,024 line outputs, 512 LUT
+outputs and the clock. The die measures 567.0 × 752.76 µm. Global routing
+reported 754,146 µm of wire and zero horizontal, vertical and total
+overflow. The max slew and capacitance reports contained zero violations.
+The 560 unconstrained endpoints were exclusively macro padding inputs,
+each driven by a separate low tie.
+
+The first compact layout still had 171 nonpositive SS setup paths and
+seven slew violations after timing repair. Pairing the pages and locating
+the outputs by stripe reduced these counts to zero in the new flow.
+The resizer keeps existing buffers during setup repair, limits signal
+wire lengths to 100 µm, and uses a 125 ps hold margin. The route log
+contains 20 STA-1212 library warnings and one RSZ-0065 short-wire warning.
+Two preparations produced byte-identical routed Verilog and equal reported
+slacks. VCS X-2025.06-SP1 with default delays passed 3,072 line,
+16,400 LUT and 17,480 DMA checks. The build had three TFIPC warnings.
+The IMEM in this bench is a companion model. The routed component is CFG.
+
+Runs used CPU 20 on node02, one thread, and container memory caps of
+10 GiB for CTS and 14 GiB for routing. Independent placement readback
+hit a 4 GiB limit and succeeded in a 10 GiB container. To replay, use
+the frozen design inputs from `33886a0` with the updated scripts in
+`synth/dc_fm_openroad` and the corresponding complete mapped cluster.
+Choose fresh output paths, with `mapped` pointing to the directory
+containing `map.sha256`.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_CFG_PAIRED=1 OR_NATIVE_MEMORY=10g OR_NATIVE_PERIOD_NS=2.00 \
+  bash "$flow/run_asap7_7nm_signoff.sh" "$RUN/cts" native_storage_mapped "$mapped" params
+OR_CFG_PAIRED=1 bash "$flow/native_route_checkpoint.sh" "$RUN/cts/native_params" "$RUN/paired"
+bash uvm_tb/vcs/native_sram/run_gate.sh params "$RUN/paired" "$RUN/paired_gate"
+```

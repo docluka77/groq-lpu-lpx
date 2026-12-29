@@ -8,6 +8,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 OUT_ROOT=$(realpath -m "${1:-$GROQ_RUNS/asap7_signoff_true}")
 MODE="${2:-slices}"
 native_checkpoint=0
+paired=${OR_CFG_PAIRED:-0}
+if [[ $paired == 1 ]]; then
+  [[ $MODE == native_storage_mapped && ${4:-} == params && ${OR_NATIVE_PERIOD_NS:-2.00} == 2.00 ]] || exit 2
+fi
 if [[ ${IMEM_STOP_AT_SIZED:-0} == 1 ]]; then
   [[ $MODE == native_storage_mapped && ${4:-} == imem && ${OR_NATIVE_PERIOD_NS:-2.00} == 2.00 ]] || exit 2
   OR_STABLE_GPL=1
@@ -94,7 +98,7 @@ run_asap7_physical() {
     --user "$(id -u):$(id -g)" \
     -v "$PD_ROOT:/pd:ro" -v "$REPO:/repo:ro" -v "$ASAP7_PDK:/asap7:ro" -v "$work:/work" \
     -e HOME=/work -e TMPDIR=/work -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -e IMEM_STOP_AT_SIZED="${IMEM_STOP_AT_SIZED:-0}" -e OR_NATIVE_CHECKPOINT="$native_checkpoint" -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
+    -e IMEM_STOP_AT_SIZED="${IMEM_STOP_AT_SIZED:-0}" -e OR_CFG_PAIRED="$paired" -e OR_NATIVE_CHECKPOINT="$native_checkpoint" -e OR_STABLE_GPL="${OR_STABLE_GPL:-0}" \
     -e OR_HOLD_MARGIN_PS="${OR_HOLD_MARGIN_PS:-0}" -e OR_THREADS="${OR_THREADS:-2}" -e OR_TECH="asap7" -e OR_ASAP7_PDK="/asap7" -e OR_TOP="$top" \
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT="/work" \
     -e OR_PERIOD_NS="$period_ns" -e OR_UTIL="$util" -e OR_REPAIR_TNS="$rep_tns" \
@@ -106,7 +110,7 @@ run_asap7_physical() {
     test -s "$work/sized.sdc" && test -s "$work/sized.odb"
     return
   fi
-  if [[ $native_checkpoint == 1 ]]; then
+  if [[ $native_checkpoint == 1 || $paired == 1 ]]; then
     grep -q '^NATIVE_POST_CTS_DONE top=groq_native_params$' "$work/openroad.log"
     test -s "$work/post_cts.sdc" && test -s "$work/post_cts.odb"
     return
@@ -228,6 +232,9 @@ PYCOUNT
   if [[ $tag == native_kv ]]; then
     sha256sum "$REPO/synth/dc_fm_openroad/native_kv_import.py" >>"$n/flow.sha256"
   fi
+  if [[ $paired == 1 ]];then
+    sha256sum "$REPO"/synth/dc_fm_openroad/native_cfg_placement.tcl >>"$n/flow.sha256"
+  fi
   if [[ $tag == native_cluster ]]; then
     sha256sum "$REPO"/synth/dc_fm_openroad/{native_cluster_import.py,native_cluster_pins.tcl,native_gate_storage.py,native_output_alias.py} >>"$n/flow.sha256"
     for unit in ecc dma pcs0 pcs1 alias_ecc0 alias_div0 alias_dma0 alias_head0 alias_mxm{0,1,2} alias_pcs{0,1}; do
@@ -252,6 +259,11 @@ PYCOUNT
   grep -F "ASAP7_SRAM_FLOORPLAN macros=$expected " "$n/openroad.log"
   sha256sum --quiet -c "$n/inputs.sha256" "$n/flow.sha256"
   (cd "$n"; sha256sum --quiet -c copied.sha256)
+  if [[ $paired == 1 ]];then
+    grep -qx NATIVE_CFG_PAIRED "$n/openroad.log"
+    echo ASAP7_NATIVE_CFG_CTS
+    exit 0
+  fi
   if [[ $tag == native_imem && ${IMEM_STOP_AT_SIZED:-0} == 1 ]]; then
     echo ASAP7_NATIVE_IMEM_SIZED
     exit 0

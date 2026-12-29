@@ -1,0 +1,105 @@
+{
+  "top": "groq_native_params",
+  "tie_audit": {
+    "constant_padding_inputs": 560,
+    "direct_tielo_drivers": 560,
+    "unconstrained_reported": 560,
+    "other_unconstrained": 0
+  },
+  "backend": "v2.0-17598-ga008522d8",
+  "period_ns": 2.0,
+  "stage": "global routing with estimated parasitics",
+  "checkpoint": "paired CFG 80 macros with setup and hold repair",
+  "sram_timing": "same TT table for both standard cell corners",
+  "macros": 80,
+  "die_um": [
+    567.0,
+    752.76
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 754146,
+  "warnings": {
+    "RSZ-0065": 1,
+    "STA-1212": 20
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": 680.6674,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "tt_hold": {
+      "slack_ps": 97.0486,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_setup": {
+      "slack_ps": 100.9026,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_hold": {
+      "slack_ps": 186.6749,
+      "status": "MET",
+      "nonpositive_paths": 0
+    }
+  },
+  "electrical": {
+    "max slew": 0,
+    "max capacitance": 0
+  },
+  "coverage_lines": 561,
+  "coverage_head": [
+    "Warning: There are 560 unconstrained endpoints.",
+    "  replica[0].bank/hard.depth[0].width[0].ram/wd_in[32]",
+    "  replica[0].bank/hard.depth[0].width[0].ram/wd_in[33]"
+  ],
+  "sha256": {
+    "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+    "groq_native_params_mapped.v": "c833e78a0e40856f5f230cb9927d5c07f2363cbe90673284706f3fbf84b423b8",
+    "global.sdc": "9c81f4feca64e96e3da83034ce4e88ffdb335fc963aed8aa453391e4886ea139",
+    "global.odb": "c4cf4461a6089f1790b9ea6570c62681d9a15847566529f51ac27c2bdc276b5e",
+    "openroad.log": "d6ec596760ec700b306d0342503531c5ad0fdf73e6653486866adf243f11e0fe",
+    "post_cts.odb": "3b6fe43504822b3b525121c1b901f57eebf6f1f6a243c82803781b6b2017508d",
+    "post_cts.sdc": "e62ba1a80079a46c898595835ccd869fd3705cb5d0d606c1cd70e17011ca252c",
+    "native_cfg_repair.tcl": "dc252eeedcbcf03924b4b9867e61df76a29710f262b7e7a377f58bc535d8495d",
+    "checkpoint.tcl": "7fcad584fdbe7499615c23d7a49c5d77ad3281d13106913a320b7ec13442b79a",
+    "routed_netlist.v": "133c332263a0c455e006dfa10a4f639ba12009a499f0962be60fdc242261ecf0",
+    "setup_coverage.rpt": "8f8f25ed729f7ed77e7b4978fdadf18103db247ada4f99cf2f498b310c038d0a",
+    "limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "host": "rgsver / node02",
+  "cpu": 20,
+  "threads": 1,
+  "container_limits_gib": {
+    "cts": 10,
+    "global_route": 14,
+    "readback": 10
+  },
+  "input_scope": "groq_native_params hierarchical extraction from 33886a0 flow",
+  "input_sha256": "c833e78a0e40856f5f230cb9927d5c07f2363cbe90673284706f3fbf84b423b8",
+  "constraints_equal_to_unpaired": true,
+  "ordered_sdc_sha256": "827d03bbcea608e99882fa796926bdb1c84f06d3a3acec29c4a264642dd6fb96",
+  "same_routed_verilog_in_two_runs": true,
+  "independent_readback": {
+    "log_sha256": "790f9627399e948a050b47ed4d028509dbc2d6c196d7944fec2d039061216bb4",
+    "macro_locations_um": 80,
+    "pin_regions": 1537,
+    "site_and_region_violations": 0
+  },
+  "gate": {
+    "simulator": "VCS X-2025.06-SP1 Full64",
+    "delays": "default, no SDF",
+    "design": "params",
+    "summary": "BANK_PASS imem=32768 lines=3072 lut=16400 dma=17480",
+    "TFIPC": 3,
+    "sim_sha256": "fc50a4e60e69692167d7eed7710d53f07a307e69d5284707af681263e1027150",
+    "compile_sha256": "cc813561dc214dc8c4f9a423fda4ae1d23b29cbca301909c420e6aada1827c61"
+  }
+}
