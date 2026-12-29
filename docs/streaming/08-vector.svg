@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">One snapshot supplies three consecutive byte planes</title><desc id="desc">VXM opcode 9 with precision code 7 selects an accumulator byte. All 16 lanes run in parallel.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">08     /     VECTOR DATAPATH</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">One snapshot supplies three consecutive byte planes</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">Chip 0   /   loaded IMEM and pre-edge samples   /   seed 9103</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="151.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    VXM   ·   LEGACY ONE-CYCLE OUTPUT</text>
+<path d="M293.00,211.50 L320.00,211.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M327,211.5l-11,-6v12z" fill="#38566B"/>
+<path d="M582.00,211.50 L609.00,211.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M616,211.5l-11,-6v12z" fill="#38566B"/>
+<path d="M871.00,211.50 L898.00,211.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M905,211.5l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="171.00" width="253.00" height="81.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="166.50" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">MXM W or E</text>
+<text x="166.50" y="232.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">valid  ·  16 × 32</text>
+<rect x="329.00" y="171.00" width="253.00" height="81.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="455.50" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Snapshot select</text>
+<text x="455.50" y="232.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">imm[9]  ·  W / E</text>
+<rect x="618.00" y="171.00" width="253.00" height="81.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="744.50" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">16 byte selectors</text>
+<text x="744.50" y="232.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">ACC_BYTE  ·  op 9</text>
+<rect x="907.00" y="171.00" width="253.00" height="81.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="1033.50" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">128-bit result</text>
+<text x="1033.50" y="232.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">W3  ·  next cycle</text>
+<text x="40.00" y="294.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Issue</text>
+<text x="141.00" y="294.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Immediate</text>
+<text x="313.00" y="294.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Source</text>
+<text x="558.00" y="294.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Emit</text>
+<text x="685.00" y="294.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">128 bits      lane 15 → lane 0</text>
+<text x="66.00" y="326.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">26</text>
+<text x="145.00" y="326.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">0x0100</text>
+<text x="313.00" y="326.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">W + W1 valid</text>
+<text x="579.00" y="326.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">27</text>
+<text x="683.00" y="326.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">E3D67B9B71A45FA053F9A82A75FA6B95</text>
+<text x="66.00" y="359.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">27</text>
+<text x="145.00" y="359.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">0x0520</text>
+<text x="313.00" y="359.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">W snapshot</text>
+<text x="579.00" y="359.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">28</text>
+<text x="683.00" y="359.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#006E68">4F0AFB2FFA4B1EDA2DCAD237CF36FCFD</text>
+<text x="66.00" y="392.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">28</text>
+<text x="145.00" y="392.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">0x0540</text>
+<text x="313.00" y="392.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">W snapshot</text>
+<text x="579.00" y="392.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">29</text>
+<text x="683.00" y="392.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#9D4A16">0000FF00FF0000FF00FFFF00FF00FFFF</text>
+<path d="M40.00,401.00 L1160.00,401.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="66.00" y="425.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">29</text>
+<text x="145.00" y="425.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">0x0700</text>
+<text x="313.00" y="425.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">E snapshot</text>
+<text x="579.00" y="425.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">30</text>
+<text x="683.00" y="425.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">4F14363421B0EAE51141C46C8A38D880</text>
+<text x="66.00" y="458.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">30</text>
+<text x="145.00" y="458.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">0x0720</text>
+<text x="313.00" y="458.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">E snapshot</text>
+<text x="579.00" y="458.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">31</text>
+<text x="683.00" y="458.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#006E68">5668A2A5993EFA14F33CE413F525F6FD</text>
+<text x="66.00" y="491.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">31</text>
+<text x="145.00" y="491.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">0x0740</text>
+<text x="313.00" y="491.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">E snapshot</text>
+<text x="579.00" y="491.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="400" fill="#102F46">32</text>
+<text x="683.00" y="491.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#9D4A16">0000FFFFFF00FF00FF00FF00FF00FFFF</text>
+<path d="M40.00,520.00 L1160.00,520.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="552.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    FIRST LOW BYTE BY LANE</text>
+<text x="1160.00" y="552.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">lane 0 occupies bits [7:0]</text>
+<text x="74.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">0</text>
+<rect x="40.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#D9F1ED" stroke="none" stroke-width="1"/>
+<text x="74.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#006E68">95</text>
+<text x="144.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">1</text>
+<rect x="110.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="144.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">6B</text>
+<text x="214.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">2</text>
+<rect x="180.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="214.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">FA</text>
+<text x="284.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">3</text>
+<rect x="250.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="284.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">75</text>
+<text x="354.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">4</text>
+<rect x="320.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="354.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">2A</text>
+<text x="424.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">5</text>
+<rect x="390.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="424.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">A8</text>
+<text x="494.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">6</text>
+<rect x="460.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="494.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">F9</text>
+<text x="564.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">7</text>
+<rect x="530.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="564.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">53</text>
+<text x="634.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">8</text>
+<rect x="600.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="634.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">A0</text>
+<text x="704.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">9</text>
+<rect x="670.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="704.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">5F</text>
+<text x="774.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">10</text>
+<rect x="740.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="774.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">A4</text>
+<text x="844.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">11</text>
+<rect x="810.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="844.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">71</text>
+<text x="914.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">12</text>
+<rect x="880.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="914.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">9B</text>
+<text x="984.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">13</text>
+<rect x="950.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="984.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">7B</text>
+<text x="1054.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">14</text>
+<rect x="1020.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="1054.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">D6</text>
+<text x="1124.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">15</text>
+<rect x="1090.00" y="592.00" width="67.00" height="39.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="1124.00" y="618.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#255C9C">E3</text>
+</svg>

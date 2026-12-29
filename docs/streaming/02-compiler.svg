@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">A static schedule becomes 64 instruction images</title><desc id="desc">The compiler checks the unrolled grid and compares every compressed word after reassembly.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">02     /     COMPILER AND MEMORY</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">A static schedule becomes 64 instruction images</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">VCS X-2025.06-SP1   /   prog_cluster   /   seed 9103   /   8566f04</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="151.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    STORIES260K   ·   THREE LINEAR WORKLOADS</text>
+<path d="M288.00,213.00 L321.00,213.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M328,213.0l-11,-6v12z" fill="#38566B"/>
+<path d="M578.00,213.00 L611.00,213.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M618,213.0l-11,-6v12z" fill="#38566B"/>
+<path d="M868.00,213.00 L901.00,213.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M908,213.0l-11,-6v12z" fill="#38566B"/>
+<path d="M288.00,494.50 L321.00,494.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M328,494.5l-11,-6v12z" fill="#38566B"/>
+<path d="M578.00,494.50 L611.00,494.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M618,494.5l-11,-6v12z" fill="#38566B"/>
+<path d="M868.00,494.50 L901.00,494.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M908,494.5l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="172.00" width="248.00" height="82.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="164.00" y="206.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">INT8 inputs</text>
+<text x="164.00" y="233.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">4 × 64 activations</text>
+<rect x="330.00" y="172.00" width="248.00" height="82.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="454.00" y="206.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">Place tiles</text>
+<text x="454.00" y="233.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">5 dual-MXM tiles</text>
+<rect x="620.00" y="172.00" width="248.00" height="82.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="744.00" y="206.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Schedule</text>
+<text x="744.00" y="233.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">273 × 8 × 8 slots</text>
+<rect x="910.00" y="172.00" width="248.00" height="82.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="1034.00" y="206.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Encode</text>
+<text x="1034.00" y="233.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">6,592 words</text>
+<rect x="40.00" y="452.00" width="248.00" height="85.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="164.00" y="488.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">MEM W  ·  PC 2</text>
+<text x="164.00" y="515.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">read row 0 … 15</text>
+<rect x="330.00" y="452.00" width="248.00" height="85.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="454.00" y="488.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">3 hops east</text>
+<text x="454.00" y="515.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">channel E3</text>
+<rect x="620.00" y="452.00" width="248.00" height="85.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="744.00" y="488.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">MXM W  ·  PC 2</text>
+<text x="744.00" y="515.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">load B0, rows 0 … 15</text>
+<rect x="910.00" y="452.00" width="248.00" height="85.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="1034.00" y="488.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">MXM W  ·  PC 4</text>
+<text x="1034.00" y="515.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">execute at t23</text>
+<text x="40.00" y="303.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">GRID SLOTS</text>
+<text x="40.00" y="336.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#255C9C">17,472</text>
+<text x="323.00" y="303.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">NON-NOP ENTRIES</text>
+<text x="323.00" y="336.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#006E68">6,408</text>
+<text x="615.00" y="303.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">LOOPS EMITTED</text>
+<text x="615.00" y="336.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#9D4A16">32</text>
+<text x="904.00" y="303.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">MAXIMUM DEPTH</text>
+<text x="904.00" y="336.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#724884">215 words</text>
+<text x="40.00" y="377.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">The scheduler checks stream arrivals, bank conflicts and destination use before loop encoding.</text>
+<path d="M40.00,403.00 L1160.00,403.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="431.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    WEIGHT LOOP   ·   CHIP 0</text>
+<rect x="44.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="76.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t6</text>
+<text x="76.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">12</text>
+<rect x="114.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="146.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t7</text>
+<text x="146.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">21</text>
+<rect x="184.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="216.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t8</text>
+<text x="216.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">FC</text>
+<rect x="254.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="286.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t9</text>
+<text x="286.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">08</text>
+<rect x="324.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="356.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t10</text>
+<text x="356.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">0B</text>
+<rect x="394.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="426.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t11</text>
+<text x="426.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">F0</text>
+<rect x="464.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="496.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t12</text>
+<text x="496.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">0F</text>
+<rect x="534.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="566.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t13</text>
+<text x="566.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">FC</text>
+<rect x="604.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="636.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t14</text>
+<text x="636.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">A3</text>
+<rect x="674.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="706.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t15</text>
+<text x="706.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">87</text>
+<rect x="744.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="776.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t16</text>
+<text x="776.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">F5</text>
+<rect x="814.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="846.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t17</text>
+<text x="846.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">05</text>
+<rect x="884.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="916.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t18</text>
+<text x="916.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">32</text>
+<rect x="954.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="986.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t19</text>
+<text x="986.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">33</text>
+<rect x="1024.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="1056.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t20</text>
+<text x="1056.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">C1</text>
+<rect x="1094.00" y="557.00" width="65.00" height="32.00" rx="2" fill="#FFE9DA" stroke="none" stroke-width="1"/>
+<text x="1126.50" y="578.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#9D4A16">t21</text>
+<text x="1126.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">0C</text>
+<text x="40.00" y="644.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">Row pointer advances while PC 2 repeats. Hex bytes show column 0 in load order.</text>
+</svg>

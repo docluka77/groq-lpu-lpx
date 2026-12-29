@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Higher MXM power, lower energy per program</title><desc id="desc">OpenSTA estimates for two isolated cell netlists replayed with measured chip 0 input vectors.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">16     /     ACTIVITY-BASED POWER</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Higher MXM power, lower energy per program</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">ASAP7 RVT   /   TT 0.70 V, 25 °C   /   10 ns clock   /   no routed parasitics</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="150.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    CHIP 0   ·   TWO ISOLATED NETLISTS</text>
+<text x="1160.00" y="150.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">VCS activity   →   OpenSTA power estimate</text>
+<text x="40.00" y="195.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#102F46">West MXM</text>
+<text x="584.00" y="195.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">128,292 cells   ·   431,712 pins</text>
+<text x="40.00" y="238.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Mean power</text>
+<text x="584.00" y="238.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">0 – 6.4 mW</text>
+<text x="40.00" y="273.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#255C9C">Dual  /  II 2</text>
+<rect x="178.00" y="252.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="178.00" y="252.00" width="196.53" height="27.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="582.00" y="273.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">4.3978</text>
+<text x="40.00" y="315.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#724884">Single  /  II 2</text>
+<rect x="178.00" y="294.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="178.00" y="294.00" width="270.35" height="27.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="582.00" y="315.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">6.0499</text>
+<text x="40.00" y="357.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">Dual  /  II 1</text>
+<rect x="178.00" y="336.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="178.00" y="336.00" width="254.85" height="27.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="582.00" y="357.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">5.7029</text>
+<text x="40.00" y="425.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Energy per run</text>
+<text x="584.00" y="425.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">0 – 20 nJ</text>
+<text x="40.00" y="460.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#255C9C">Dual  /  II 2</text>
+<rect x="178.00" y="439.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="178.00" y="439.00" width="230.17" height="27.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="582.00" y="460.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">16.0958</text>
+<text x="40.00" y="502.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#724884">Single  /  II 2</text>
+<rect x="178.00" y="481.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="178.00" y="481.00" width="264.73" height="27.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="582.00" y="502.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">18.5127</text>
+<text x="40.00" y="544.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">Dual  /  II 1</text>
+<rect x="178.00" y="523.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="178.00" y="523.00" width="222.64" height="27.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="582.00" y="544.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">15.5689</text>
+<text x="616.00" y="195.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#102F46">VXM</text>
+<text x="1160.00" y="195.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">25,439 cells   ·   100,943 pins</text>
+<text x="616.00" y="238.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Mean power</text>
+<text x="1160.00" y="238.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">0 – 0.11 mW</text>
+<text x="616.00" y="273.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#255C9C">Dual  /  II 2</text>
+<rect x="754.00" y="252.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="754.00" y="252.00" width="247.09" height="27.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="1158.00" y="273.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">0.0950</text>
+<text x="616.00" y="315.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#724884">Single  /  II 2</text>
+<rect x="754.00" y="294.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="754.00" y="294.00" width="263.18" height="27.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1158.00" y="315.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">0.1012</text>
+<text x="616.00" y="357.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">Dual  /  II 1</text>
+<rect x="754.00" y="336.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="754.00" y="336.00" width="171.56" height="27.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="1158.00" y="357.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">0.0660</text>
+<text x="616.00" y="425.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Energy per run</text>
+<text x="1160.00" y="425.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">0 – 0.38 nJ</text>
+<text x="616.00" y="460.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#255C9C">Dual  /  II 2</text>
+<rect x="754.00" y="439.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="754.00" y="439.00" width="261.78" height="27.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="1158.00" y="460.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">0.3478</text>
+<text x="616.00" y="502.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#724884">Single  /  II 2</text>
+<rect x="754.00" y="481.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="754.00" y="481.00" width="233.13" height="27.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1158.00" y="502.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">0.3097</text>
+<text x="616.00" y="544.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">Dual  /  II 1</text>
+<rect x="754.00" y="523.00" width="286.00" height="27.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="754.00" y="523.00" width="135.58" height="27.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="1158.00" y="544.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">0.1801</text>
+<path d="M600.00,170.00 L600.00,575.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,583.00 L1160.00,583.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="614.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">At equal clock period, the dual II 1 run uses 3.27% less west-MXM energy than dual II 2.</text>
+<text x="40.00" y="645.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">The values exclude MXM E, memory, interconnect and clock-tree routing. No chip total is inferred.</text>
+</svg>

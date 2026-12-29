@@ -1,8 +1,85 @@
 # Groq LPU / TSP 与 NVIDIA Groq 3 LPX
 
-[English](README.md) · [十二图技术图解](docs/atlas/README.zh-CN.md) · [PDF 图册](docs/atlas/streaming-atlas.pdf) · [可编辑图源](docs/atlas/architecture.drawio) · [快速开始](#快速开始) · [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
+[English](README.md) · [架构与执行图解](docs/streaming/README.zh-CN.md) · [18 页 PDF](docs/streaming/stream-program.pdf) · [可编辑图源](docs/streaming/architecture.drawio) · [全部 273 拍](docs/streaming/trace.md) · [快速开始](#快速开始) · [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
 
-**一份操作数从 SRAM 出发，编译器能否预先算准它在哪一拍到达向量单元？** 这个独立复现项目用 SystemVerilog 实现张量流处理器。你可以从一条指令开始，沿着数据流核对整数结果，再从全局布线报告中找出限制时钟频率的路径。
+**一列有符号点积如何从本地 SRAM 抵达另一颗芯片？** 这套独立实现的 SystemVerilog 系统沿八个空间位置执行编译器生成的程序。跟随 VCS 记录的一份 128 位数据，可以从第 19 拍的本地读请求一直追到第 45 拍的对端读回。
+
+[![八切片次序与双向流网络](docs/streaming/01-spatial.svg)](docs/streaming/README.zh-CN.md#spatial)
+
+这里的 **144 位指令集**与时序都属于本项目。[本轮六个集群用例](docs/streaming/measurements.md)固定到 [`8566f04`](https://github.com/docluka77/groq-lpu-lpx/tree/8566f0448f83d63ff3b850439c67c897e73e0e3b)。[物理实现与模型图册](docs/atlas/README.zh-CN.md)另行记录注意力计算、历史回归和尚未闭合的 1,200 ps 时序目标。
+
+## 从机器码算到有符号整数
+
+西侧 MXM 在 PC 4 发射 `400004001003000000000000000000000017`。这条指令从东向通道 2 取数，把各列的低字节送回西向通道 1。末尾四个十六进制数字是轨迹标签 `0x0017`，即十进制 23。
+
+[![按位解码六个 144 位指令字](docs/streaming/03-decode.svg)](docs/streaming/README.zh-CN.md#schedule)
+
+<details>
+<summary>展开编译调度、八路 PC、双权重银行和 16×16 矩阵实值</summary>
+
+[![从静态调度到 64 份指令镜像](docs/streaming/02-compiler.svg)](docs/streaming/README.zh-CN.md#schedule)
+
+[![八路 PC 在 273 拍内的有效发射](docs/streaming/04-issue.svg)](docs/streaming/README.zh-CN.md#schedule)
+
+[![双权重银行和乘积寄存器](docs/streaming/05-banks.svg)](docs/streaming/README.zh-CN.md#matrix)
+
+[![16×16 权重、激活和第一列乘积](docs/streaming/06-matrix.svg)](docs/streaming/README.zh-CN.md#matrix)
+
+</details>
+
+第一列有 16 对有符号字节。第 1 行的乘法是 −20 × 33 = −660，乘积寄存器保存 `0xFD6C`。四层加法归约后，第 0 列得到 **−619**，在 32 位累加器中写作 `0xFFFFFD95`。
+
+[![有符号归约树与累加器二进制值](docs/streaming/07-reduction.svg)](docs/streaming/README.zh-CN.md#matrix)
+
+VXM 从快照中依次取出第 0 通道的 `95`、`FD`、`FF`，三个字节平面已经保留符号。换到 SwiGLU 用例，同一单元的字节端口输出 **−128** 时，宽端口仍保留 **−222**。
+
+<details>
+<summary>展开十六条通道的字节选择、舍入到偶数和 SwiGLU 计算</summary>
+
+[![VXM 快照与连续三个字节平面](docs/streaming/08-vector.svg)](docs/streaming/README.zh-CN.md#vector)
+
+[![六个恰好位于中点的量化样本](docs/streaming/17-rounding.svg)](docs/streaming/README.zh-CN.md#vector)
+
+[![SwiGLU 十六条通道的定点运算](docs/streaming/18-swiglu.svg)](docs/streaming/README.zh-CN.md#vector)
+
+</details>
+
+## 从本地 W3 到对端 W15
+
+第 30 拍，NIM 在 W3 看到第一个字节平面。第 45 拍，芯片 1 在 W15 读回相同的 128 位。该程序让八个源端同时发送。另一次故障注入运行利用空闲发送槽恢复了 64 个错误帧。
+
+[![从本地读请求到对端读回的逐拍依赖](docs/streaming/14-flight.svg)](docs/streaming/README.zh-CN.md#fabric)
+
+<details>
+<summary>展开双向流逐跳轨迹、八芯片路由、162 位链路帧和 CRC 恢复</summary>
+
+[![双向流的每个寄存跳点](docs/streaming/09-fabric.svg)](docs/streaming/README.zh-CN.md#fabric)
+
+[![八芯片路由矩阵与首批载荷](docs/streaming/10-cluster.svg)](docs/streaming/README.zh-CN.md#fabric)
+
+[![162 位链路帧、CRC 与扰码](docs/streaming/11-frame.svg)](docs/streaming/README.zh-CN.md#link)
+
+[![单比特翻转、否认应答和重传](docs/streaming/12-recovery.svg)](docs/streaming/README.zh-CN.md#link)
+
+</details>
+
+首个输出对应的四个有符号分片相加得到 **−619 + 875 − 7,990 + 14,360 = 6,626**。RTL 负责分片计算和跨芯片读回，主机负责按字节重建并求和。四次运行每次各有 1,280 个整数与 PyTorch 逐项一致。
+
+[![主机重建首个 QKV 输出](docs/streaming/13-reconstruct.svg)](docs/streaming/README.zh-CN.md#result)
+
+## 同一工作负载的周期与能耗
+
+三份调度使用相同的 Stories260K 投影输入。在双 MXM 配置下，字节平面的发射间隔从两拍缩至一拍，配合 920 次双银行操作，程序从 **366 拍缩至 273 拍**。计入突发间隙后，八芯片集群平均每拍读回 **3.516 个 128 位字**。
+
+[![同一工作负载的三份调度](docs/streaming/15-throughput.svg)](docs/streaming/README.zh-CN.md#rate)
+
+更短的程序让芯片 0 西侧 MXM 的平均功耗估算从 **4.398 mW 升至 5.703 mW**，整段能量估算却从 **16.096 nJ 降至 15.569 nJ**。图中采用实测开关活动、预测型 ASAP7 标准单元模型和 10 ns 测试台周期，未计入布线及芯片其余模块。
+
+[![西侧 MXM 与 VXM 的平均功耗和整段能量](docs/streaming/16-energy.svg)](docs/streaming/README.zh-CN.md#power)
+
+[功耗分项与回放检查](docs/streaming/measurements.md#gate) · [逐周期记录](docs/streaming/trace.md) · [物理图册 PDF](docs/atlas/streaming-atlas.pdf) · [物理图源](docs/atlas/architecture.drawio)
+
+## 物理实现与模型实验归档
 
 [![单 Superlane 缩存配置的全局布线引导密度和双角时序](docs/atlas/01-routing.png)](docs/atlas/README.zh-CN.md#route)
 
@@ -14,7 +91,7 @@
 | 仿真覆盖了什么 | [48 套回归](docs/atlas/suites.csv)，137 个正常用例通过，23 个指定故障被检出 | 多个测试平台的 VCS 归档 |
 | 哪些路径限制时钟 | [九轮全局布线](#验证与时序)，保留版有 1 个转换时间违例 | 单独的芯片顶层，缩小存储 |
 
-> **版本说明**　`main` 用于展示项目，并保留[早期源码](https://github.com/docluka77/groq-lpu-lpx/tree/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89)。下方命令和硬件链接固定到开发提交 [`dcb5a37`](https://github.com/docluka77/groq-lpu-lpx/tree/dcb5a3799f81e9ad3220cc0bab0c62c3d5933916)。模型集群与物理实验使用两个不同的顶层。
+> **版本说明**　`main` 用于展示项目，并保留[早期源码](https://github.com/docluka77/groq-lpu-lpx/tree/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89)。本归档的命令和硬件链接固定到开发提交 [`dcb5a37`](https://github.com/docluka77/groq-lpu-lpx/tree/dcb5a3799f81e9ad3220cc0bab0c62c3d5933916)。模型集群与物理实验使用两个不同的顶层。
 
 ## 跟踪一个操作数
 

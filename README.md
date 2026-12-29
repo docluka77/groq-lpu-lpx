@@ -1,8 +1,85 @@
 # Groq LPU / TSP & NVIDIA Groq 3 LPX
 
-[简体中文](README.zh-CN.md) · [12-figure atlas](docs/atlas/README.md) · [PDF](docs/atlas/streaming-atlas.pdf) · [Editable diagrams](docs/atlas/architecture.drawio) · [Quick start](#quick-start) · [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
+[简体中文](README.zh-CN.md) · [Architecture and execution](docs/streaming/README.md) · [18-page PDF](docs/streaming/stream-program.pdf) · [Editable diagrams](docs/streaming/architecture.drawio) · [All 273 cycles](docs/streaming/trace.md) · [Quick start](#quick-start) · [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
 
-**Can a compiler schedule a value all the way from SRAM to a vector instruction?** This independent SystemVerilog implementation lets you trace the instruction, check the integer result and inspect the physical paths that limit the clock.
+**What does it take to move one signed dot product from SRAM to a second chip?** This independent SystemVerilog implementation follows a compiler-generated instruction through eight spatial positions. A VCS trace connects each hop to a real 128-bit value, from the local read at cycle 19 to peer readback at cycle 45.
+
+[![Eight positions share a bidirectional stream fabric](docs/streaming/01-spatial.svg)](docs/streaming/README.md#spatial)
+
+The **144-bit ISA** and the timing below belong to this project. The [six new cluster runs](docs/streaming/measurements.md) use [`8566f04`](https://github.com/docluka77/groq-lpu-lpx/tree/8566f0448f83d63ff3b850439c67c897e73e0e3b). The separate [physical and model atlas](docs/atlas/README.md) covers attention, verification and the open 1,200 ps timing target.
+
+## From a machine word to a signed integer
+
+At PC 4, MXM W issues `400004001003000000000000000000000017`. The instruction selects eastbound channel 2 and returns the low bytes on westbound channel 1. The last four hex digits encode the trace tag `0x0017`, or 23.
+
+[![Six operations on the path to one readback](docs/streaming/03-decode.svg)](docs/streaming/README.md#schedule)
+
+<details>
+<summary>Inspect the compiler, all eight program counters and the double-buffered matrix unit</summary>
+
+[![A static schedule becomes 64 instruction images](docs/streaming/02-compiler.svg)](docs/streaming/README.md#schedule)
+
+[![Eight program counters across 273 cycles](docs/streaming/04-issue.svg)](docs/streaming/README.md#schedule)
+
+[![A second bank loads while the first supplies weights](docs/streaming/05-banks.svg)](docs/streaming/README.md#matrix)
+
+[![The first 256 weights and their activation vector](docs/streaming/06-matrix.svg)](docs/streaming/README.md#matrix)
+
+</details>
+
+The first column multiplies 16 signed byte pairs. The product register holds `0xFD6C` for row 1 because −20 × 33 = −660. The four addition levels give **−619** for column 0. Its 32-bit representation is `0xFFFFFD95`.
+
+[![Sixteen products reduce to one signed delta](docs/streaming/07-reduction.svg)](docs/streaming/README.md#matrix)
+
+VXM reads the snapshot and emits `95`, `FD` and `FF` in lane 0. The three planes retain the sign. In the separate SwiGLU workload, the same unit can emit **−128** on its byte port while preserving **−222** on the wider port.
+
+<details>
+<summary>Compare byte selection, round-to-even and SwiGLU across the sixteen lanes</summary>
+
+[![One snapshot supplies three consecutive byte planes](docs/streaming/08-vector.svg)](docs/streaming/README.md#vector)
+
+[![Halfway cases in the signed INT8 quantizer](docs/streaming/17-rounding.svg)](docs/streaming/README.md#vector)
+
+[![Sixteen lanes share the same SwiGLU instruction](docs/streaming/18-swiglu.svg)](docs/streaming/README.md#vector)
+
+</details>
+
+## From westbound W3 to a peer
+
+The NIM sees the first plane at t30. Chip 1 sees the same 128 bits on W15 at t45. The switch routes all eight sources concurrently in this program. A separate fault run recovers 64 bad frames in available slots.
+
+[![Twenty-seven cycles from SRAM read to peer data](docs/streaming/14-flight.svg)](docs/streaming/README.md#fabric)
+
+<details>
+<summary>Follow both stream directions, all eight destinations, the 162-bit frame and CRC recovery</summary>
+
+[![Where the first token meets each consumer](docs/streaming/09-fabric.svg)](docs/streaming/README.md#fabric)
+
+[![Eight senders rotate three planes across eight receivers](docs/streaming/10-cluster.svg)](docs/streaming/README.md#fabric)
+
+[![What travels beside the 128 payload bits](docs/streaming/11-frame.svg)](docs/streaming/README.md#link)
+
+[![A corrupted frame returns in the next free slot](docs/streaming/12-recovery.svg)](docs/streaming/README.md#link)
+
+</details>
+
+The first four signed fragments sum to **−619 + 875 − 7,990 + 14,360 = 6,626**. The host reconstructs the partials from RTL readbacks and adds them. All 1,280 outputs match PyTorch in each of four runs.
+
+[![Four signed fragments reproduce one PyTorch output](docs/streaming/13-reconstruct.svg)](docs/streaming/README.md#result)
+
+## Timing the same workload
+
+Three schedules run the same Stories260K projection inputs. With two MXMs, reducing the byte-plane interval from two cycles to one and using 920 dual-bank operations cuts the program from **366 to 273 cycles**. The cluster delivers **3.516 readback words per cycle** on average. This metric includes gaps between bursts.
+
+[![The same 960 readbacks in 93 fewer cycles](docs/streaming/15-throughput.svg)](docs/streaming/README.md#rate)
+
+The shorter run increases the estimated average power of chip 0’s west MXM from **4.398 to 5.703 mW**. Its estimated energy falls from **16.096 to 15.569 nJ**. The plots use measured switching activity and predictive ASAP7 cell models at a 10 ns testbench period. They exclude routing and the rest of the chip.
+
+[![Higher MXM power, lower energy per program](docs/streaming/16-energy.svg)](docs/streaming/README.md#power)
+
+[Power components and replay checks](docs/streaming/measurements.md#gate) · [Cycle-by-cycle ledger](docs/streaming/trace.md) · [Physical atlas PDF](docs/atlas/streaming-atlas.pdf) · [Physical diagrams](docs/atlas/architecture.drawio)
+
+## Physical implementation and model archive
 
 [![OpenROAD guide density and two-corner slack for the reduced single-superlane chip](docs/atlas/01-routing.png)](docs/atlas/README.md#route)
 
@@ -14,7 +91,7 @@
 | What did simulation check? | [48 suites](docs/atlas/suites.csv) · 137 positive cases and 23 detected faults | Archived VCS runs covering multiple testbenches |
 | What limits the clock? | [Nine global routes](#verification-and-timing) · one slew violation on the retained route | A separate chip top with reduced storage |
 
-> **Checkout guide.** `main` hosts this publication and an [earlier source tree](https://github.com/docluka77/groq-lpu-lpx/tree/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89). The examples below use [`dcb5a37`](https://github.com/docluka77/groq-lpu-lpx/tree/dcb5a3799f81e9ad3220cc0bab0c62c3d5933916). Hardware links point to that revision. The native cluster and the physical chip use different tops.
+> **Checkout guide.** `main` hosts this publication and an [earlier source tree](https://github.com/docluka77/groq-lpu-lpx/tree/f3cd4d52701f6dcc04840ee2d8d9a406255a0d89). This archive and its quick start use [`dcb5a37`](https://github.com/docluka77/groq-lpu-lpx/tree/dcb5a3799f81e9ad3220cc0bab0c62c3d5933916). Links in this section point to that revision. The native cluster and the physical chip use different tops.
 
 ## Follow one operand
 

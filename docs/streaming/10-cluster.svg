@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Eight senders rotate three planes across eight receivers</title><desc id="desc">The matrix shows logical traffic on a destination-selected switch, not physical wiring.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">10     /     EIGHT-CHIP INTERCONNECT</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Eight senders rotate three planes across eight receivers</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">VCS X-2025.06-SP1   /   prog_cluster   /   seed 9103   /   8566f04</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="152.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    LOGICAL ROUTES</text>
+<text x="1160.00" y="152.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">One directed permutation   ·   only valid sends counted</text>
+<path d="M238.00,212.00 L261.00,212.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M268,212.0l-11,-6v12z" fill="#38566B"/>
+<path d="M468.00,212.00 L491.00,212.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M498,212.0l-11,-6v12z" fill="#38566B"/>
+<path d="M698.00,212.00 L721.00,212.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M728,212.0l-11,-6v12z" fill="#38566B"/>
+<path d="M928.00,212.00 L951.00,212.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M958,212.0l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="172.00" width="198.00" height="80.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="139.00" y="205.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Local NIM</text>
+<text x="139.00" y="232.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">W3 → TX</text>
+<rect x="270.00" y="172.00" width="198.00" height="80.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="369.00" y="205.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">TX PCS</text>
+<text x="369.00" y="232.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">162 bits</text>
+<rect x="500.00" y="172.00" width="198.00" height="80.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="599.00" y="205.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Switch</text>
+<text x="599.00" y="232.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">destination</text>
+<rect x="730.00" y="172.00" width="198.00" height="80.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="829.00" y="205.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">RX PCS</text>
+<text x="829.00" y="232.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">CRC check</text>
+<rect x="960.00" y="172.00" width="198.00" height="80.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="1059.00" y="205.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Deskew</text>
+<text x="1059.00" y="232.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">release → E0</text>
+<text x="40.00" y="293.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    SENDS BY DESTINATION</text>
+<text x="580.00" y="293.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">C    /    t31   ·   FIRST PAYLOAD ON EACH LINK</text>
+<text x="158.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">0</text>
+<text x="115.00" y="360.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 0</text>
+<rect x="136.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="205.00" y="360.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="230.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="337.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="205.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">1</text>
+<text x="115.00" y="396.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 1</text>
+<rect x="136.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="252.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="277.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="373.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="252.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">2</text>
+<text x="115.00" y="432.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 2</text>
+<rect x="136.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="299.00" y="432.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="324.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="409.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="299.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">3</text>
+<text x="115.00" y="468.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 3</text>
+<rect x="136.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="346.00" y="468.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="371.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="445.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="346.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">4</text>
+<text x="115.00" y="504.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 4</text>
+<rect x="136.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="393.00" y="504.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="418.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="481.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="393.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">5</text>
+<text x="115.00" y="540.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 5</text>
+<rect x="136.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="440.00" y="540.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="465.00" y="517.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="440.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">6</text>
+<text x="115.00" y="576.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 6</text>
+<rect x="136.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="183.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="553.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="487.00" y="576.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<text x="487.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#38566B">7</text>
+<text x="115.00" y="612.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">src 7</text>
+<rect x="136.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="158.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">120</text>
+<rect x="183.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="230.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="277.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="324.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="371.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="418.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<rect x="465.00" y="589.00" width="44.00" height="33.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="77.00" y="328.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">dst →</text>
+<text x="580.00" y="328.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Route</text>
+<text x="709.00" y="328.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">128 bits, MSB first</text>
+<rect x="578.00" y="336.00" width="582.00" height="31.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="627.00" y="360.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">0 → 1</text>
+<text x="705.00" y="360.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">E3D67B9B71A45FA053F9A82A75FA6B95</text>
+<text x="627.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">1 → 2</text>
+<text x="705.00" y="396.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">13E17E6962EF12946EA738C830BD106B</text>
+<rect x="578.00" y="408.00" width="582.00" height="31.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="627.00" y="432.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">2 → 3</text>
+<text x="705.00" y="432.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">67BCC15B74FDA2EF8AB58802FE45A9CA</text>
+<text x="627.00" y="468.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">3 → 4</text>
+<text x="705.00" y="468.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">C8620E6BB2DC152A98613DAFBCDCC818</text>
+<rect x="578.00" y="480.00" width="582.00" height="31.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="627.00" y="504.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">4 → 5</text>
+<text x="705.00" y="504.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">009DE5200B97FDE7B43735CA4895E4D7</text>
+<text x="627.00" y="540.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">5 → 6</text>
+<text x="705.00" y="540.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">0DA756828568FEC28843697CB6774FDF</text>
+<rect x="578.00" y="552.00" width="582.00" height="31.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="627.00" y="576.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">6 → 7</text>
+<text x="705.00" y="576.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">26042E0DC453B5EACC064735B2B47DDC</text>
+<text x="627.00" y="612.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">7 → 0</text>
+<text x="705.00" y="612.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#102F46">86273F877175A80DB5089DA4CF7E4E17</text>
+<text x="40.00" y="649.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">120 per route  ×  8 routes  =  960 transfers. Each byte plane occupies one 128-bit payload.</text>
+</svg>
