@@ -1,0 +1,28 @@
+{
+  "top": "groq_native_cluster",
+  "vcs": "X-2025.06-SP1_Full64",
+  "netlist_sha256": "c29bbce07dc263dfeac907ee544e227ec41c6285e1d265d610b37cbe1ff9d50c",
+  "phases": [
+    "compile",
+    "elaborate",
+    "link"
+  ],
+  "cpu_seconds": [
+    715.241,
+    138.578,
+    1.842
+  ],
+  "tfipc_open_y": {
+    "groq_native_rows$groq_native_cluster.a_rows[0].block_rf": 400,
+    "groq_native_kv": 80,
+    "groq_native_slot": 3,
+    "groq_native_imem": 40,
+    "groq_native_lmem": 102,
+    "groq_native_params": 3
+  },
+  "notices": [
+    "Ports coerced to inout, use -notice for details"
+  ],
+  "functional_simulation": false,
+  "sdf": false
+}

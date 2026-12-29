@@ -2764,3 +2764,21 @@ vlogan -full64 -sverilog +define+SYNTH_ASAP7_SRAM \
     "${models[@]}" groq_native_cluster.v >vlogan.log 2>&1
 sha256sum --quiet -c inputs.sha256
 ```
+
+The [full gate build](native_cluster_link.json) used the same host,
+affinity and limit with one compilation worker. VCS reported 715.241 s
+to compile, 138.578 s to elaborate and 1.842 s to link in CPU time.
+All 628 TFIPC messages refer to A-connected, Y-open clock loads. The
+row definition accounts for 400 messages, and the previous five module
+counts are unchanged. The audit checks each model hash and module count
+and reproduces the first build's receipt. VCS still emits one unnamed
+inout coercion notice. The executable was built without SDF and no
+model stimulus was run on this full gate composition.
+
+```bash
+vcs -full64 -cc "${VCS_CC:-gcc}" -cpp "${VCS_CXX:-g++}" -j1 \
+    -top groq_native_cluster -o simv_bound >link.log 2>&1
+test -x simv_bound
+sha256sum --quiet -c inputs.sha256
+python3 -B "$flow/native_memory_link.py" "$PWD" "$ASAP7_PDK" groq_native_cluster.v
+```

@@ -11,7 +11,16 @@ from native_bank_grt import file_hash, require
 def check(root, pdk, net):
     docs = Path(__file__).resolve().parents[2]/"docs"
     expected = json.loads((docs/"native_memory_bind.json").read_text())
-    require(file_hash(net) == expected["netlist_sha256"], "wrong composition")
+    digest = file_hash(net)
+    counts = Counter(groq_native_kv=80, groq_native_slot=3, groq_native_imem=40,
+                     groq_native_lmem=102, groq_native_params=3)
+    if digest != expected["netlist_sha256"]:
+        expected = json.loads((docs/"native_cluster_rebind.json").read_text())
+        counts["groq_native_rows$groq_native_cluster.a_rows[0].block_rf"] = 400
+    require(digest == expected["netlist_sha256"], "wrong composition")
+    for name, sha in expected["models_sha256"].items():
+        base = pdk/"verilog" if name.startswith("fakeram") else pdk/"verilog/stdcell"
+        require(file_hash(base/name) == sha, "changed model "+name)
     log = (root/"link.log").read_text()
     require((root/"simv_bound").stat().st_size > 0 and "../simv_bound up to date" in log,
             "incomplete binary")
@@ -20,11 +29,12 @@ def check(root, pdk, net):
     require(not re.search(r"^(Error-|Error:|Fatal:)", log, re.M), "compiler error")
     models = pdk/"verilog/stdcell"
     inv = models/"asap7sc7p5t_INVBUF_RVT_TT_201020.v"
-    require(expected["models_sha256"][inv.name] == file_hash(inv), "changed buffer models")
+    require("Version X-2025.06-SP1_Full64" in log, "VCS build drift")
     v = inv.read_text()
     loads = re.findall(r'^Warning-\[TFIPC\].*\n.*\n(\S+), "(\w+) (clkload\d+)\( \.A \((\S+)\)\);"',
                        log, re.M)
-    require(len(loads) == len(set(loads)) == log.count("Warning-[") == 228,
+    require(len(loads) == len(set(loads)) == log.count("Warning-[") == sum(counts.values())
+            and Counter(k for k, _, _, _ in loads) == counts,
             "unclassified port warning")
     for name in {key for _, key, _, _ in loads}:
         model, = re.findall(r"module "+re.escape(name)+r" \(Y, A\);(.*?)endmodule", v, re.S)
