@@ -1,0 +1,129 @@
+{
+  "top": "groq_native_lpu_link",
+  "result": "SUCCEEDED",
+  "matched": 51183,
+  "counts": {
+    "Passing": 51183,
+    "Failing": 0,
+    "Aborted": 0,
+    "Unverified": 0
+  },
+  "classes": {
+    "Passing": {
+      "DFF/DFF": 47580,
+      "DFF0/DFF0": 80,
+      "BBPin/BBPin": 1696,
+      "Port/Port": 1827
+    },
+    "Failing": {},
+    "Aborted": {},
+    "Unverified": {}
+  },
+  "black_boxes_per_side": {
+    "fakeram7_2048x39": 32
+  },
+  "unmatched_compare_points": 0,
+  "unmatched_reference_unread": 124,
+  "guidance_columns": [
+    "accepted",
+    "rejected",
+    "pending",
+    "unprocessed",
+    "total"
+  ],
+  "guidance": {
+    "environment": [
+      58,
+      0,
+      0,
+      0,
+      58
+    ],
+    "multiplier": [
+      130,
+      0,
+      0,
+      0,
+      130
+    ],
+    "reg_constant": [
+      4128,
+      0,
+      0,
+      0,
+      4128
+    ],
+    "map": [
+      1678,
+      0,
+      0,
+      0,
+      1678
+    ],
+    "share": [
+      16,
+      0,
+      0,
+      0,
+      16
+    ],
+    "tree": [
+      34,
+      6,
+      0,
+      0,
+      40
+    ],
+    "uniquify": [
+      896,
+      565,
+      0,
+      0,
+      1461
+    ],
+    "Total": [
+      6940,
+      571,
+      0,
+      0,
+      7511
+    ]
+  },
+  "input_sha256": {
+    "sub.v": "bb72d41c7d5c7dc1648a4b490d402111f47903d8d7b87c9480b91a3936f0c29d",
+    "guided.tcl": "2db2948319f4b1c867d6bdb165ec3dc892572ff14a36ad639173f8fa0b5039f0",
+    "groq_native_cluster.svf": "3ca3a7c91d05ffa8c71394b69bf3724765c4a0c1bdf9ea646e34ed2fd6d55825",
+    "native_fakeram_bb.sv": "5a0fd2eb7d25d30f18c7771e59c7c8c46818a5a61eac5da51c9e4cffd1e2f7ca",
+    "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+    "groq_sram_macro_sp.sv": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+    "groq_sram_ecc_secded.sv": "1ad80d8bcbdd2fe56f30af23676acecb5d7f163c278f70f9caa29038bc8f23ff",
+    "groq_mem_agu.sv": "50708dc5f7f06dc053f9cfb5c65d41e41fed25abefdf2cb2fa7d42838f595fe5",
+    "groq_mem_slice.sv": "775d2ba607de731dee7f692c99c44de6a61cd6c280975253ae8b86ecad2de246",
+    "groq_stream_fabric.sv": "cdfd8b4b2efcafdde009d657b944ae9f5d26517ab21197c31084f716e71df867",
+    "groq_icu_slice.sv": "d98c64aea223f73515a3592a6186a751f0b396e34639ac806d5885eb371e8f91",
+    "groq_nim_realsync.sv": "08a09e6d801e20f63865d10005ff8e11330ad7139678527f3973ca2fdc95f0bb",
+    "groq_sxm_slice.sv": "0d7322f56285fa57d27e46a03e2e4625c44519d3e8054a47395a9c574fa5db7c",
+    "groq_vxm_slice.sv": "2facf0e334671b53624d2394dad57bc8305d61587e9d182ea24b620b84e630cb",
+    "groq_mxm_slice.sv": "a62a8f470f2a8ec1e22f46320a805633603f69b0376d333fab1901cc09e4fe3e",
+    "groq_lpu_top.sv": "8081213606ab1c6ef095dcbaa357ae2b7f4662205b74e101e89272e10378a96c",
+    "adapter.sv": "c30d7055010ff67cdb90b8fd7ef368ef82ff3445f86aee2f46637020c327af89",
+    "groq_banked_sram.sv": "21a01dc244d6ba994565c44af449275d6dddb42658e58d102b86bea6d640a420",
+    "groq_switch_elastic.sv": "ccc0b0e8f8784febbb30729561c231e3bcd62124ed3613be47725750314fccfb",
+    "groq_mxm_zero_select.sv": "75e8c957956b134bea90a0c72580a004ac6f622326c062758de008b56b613771"
+  },
+  "report_sha256": {
+    "fm.log": "256fa7d5efc32f92b4062b8a23ce195a705e4d8e9de537e6743da33e3abfb5e7",
+    "black_boxes.rpt": "8897180aa9a8af1e7de3411b443441dfd441d4a82a9e3dc2e0066db4aed13031",
+    "pre_match_boxes.rpt": "90e1dd9783472b44187008af25626f317359d6091d9dc0e0e84542cde148d871",
+    "unmatched.rpt": "7759f049c888ed1b9c3d8069311b3ec619ba1135eb9da26ab1a17ab64f6abdc8",
+    "after.rpt": "6f843bd05aa8d8e23026f3ebc853ab1a73cb624725b28e46a3c277a8b0f00e73",
+    "complete_status.rpt": "8b1aa0c846ed43382258e29c7df51e4c84188bf50a423c235da162b2552d7fa3",
+    "final_selection.rpt": "c8c5b27243b9414bc71881b9e439d5e88dec0c818224a5ec8a65a26d80a5eff3",
+    "final_exclusions.rpt": "31508bed0df5d1323fff07b748156fb12f494ff2786d5027cb237c3276432749",
+    "cutpoints.rpt": "35d0a6e76a2f7df78d3d2b243a8e7e35ac83e0473bf86584688656d42b3ff67e",
+    "passing.rpt": "37f2947bc50cce75be2b6a5cc3cc7ab17bf12182099a46a7a5241a08016e07c6",
+    "failing.rpt": "e583a6748683f49ad08e2f97c7080a48f28029b25d18cceabe587808b09474c8",
+    "aborted.rpt": "1d93ef7dc958dc59b8e3f1f0db5cc5145f2fcfe8fdd71707b80203a0dd016f4a",
+    "remaining.rpt": "4016330584b4b0cbd4216aef7d32079558f8ffa518db0a2ca6e2d39b5012b691"
+  }
+}

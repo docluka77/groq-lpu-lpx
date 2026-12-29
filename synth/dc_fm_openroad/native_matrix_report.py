@@ -11,7 +11,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def check_boundary(mode):
+def check_boundary(mode, *, guided=False):
     top = {"mat": "groq_linear32_P_PROGRAM1", "lpu": "groq_native_lpu_link"}[mode]
     expected = {"fakeram7_2048x39": 32}
     if mode == "mat":
@@ -34,8 +34,8 @@ def check_boundary(mode):
             require(len(instances) == len(paths) and set(instances) == paths,
                     (report, side, sorted(paths ^ set(instances))[:3]))
     text = Path("unmatched.rpt").read_text()
-    if mode == "mat":
-        require("No unmatched points." in text, "unmatched matrix points")
+    if mode == "mat" or guided:
+        require("No unmatched points." in text.splitlines(), "unmatched "+mode+" points")
     else:
         edges = set()
         for direction, idx in [("east", 0), ("west", 7)]:

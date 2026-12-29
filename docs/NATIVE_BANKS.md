@@ -1622,3 +1622,84 @@ OR_CFG_PAIRED=1 OR_NATIVE_MEMORY=10g OR_NATIVE_PERIOD_NS=2.00 \
 OR_CFG_PAIRED=1 bash "$flow/native_route_checkpoint.sh" "$RUN/cts/native_params" "$RUN/paired"
 bash uvm_tb/vcs/native_sram/run_gate.sh params "$RUN/paired" "$RUN/paired_gate"
 ```
+
+## Hierarchical logic equivalence
+
+Formality X-2025.06 returned **Verification SUCCEEDED** for the
+[uncut LPU](native_lpu_guided.json). All 51,183 matched compare points
+passed, including 47,580 DFF pairs, 80 constant register pairs, 1,696
+SRAM input pins and 1,827 ports. There were zero failed, aborted,
+unverified or unmatched comparison points. There was no point selection,
+exclusion or arithmetic cut. This supersedes the earlier LPU experiments
+that added 21,248 cuts. Those counts have a different denominator.
+
+[The assembly check](../synth/dc_fm_openroad/native_hierarchy_proof.py)
+rebuilds the full implementation digest and the actual gate input at
+each of the three parent boundaries. It checks each leaf implementation
+against its DC export and the corresponding FM input manifest.
+The [ten results](native_hierarchical_lec.json) compose on one repaired
+148,965,454-byte netlist with 43 partition roots and 1,634 definitions.
+The parent and child counts overlap at the interfaces.
+
+| Checked boundary | Formality result | Instances represented |
+|---|---:|---:|
+| [Outer logic and its arithmetic cut sources](#arithmetic-cutpoint-proof) | 93,933 passed | 1 |
+| [Matrix shell with repaired interconnect](#matrix-shell-equivalence) | 46,333 passed | 1 |
+| LPU link with the complete core | 51,183 passed | 8 |
+| [Seven distinct leaves](#register-file-and-arithmetic-leaf-proofs) | 22,428 passed | 112 |
+
+The coverage check recomputes the instance multiplicities of every DC
+block. It accounts for 656 SRAMs in the outer logic, 32 directly in the
+matrix shell and 32 in each of the eight LPUs, for 944 total. This is
+hierarchical equivalence under the reported Synopsys Auto Setup assumptions
+and common SRAM black-box interfaces. The SRAM implementations, predictive
+ASAP7 gate map, timing and later changes to DMA RTL are outside this
+comparison. The flat FM attempts exceeded memory. The outer comparison
+still has the three documented KV indexing warnings.
+
+### Recreating the LPU guidance
+
+The original DC session ran out of memory after writing twenty child DDCs.
+FM-339 rejected the unfinished SVF. Replaying those same twenty designs
+from the same elaborated DDC and closing the SVF before mapping Dragonfly
+produced a readable 109,568-byte guide. All twenty re-exported Verilog
+files matched the original exports byte for byte after removing the date
+comment. DC X-2025.06-SP4 used one core on node02, CPU 21, with an 18 GiB
+address space limit. Mapping took 4,890 s with a 9,013 MB peak. The export
+took 220 s with an 817 MB peak. The logs list six TIM-134 warnings and
+178 Verilog writer warnings.
+
+FM accepted 6,940 of 7,511 guidance commands, including all 130 multipliers
+and 4,128 constant registers. The rejected commands comprise 565 uniquify
+and six transformation tree operations. FM-622 reported missing guide file
+information for 15 files. FM-399 listed 2,495 undriven implementation nets
+and the match report listed 124 unread reference objects. FM used CPU 21,
+a 14 GiB address space limit and 6,069 MB peak over 5,452 s.
+The original result reader expected exactly 4,128 unmatched reference
+registers and failed after FM exited successfully. The new guided reader
+requires **zero** unmatched points and accounts for both sides of every
+passing pair. Ten altered report copies were rejected. The original
+unguided check is preserved for historical comparisons.
+
+Use the frozen RTL at `33886a0` and these updated flow scripts. The
+prefix directory can serve as the prior checkpoint for the existing
+partition launcher. With an already prepared LPU workspace, run the
+guided comparison directly. A preparation-only replay reproduced the
+Tcl and all proof input digests.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/run_native_lpu_prefix.sh" "$RUN/prefix" "$elab"
+NATIVE_PREPARE_ONLY=1 bash "$flow/run_native_matrix_fm.sh" "$RUN/L" "$elab" "$partitions" lpu mapped0 mapped1 mapped2
+bash "$flow/run_native_lpu_guided.sh" "$RUN/guided" "$RUN/L" "$RUN/prefix"
+```
+
+For the archived run, supply the assembly manifest, partition root,
+the three FM directories and the two leaf proof roots in that order.
+The last three arguments are the names of the corresponding DC stages.
+The checker binds the published report hashes to these specific logs.
+A new run will have different timestamps and needs its own receipts.
+
+```bash
+python3 -B "$flow/native_hierarchy_proof.py" "$assembly" "$partitions" "$outer" "$matrix" "$guided" "$leaves" "$sxm" mapped0 mapped1 mapped2
+```

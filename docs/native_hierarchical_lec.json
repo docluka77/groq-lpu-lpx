@@ -1,0 +1,59 @@
+{
+  "scope": "Hierarchical RTL to class.db, archived snapshots, SRAM contracts",
+  "dc_sha256": "0d5d03d1777e3fbab948b8fd08be208f4bdbf4ccc0302f71ae79b6233ac91601",
+  "partitions": 43,
+  "definitions": 1634,
+  "proof_boundaries": {
+    "groq_native_cluster": {
+      "passing": 93933,
+      "log_sha256": "dc021501551d6d6781bfc6969b0dc59ff716b186d836c697e13457056af0e914"
+    },
+    "groq_linear32_P_PROGRAM1": {
+      "passing": 46333,
+      "log_sha256": "848d94b45c23cae5c969c9b4cd8f4c4daab60a9b7147923a7ac8a100385d502c"
+    },
+    "groq_native_lpu_link": {
+      "passing": 51183,
+      "log_sha256": "256fa7d5efc32f92b4062b8a23ce195a705e4d8e9de537e6743da33e3abfb5e7"
+    },
+    "groq_native_rows": {
+      "passing": 8704,
+      "log_sha256": "46f49ce54a041c9a0686186ac9f1c73c4ba0a8e2bfc9275db7478a655c0e9f55"
+    },
+    "groq_native_rows_W8": {
+      "passing": 2176,
+      "log_sha256": "c4e321d5f962b72633e0f2287e97b69da5764e3fba07366567baf9bd57026218"
+    },
+    "groq_q12_div": {
+      "passing": 762,
+      "log_sha256": "b280133207f515962794c2b61804a65fd66e8cf544fe244b47f50584434f3713"
+    },
+    "groq_q12_exp": {
+      "passing": 64,
+      "log_sha256": "e0ad80d1115164e4f15c570a54b52f187388b7955f2e57bd0c3ac8a70498c7a2"
+    },
+    "groq_q12_root": {
+      "passing": 633,
+      "log_sha256": "c4c167712e555b394ab4ce81f87555abc9acb71ae608f18419a6fec1ab2e4c71"
+    },
+    "groq_vxm_q12_lane": {
+      "passing": 359,
+      "log_sha256": "a4cc247023da8fc71663aadf333f05e117cde5e50f8c7a9f6fc74ed4d4f6ae2e"
+    },
+    "groq_sxm_slice_P_ELEM_BITS32_P_STREAM_WIDTH512": {
+      "passing": 9730,
+      "log_sha256": "365629c8ca304a98519e53a162183a3ae7313770809831fffea829f8b0426f09"
+    }
+  },
+  "logic_leaf_instances": 112,
+  "lpu_instances": 8,
+  "macro_instances": {
+    "outer": 656,
+    "matrix": 32,
+    "links": 256,
+    "total": 944
+  },
+  "flat_proof": false,
+  "macro_internals": false,
+  "asap7_gate_proof": false
+}
