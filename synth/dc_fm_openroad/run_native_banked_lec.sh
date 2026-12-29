@@ -4,11 +4,14 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/flow_env.sh"
 flow="$REPO/synth/dc_fm_openroad"
 out=$(realpath -m "${1:?new output directory}")
-top=${2:?select groq_native_params, groq_native_imem or groq_native_cluster}
+top=${2:?select groq_native_params, groq_native_imem, groq_native_kv or groq_native_cluster}
 cd "$REPO"
 case "$top" in
     groq_native_params) files="rtl/groq_native_params.sv"; expected=80 ;;
     groq_native_imem) files="rtl/groq_pkg.sv rtl/groq_icu_slice.sv rtl/groq_native_imem.sv"; expected=$((8*16*4)) ;;
+    groq_native_kv)
+        files="rtl/groq_pkg.sv sram_ip/groq_sram_macro_sp.sv sram_ip/groq_sram_ecc_secded.sv sram_ip/groq_mem_agu.sv sram_ip/groq_mem_slice.sv rtl/groq_native_kv.sv"
+        expected=64 ;;
     groq_native_cluster) files="$(grep -v '^+' uvm_tb/vcs/native_layer/dut.f|xargs)"; expected=$((8*16*4+8*4+80+20*4*2*2)) ;;
     *) exit 2 ;;
 esac

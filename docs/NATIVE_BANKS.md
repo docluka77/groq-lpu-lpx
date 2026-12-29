@@ -2149,3 +2149,55 @@ OR_CPUS=38-41 bash "$flow/run_native_kv_eco.sh" "$run/kv_local/native_kv" "$run/
 OR_CPUS=38-41 OR_THREADS=4 OR_NATIVE_MEMORY=7g bash "$flow/run_native_memory_grt.sh" lmem \
     "$matrix/native_lmem/groq_native_lmem_mapped.v" "$run/lmem_wrapper" wrapper
 ```
+
+## Pipelined KV reads and score lookahead
+
+The optional two-cycle KV path registers the injected 72-bit codewords before
+SECDED decoding. The compiler emits one MEM read before each attention
+head. It then issues the next read in the same row as the current score.
+The final score has no next read. The cluster checks the delayed layer,
+row, head and index before consuming data. A deliberate change from head
+zero to one, retaining the same physical GQA bank, raised a device fault
+at PC 490.
+
+Use the compiler, RTL and tests from **one profile**. The two schedules
+use the same 144-bit slot encoding but their binaries are incompatible.
+The preparation script checks seven source hashes both before and after
+applying the change. This isolates the experiment from the previously
+verified cluster netlist. The default build still has single-cycle KV.
+
+| Native VCS/UVM run | Exact fixed-point values | Busy cycles before | Busy cycles with lookahead |
+| --- | ---: | ---: | ---: |
+| 9710 | 124,864 | 83,750 | 84,390 |
+| 9711, split 15 + 1 | 124,864 | 145,536 | 146,176 |
+| 9712 | 124,864 | 83,750 | 84,390 |
+
+Each complete run made 5,440 KV reads and 320 writes. The three 1,856-record
+traces matched the single-cycle traces byte for byte. One fill per head
+cost 640 extra cycles per run. The full program grew from 18,977 to 19,617
+rows. This comparison uses independent fixed-point PyTorch results for
+Stories260K. It does not measure floating-point inference error.
+
+[Measured receipts](native_kv_pipe.json) include the two earlier negative
+tests, gate replay, and the new standalone KV equivalence check. DC mapped
+the design to class.db with 64 memory black boxes. Formality passed 9,138
+points with zero unmatched. This covers the KV partition. The new cluster
+control and the SRAM interiors are outside that proof. The separate ASAP7
+map passed a 786,432-bit VCS replay before placement. Neither test
+establishes routed timing.
+
+From a committed checkout, select a fresh run directory with the existing
+project environment and the official predictive memory model.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/kv_pipe/prepare.sh" "$run/src"
+cd "$run/src"
+python3 -B uvm_tb/vcs/native_layer/test_program.py
+python3 -B -u uvm_tb/vcs/run.py --out "$run/replay" --jobs 1 \
+    --asap7-sram "$ASAP7_PDK/verilog/fakeram7_2048x39.v" native_layer
+python3 -B uvm_tb/vcs/native_layer/receipt.py "$run/replay/native_layer"
+python3 -B "$flow/kv_pipe/check_head.py" "$run/replay/native_layer" "$run/negative"
+bash "$flow/run_native_kv_specialize.sh" "$run/kv"
+bash "$flow/run_native_banked_lec.sh" "$run/lec" groq_native_kv
+```

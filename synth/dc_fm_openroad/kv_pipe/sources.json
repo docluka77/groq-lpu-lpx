@@ -1,0 +1,30 @@
+{
+  "sram_ip/groq_mem_slice.sv": {
+    "base": "775d2ba607de731dee7f692c99c44de6a61cd6c280975253ae8b86ecad2de246",
+    "profile": "7f238c638fca7160c33e601ca9da348e2ef8baa37a838534d47139b6cf13ec6c"
+  },
+  "rtl/groq_native_kv.sv": {
+    "base": "cc49e22bf31544bc555ee6c0fea86a1abd41ff843b4b80e1011a78ff89466b7b",
+    "profile": "24ae41a24419214cc9544532650417c477474e0c82356a6d120e51745b01510e"
+  },
+  "rtl/groq_native_cluster.sv": {
+    "base": "890aa3725cf62c6f6cf2b1038b62a15b2ac4fb32da12e4836e5dc4f4f82b0df9",
+    "profile": "0a230c4eac857f626797c2ff17188e726f6661bfed61c03d35fa475482ad232d"
+  },
+  "compiler/groq_native_layer.py": {
+    "base": "fa40b6c4f3ac03e1bfb808e27706509f88e7f67b863a99070874f6497c602775",
+    "profile": "5a332fe70269c979202b03fa3629b5572cc83563013cb2de9861a1a09dd69fee"
+  },
+  "uvm_tb/vcs/native_layer/tb.sv": {
+    "base": "b260be7f9df046750ad4db398be2182336fa57c2b10ba9ff8935c44feb7ad06f",
+    "profile": "e6f7a341a5bcbf487de2f49d20428dafa15828a8aee2a078b62fa100285054af"
+  },
+  "uvm_tb/vcs/native_sram/tb_gate_kv.sv": {
+    "base": "5830e77050952a1aec2b222ddb094f0f76d31503ef8ea512d60ff70ec2297dbc",
+    "profile": "082880017baa0ce4c7addf4eddff9aa0bfc6cb8118aa577a07a43e489c2d7397"
+  },
+  "uvm_tb/vcs/native_layer/test_program.py": {
+    "base": "47981031081d2b28afa095855705ff81bc512390ed9b66bc32288773815aaca6",
+    "profile": "4f92d571102dfdb92a2542e6f31816eae715cd2cae7a3ab7dfb7884f37926de1"
+  }
+}

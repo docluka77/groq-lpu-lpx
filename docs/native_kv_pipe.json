@@ -1,0 +1,220 @@
+{
+  "profile": "optional KV_PIPE on 1a3817b",
+  "host": "rgsver (node02)",
+  "cpu_affinity": {
+    "replay": "44",
+    "mapping_and_lec": "42",
+    "negative": "44"
+  },
+  "threads_per_job": 1,
+  "sources_sha256": "734a79537885b9438d19c285b6931f5324eeba6a2b7d9388dee0500f9f329e20",
+  "software_tests": 8,
+  "verilator_wall_warnings": 0,
+  "slang_ast_warnings": 0,
+  "reference": "independent fixed-point PyTorch",
+  "uvm": "1.2",
+  "native_layer": {
+    "model": "Stories260K",
+    "vcs": "X-2025.06-SP1_Full64",
+    "image_sha256": {
+      "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
+      "linear.hex": "2d73084c863e9a465e7e35129e89766dd00a9c460504b6ac3ad182932fcf8b57",
+      "full.hex": "3e0701410407d8c35fe319c601922ac33a01f82a815becd8921ca9ad6ec49ade",
+      "prefix.hex": "5b3d39325e59606bb72a561262fca59fb16d0d28a9a9a6094c000a55c860dc70",
+      "append.hex": "68cbccc31341f9a7816907510791d0f308d009908775a81d4dcc7432358c60c5",
+      "banked.hex": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d"
+    },
+    "tests": {
+      "9710": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19617,
+          "tiles": 115,
+          "heads": 640,
+          "issue": 44160,
+          "commit": 44160,
+          "words": 256,
+          "stalls": 64,
+          "busy": 84390,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          403,
+          407,
+          261,
+          378,
+          432,
+          383,
+          286,
+          261,
+          376,
+          298,
+          315,
+          421,
+          395,
+          317,
+          426
+        ],
+        "trace_sha256": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+        "exact_values": 124864,
+        "rejected_trace_mutations": [
+          "rope",
+          "cached_value",
+          "normalizer",
+          "gate_tail",
+          "up_tail",
+          "down",
+          "port"
+        ]
+      },
+      "9711": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19794,
+          "tiles": 230,
+          "heads": 640,
+          "issue": 88320,
+          "commit": 88320,
+          "words": 256,
+          "stalls": 64,
+          "busy": 146176,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          403,
+          407,
+          261,
+          378,
+          432,
+          383,
+          286,
+          261,
+          376,
+          298,
+          315,
+          421,
+          395,
+          317,
+          426
+        ],
+        "trace_sha256": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+        "exact_values": 124864,
+        "same_layer_metrics_as": "9710"
+      },
+      "9712": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19617,
+          "tiles": 115,
+          "heads": 640,
+          "issue": 44160,
+          "commit": 44160,
+          "words": 256,
+          "stalls": 64,
+          "busy": 84390,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          410,
+          447,
+          262,
+          423,
+          388,
+          268,
+          420,
+          327,
+          416,
+          400,
+          428,
+          286,
+          278,
+          347,
+          433
+        ],
+        "trace_sha256": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63",
+        "exact_values": 124864
+      },
+      "9713": {
+        "verdict": "EXPECTED_FAIL",
+        "fatal": "KV_HISTORY"
+      },
+      "9714": {
+        "verdict": "EXPECTED_FAIL",
+        "fatal": "NO_DENOM"
+      }
+    },
+    "numeric_baseline": "b13fb09",
+    "program_rows_and_writes": {
+      "full": [
+        19617,
+        98467
+      ],
+      "prefix": [
+        18102,
+        90860
+      ],
+      "append": [
+        1692,
+        8392
+      ]
+    }
+  },
+  "previous_busy": [
+    83750,
+    145536,
+    83750
+  ],
+  "identical_trace_records_per_positive": 1856,
+  "negative_9715": {
+    "gqa_bank": 0,
+    "expected_head": 0,
+    "corrupt_head": 1,
+    "device_fault_pc": 490
+  },
+  "kv_class_db": {
+    "dc": "X-2025.06-SP4",
+    "formality": "X-2025.06",
+    "period_ns": 100,
+    "macro_black_boxes": 64,
+    "warnings": {
+      "VER-329": 1,
+      "VER-318": 7,
+      "ELAB-311": 1,
+      "TIM-134": 1,
+      "UCN-4": 1,
+      "UCN-1": 592,
+      "VO-4": 1
+    },
+    "points_passed": 9138,
+    "unmatched": 0,
+    "compare_points": {
+      "black_box_inputs": 3392,
+      "outputs": 514,
+      "registers": 5232
+    },
+    "hashes": {
+      "groq_native_kv.svf": "c8458efadc5fc6f4d43487a28c9c5aa54af914d186ddf655a3e52e8dd435f88e",
+      "groq_native_kv_dc.v": "10b60d1908f3f89681dba7eab6840cec8f2c362f75ae09445d37f6c8419333cb"
+    }
+  },
+  "kv_asap7": {
+    "yosys": "0.53+81",
+    "stage": "specialized before placement",
+    "macros": 64,
+    "standard_cells": 8390,
+    "flops": 584,
+    "netlist_sha256": "680ae477acff1ccfae06071413a3616f536641eed4da6e3fe25ed11b437a803c",
+    "vcs_no_sdf": {
+      "bits": 786432,
+      "writes": 1536,
+      "reads": 1536,
+      "flipped_write_rejected": true
+    }
+  }
+}

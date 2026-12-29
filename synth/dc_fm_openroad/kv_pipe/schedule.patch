@@ -1,0 +1,157 @@
+--- a/sram_ip/groq_mem_slice.sv
++++ b/sram_ip/groq_mem_slice.sv
+@@ -37,0 +38 @@
++    ,parameter bit PIPE_ECC_READ = 1'b0
+@@ -216,0 +218,17 @@
++    // Capture the returned and optionally fault-injected codeword before
++    // syndrome reduction. Only valid transactions can report an ECC error.
++    wire [CODE_W-1:0] ecc_input;
++    wire ecc_valid;
++    if (PIPE_ECC_READ) begin : gen_ecc_read
++        logic [CODE_W-1:0] data_q;
++        logic valid_q;
++        always_ff @(posedge clk) data_q <= rd_codeword_injected;
++        always_ff @(posedge clk or negedge rst_n)
++            if (!rst_n) valid_q <= 1'b0;
++            else valid_q <= rd_pipe_valid_q;
++        assign ecc_input = data_q;
++        assign ecc_valid = valid_q;
++    end else begin : gen_ecc_comb
++        assign ecc_input = rd_codeword_injected;
++        assign ecc_valid = rd_pipe_valid_q;
++    end
+@@ -227 +245 @@
+-                .valid_in            (rd_pipe_valid_q),
++                .valid_in            (ecc_valid),
+@@ -231 +249 @@
+-                .codeword_in         (rd_codeword_injected[s*72 +: 72]),
++                .codeword_in         (ecc_input[s*72 +: 72]),
+@@ -260,3 +278,3 @@
+-    assign stream_out_valid = rd_pipe_valid_q;
+-    assign ecc_single_err   = rd_pipe_valid_q && (|sub_single_err);
+-    assign ecc_double_err   = rd_pipe_valid_q && (|sub_double_err);
++    assign stream_out_valid = ecc_valid;
++    assign ecc_single_err   = ecc_valid && (|sub_single_err);
++    assign ecc_double_err   = ecc_valid && (|sub_double_err);
+@@ -355,0 +374,4 @@
++    logic f_previous_read;
++    always_ff @(posedge clk or negedge rst_n)
++        if (!rst_n) f_previous_read <= 1'b0;
++        else f_previous_read <= f_was_conflict_free_read;
+@@ -376 +398 @@
+-        // 3. Deterministic 1-cycle read pipeline latency
++        // 3. Deterministic latency, with one optional read register
+@@ -378 +400 @@
+-            assert(stream_out_valid == f_was_conflict_free_read);
++            assert(stream_out_valid == (PIPE_ECC_READ ? f_previous_read : f_was_conflict_free_read));
+--- a/rtl/groq_native_kv.sv
++++ b/rtl/groq_native_kv.sv
+@@ -19 +19 @@
+-        groq_mem_slice #(.BANK_ADDR_W(7),.BANK_DEPTH(128)
++        groq_mem_slice #(.BANK_ADDR_W(7),.BANK_DEPTH(128),.PIPE_ECC_READ(1'b1)
+--- a/rtl/groq_native_cluster.sv
++++ b/rtl/groq_native_cluster.sv
+@@ -78 +78,14 @@
+-    wire fetch_kv=vector_issue && src.file_id==KV;
++    // The MEM address in this bundle belongs to the next score.
++    // The current score consumes the previous MEM request, including
++    // the final VXM-only operation where MEM has no further read.
++    wire fetch_kv=fire[1] && rd_op==MEM_READ_EAST && src.file_id==KV;
++    wire use_kv=vector_issue && src.file_id==KV;
++    wire last_kv=use_kv && dst.vec=={1'b0,r};
++    logic kv_pending;
++    logic [14:0] kv_request;
++    always_ff @(posedge clk or negedge rst_n) begin
++        if (!rst_n) kv_pending<=1'b0;
++        else kv_pending<=fetch_kv;
++    end
++    always_ff @(posedge clk)
++        if (fetch_kv) kv_request<={layer,r,h,idx};
+@@ -336 +349 @@
+-                if(rd_op!=MEM_READ_EAST || wr_op!=MEM_WRITE_EAST ||
++                if(rd_op!=(last_kv ? MEM_NOP : MEM_READ_EAST) || wr_op!=MEM_WRITE_EAST ||
+@@ -349 +362,7 @@
+-            if(fetch_kv && (idx>{1'b0,r} || kv_len[layer]<=idx)) err<=1;
++            if (fetch_kv && (layer>=5 || idx>{1'b0,r} || kv_len[layer]<=idx ||
++                span!=8 || slots[1][101:97]!=2 || r<first || {1'b0,r}>=stop_pos ||
++                (use_kv ? idx!=dst.vec+5'd1 : idx!=0) || store_kv || launch)) err<=1;
++            if (kv_pending!=use_kv) err<=1;
++            if (use_kv && (kv_request!={layer,r,h,dst.vec} ||
++                dst.file_id!=SCORES || vx_op!=VXM_REDUCE_SUM || span!=8 ||
++                (!last_kv && !fetch_kv))) err<=1;
+--- a/compiler/groq_native_layer.py
++++ b/compiler/groq_native_layer.py
+@@ -131,0 +132,4 @@
++                # One prime per head, then read t+1 while executing score t.
++                # Keep the source metadata on the last row but stop the MEM op.
++                emit(word(1, mem_op=isa.RTL_MEM_READ_EAST, mem_base_addr=address(KV,layer,r,0),
++                          mem_stride=h, vec_length=8, dst_stream=2))
+@@ -133,0 +138,4 @@
++                    if t < r:
++                        code[-1][1].mem_base_addr = address(KV,layer,r,t+1)
++                    else:
++                        code[-1][1].mem_op = 0
+--- a/uvm_tb/vcs/native_layer/tb.sv
++++ b/uvm_tb/vcs/native_layer/tb.sv
+@@ -197 +197 @@
+-            run_image("prefix",17502,0,15);
++            run_image("prefix",18102,0,15);
+@@ -200,3 +200,3 @@
+-            run_image("append",1652,15,16);
+-        end else if($test$plusargs("COLD_APPEND")) run_image("append",1652,15,16);
+-        else run_image("full",18977,0,16);
++            run_image("append",1692,15,16);
++        end else if($test$plusargs("COLD_APPEND")) run_image("append",1692,15,16);
++        else run_image("full",19617,0,16);
+--- a/uvm_tb/vcs/native_sram/tb_gate_kv.sv
++++ b/uvm_tb/vcs/native_sram/tb_gate_kv.sv
+@@ -46 +46,4 @@
+-            for (int i=0; i<512; i++) begin
++            for (int i=0; i<=512; i++) begin
++                int ret;
++                ret=((i-1)*173)&511;
++                read_i = i<512;
+@@ -49,2 +52,4 @@
+-                if ({valid_o,fault_o} !== 2'b10 || data_o !== pattern(pass,int'(address)))
+-                    $fatal(1, "KV mismatch pass=%0d addr=%0d status=%b%b data=%h",pass,address,valid_o,fault_o,data_o);
++                if (i==0) begin
++                    if ({valid_o,fault_o} !== 2'b00) $fatal(1,"early data");
++                end else if ({valid_o,fault_o} !== 2'b10 || data_o !== pattern(pass,ret))
++                    $fatal(1,"KV mismatch pass=%0d addr=%0d status=%b%b data=%h",pass,ret,valid_o,fault_o,data_o);
+--- a/uvm_tb/vcs/native_layer/test_program.py
++++ b/uvm_tb/vcs/native_layer/test_program.py
+@@ -12,0 +13,23 @@
++    def test_kv_lookahead(self):
++        for window in ((0,16),(0,1),(0,15),(15,16),(4,9)):
++            pending = None
++            primes = 0
++            for row in assemble(*window):
++                mw,vx,me = row[1], row[3], row[7]
++                key = (mw.mem_base_addr >> 5 & 127, mw.mem_stride)
++                consumer = bool(vx.vxm_op and (mw.mem_base_addr >> 12)==3)
++                self.assertEqual(consumer, pending is not None)
++                if consumer:
++                    self.assertEqual((vx.vxm_op,me.mem_base_addr>>12,mw.vec_length),(14,10,8))
++                    self.assertEqual((key,me.mem_base_addr & 31),pending)
++                    self.assertEqual(me.mem_stride,mw.mem_stride)
++                pending = None
++                if mw.mem_op == 1 and mw.mem_base_addr>>12 == 3:
++                    t = mw.mem_base_addr & 31
++                    self.assertEqual(t, (me.mem_base_addr & 31)+1 if consumer else 0)
++                    self.assertEqual(row[0].nop_delay_cnt, 0)
++                    primes += not consumer
++                    pending = (key,t)
++            self.assertIsNone(pending)
++            self.assertEqual(primes,40*(window[1]-window[0]))
++
+@@ -31 +54,3 @@
+-                        self.assertEqual((mw.mem_op,me.mem_op,vx.prec_mode),(1,3,8))
++                        last = (mw.mem_base_addr >> 12 == 3 and
++                                (me.mem_base_addr & 31) == (me.mem_base_addr >> 5 & 15))
++                        self.assertEqual((mw.mem_op,me.mem_op,vx.prec_mode),(0 if last else 1,3,8))
+@@ -72 +97 @@
+-                    if mw.mem_base_addr & 31 == 0:
++                    if row[7].mem_base_addr & 31 == 0:
+@@ -93 +118 @@
+-        for window, rows, writes in [((0,16),18977,97187), ((0,15),17502,89660), ((15,16),1652,8312)]:
++        for window, rows, writes in [((0,16),19617,98467), ((0,15),18102,90860), ((15,16),1692,8392)]:
