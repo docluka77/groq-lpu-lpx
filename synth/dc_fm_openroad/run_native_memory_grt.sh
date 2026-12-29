@@ -7,7 +7,9 @@ part=${1:?lmem, lmem7w or kv}
 src=$(realpath "${2:?mapped Verilog from the checked extraction or specialized KV}")
 out=$(realpath -m "${3:?new run root}")
 mode=${4:-tree}
+pipe=0
 case "$part:$mode" in
+    kv:pipe) pipe=1;mode=specialized ;;
     lmem:tree|lmem7w:tree|kv:specialized|lmem:replicas|kv:replicas|lmem:wrapper) ;;
     *) echo "unsupported map or mode" >&2; exit 2 ;;
 esac
@@ -45,6 +47,17 @@ docker run --rm --network none --cpuset-cpus="$OR_CPUS" --memory="$mem" --memory
     -e OR_NETLIST="/work/${top}_mapped.v" -e OR_OUT=/work -e OR_PERIOD_NS=2.00 -e OR_UTIL=0.40 \
     -e OR_SRAM_MACROS=1 ubuntu:22.04 bash -lc 'source /pd/env.sh && export LD_LIBRARY_PATH=/pd/compat:$LD_LIBRARY_PATH && openroad -no_init -exit /repo/synth/dc_fm_openroad/openroad_pr.tcl' >"$u/openroad.log" 2>&1
 python3 -B "$F/native_bank_grt.py" "$u" "$ASAP7_PDK" >"$u/route.json"
+if ((pipe)); then
+    if grep -q '^Warning: There are 4 unclocked register/latch pins.$' "$u/setup_coverage.rpt"; then
+        # Keep the incomplete first route for diagnosis. Accept only the second
+        # netlist after all clock, pin coverage and VCS checks have passed.
+        bash "$F/kv_pipe/repair.sh" "$u" "$out/repaired"
+        sha256sum --quiet -c sources.sha256
+        echo "Use repaired/native_kv/route.json. Initial clock coverage failed."
+        exit 0
+    fi
+    python3 -B "$F/native_memory_clocks.py" "$u/routed_netlist.v" 584 64 >clock.json
+fi
 python3 -B "$F/native_memory_ties.py" "$u" >ties.json
 if [[ $part == kv ]]; then
     bash "$REPO/uvm_tb/vcs/native_sram/run_gate.sh" kv "$u" "$out/gate"

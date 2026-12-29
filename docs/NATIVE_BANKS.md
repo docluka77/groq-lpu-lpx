@@ -2201,3 +2201,37 @@ python3 -B "$flow/kv_pipe/check_head.py" "$run/replay/native_layer" "$run/negati
 bash "$flow/run_native_kv_specialize.sh" "$run/kv"
 bash "$flow/run_native_banked_lec.sh" "$run/lec" groq_native_kv
 ```
+
+### KV clock coverage and route
+
+For the two-cycle profile, the first global route left the input of
+`clkbuf_leaf_6_clk` floating. STA reported four unclocked data registers
+and 452 unconstrained endpoints. The flow rejected that result. The ECO
+connected the input to the branch of a nearby clock leaf, replaced its
+buffer, legalized and rerouted. A second checker independently follows
+non-inverting buffers from 584 registers and 64 SRAMs to the primary
+clock. It rejects the broken netlist. The 448 remaining unconstrained
+pins are tied to distinct TIELO cells, covering 256 unused address bits
+and 192 unused data bits.
+
+[Measured global route](native_kv_pipe_route.json) at 2.00 ns, in ps
+
+| Standard cells | Setup | Hold | Nonpositive setup paths | Slew / cap violations |
+| --- | ---: | ---: | ---: | ---: |
+| TT | +408.7252 | +46.7448 | 0 | 0 / 0 |
+| SS | −148.7457 | +30.7654 | 128 | 0 / 0 |
+
+Both corners use the same predictive TT SRAM table. Routing overflow
+was 0/0/0. Default-delay VCS passed 786,432 bits and caught a flipped
+write. All 102 TFIPC warnings were on clock load cells. These results
+use estimated global-route parasitics and functional simulation without
+SDF. The SS setup target remains open.
+
+Run in the prepared KV profile after specialization. The wrapper retains
+the initial route and writes the clock ECO under `repaired/native_kv`
+when the four unclocked pins occur.
+
+```bash
+OR_CPUS=38-39 OR_THREADS=2 OR_NATIVE_MEMORY=8g \
+    bash "$flow/run_native_memory_grt.sh" kv "$run/kv/kv.v" "$run/kv_route" pipe
+```
