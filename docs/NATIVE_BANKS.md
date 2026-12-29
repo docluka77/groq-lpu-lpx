@@ -2715,3 +2715,52 @@ python3 -B "$flow/native_prefetch_visibility.py" "$run/outer/outer.v"
 python3 -B "$flow/native_prefetch_hierarchy.py" "$run/base_proof.json" \
     "$old_outer" "$linked_tiers" "$imem_dc" "$run/outer"
 ```
+
+## Routed leaf coverage after rebinding
+
+The [second assembly](native_cluster_rebind.json) replaces the LPU memory
+definition at 16 sites and the 16 × 512-bit row file at 50 sites.
+The other 180 definitions match the previous gate build byte for byte.
+The checker verifies the two route exports, declaration widths, named
+connections, recursive multiplicities and the SHA-256 of each retained
+module. Rebuilding from the original composition produced the same
+539 MiB netlist and hierarchy inventory.
+
+| Routed definition | Uses | Standard cells per use | SRAMs per use |
+|---|---:|---:|---:|
+| LPU memory | 16 | 26,287 | 16 |
+| Row file | 50 | 48,416 | 0 |
+| Registered IMEM including eight slots | 1 | 102,181 | 512 |
+| Parameters | 1 | 11,876 | 80 |
+| One-cycle KV | 1 | 19,999 | 64 |
+| Matrix kernel storage | 8 | 68 | 4 |
+
+These subtrees account for 2,975,992 of 15,767,055 standard-cell
+instances and all 944 predictive SRAMs. The remaining 12,791,063 cells
+and the connections between blocks still need physical implementation.
+The 2 ns checks on LPU memory and the row file apply to their standalone
+global routes. The one-cycle KV and IMEM parents retain timing
+violations. The optional two-cycle KV requires a different schedule
+and control logic and is excluded here.
+
+VCS X-2025.06-SP1 on rgsver (node02) analyzed the updated netlist and
+six predictive models in 158.582 CPU seconds with affinity 38–39 and a
+10 GiB per-process address space limit. The commands below start from
+the first assembly and the two verified route directories. Set all
+paths to absolute paths before changing directories.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+python3 -B "$flow/native_cluster_rebind.py" "$run/bound/groq_native_cluster.v" \
+    "$east/native_lmem/routed_netlist.v" "$repaired/routed_netlist.v" \
+    "$run/rebound" > "$run/rebound.json"
+cd "$run/rebound"
+export TMPDIR="$PWD" TMP="$PWD" TEMP="$PWD" MAKEFLAGS=-j1
+cells="$ASAP7_PDK/verilog/stdcell/asap7sc7p5t"
+models=("${cells}"_{AO,INVBUF,OA,SIMPLE}_RVT_TT_201020.v \
+    "${cells}_SEQ_RVT_TT_220101.v" "$ASAP7_PDK/verilog/fakeram7_2048x39.v")
+sha256sum groq_native_cluster.v "${models[@]}" >inputs.sha256
+vlogan -full64 -sverilog +define+SYNTH_ASAP7_SRAM \
+    "${models[@]}" groq_native_cluster.v >vlogan.log 2>&1
+sha256sum --quiet -c inputs.sha256
+```

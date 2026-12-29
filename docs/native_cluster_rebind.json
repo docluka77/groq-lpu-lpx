@@ -1,0 +1,59 @@
+{
+  "source_sha256": "b590191a4005376df0f2d79323e1abc5f68f13d9ab9e7a65ee5ede9d7a64c4b3",
+  "netlist_sha256": "c29bbce07dc263dfeac907ee544e227ec41c6285e1d265d610b37cbe1ff9d50c",
+  "definitions": 182,
+  "macros": 944,
+  "standard_cells": 15767055,
+  "unchanged_definitions": 180,
+  "profile": "registered fetch, one-cycle KV",
+  "subtrees": {
+    "groq_native_lmem": {
+      "cells": 26287,
+      "macros": 16,
+      "instances": 16
+    },
+    "groq_native_imem": {
+      "cells": 102181,
+      "macros": 512,
+      "instances": 1
+    },
+    "groq_native_params": {
+      "cells": 11876,
+      "macros": 80,
+      "instances": 1
+    },
+    "groq_native_kv": {
+      "cells": 19999,
+      "macros": 64,
+      "instances": 1
+    },
+    "groq_native_kernel": {
+      "cells": 68,
+      "macros": 4,
+      "instances": 8
+    },
+    "\\groq_native_rows$groq_native_cluster.a_rows[0].block_rf": {
+      "cells": 48416,
+      "macros": 0,
+      "instances": 50
+    }
+  },
+  "within_routed_subtrees": 2975992,
+  "outside_routed_subtrees": 12791063,
+  "interblock_routing": false,
+  "full_chip_timing": false,
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "vlogan": "X-2025.06-SP1_Full64",
+  "phase": "source analysis",
+  "vlogan_address_space_gib": 10,
+  "analysis_cpu_seconds": 158.582,
+  "models_sha256": {
+    "asap7sc7p5t_AO_RVT_TT_201020.v": "7f090e9e240090f5523f69d1c03d8b48f1cc5a0d045b60d97a323245aefa97ec",
+    "asap7sc7p5t_INVBUF_RVT_TT_201020.v": "951dd7b6e285580650e2773b8310cd856f0d5ebb49dced65be3838a3f0df1295",
+    "asap7sc7p5t_OA_RVT_TT_201020.v": "bc129deee409f2d4be7063e81486d677e5a67cfc90c136a7929b01630d34dbde",
+    "asap7sc7p5t_SIMPLE_RVT_TT_201020.v": "1fd88d95694b293e455d859b79327b0f04218a5d1ef6247f02110d634f3fcfec",
+    "asap7sc7p5t_SEQ_RVT_TT_220101.v": "b0f7b3988f47ba3149d245f8610363a579d506abcdc52af54a8c49004d3ba937",
+    "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b"
+  }
+}
