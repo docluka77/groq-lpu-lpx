@@ -2270,3 +2270,35 @@ OR_CPUS=38-39 bash "$flow/run_native_memory_view.sh" \
 OR_CPUS=38-39 bash "$flow/run_native_memory_view.sh" \
     "$run/kv_route/repaired/native_kv" "$run/kv_2250"
 ```
+
+### IMEM register clock branch
+
+[Post-CTS branch reroute and VCS results](native_imem_branch.json).
+We changed the input of `clkbuf_0_clk_regs` from `clk_regs` to
+`net25239`, an earlier non-inverting branch of the same clock.
+The parent and the composed gate netlists each differ from the
+[failing run](#pipelined-imem-after-global-routing) at this single pin.
+OpenROAD reused all 32,541 placed parent cells and eight slot layouts.
+The clock checker still reaches the root from all 1,217 registers and
+eight slots. Overflow was 0/0/0.
+
+VCS X-2025.06-SP1 now passed all 32,768 rows, 262,144 slot payloads,
+15 delays and 128 stalls with default delays and the original models.
+A flipped write failed at row zero, slot zero. There were 43 TFIPC
+warnings. This is a functional result without SDF. The sensitivity to
+clock branching warrants timing simulation once the design meets STA.
+
+| Parent at 2 ns, ps | TT setup | TT hold | SS setup | SS hold | Slew / cap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Previous | −4462.2754 | −1696.8569 | −6341.0913 | −2238.3650 | 2660 / 0 |
+| New branch | −4522.2432 | −1772.0908 | −6163.4409 | −2157.6260 | 2661 / 0 |
+
+SS improved while TT regressed. The critical SS setup path still goes
+from a register through the address logic to slot six. Both corners
+fail. The functional fix alone does not establish useful skew or physical
+closure. Use the original pipelined parent run root as the third argument.
+
+```bash
+bash synth/dc_fm_openroad/run_native_imem_branch.sh "$original_imem" "$closed_slot" \
+    "$prefetch_run" "$run/branch"
+```
