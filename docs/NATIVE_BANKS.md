@@ -2540,3 +2540,40 @@ python3 -B "$flow/test_native_prefetch_names.py" "$old_outer" "$run/outer"
 
 This checks the point inventory only. The first outer run reached the
 2 h 10 min limit during matching (FM-523), after processing SVF.
+
+## Row register file buffer repair
+
+The [repaired 2 ns block](native_rows_repair.json) uses the same row
+cells and floorplan as the [first route](#native-row-register-file).
+Slew failures initially clustered on 21 write enables with 64 loads
+each and three input nets. Local buffering on all 81 such enables
+and three inputs reduced the failure count to 16, all on another
+input. The final reroute buffers that input as well and shortens two
+non-inverting branches of the read-index tree. An early failed attempt
+used an unavailable BUFx16 master. The replay checks that each requested
+master exists before instantiation and uses BUFx16f on the write enables.
+
+| Standalone register file | TT setup / hold (ps) | SS setup / hold (ps) | SS setup misses | Slew |
+| --- | ---: | ---: | ---: | ---: |
+| First route | +355.00 / +65.28 | −36.95 / +34.92 | 14 | 562 |
+| 84 additional buffers, one shortened branch | +369.12 / +65.28 | −29.46 / +34.92 | 6 | 16 |
+| 85 additional buffers, two shortened branches | +440.29 / +65.28 | +60.42 / +34.92 | 0 | 0 |
+
+The final export passed hold, capacitance and global routing overflow
+checks. It has the same clock, port constraints and arc inventory.
+A separate structural check traced through transparent buffers and
+compared 145,834 labeled connections including the block outputs.
+It found no logic connectivity change. VCS X-2025.06-SP1 matched all
+544 reads and detected the flipped write at step zero. The 400 clock
+load warnings and 20 library STA-1212 warnings remain. Both ECOs ran
+serially on node02 using CPUs 38–39 with a 6 GiB OpenROAD container
+limit. Results apply to the standalone GRT view without SDF, PDN,
+detailed routing or parent timing.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+bash "$flow/run_native_rows_repair.sh" "$run/rows" "$run/repaired"
+python3 -B "$flow/native_rows_receipt.py" "$run/repaired"
+python3 -B "$flow/native_rows_buffers.py" "$run/rows/routed_netlist.v" \
+    "$run/repaired/routed_netlist.v"
+```
