@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Two instruction images drive different levels</title><desc id="desc">The checkpoint loader writes weights and tables. Two instruction images select outer operations and inner LPU data movement.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">02     /     COMPILER</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Two instruction images drive different levels</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">VCS X-2025.06-SP1   /   native_layer   /   seed 9710   /   76c12f1</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="151.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    INPUT TOKEN IDS</text>
+<text x="1160.00" y="151.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">SentencePiece   ·   BOS followed by 15 pieces</text>
+<text x="74.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">0</text>
+<rect x="40.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="74.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">1</text>
+<text x="74.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">&lt;s&gt;</text>
+<text x="144.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">1</text>
+<rect x="110.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="144.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">403</text>
+<text x="144.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">Once</text>
+<text x="214.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">2</text>
+<rect x="180.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="214.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">407</text>
+<text x="214.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">upon</text>
+<text x="284.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">3</text>
+<rect x="250.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="284.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">261</text>
+<text x="284.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">a</text>
+<text x="354.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">4</text>
+<rect x="320.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="354.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">378</text>
+<text x="354.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">time</text>
+<text x="424.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">5</text>
+<rect x="390.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="424.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">432</text>
+<text x="424.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">,</text>
+<text x="494.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">6</text>
+<rect x="460.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="494.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">383</text>
+<text x="494.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">there</text>
+<text x="564.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">7</text>
+<rect x="530.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="564.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">286</text>
+<text x="564.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">was</text>
+<text x="634.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">8</text>
+<rect x="600.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="634.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">261</text>
+<text x="634.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">a</text>
+<text x="704.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">9</text>
+<rect x="670.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="704.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">376</text>
+<text x="704.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">little</text>
+<text x="774.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">10</text>
+<rect x="740.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="774.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">298</text>
+<text x="774.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">g</text>
+<text x="844.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">11</text>
+<rect x="810.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="844.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">315</text>
+<text x="844.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">ir</text>
+<text x="914.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">12</text>
+<rect x="880.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="914.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">421</text>
+<text x="914.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">l</text>
+<text x="984.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">13</text>
+<rect x="950.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="984.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">395</text>
+<text x="984.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">named</text>
+<text x="1054.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">14</text>
+<rect x="1020.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="1054.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">317</text>
+<text x="1054.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">Lily</text>
+<text x="1124.00" y="188.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#38566B">15</text>
+<rect x="1090.00" y="201.00" width="68.00" height="33.00" rx="0" fill="#E9F1FC" stroke="none" stroke-width="1"/>
+<text x="1124.00" y="223.45" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#255C9C">426</text>
+<text x="1124.00" y="260.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E68">.</text>
+<text x="40.00" y="307.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    LOAD INTERFACES</text>
+<text x="1160.00" y="307.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Eight slot writes form a dense row. The outer image is sparse.</text>
+<text x="150.00" y="345.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Image</text>
+<text x="343.00" y="345.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Width</text>
+<text x="551.50" y="345.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Records written</text>
+<text x="775.50" y="345.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Rows</text>
+<text x="1017.00" y="345.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Consumer</text>
+<rect x="40.00" y="359.00" width="1120.00" height="41.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="150.00" y="386.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Parameters</text>
+<text x="343.00" y="386.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">128 b</text>
+<text x="551.50" y="386.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">25,601</text>
+<text x="775.50" y="386.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">banked</text>
+<text x="1017.00" y="386.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">weights + LUTs</text>
+<rect x="40.00" y="402.00" width="1120.00" height="41.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="150.00" y="429.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Outer program</text>
+<text x="343.00" y="429.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">144 b</text>
+<text x="551.50" y="429.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">104,110</text>
+<text x="775.50" y="429.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">20,343</text>
+<text x="1017.00" y="429.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">native ICU</text>
+<rect x="40.00" y="445.00" width="1120.00" height="41.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="150.00" y="472.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Linear kernel</text>
+<text x="343.00" y="472.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">144 b</text>
+<text x="551.50" y="472.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">2,048</text>
+<text x="775.50" y="472.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">256</text>
+<text x="1017.00" y="472.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">eight LPUs</text>
+<text x="40.00" y="526.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Outer image</text>
+<text x="230.00" y="526.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Slot 0 clears a row. Other writes install only nonzero words on that row.</text>
+<text x="40.00" y="564.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#9D4A16">Linear kernel</text>
+<text x="230.00" y="564.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Each matrix tile reuses the same 256-row image, including zero slots.</text>
+<text x="40.00" y="602.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#006E68">Weights</text>
+<text x="230.00" y="602.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Per-output INT8 weights and 24-fractional-bit scales share the parameter image.</text>
+<text x="40.00" y="640.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#724884">State</text>
+<text x="230.00" y="640.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Residual vectors use 16 signed 32-bit lanes per group with 12 fractional bits.</text>
+</svg>

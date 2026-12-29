@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">From a checkpoint to 512 vocabulary logits</title><desc id="desc">Stories260K uses an outer program and an inner eight-chip tile kernel. A host handoff separates the two RTL tests.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">01     /     SYSTEM BOUNDARY</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">From a checkpoint to 512 vocabulary logits</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">Stories260K   /   16 positions   /   seed 9710 → host → head test 8890</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="149.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    COMPILE AND LOAD</text>
+<text x="1160.00" y="149.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Host prepares the input. The reference runs separately.</text>
+<path d="M293.00,207.50 L319.00,207.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M326,207.5l-11,-6v12z" fill="#38566B"/>
+<path d="M581.00,207.50 L607.00,207.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M614,207.5l-11,-6v12z" fill="#38566B"/>
+<path d="M869.00,207.50 L895.00,207.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M902,207.5l-11,-6v12z" fill="#38566B"/>
+<path d="M241.00,359.00 L260.00,359.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M267,359.0l-11,-6v12z" fill="#38566B"/>
+<path d="M470.00,359.00 L489.00,359.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M496,359.0l-11,-6v12z" fill="#38566B"/>
+<path d="M699.00,359.00 L718.00,359.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M725,359.0l-11,-6v12z" fill="#38566B"/>
+<path d="M928.00,359.00 L947.00,359.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M954,359.0l-11,-6v12z" fill="#38566B"/>
+<path d="M293.00,559.50 L320.00,559.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M327,559.5l-11,-6v12z" fill="#38566B"/>
+<path d="M582.00,559.50 L609.00,559.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M616,559.5l-11,-6v12z" fill="#38566B"/>
+<path d="M871.00,559.50 L898.00,559.50" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M905,559.5l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="169.00" width="253.00" height="77.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="166.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">Checkpoint</text>
+<text x="166.50" y="228.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">64 wide  ·  5 blocks</text>
+<rect x="328.00" y="169.00" width="253.00" height="77.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="454.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Compiler</text>
+<text x="454.50" y="228.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">INT8 weights + Q12</text>
+<rect x="616.00" y="169.00" width="253.00" height="77.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="742.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Program images</text>
+<text x="742.50" y="228.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">144 bits per slot</text>
+<rect x="904.00" y="169.00" width="253.00" height="77.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="1030.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Native RTL</text>
+<text x="1030.50" y="228.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">8 issue slots</text>
+<rect x="40.00" y="319.00" width="201.00" height="80.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="140.50" y="352.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">RMSNorm 1</text>
+<text x="140.50" y="379.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">64 features</text>
+<rect x="269.00" y="319.00" width="201.00" height="80.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="369.50" y="352.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">QKV + RoPE</text>
+<text x="369.50" y="379.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">8 Q  /  4 KV</text>
+<rect x="498.00" y="319.00" width="201.00" height="80.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="598.50" y="352.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Attention</text>
+<text x="598.50" y="379.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">causal  ·  16</text>
+<rect x="727.00" y="319.00" width="201.00" height="80.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="827.50" y="352.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">O + residual</text>
+<text x="827.50" y="379.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">RMSNorm 2</text>
+<rect x="956.00" y="319.00" width="201.00" height="80.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="1056.50" y="352.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">SwiGLU + down</text>
+<text x="1056.50" y="379.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">172 → 64 + skip</text>
+<rect x="40.00" y="518.00" width="253.00" height="83.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="166.50" y="553.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">RTL readout</text>
+<text x="166.50" y="580.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">16 × 64 Q12</text>
+<rect x="329.00" y="518.00" width="253.00" height="83.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="455.50" y="553.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">Host handoff</text>
+<text x="455.50" y="580.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">RMSNorm + INT8</text>
+<rect x="618.00" y="518.00" width="253.00" height="83.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="744.50" y="553.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">Head RTL</text>
+<text x="744.50" y="580.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">16 × 512 logits</text>
+<rect x="907.00" y="518.00" width="253.00" height="83.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="1033.50" y="553.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">RTL top 1</text>
+<text x="1033.50" y="580.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">ID 338  ·  She</text>
+<text x="40.00" y="298.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    INSIDE EACH DECODER BLOCK   × 5</text>
+<text x="1160.00" y="298.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Matrix tiles use eight LPUs in parallel.</text>
+<rect x="40.00" y="425.00" width="277.00" height="39.00" rx="2" fill="#ebf0f6" stroke="none" stroke-width="1"/>
+<text x="178.50" y="450.62" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">20,343 outer rows</text>
+<rect x="321.00" y="425.00" width="277.00" height="39.00" rx="2" fill="#f6efea" stroke="none" stroke-width="1"/>
+<text x="459.50" y="450.62" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#9D4A16">115 matrix tiles</text>
+<rect x="602.00" y="425.00" width="277.00" height="39.00" rx="2" fill="#f2eff4" stroke="none" stroke-width="1"/>
+<text x="740.50" y="450.62" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#724884">640 head queries</text>
+<rect x="883.00" y="425.00" width="277.00" height="39.00" rx="2" fill="#e8f2f1" stroke="none" stroke-width="1"/>
+<text x="1021.50" y="450.62" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#006E68">5,440 KV reads</text>
+<text x="40.00" y="500.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">C    /    SEPARATE OUTPUT TEST</text>
+<text x="1160.00" y="500.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">The host bridges the two simulations.</text>
+<text x="600.00" y="641.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">The head predicts the next piece at each input position. Token 338 follows the last position here.</text>
+</svg>

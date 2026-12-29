@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Six checkpoints, one projection per checkpoint</title><desc id="desc">Eight-chip RTL returns partial INT8 dot products for selected rows of the first query projection. The host reduces and rescales.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">18     /     LARGE-MODEL SCOPE</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Six checkpoints, one projection per checkpoint</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">Programmable cluster   /   10 runs   /   26,880 captured words   /   143,360 verified partial dots</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="152.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    LAYER 0    ·    RAW EMBEDDING × QUERY WEIGHTS</text>
+<text x="1160.00" y="152.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Four embedding rows per model</text>
+<text x="147.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Checkpoint</text>
+<text x="332.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Rows</text>
+<text x="488.00" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">K tested</text>
+<text x="627.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Images</text>
+<text x="760.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Cycles</text>
+<text x="910.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Cosine</text>
+<text x="1074.50" y="201.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">SQNR dB</text>
+<rect x="40.00" y="215.00" width="1120.00" height="41.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="147.50" y="242.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Stories15M</text>
+<text x="332.50" y="242.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">128</text>
+<text x="488.00" y="242.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">288</text>
+<text x="627.50" y="242.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">1</text>
+<text x="760.50" y="242.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">523</text>
+<text x="910.50" y="242.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.999866</text>
+<text x="1074.50" y="242.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">35.61</text>
+<rect x="40.00" y="258.00" width="1120.00" height="41.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="147.50" y="285.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Stories110M</text>
+<text x="332.50" y="285.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">64</text>
+<text x="488.00" y="285.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">768</text>
+<text x="627.50" y="285.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">1</text>
+<text x="760.50" y="285.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">623</text>
+<text x="910.50" y="285.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.999841</text>
+<text x="1074.50" y="285.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">34.81</text>
+<rect x="40.00" y="301.00" width="1120.00" height="41.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="147.50" y="328.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Qwen 0.5B</text>
+<text x="332.50" y="328.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">64</text>
+<text x="488.00" y="328.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">896</text>
+<text x="627.50" y="328.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">1</text>
+<text x="760.50" y="328.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">723</text>
+<text x="910.50" y="328.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.999976</text>
+<text x="1074.50" y="328.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">43.06</text>
+<rect x="40.00" y="344.00" width="1120.00" height="41.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="147.50" y="371.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Qwen 1.5B</text>
+<text x="332.50" y="371.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">64</text>
+<text x="488.00" y="371.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">1024</text>
+<text x="627.50" y="371.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">1</text>
+<text x="760.50" y="371.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">823</text>
+<text x="910.50" y="371.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.999953</text>
+<text x="1074.50" y="371.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">40.20</text>
+<rect x="40.00" y="387.00" width="1120.00" height="41.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="147.50" y="414.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Qwen 3B</text>
+<text x="332.50" y="414.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">64</text>
+<text x="488.00" y="414.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">2048</text>
+<text x="627.50" y="414.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">2</text>
+<text x="760.50" y="414.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">1,646</text>
+<text x="910.50" y="414.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.999924</text>
+<text x="1074.50" y="414.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">38.15</text>
+<rect x="40.00" y="430.00" width="1120.00" height="41.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="147.50" y="457.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Qwen 7B</text>
+<text x="332.50" y="457.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">64</text>
+<text x="488.00" y="457.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">3584</text>
+<text x="627.50" y="457.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">4</text>
+<text x="760.50" y="457.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">2,892</text>
+<text x="910.50" y="457.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.999991</text>
+<text x="1074.50" y="457.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">47.11</text>
+<text x="40.00" y="513.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    K COVERAGE</text>
+<text x="1160.00" y="513.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Qwen2.5-1.5B uses 1,024 of 1,536 columns. The other runs span K.</text>
+<rect x="40.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#BED0DC" stroke="none" stroke-width="1"/>
+<rect x="40.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="127.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Stories15M</text>
+<rect x="228.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#BED0DC" stroke="none" stroke-width="1"/>
+<rect x="228.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="315.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Stories110M</text>
+<rect x="416.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#BED0DC" stroke="none" stroke-width="1"/>
+<rect x="416.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="503.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Qwen 0.5B</text>
+<rect x="604.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#BED0DC" stroke="none" stroke-width="1"/>
+<rect x="604.00" y="538.00" width="116.00" height="16.00" rx="0" fill="#9D4A16" stroke="none" stroke-width="1"/>
+<text x="691.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Qwen 1.5B</text>
+<rect x="792.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#BED0DC" stroke="none" stroke-width="1"/>
+<rect x="792.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="879.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Qwen 3B</text>
+<rect x="980.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#BED0DC" stroke="none" stroke-width="1"/>
+<rect x="980.00" y="538.00" width="174.00" height="16.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="1067.00" y="583.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Qwen 7B</text>
+<text x="600.00" y="634.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#102F46">These experiments omit RMSNorm, projection bias, later layers and generation. Accuracy is against FP64.</text>
+</svg>

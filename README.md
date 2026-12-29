@@ -1,12 +1,113 @@
 # Groq LPU / TSP & NVIDIA Groq 3 LPX
 
-[简体中文](README.zh-CN.md) · [Architecture and execution](docs/streaming/README.md) · [18-page PDF](docs/streaming/stream-program.pdf) · [Editable diagrams](docs/streaming/architecture.drawio) · [All 273 cycles](docs/streaming/trace.md) · [Quick start](#quick-start) · [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
+[简体中文](README.zh-CN.md) · [Model execution](docs/model/README.md) · [20-page PDF](docs/model/decoder-atlas.pdf) · [Editable diagrams](docs/model/architecture.drawio) · [Measurements](docs/model/measurements.md) · [Reproduce the model runs](docs/model/measurements.md#reproduction) · [Quick start](#quick-start) · [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
+
+**How far does a real model run in RTL?** This independent SystemVerilog project runs five Stories260K decoder blocks with a 144-bit instruction format and eight LPU instances. A host step connects the final hidden state to a separate RTL vocabulary head. Larger Qwen2.5 checkpoints exercise selected query projections.
+
+[![From a checkpoint to 512 vocabulary logits](docs/model/01-model.svg)](docs/model/README.md#boundary)
+
+| Execution path | RTL evidence | Host work |
+|---|---|---|
+| [Five decoder blocks](docs/model/README.md#boundary) | 16 positions, 640 head queries and 44,160 committed transfers in one prefill | Tokenize, quantize, compile, load and compare |
+| [Vocabulary head](docs/model/README.md#head) | 16,384 integer logits across two runs, 32/32 top IDs match FP32 | Final RMSNorm and INT8 packing between simulations |
+| [Qwen2.5-7B](docs/model/README.md#qwen) | 64 output rows of layer 0 Q, full K = 3,584 across four images | Combine partial dots, rescale each image and compare with FP64 |
+
+The diagrams use [`76c12f1`](https://github.com/docluka77/groq-lpu-lpx/tree/76c12f147dd09ace9363447ae41366991a01dcf5). The instruction format and measured cycle counts describe this implementation. [Public architecture references](#research-context) and [physical timing](#verification-and-timing) have separate evidence.
+
+## Two levels of 144-bit scheduling
+
+The outer program issues **20,343 rows in 83,946 busy cycles**. At busy cycle 5,313, PC 2792 issues `300070081808000000000000000000000000` in slot 3. Three companion slots read, route and store the operands. Each projection launches an inner program that partitions a weight tile across eight logical chips.
+
+[![Four words issue together at outer PC 2792](docs/model/03-machine.svg)](docs/model/README.md#schedule)
+
+<details>
+<summary>Inspect both program images, block timing, chip transfers and the first query coordinate</summary>
+
+[![Two instruction images drive different levels](docs/model/02-images.svg)](docs/model/README.md#schedule)
+
+[![Five blocks occupy 83,946 busy cycles with I/O](docs/model/04-time.svg)](docs/model/README.md#schedule)
+
+[![Eight chips split one 64 × 32 weight tile](docs/model/05-kernel.svg)](docs/model/README.md#kernel)
+
+[![Reconstructing one query coordinate on chip](docs/model/06-projection.svg)](docs/model/README.md#kernel)
+
+</details>
+
+## Eight query heads and four KV groups
+
+At position 15, the first query pair rotates from `(−854, 3280)` to `(−1484, −3047)`. Heads 0 and 1 then read the same keys and values. Their largest weights fall on **positions 7 and 13**, respectively.
+
+[![Every attention head, every visible position](docs/model/09-attention.svg)](docs/model/README.md#attention)
+
+<details>
+<summary>Trace RoPE, KV group selection, score scaling and all 16 contributions to context lane 0</summary>
+
+[![Four frequencies rotate the eight lanes of Q0](docs/model/07-rope.svg)](docs/model/README.md#rope)
+
+[![Eight query heads share four key–value banks](docs/model/08-groups.svg)](docs/model/README.md#attention)
+
+[![A 16-key softmax in integer arithmetic](docs/model/10-softmax.svg)](docs/model/README.md#attention)
+
+[![How one context lane becomes −512](docs/model/11-context.svg)](docs/model/README.md#attention)
+
+[![A cache read returns eight K and eight V lanes](docs/model/12-cache.svg)](docs/model/README.md#cache)
+
+</details>
+
+The split run preserves all fifteen prefix positions. It reads the cache 640 times during append, including 600 historical entries. The same 115 fixed-size matrix tiles launch again for one new position. The measured append cost is **63,570 busy cycles**.
+
+[![Appending one token still launches 115 tiles](docs/model/13-append.svg)](docs/model/README.md#cache)
+
+## SwiGLU and layer checks
+
+The 172-coordinate feed-forward path uses eleven 16-lane groups. The final group has twelve live lanes. Three K chunks feed the down projection before one scale conversion and the residual add. At coordinate 0 the measured partials sum to 4,310. Scaling gives 260 and adding the skip value −26 gives **234**.
+
+<details>
+<summary>Inspect the two rounding points in SwiGLU and the three partial sums for Down</summary>
+
+[![SwiGLU processes 172 coordinates in eleven groups](docs/model/14-swiglu.svg)](docs/model/README.md#ffn)
+
+[![Three inner products, one conversion to Q12](docs/model/15-down.svg)](docs/model/README.md#ffn)
+
+</details>
+
+All **124,864 integer observations** matched the dense reference in each of three runs. The full and split runs use the same prompt. Against the independent FP32 model, final residual cosine is 0.9995822 for prompt A and 0.9994906 for B.
+
+[![Exact integer agreement and FP32 drift](docs/model/16-layers.svg)](docs/model/README.md#checks)
+
+The vocabulary test consumes the actual block-4 readback after host normalization and packing. For the first sequence, which ends in “Lily.”, RTL selects **token 338, “She”**. For the second, which ends in “look”, it selects **token 299, “ing”**. Both tests predict one step at fixed input positions.
+
+[![A separate RTL test ranks all 512 token IDs](docs/model/17-vocabulary.svg)](docs/model/README.md#head)
+
+## Qwen2.5 on the eight-chip cluster
+
+Four programs span the input width of selected Qwen2.5-7B query weights. Their **2,892 execution cycles** exclude loading and host reduction. The measured 47.11 dB SQNR applies to 256 projected values from raw embedding rows.
+
+<details>
+<summary>Compare six checkpoints and decode the first three Qwen2.5-7B readbacks</summary>
+
+[![Six checkpoints, one projection per checkpoint](docs/model/18-models.svg)](docs/model/README.md#qwen)
+
+[![Three readbacks recover a 16-term dot product](docs/model/19-qwen.svg)](docs/model/README.md#qwen)
+
+</details>
+
+[![Four K ranges reconstruct one output coordinate](docs/model/20-overlays.svg)](docs/model/README.md#qwen)
+
+[Cycle and word ledger](docs/model/trace.md) · [All layer metrics and test conditions](docs/model/measurements.md) · [Chinese model guide](docs/model/README.zh-CN.md)
+
+## Eight slices and stream programs
+
+[Architecture and execution](docs/streaming/README.md) · [18-page PDF](docs/streaming/stream-program.pdf) · [Editable diagrams](docs/streaming/architecture.drawio) · [All 273 cycles](docs/streaming/trace.md)
 
 **What does it take to move one signed dot product from SRAM to a second chip?** This independent SystemVerilog implementation follows a compiler-generated instruction through eight spatial positions. A VCS trace connects each hop to a real 128-bit value, from the local read at cycle 19 to peer readback at cycle 45.
 
 [![Eight positions share a bidirectional stream fabric](docs/streaming/01-spatial.svg)](docs/streaming/README.md#spatial)
 
-The **144-bit ISA** and the timing below belong to this project. The [six new cluster runs](docs/streaming/measurements.md) use [`8566f04`](https://github.com/docluka77/groq-lpu-lpx/tree/8566f0448f83d63ff3b850439c67c897e73e0e3b). The separate [physical and model atlas](docs/atlas/README.md) covers attention, verification and the open 1,200 ps timing target.
+The **144-bit ISA** and the timing below belong to this project. The [six stream-program runs](docs/streaming/measurements.md) use [`8566f04`](https://github.com/docluka77/groq-lpu-lpx/tree/8566f0448f83d63ff3b850439c67c897e73e0e3b). The separate [physical and model atlas](docs/atlas/README.md) covers attention, verification and the open 1,200 ps timing target.
+
+<details>
+<summary>Follow the westbound planes, chip-to-chip transfers and gate power measurements</summary>
 
 ## From a machine word to a signed integer
 
@@ -78,6 +179,8 @@ The shorter run increases the estimated average power of chip 0’s west MXM fro
 [![Higher MXM power, lower energy per program](docs/streaming/16-energy.svg)](docs/streaming/README.md#power)
 
 [Power components and replay checks](docs/streaming/measurements.md#gate) · [Cycle-by-cycle ledger](docs/streaming/trace.md) · [Physical atlas PDF](docs/atlas/streaming-atlas.pdf) · [Physical diagrams](docs/atlas/architecture.drawio)
+
+</details>
 
 ## Physical implementation and model archive
 

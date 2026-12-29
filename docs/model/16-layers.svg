@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Exact integer agreement and FP32 drift</title><desc id="desc">The heatmap uses the integer outputs divided by 4096 and a separate floating-point teacher. The table at right reports residuals.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">16     /     NUMERICAL VALIDATION</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Exact integer agreement and FP32 drift</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">VCS X-2025.06-SP1   /   native_layer   /   seed 9710   /   76c12f1</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="151.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    RMSE AGAINST FP32</text>
+<text x="1160.00" y="151.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Blue intensity encodes RMSE. Cell labels show the actual values.</text>
+<text x="230.00" y="192.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">L0</text>
+<text x="329.00" y="192.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">L1</text>
+<text x="428.00" y="192.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">L2</text>
+<text x="527.00" y="192.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">L3</text>
+<text x="626.00" y="192.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">L4</text>
+<text x="40.00" y="226.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">RMS 1</text>
+<rect x="182.00" y="204.00" width="97.00" height="33.00" rx="0" fill="#e1e9f2" stroke="none" stroke-width="1"/>
+<text x="230.00" y="227.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00076</text>
+<rect x="281.00" y="204.00" width="97.00" height="33.00" rx="0" fill="#7f9fc5" stroke="none" stroke-width="1"/>
+<text x="329.00" y="227.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02117</text>
+<rect x="380.00" y="204.00" width="97.00" height="33.00" rx="0" fill="#7b9cc3" stroke="none" stroke-width="1"/>
+<text x="428.00" y="227.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02243</text>
+<rect x="479.00" y="204.00" width="97.00" height="33.00" rx="0" fill="#789ac2" stroke="none" stroke-width="1"/>
+<text x="527.00" y="227.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02317</text>
+<rect x="578.00" y="204.00" width="97.00" height="33.00" rx="0" fill="#7598c1" stroke="none" stroke-width="1"/>
+<text x="626.00" y="227.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02411</text>
+<text x="40.00" y="260.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">QKV</text>
+<rect x="182.00" y="238.00" width="97.00" height="33.00" rx="0" fill="#92aece" stroke="none" stroke-width="1"/>
+<text x="230.00" y="261.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01551</text>
+<rect x="281.00" y="238.00" width="97.00" height="33.00" rx="0" fill="#255c9c" stroke="none" stroke-width="1"/>
+<text x="329.00" y="261.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.05559</text>
+<rect x="380.00" y="238.00" width="97.00" height="33.00" rx="0" fill="#5a84b4" stroke="none" stroke-width="1"/>
+<text x="428.00" y="261.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.03379</text>
+<rect x="479.00" y="238.00" width="97.00" height="33.00" rx="0" fill="#5580b2" stroke="none" stroke-width="1"/>
+<text x="527.00" y="261.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.03544</text>
+<rect x="578.00" y="238.00" width="97.00" height="33.00" rx="0" fill="#6a8fbb" stroke="none" stroke-width="1"/>
+<text x="626.00" y="261.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02810</text>
+<text x="40.00" y="294.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">RoPE</text>
+<rect x="182.00" y="272.00" width="97.00" height="33.00" rx="0" fill="#92aece" stroke="none" stroke-width="1"/>
+<text x="230.00" y="295.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01551</text>
+<rect x="281.00" y="272.00" width="97.00" height="33.00" rx="0" fill="#255c9c" stroke="none" stroke-width="1"/>
+<text x="329.00" y="295.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.05558</text>
+<rect x="380.00" y="272.00" width="97.00" height="33.00" rx="0" fill="#5a84b4" stroke="none" stroke-width="1"/>
+<text x="428.00" y="295.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.03378</text>
+<rect x="479.00" y="272.00" width="97.00" height="33.00" rx="0" fill="#5580b2" stroke="none" stroke-width="1"/>
+<text x="527.00" y="295.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.03544</text>
+<rect x="578.00" y="272.00" width="97.00" height="33.00" rx="0" fill="#6a8fbb" stroke="none" stroke-width="1"/>
+<text x="626.00" y="295.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02810</text>
+<text x="40.00" y="328.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">KV</text>
+<rect x="182.00" y="306.00" width="97.00" height="33.00" rx="0" fill="#a2bad5" stroke="none" stroke-width="1"/>
+<text x="230.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01137</text>
+<rect x="281.00" y="306.00" width="97.00" height="33.00" rx="0" fill="#3669a4" stroke="none" stroke-width="1"/>
+<text x="329.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.04796</text>
+<rect x="380.00" y="306.00" width="97.00" height="33.00" rx="0" fill="#6e93bd" stroke="none" stroke-width="1"/>
+<text x="428.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02655</text>
+<rect x="479.00" y="306.00" width="97.00" height="33.00" rx="0" fill="#678dba" stroke="none" stroke-width="1"/>
+<text x="527.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02902</text>
+<rect x="578.00" y="306.00" width="97.00" height="33.00" rx="0" fill="#7195bf" stroke="none" stroke-width="1"/>
+<text x="626.00" y="329.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02563</text>
+<text x="40.00" y="362.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">Context</text>
+<rect x="182.00" y="340.00" width="97.00" height="33.00" rx="0" fill="#c4d3e4" stroke="none" stroke-width="1"/>
+<text x="230.00" y="363.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00456</text>
+<rect x="281.00" y="340.00" width="97.00" height="33.00" rx="0" fill="#abc1d9" stroke="none" stroke-width="1"/>
+<text x="329.00" y="363.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00932</text>
+<rect x="380.00" y="340.00" width="97.00" height="33.00" rx="0" fill="#a3bbd6" stroke="none" stroke-width="1"/>
+<text x="428.00" y="363.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01112</text>
+<rect x="479.00" y="340.00" width="97.00" height="33.00" rx="0" fill="#9eb7d3" stroke="none" stroke-width="1"/>
+<text x="527.00" y="363.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01248</text>
+<rect x="578.00" y="340.00" width="97.00" height="33.00" rx="0" fill="#93aece" stroke="none" stroke-width="1"/>
+<text x="626.00" y="363.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01537</text>
+<text x="40.00" y="396.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">O</text>
+<rect x="182.00" y="374.00" width="97.00" height="33.00" rx="0" fill="#cfdbe9" stroke="none" stroke-width="1"/>
+<text x="230.00" y="397.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00285</text>
+<rect x="281.00" y="374.00" width="97.00" height="33.00" rx="0" fill="#c3d3e4" stroke="none" stroke-width="1"/>
+<text x="329.00" y="397.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00458</text>
+<rect x="380.00" y="374.00" width="97.00" height="33.00" rx="0" fill="#bacce0" stroke="none" stroke-width="1"/>
+<text x="428.00" y="397.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00622</text>
+<rect x="479.00" y="374.00" width="97.00" height="33.00" rx="0" fill="#acc1da" stroke="none" stroke-width="1"/>
+<text x="527.00" y="397.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00912</text>
+<rect x="578.00" y="374.00" width="97.00" height="33.00" rx="0" fill="#8eabcc" stroke="none" stroke-width="1"/>
+<text x="626.00" y="397.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01664</text>
+<text x="40.00" y="430.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">Skip 1</text>
+<rect x="182.00" y="408.00" width="97.00" height="33.00" rx="0" fill="#cfdbe9" stroke="none" stroke-width="1"/>
+<text x="230.00" y="431.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00285</text>
+<rect x="281.00" y="408.00" width="97.00" height="33.00" rx="0" fill="#a5bcd6" stroke="none" stroke-width="1"/>
+<text x="329.00" y="431.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01068</text>
+<rect x="380.00" y="408.00" width="97.00" height="33.00" rx="0" fill="#92aece" stroke="none" stroke-width="1"/>
+<text x="428.00" y="431.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01558</text>
+<rect x="479.00" y="408.00" width="97.00" height="33.00" rx="0" fill="#7e9ec4" stroke="none" stroke-width="1"/>
+<text x="527.00" y="431.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02151</text>
+<rect x="578.00" y="408.00" width="97.00" height="33.00" rx="0" fill="#5882b3" stroke="none" stroke-width="1"/>
+<text x="626.00" y="431.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.03437</text>
+<text x="40.00" y="464.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">RMS 2</text>
+<rect x="182.00" y="442.00" width="97.00" height="33.00" rx="0" fill="#c4d3e4" stroke="none" stroke-width="1"/>
+<text x="230.00" y="465.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00452</text>
+<rect x="281.00" y="442.00" width="97.00" height="33.00" rx="0" fill="#a1b9d4" stroke="none" stroke-width="1"/>
+<text x="329.00" y="465.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01171</text>
+<rect x="380.00" y="442.00" width="97.00" height="33.00" rx="0" fill="#97b1d0" stroke="none" stroke-width="1"/>
+<text x="428.00" y="465.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01433</text>
+<rect x="479.00" y="442.00" width="97.00" height="33.00" rx="0" fill="#90accd" stroke="none" stroke-width="1"/>
+<text x="527.00" y="465.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01618</text>
+<rect x="578.00" y="442.00" width="97.00" height="33.00" rx="0" fill="#789ac2" stroke="none" stroke-width="1"/>
+<text x="626.00" y="465.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02328</text>
+<text x="40.00" y="498.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">Gate + up</text>
+<rect x="182.00" y="476.00" width="97.00" height="33.00" rx="0" fill="#bbcce0" stroke="none" stroke-width="1"/>
+<text x="230.00" y="499.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00607</text>
+<rect x="281.00" y="476.00" width="97.00" height="33.00" rx="0" fill="#98b3d1" stroke="none" stroke-width="1"/>
+<text x="329.00" y="499.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01383</text>
+<rect x="380.00" y="476.00" width="97.00" height="33.00" rx="0" fill="#91adcd" stroke="none" stroke-width="1"/>
+<text x="428.00" y="499.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01575</text>
+<rect x="479.00" y="476.00" width="97.00" height="33.00" rx="0" fill="#8aa8ca" stroke="none" stroke-width="1"/>
+<text x="527.00" y="499.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01782</text>
+<rect x="578.00" y="476.00" width="97.00" height="33.00" rx="0" fill="#7195bf" stroke="none" stroke-width="1"/>
+<text x="626.00" y="499.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02562</text>
+<text x="40.00" y="532.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">SwiGLU</text>
+<rect x="182.00" y="510.00" width="97.00" height="33.00" rx="0" fill="#d1ddeb" stroke="none" stroke-width="1"/>
+<text x="230.00" y="533.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00251</text>
+<rect x="281.00" y="510.00" width="97.00" height="33.00" rx="0" fill="#b9cbdf" stroke="none" stroke-width="1"/>
+<text x="329.00" y="533.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00648</text>
+<rect x="380.00" y="510.00" width="97.00" height="33.00" rx="0" fill="#adc2da" stroke="none" stroke-width="1"/>
+<text x="428.00" y="533.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00888</text>
+<rect x="479.00" y="510.00" width="97.00" height="33.00" rx="0" fill="#9fb7d4" stroke="none" stroke-width="1"/>
+<text x="527.00" y="533.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01222</text>
+<rect x="578.00" y="510.00" width="97.00" height="33.00" rx="0" fill="#81a1c6" stroke="none" stroke-width="1"/>
+<text x="626.00" y="533.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02040</text>
+<text x="40.00" y="566.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">Down</text>
+<rect x="182.00" y="544.00" width="97.00" height="33.00" rx="0" fill="#abc0d9" stroke="none" stroke-width="1"/>
+<text x="230.00" y="567.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00944</text>
+<rect x="281.00" y="544.00" width="97.00" height="33.00" rx="0" fill="#a5bcd7" stroke="none" stroke-width="1"/>
+<text x="329.00" y="567.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01061</text>
+<rect x="380.00" y="544.00" width="97.00" height="33.00" rx="0" fill="#92adcd" stroke="none" stroke-width="1"/>
+<text x="428.00" y="567.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01568</text>
+<rect x="479.00" y="544.00" width="97.00" height="33.00" rx="0" fill="#82a2c7" stroke="none" stroke-width="1"/>
+<text x="527.00" y="567.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02002</text>
+<rect x="578.00" y="544.00" width="97.00" height="33.00" rx="0" fill="#517db0" stroke="none" stroke-width="1"/>
+<text x="626.00" y="567.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.03717</text>
+<text x="40.00" y="600.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#102F46">Residual</text>
+<rect x="182.00" y="578.00" width="97.00" height="33.00" rx="0" fill="#aabfd8" stroke="none" stroke-width="1"/>
+<text x="230.00" y="601.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.00967</text>
+<rect x="281.00" y="578.00" width="97.00" height="33.00" rx="0" fill="#97b2d0" stroke="none" stroke-width="1"/>
+<text x="329.00" y="601.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#102F46">0.01416</text>
+<rect x="380.00" y="578.00" width="97.00" height="33.00" rx="0" fill="#84a3c7" stroke="none" stroke-width="1"/>
+<text x="428.00" y="601.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.01966</text>
+<rect x="479.00" y="578.00" width="97.00" height="33.00" rx="0" fill="#678eba" stroke="none" stroke-width="1"/>
+<text x="527.00" y="601.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.02895</text>
+<rect x="578.00" y="578.00" width="97.00" height="33.00" rx="0" fill="#3366a2" stroke="none" stroke-width="1"/>
+<text x="626.00" y="601.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">0.04939</text>
+<path d="M708.00,185.00 L708.00,630.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="733.00" y="193.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    RESIDUALS</text>
+<text x="765.00" y="242.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Layer</text>
+<text x="886.50" y="242.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Cosine</text>
+<text x="1064.00" y="242.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Max |error|</text>
+<rect x="730.00" y="256.00" width="425.00" height="37.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="765.00" y="281.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">0</text>
+<text x="886.50" y="281.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">0.9998473</text>
+<text x="1064.00" y="281.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">0.05661</text>
+<rect x="730.00" y="295.00" width="425.00" height="37.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="765.00" y="320.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">1</text>
+<text x="886.50" y="320.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">0.9998273</text>
+<text x="1064.00" y="320.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">0.06668</text>
+<rect x="730.00" y="334.00" width="425.00" height="37.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="765.00" y="359.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">2</text>
+<text x="886.50" y="359.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">0.9998110</text>
+<text x="1064.00" y="359.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">0.09703</text>
+<rect x="730.00" y="373.00" width="425.00" height="37.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="765.00" y="398.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">3</text>
+<text x="886.50" y="398.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">0.9997895</text>
+<text x="1064.00" y="398.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">0.11739</text>
+<rect x="730.00" y="412.00" width="425.00" height="37.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="765.00" y="437.26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">4</text>
+<text x="886.50" y="437.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">0.9995822</text>
+<text x="1064.00" y="437.26" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">0.22412</text>
+<text x="733.00" y="495.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">C    /    INTEGER ORACLE</text>
+<text x="847.00" y="534.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">102,720</text>
+<text x="866.00" y="534.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">stage values</text>
+<text x="847.00" y="568.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">21,120</text>
+<text x="866.00" y="568.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">attention terms</text>
+<text x="847.00" y="602.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">1,024</text>
+<text x="866.00" y="602.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">readout values</text>
+<text x="600.00" y="644.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#102F46">124,864 of 124,864 integers matched in this run. FP32 differences remain visible above.</text>
+</svg>

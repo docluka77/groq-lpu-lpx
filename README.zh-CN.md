@@ -1,12 +1,113 @@
 # Groq LPU / TSP 与 NVIDIA Groq 3 LPX
 
-[English](README.md) · [架构与执行图解](docs/streaming/README.zh-CN.md) · [18 页 PDF](docs/streaming/stream-program.pdf) · [可编辑图源](docs/streaming/architecture.drawio) · [全部 273 拍](docs/streaming/trace.md) · [快速开始](#快速开始) · [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
+[English](README.md) · [模型执行图解](docs/model/README.zh-CN.md) · [20 页 PDF](docs/model/decoder-atlas.pdf) · [可编辑图源](docs/model/architecture.drawio) · [实验数据](docs/model/measurements.md) · [复现实验](docs/model/measurements.md#reproduction) · [快速开始](#快速开始) · [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
+
+**一个真实模型能在 RTL 中执行到哪一步？** 这套独立设计的 SystemVerilog 系统用 144 位指令和八个 LPU 实例执行 Stories260K 的五个解码器块。主机接收最后一层的隐藏状态，完成归一化和打包，再交给独立的 RTL 词表投影测试。更大规模的 Qwen2.5 模型用于验证选定的查询投影。
+
+[![五层解码器、主机交接与独立词表投影](docs/model/01-model.svg)](docs/model/README.zh-CN.md#boundary)
+
+| 执行路径 | RTL 实测范围 | 主机工作 |
+|---|---|---|
+| [五层解码器](docs/model/README.zh-CN.md#boundary) | 单次预填覆盖 16 个位置、640 次注意力头计算和 44,160 次传输提交 | 分词、量化、编译、装载和参考对拍 |
+| [词表投影](docs/model/README.zh-CN.md#head) | 两次运行输出 16,384 个整数 logits，32/32 个位置的首选词元与 FP32 一致 | 两次仿真之间完成末端 RMSNorm 和 INT8 打包 |
+| [Qwen2.5-7B](docs/model/README.zh-CN.md#qwen) | 第 0 层 Q 投影的 64 个输出行，四份程序覆盖完整 K = 3,584 | 合并局部点积、逐份缩放并与 FP64 比较 |
+
+本组图固定到 [`76c12f1`](https://github.com/docluka77/groq-lpu-lpx/tree/76c12f147dd09ace9363447ae41366991a01dcf5)。指令格式和周期数据属于本项目。[公开架构依据](#公开依据)和[物理时序](#验证与时序)分别列出。
+
+## 两级 144 位指令调度
+
+外层程序在 **83,946 个忙周期内发射 20,343 行**指令。第 5,313 个忙周期，PC 2792 在槽 3 发射 `300070081808000000000000000000000000`，另三个槽同时负责读取、路由和写回。矩阵投影启动第二级程序，把一个权重块分给八个逻辑芯片实例。
+
+[![外层 PC 2792 四个并行机器字与地址解码](docs/model/03-machine.svg)](docs/model/README.zh-CN.md#schedule)
+
+<details>
+<summary>展开两级程序、各层耗时、八芯片传输与第一个查询坐标</summary>
+
+[![提示分词与两级编译产物](docs/model/02-images.svg)](docs/model/README.zh-CN.md#schedule)
+
+[![按实际忙周期统计的五层执行时间](docs/model/04-time.svg)](docs/model/README.zh-CN.md#schedule)
+
+[![八颗芯片的 K 维切分与内层发射](docs/model/05-kernel.svg)](docs/model/README.zh-CN.md#kernel)
+
+[![Q 的首个坐标如何完成整数归约和缩放](docs/model/06-projection.svg)](docs/model/README.zh-CN.md#kernel)
+
+</details>
+
+## 八个查询头与四组 KV
+
+在位置 15，第一个查询向量的前两个坐标从 `(−854, 3280)` 旋转为 `(−1484, −3047)`。第 0 和第 1 个查询头随后读取相同的键和值，注意力峰值却分别落在**位置 7 和 13**。
+
+[![八个查询头的因果注意力矩阵](docs/model/09-attention.svg)](docs/model/README.zh-CN.md#attention)
+
+<details>
+<summary>展开 RoPE、KV 分组、分数缩放和上下文第 0 通道的 16 项贡献</summary>
+
+[![RoPE 四种角频率的旋转前后](docs/model/07-rope.svg)](docs/model/README.zh-CN.md#rope)
+
+[![八个查询头与四组 KV 的对应关系](docs/model/08-groups.svg)](docs/model/README.zh-CN.md#attention)
+
+[![16 个位置的点积、指数索引和归一化](docs/model/10-softmax.svg)](docs/model/README.zh-CN.md#attention)
+
+[![八个上下文坐标及第一个坐标的加权和](docs/model/11-context.svg)](docs/model/README.zh-CN.md#attention)
+
+[![四路 SECDED 存储与 KV 实值](docs/model/12-cache.svg)](docs/model/README.zh-CN.md#cache)
+
+</details>
+
+分段运行保留了前 15 个位置的缓存。追加阶段共读缓存 640 次，其中 600 次访问历史位置。为了计算一个新位置，固定尺寸的矩阵内核仍需重新启动 115 个分块，实测追加成本为 **63,570 个忙周期**。
+
+[![完整预填和保留缓存追加的忙周期对比](docs/model/13-append.svg)](docs/model/README.zh-CN.md#cache)
+
+## SwiGLU 与逐层数值对拍
+
+172 维前馈计算由 11 组 16 通道指令完成，最后一组启用 12 条通道。Down 投影先合并三个 K 分段，再统一缩放并加回残差。第 0 个坐标的三段实测部分和相加得到 4,310，缩放后为 260，加回 −26 得到 **234**。
+
+<details>
+<summary>展开 SwiGLU 的两次舍入和 Down 投影的三段部分和</summary>
+
+[![SwiGLU 的 172 个通道与两次整数舍入](docs/model/14-swiglu.svg)](docs/model/README.zh-CN.md#ffn)
+
+[![Down 三段内积与残差相加](docs/model/15-down.svg)](docs/model/README.zh-CN.md#ffn)
+
+</details>
+
+三次运行每次均有 **124,864 个整数观测值**与整数参考一致。完整预填和分段运行共用同一份提示。与独立 FP32 模型比较，提示 A、B 的最终残差余弦相似度分别为 0.9995822 和 0.9994906。
+
+[![五层十二个阶段的 FP32 误差和整数对拍](docs/model/16-layers.svg)](docs/model/README.zh-CN.md#checks)
+
+词表投影使用第 4 层实际读回的数据，经过主机归一化和打包。第一段输入以“Lily.”结尾，RTL 选出的下一个词元是 **338，即“She”**。第二段以“look”结尾，RTL 选出 **299，即“ing”**。两次测试都验证固定输入各位置的单步预测。
+
+[![词表投影的 512 个 logits 与首选词元](docs/model/17-vocabulary.svg)](docs/model/README.zh-CN.md#head)
+
+## Qwen2.5 的八芯片投影实测
+
+四份程序覆盖 Qwen2.5-7B 选定查询权重的完整输入宽度，合计 **2,892 个执行周期**，不含装载和主机归约。47.11 dB 的 SQNR 对应原始词嵌入行得到的 256 个投影值。
+
+<details>
+<summary>展开六个模型的覆盖范围与 Qwen2.5-7B 首组三字节读回</summary>
+
+[![六个真实模型的查询投影验证范围](docs/model/18-models.svg)](docs/model/README.zh-CN.md#qwen)
+
+[![Qwen2.5-7B 的三个字节平面与分片读回](docs/model/19-qwen.svg)](docs/model/README.zh-CN.md#qwen)
+
+</details>
+
+[![Qwen2.5-7B 四份程序分别缩放后求和](docs/model/20-overlays.svg)](docs/model/README.zh-CN.md#qwen)
+
+[机器字与周期记录](docs/model/trace.md) · [逐层指标与实验条件](docs/model/measurements.md) · [模型执行详解](docs/model/README.zh-CN.md)
+
+## 八切片架构与流程序
+
+[架构与执行图解](docs/streaming/README.zh-CN.md) · [18 页 PDF](docs/streaming/stream-program.pdf) · [可编辑图源](docs/streaming/architecture.drawio) · [全部 273 拍](docs/streaming/trace.md)
 
 **一列有符号点积如何从本地 SRAM 抵达另一颗芯片？** 这套独立实现的 SystemVerilog 系统沿八个空间位置执行编译器生成的程序。跟随 VCS 记录的一份 128 位数据，可以从第 19 拍的本地读请求一直追到第 45 拍的对端读回。
 
 [![八切片次序与双向流网络](docs/streaming/01-spatial.svg)](docs/streaming/README.zh-CN.md#spatial)
 
-这里的 **144 位指令集**与时序都属于本项目。[本轮六个集群用例](docs/streaming/measurements.md)固定到 [`8566f04`](https://github.com/docluka77/groq-lpu-lpx/tree/8566f0448f83d63ff3b850439c67c897e73e0e3b)。[物理实现与模型图册](docs/atlas/README.zh-CN.md)另行记录注意力计算、历史回归和尚未闭合的 1,200 ps 时序目标。
+这里的 **144 位指令集**与时序都属于本项目。[此前六个集群用例](docs/streaming/measurements.md)固定到 [`8566f04`](https://github.com/docluka77/groq-lpu-lpx/tree/8566f0448f83d63ff3b850439c67c897e73e0e3b)。[物理实现与模型图册](docs/atlas/README.zh-CN.md)另行记录注意力计算、历史回归和尚未闭合的 1,200 ps 时序目标。
+
+<details>
+<summary>沿西向通道追踪三个字节平面、片间传输和门级功耗</summary>
 
 ## 从机器码算到有符号整数
 
@@ -78,6 +179,8 @@ VXM 从快照中依次取出第 0 通道的 `95`、`FD`、`FF`，三个字节平
 [![西侧 MXM 与 VXM 的平均功耗和整段能量](docs/streaming/16-energy.svg)](docs/streaming/README.zh-CN.md#power)
 
 [功耗分项与回放检查](docs/streaming/measurements.md#gate) · [逐周期记录](docs/streaming/trace.md) · [物理图册 PDF](docs/atlas/streaming-atlas.pdf) · [物理图源](docs/atlas/architecture.drawio)
+
+</details>
 
 ## 物理实现与模型实验归档
 
