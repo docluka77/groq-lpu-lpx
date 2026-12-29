@@ -2959,3 +2959,14 @@ python3 -B "$flow/native_lpu_ports.py" "$old" "$run/partitioned"
 python3 -B "$flow/native_lpu_ports_check.py" "$old" "$new"
 python3 -B "$flow/test_native_lpu_ports.py" "$old" "$new"
 ```
+
+The [specialized full-cluster build](native_lpu_ports_link.json) on
+rgsver (node02) completed VCS source analysis, compilation, elaboration
+and linking. With X-2025.06-SP1, CPUs 38–39, one worker and a 10 GiB
+per-process address space limit, the last three phases took 1166.450,
+263.936 and 3.062 CPU seconds. All 458 PCTIO-L module and port pairs
+match the full-width build. The 6,125 direct output driver counts,
+3,791 locally read bits and 628 TFIPC clock loads are unchanged.
+No gate stimulus or SDF was used. For replay, use the source analysis
+and diagnostic link above in a clean build directory with `$new`
+as the gate input to both vlogan and `native_cluster_coercions.py`.

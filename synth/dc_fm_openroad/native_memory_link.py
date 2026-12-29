@@ -17,6 +17,10 @@ def check(root, pdk, net):
     if digest != expected["netlist_sha256"]:
         expected = json.loads((docs/"native_cluster_rebind.json").read_text())
         counts["groq_native_rows$groq_native_cluster.a_rows[0].block_rf"] = 400
+    if digest != expected["netlist_sha256"]:
+        narrowed = json.loads((docs/"native_lpu_ports.json").read_text())
+        require(narrowed["source_sha256"] == expected["netlist_sha256"], "stale parent")
+        expected = dict(narrowed, models_sha256=expected["models_sha256"])
     require(digest == expected["netlist_sha256"], "wrong composition")
     for name, sha in expected["models_sha256"].items():
         base = pdk/"verilog" if name.startswith("fakeram") else pdk/"verilog/stdcell"
