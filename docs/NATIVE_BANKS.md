@@ -2887,3 +2887,36 @@ route.
 python3 -B "$flow/test_native_missing_routes.py" "$ASAP7_PDK" \
     "$branch/route" "$disconnected/route"
 ```
+
+## IMEM routing over slot interiors
+
+The [new parent global route](native_imem_trunks.json) retains access
+from M2 and uses M2–M9 for signals and M4–M9 for clocks. Each slot
+reserves M2–M7 over its interior with a 4 µm perimeter for pin access.
+OpenROAD placed 48 routing obstructions and reported actual usage on
+both upper layers. No gate or placement change was required. The
+parent and composed Verilog exports are byte-identical to the
+[register branch run](#imem-register-clock-branch).
+
+| Same post-CTS placement at 2 ns | TT setup ps | TT hold ps | SS setup ps | SS hold ps | Slew / cap |
+|---|---:|---:|---:|---:|---:|
+| Earlier branch | −4522.2432 | −1772.0908 | −6163.4409 | −2157.6260 | 2661 / 0 |
+| Reserved slot interiors | −3235.9792 | −1114.6281 | −4664.7432 | −1367.4744 | 542 / 0 |
+
+Two independent global routes reproduced these metrics. The logs
+showed zero overflow, no missing pin routes and 20 STA-1212 warnings.
+The nine constant endpoints remain separately checked. Worst SS
+setup now ends at `slots_o[892]`. The worst hold path starts at
+`data_i[38]` and ends at slot 1. Both corners still miss timing.
+This uses estimated global-route RC, the original 200 ps interface
+delays, and the same TT SRAM timing table at both logic corners.
+
+The full-depth VCS replay passed 262,144 slot reads, 15 delay cases
+and 128 stalls with default delays. The negative run detected the
+flipped write at row 0, slot 0. No SDF was applied. The low-layer
+reservation is optional to preserve the original experiment.
+
+```bash
+OR_CPUS=38 OR_IMEM_TRUNKS=1 bash synth/dc_fm_openroad/run_native_imem_branch.sh \
+    "$original_imem" "$closed_slot" "$prefetch_run" "$run/trunks"
+```
