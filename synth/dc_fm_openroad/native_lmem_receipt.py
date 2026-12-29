@@ -26,6 +26,10 @@ def report(base, route, gate, mode):
     log = (route/"openroad.log").read_text()
     if mode == "group":
         require("MEM_READ_SINKS 1144 via 88 groups" in log, "grouping")
+    elif mode == "east":
+        from native_lmem_ports import check
+        data["port_check"] = check(base,route)
+        require(log.count("READ_PORT ") == 32 and "READ_BUFFERS_REMOVED 63" in log,"read buffers")
     else:
         require(log.count("REBRANCH ") == 2, "launch taps")
     subprocess.run(["sha256sum", "--quiet", "-c", "inputs.sha256"], check=True, cwd=gate)

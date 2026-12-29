@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two successive LPU MEM ECOs from the measured replicated-select checkpoint.
+# Successive LPU MEM ECOs from the measured replicated-select checkpoint.
 set -euo pipefail
 F=$(cd "$(dirname "$0")" && pwd -P)
 source "$F/flow_env.sh"
@@ -25,7 +25,8 @@ cp "$base/groq_native_lmem_mapped.v" .
 case "${3:-group}" in
     group) cp "$F/native_lmem_group.tcl" eco.tcl ;;
     launch) cp "$F/native_lmem_launch.tcl" eco.tcl ;;
-    *) echo "Expected group or launch" >&2; exit 1 ;;
+    east) cp "$F/native_lmem_east.tcl" eco.tcl ;;
+    *) echo "Expected group, launch or east" >&2; exit 1 ;;
 esac
 sed -n '/^puts "=== OR_METRICS_BEGIN /,$p' "$F/openroad_pr.tcl" >metrics.tcl
 sha256sum "$base"/{global.sdc,global.odb,groq_native_lmem_mapped.v} "$PWD"/{eco.tcl,metrics.tcl} >base.sha256
@@ -36,3 +37,6 @@ python3 -B "$F/native_memory_ties.py" "$PWD" >ties.json
 grep -E 'slack_ps|slew|capacitance' route.json
 python3 -B "$F/native_memory_clocks.py" routed_netlist.v 1889 16 >clock.json
 bash "$F/run_matrix_gate.sh" "$PWD" "$out/gate"
+if [[ ${3:-group} == east ]];then
+    python3 -B "$F/native_lmem_ports.py" "$base" "$PWD" >ports.json
+fi

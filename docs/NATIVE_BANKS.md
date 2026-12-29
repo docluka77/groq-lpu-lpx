@@ -2577,3 +2577,45 @@ python3 -B "$flow/native_rows_receipt.py" "$run/repaired"
 python3 -B "$flow/native_rows_buffers.py" "$run/rows/routed_netlist.v" \
     "$run/repaired/routed_netlist.v"
 ```
+
+## LPU MEM east-side read ports
+
+The [2 ns route](native_lmem_east.json) builds on the two launch
+branches in [LPU MEM clock groups](#lpu-mem-clock-groups). Output
+bit 74 crossed almost the entire block to reach the west side.
+Moving bits 64 through 95 to the east side allowed 63 unbranched
+buffers to be removed. The script checks the old launch nets and
+each buffer chain before reconnecting it. The last SS miss was on
+`ecc_double_err`. Moving the combining gate and output driver
+shortened the trip from the high word back to the east edge.
+
+| GRT step at 2 ns | TT setup / hold (ps) | SS setup / hold (ps) | SS nonpositive setup paths |
+| --- | ---: | ---: | ---: |
+| Grouped clocks and two launch taps | +395.63 / +55.68 | −96.44 / +16.03 | 33 |
+| East outputs and one AGU tap | +450.17 / +55.68 | −33.46 / +16.03 | 8 |
+| Three more launch adjustments | +449.58 / +55.68 | −29.50 / +16.03 | 1 |
+| ECC output placement | +459.71 / +55.68 | +3.77 / +16.03 | 0 |
+
+All four timing checks have positive slack on the last export. Slew,
+capacitance and global routing overflow are zero. An independent
+structural check compared 72,797 labeled connections after tracing
+transparent buffers. It also checked the 32 new M4 pin positions and
+spacing against the signal pins. All 1,889 register clocks and 16 SRAM
+clocks trace to the root. The 64 uncovered SRAM pins are individually
+tied low. Default-delay VCS X-2025.06-SP1 checked 4,096 words (524,288
+bits) and 144 SECDED cases, and rejected the flipped write at row zero.
+VCS reported 102 warnings and OpenROAD reported 20 STA-1212 warnings.
+
+These are standalone estimates from OpenROAD global routing on node02
+(CPUs 38–39, 6 GiB container limit). The SS standard cells still use
+the TT SRAM table. **The 3.77 ps setup margin is small.** Changes to
+the parent wiring, parasitics or macro models can consume it. No parent
+routing, detailed routing, SDF or foundry signoff is included. The
+previously linked gate executable predates these pin changes.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+bash "$flow/run_native_lmem_group.sh" "$run/launch/native_lmem" "$run/east" east
+python3 -B "$flow/native_lmem_receipt.py" "$run/launch/native_lmem" \
+    "$run/east/native_lmem" "$run/east/gate" east
+```
