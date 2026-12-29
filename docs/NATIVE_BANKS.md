@@ -1883,3 +1883,33 @@ checker=$(realpath "$f/native_prefetch_link.py")
 The structural DC run uses class.db and 100 ns. It carries warnings for
 parameter syntax, sign conversion, high fanout, port aliases, identifier
 rules and Verilog output. This run gives no predictive 7 nm frequency.
+
+## Updated ASAP7 hierarchy
+
+The [new mapped hierarchy](native_prefetch_asap7.json) retains all
+944 memory instances and all 192 module definitions. The outer
+fetch unit has 1,217 registers outside the slot macros. It now accounts
+for 33,765 cells with its eight expanded banks. Its predecessor used
+35,956 cells. All eight internal LPUs still instantiate the general
+ICU even though the shared definition bears the old outer instance name.
+
+The checked 18-group map is the starting point. Only the parent fetch
+logic and its bank distribution change. The DMA uses the previously
+verified native address width. The script checks every RTL input hash,
+the old slot, 13 named parent ports, transitive instance counts and
+the previously measured 15,333,633 cells before reporting the new count.
+The linear32 subtree contributes 11,108,840 cells. The top contributes
+647,528 cells outside its children. ABC reports multi-output library
+cells and a combinational network during mapping.
+
+```bash
+flow=synth/dc_fm_openroad
+bash "$flow/map_native_prefetch.sh" "$run/mapped"
+mkdir "$run/cluster"
+python3 -B "$flow/native_prefetch_asap7.py" "$original_groups" "$adapted_import" \
+    "$original_imem" "$run/mapped" "$run/cluster" > "$run/cluster/inventory.json"
+```
+
+These are pre-placement totals. The cluster needs connected, timed
+child views and a routed parent for full-chip timing. The memory
+experiments below the top have independent netlist hashes.

@@ -1,0 +1,95 @@
+{
+  "source_sha256": "6a2bd8651f0c932f27114be11868534240856cc30086e21c1d6bba7740bf1eb6",
+  "netlist_sha256": "00cae7857c0ab462c8ab3ee5c9fe892b68a61b02eb169dd43f0df7ea0ecd3e98",
+  "mapped_prefetch_sha256": "4ea8296af35a3484ee2626446829b5779fac0d96b5dab99c888e604fccb48cd3",
+  "definitions": 192,
+  "standard_cells": 15331442,
+  "macros": 944,
+  "lpu_icu_instances": 8,
+  "slot_instances": 8,
+  "top_children": {
+    "groq_native_div_const": {
+      "cells": 19788,
+      "macros": 0,
+      "instances": 32,
+      "direct": 32
+    },
+    "\\groq_native_rows$groq_native_cluster.a_rows[0].block_rf": {
+      "cells": 42789,
+      "macros": 0,
+      "instances": 50,
+      "direct": 50
+    },
+    "\\groq_q12_div$groq_native_cluster.arithmetic[0].divide": {
+      "cells": 11305,
+      "macros": 0,
+      "instances": 16,
+      "direct": 16
+    },
+    "\\groq_q12_exp$groq_native_cluster.arithmetic[0].expo": {
+      "cells": 1523,
+      "macros": 0,
+      "instances": 16,
+      "direct": 16
+    },
+    "\\groq_vxm_q12_lane$groq_native_cluster.arithmetic[0].lane": {
+      "cells": 19059,
+      "macros": 0,
+      "instances": 16,
+      "direct": 16
+    },
+    "\\groq_native_kv$groq_native_cluster.cache": {
+      "cells": 59811,
+      "macros": 64,
+      "instances": 1,
+      "direct": 1
+    },
+    "\\groq_native_imem$groq_native_cluster.imem": {
+      "cells": 33765,
+      "macros": 512,
+      "instances": 1,
+      "direct": 1
+    },
+    "\\groq_linear32$groq_native_cluster.mac": {
+      "cells": 11108840,
+      "macros": 288,
+      "instances": 1,
+      "direct": 1
+    },
+    "\\groq_native_rows$groq_native_cluster.packed_rows[0].block_rf": {
+      "cells": 10541,
+      "macros": 0,
+      "instances": 12,
+      "direct": 12
+    },
+    "\\groq_native_params$groq_native_cluster.params": {
+      "cells": 2537,
+      "macros": 80,
+      "instances": 1,
+      "direct": 1
+    },
+    "\\groq_q12_root$groq_native_cluster.sqrt_unit": {
+      "cells": 8144,
+      "macros": 0,
+      "instances": 1,
+      "direct": 1
+    },
+    "\\groq_sxm_slice$groq_native_cluster.sxm": {
+      "cells": 61467,
+      "macros": 0,
+      "instances": 1,
+      "direct": 1
+    }
+  },
+  "host": "rgsver / node02",
+  "cpu_affinity": [
+    21
+  ],
+  "workers": 1,
+  "nested_threads": 1,
+  "tool": "Yosys 0.53+81 / ABC",
+  "stage": "mapped structural inventory before placement",
+  "prefetch_registers": 1217,
+  "local_top_cells": 647528,
+  "source_rtl": "10fdb49"
+}
