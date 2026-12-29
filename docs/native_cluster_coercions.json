@@ -1,0 +1,92 @@
+{
+  "build": {
+    "top": "groq_native_cluster",
+    "vcs": "X-2025.06-SP1_Full64",
+    "netlist_sha256": "c29bbce07dc263dfeac907ee544e227ec41c6285e1d265d610b37cbe1ff9d50c",
+    "phases": [
+      "compile",
+      "elaborate",
+      "link"
+    ],
+    "cpu_seconds": [
+      951.695,
+      275.807,
+      2.511
+    ],
+    "tfipc_open_y": {
+      "groq_native_rows$groq_native_cluster.a_rows[0].block_rf": 400,
+      "groq_native_kv": 80,
+      "groq_native_slot": 3,
+      "groq_native_imem": 40,
+      "groq_native_lmem": 102,
+      "groq_native_params": 3
+    },
+    "notices": [],
+    "functional_simulation": false,
+    "sdf": false
+  },
+  "host": "rgsver/node02",
+  "build_cpus": "38-39",
+  "audit_cpus": "38-39",
+  "build_limit_gib": 10,
+  "audit_limit_mib": 3328,
+  "scope": "direct drivers in declaring definitions",
+  "log_sha256": "93563db7854b6a5e6ac5583feb1f08d9c1ca229ab3cd4e34c402c14dcca44c97",
+  "definitions": 146,
+  "output_declarations": 458,
+  "driver_histogram": {
+    "1": 6125
+  },
+  "by_family": {
+    "groq_retire_port": {
+      "ports": 2,
+      "bits": 9,
+      "read_locally": 9
+    },
+    "groq_lpu_top": {
+      "ports": 48,
+      "bits": 2168,
+      "read_locally": 0
+    },
+    "groq_vxm_lane": {
+      "ports": 384,
+      "bits": 3072,
+      "read_locally": 3072
+    },
+    "groq_c2c_serdes_pcs": {
+      "ports": 8,
+      "bits": 330,
+      "read_locally": 330
+    },
+    "groq_nim_realsync": {
+      "ports": 8,
+      "bits": 270,
+      "read_locally": 222
+    },
+    "groq_icu_slice": {
+      "ports": 2,
+      "bits": 136,
+      "read_locally": 136
+    },
+    "groq_vxm_q12_lane": {
+      "ports": 1,
+      "bits": 64,
+      "read_locally": 8
+    },
+    "groq_q12_exp": {
+      "ports": 3,
+      "bits": 11,
+      "read_locally": 11
+    },
+    "groq_q12_div": {
+      "ports": 1,
+      "bits": 1,
+      "read_locally": 1
+    },
+    "groq_native_div_const": {
+      "ports": 1,
+      "bits": 64,
+      "read_locally": 2
+    }
+  }
+}

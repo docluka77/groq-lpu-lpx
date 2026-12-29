@@ -2772,7 +2772,7 @@ All 628 TFIPC messages refer to A-connected, Y-open clock loads. The
 row definition accounts for 400 messages, and the previous five module
 counts are unchanged. The audit checks each model hash and module count
 and reproduces the first build's receipt. VCS still emits one unnamed
-inout coercion notice. The executable was built without SDF and no
+inout coercion notice. The [separate diagnostic link](#gate-output-direction-audit) resolves it to 458 outputs. The executable was built without SDF and no
 model stimulus was run on this full gate composition.
 
 ```bash
@@ -2829,4 +2829,36 @@ export OR_CPUS=38-39
 bash "$flow/run_native_mxm_reuse.sh" "$cluster" "$run/mxm/mxm.v" "$run/reuse"
 bash "$flow/run_native_mxm_gate.sh" "$run/mxm/mxm.v" "$run/gate"
 python3 -B "$flow/native_mxm_gate_receipt.py" "$run/gate" "$run/mxm/mxm.v"
+```
+
+## Gate output direction audit
+
+A second full-cluster link on rgsver (node02) used `-notice`
+with the same netlist and model hashes. The [diagnostic
+build](native_cluster_coercions.json) succeeded, with 458 PCTIO-L
+messages and the same 628 clock-load warnings. The 458 refer to
+output declarations across 146 definitions. VXM lanes account for
+384 and LPU wrappers for 48. These counts refer to definitions,
+before expansion into repeated instances.
+
+The audit verifies the exact header line and port declaration for
+each message. It classifies local pin uses by the referenced module
+or standard-cell declaration, examines both sides of each assignment,
+and checks the total number of uses against the original text. All
+6,125 affected bits have one direct driver within their declaring
+module. Of these, 3,791 also have a local read. This check does not
+rule out additional drivers in a parent or establish the behavior
+of resolved nets in a full gate simulation. All diagnostics remain
+visible. A standalone MXM compilation has a different elaboration
+context and its three messages are recorded separately.
+
+Run the source analysis in a clean directory as in the preceding
+assembly, then request the expanded messages at link time.
+
+```bash
+vcs -full64 -notice -cc "${VCS_CC:-gcc}" -cpp "${VCS_CXX:-g++}" -j1 \
+    -top groq_native_cluster -o simv_bound >link.log 2>&1
+test -x simv_bound
+sha256sum --quiet -c inputs.sha256
+python3 -B "$flow/native_cluster_coercions.py" "$PWD" "$ASAP7_PDK" groq_native_cluster.v
 ```
