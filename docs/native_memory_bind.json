@@ -1,0 +1,101 @@
+{
+  "scope": "routed memory gates in a mapped parent, no inter-block placement or timing",
+  "profile": "lockstep prefetch, single-cycle KV",
+  "source_sha256": "00cae7857c0ab462c8ab3ee5c9fe892b68a61b02eb169dd43f0df7ea0ecd3e98",
+  "netlist_sha256": "b590191a4005376df0f2d79323e1abc5f68f13d9ab9e7a65ee5ede9d7a64c4b3",
+  "definitions": 182,
+  "standard_cells": 15484889,
+  "macros": 944,
+  "routes": {
+    "imem": {
+      "instances": 1,
+      "source_sha256": "da98bb489e21b9c96478d1b37c82a8477440799b1f5fa9e744f34d1aa0c2af47",
+      "ports": 13,
+      "macros_per_instance": 512,
+      "cells_per_instance": 102181
+    },
+    "params": {
+      "instances": 1,
+      "source_sha256": "133c332263a0c455e006dfa10a4f639ba12009a499f0962be60fdc242261ecf0",
+      "ports": 12,
+      "macros_per_instance": 80,
+      "cells_per_instance": 11876
+    },
+    "kv": {
+      "instances": 1,
+      "source_sha256": "c3031b914e1f9a607c9f83e36450aae6b73025c05ff2e62fc88be581d3dadae8",
+      "ports": 11,
+      "macros_per_instance": 64,
+      "cells_per_instance": 19999
+    },
+    "lmem": {
+      "instances": 16,
+      "source_sha256": "c9a578a24d5641131035099acefd8f374770ec588fcb3bc2f7920618f6e9091d",
+      "ports": 49,
+      "macros_per_instance": 16,
+      "cells_per_instance": 26236
+    },
+    "kernel": {
+      "instances": 8,
+      "source_sha256": "c8edc9c99d2ac9bbc40133ceb6674ed2a08b0bd895fc5feecfe8aa4ed9a569a2",
+      "ports": 6,
+      "macros_per_instance": 4,
+      "cells_per_instance": 68
+    }
+  },
+  "paths": {
+    "kernel": [
+      "mac/engine/compiled.kernel[0].bank",
+      "mac/engine/compiled.kernel[1].bank",
+      "mac/engine/compiled.kernel[2].bank",
+      "mac/engine/compiled.kernel[3].bank",
+      "mac/engine/compiled.kernel[4].bank",
+      "mac/engine/compiled.kernel[5].bank",
+      "mac/engine/compiled.kernel[6].bank",
+      "mac/engine/compiled.kernel[7].bank"
+    ],
+    "lmem": [
+      "mac/engine/cluster/gen_chip[0].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[0].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[1].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[1].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[2].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[2].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[3].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[3].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[4].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[4].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[5].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[5].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[6].u_lpu/u_mem_e",
+      "mac/engine/cluster/gen_chip[6].u_lpu/u_mem_w",
+      "mac/engine/cluster/gen_chip[7].u_lpu/u_mem_e"
+    ],
+    "lmem7w": [
+      "mac/engine/cluster/gen_chip[7].u_lpu/u_mem_w"
+    ],
+    "imem": [
+      "imem"
+    ],
+    "params": [
+      "params"
+    ],
+    "kv": [
+      "cache"
+    ]
+  },
+  "host": "rgsver (node02)",
+  "cpu": 42,
+  "vlogan": "X-2025.06-SP1_Full64",
+  "phase": "source analysis only",
+  "vlogan_address_space_gib": 6,
+  "analysis_cpu_seconds": 248.72,
+  "models_sha256": {
+    "asap7sc7p5t_AO_RVT_TT_201020.v": "7f090e9e240090f5523f69d1c03d8b48f1cc5a0d045b60d97a323245aefa97ec",
+    "asap7sc7p5t_INVBUF_RVT_TT_201020.v": "951dd7b6e285580650e2773b8310cd856f0d5ebb49dced65be3838a3f0df1295",
+    "asap7sc7p5t_OA_RVT_TT_201020.v": "bc129deee409f2d4be7063e81486d677e5a67cfc90c136a7929b01630d34dbde",
+    "asap7sc7p5t_SIMPLE_RVT_TT_201020.v": "1fd88d95694b293e455d859b79327b0f04218a5d1ef6247f02110d634f3fcfec",
+    "asap7sc7p5t_SEQ_RVT_TT_220101.v": "b0f7b3988f47ba3149d245f8610363a579d506abcdc52af54a8c49004d3ba937",
+    "fakeram7_2048x39.v": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b"
+  }
+}

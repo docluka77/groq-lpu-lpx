@@ -2334,3 +2334,47 @@ In the prepared profile, start from the clock-repaired 2 ns checkpoint.
 OR_CPUS=38-39 bash "$flow/kv_pipe/group.sh" \
     "$run/kv_route/repaired/native_kv" "$run/kv_grouped"
 ```
+
+## Routed storage in the cluster netlist
+
+The [assembled hierarchy](native_memory_bind.json) contains 182
+definitions, 15,484,889 standard cells and 944 SRAM instances. Its
+parent is the [prefetch map](native_prefetch_asap7.json). Each storage
+subtree uses a gate export from global routing. The script checks the
+source digest, the routed exports, directions, vector widths, named
+connections and every hierarchical path before replacing any boundary.
+The extra write AGU definition on chip seven west matches the shared AGU
+byte for byte after renaming. Renaming these definitions also reproduces
+the entire MEM wrapper. All sixteen instances can therefore use the same
+regular MEM export.
+
+| Gate export | Instances | SRAMs each | Total |
+| --- | ---: | ---: | ---: |
+| IMEM including the new clock branch | 1 | 512 | 512 |
+| Paired CFG | 1 | 80 | 80 |
+| Single-cycle KV with hold repair | 1 | 64 | 64 |
+| LPU MEM with replicated selects and wrapper controls | 16 | 16 | 256 |
+| Kernel storage | 8 | 4 | 32 |
+
+The default cluster still consumes one-cycle KV. The separate two-cycle
+implementation changes the instruction schedule and cannot be substituted
+by pin compatibility alone. All eight inner ICUs remain present.
+VCS vlogan analyzed the full composition and the original predictive gate
+models with no errors or warnings. This step checks source parsing only.
+It does not establish full gate elaboration, numerical equivalence of
+the composition or inter-block timing. The logic between the placed
+storage blocks still needs physical implementation.
+
+```bash
+python3 -B synth/dc_fm_openroad/native_memory_bind.py \
+    "$cluster/groq_native_cluster_mapped.v" "$branch/route/composed.v" \
+    "$params/routed_netlist.v" "$kv_hold/routed_netlist.v" \
+    "$lmem_wrapper/routed_netlist.v" "$kernel/routed_netlist.v" "$run/bound" \
+    > "$run/bound.json"
+cells="$ASAP7_PDK/verilog/stdcell/asap7sc7p5t"
+cd "$run/bound"
+vlogan -full64 -sverilog +define+SYNTH_ASAP7_SRAM \
+    "${cells}"_{AO,INVBUF,OA,SIMPLE}_RVT_TT_201020.v \
+    "${cells}_SEQ_RVT_TT_220101.v" "$ASAP7_PDK/verilog/fakeram7_2048x39.v" \
+    groq_native_cluster.v
+```
