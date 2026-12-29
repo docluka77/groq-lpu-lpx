@@ -1439,3 +1439,59 @@ for part in kernel lmem lmem7w; do
     python3 -B "$flow/test_native_matrix_receipt.py" "$d"
 done
 ```
+
+## LPU operator inventory
+
+The LPU inside each of the eight links uses the same module definition.
+In the [first complete point inventory](native_lpu_cut_inventory.json)
+Formality X-2025.06 returned **INCONCLUSIVE** for this definition.
+Its only black boxes are 32 SRAMs per side. No verify-point selection,
+exclusions or SVF were used. The 51,183 original matches have the same
+paths on both sides as the uncut inventory. For 80 second-counter bits
+in the two MEM slices, FM propagated the reference constant later, moving
+DFF/DFF0 to DFF0/DFF0. The audit permits exactly those type changes.
+
+| Group, both MXMs combined where applicable | Passed | Unverified |
+|---|---:|---:|
+| Original registers | 46,842 | 818 |
+| SRAM inputs | 1,696 | 0 |
+| Ports | 1,824 | 3 |
+| New signed 16 × 16 product cuts, retained bits 31 through 8 | 2 | 6,142 |
+| New first-level 27-bit sum cuts | 6,912 | 0 |
+| New pe_prod16 cuts | 3,669 | 4,523 |
+| Total | 60,945 | 11,486 |
+
+Zero failed or aborted points were reported. The match report also lists
+124 unread reference objects. FM-399 flagged 2,495 implementation nets.
+The [binding code](../synth/dc_fm_openroad/native_lpu_arithmetic.tcl)
+queries operator pins in the module definition and resolves the nets
+separately for each MXM instance. Every added cut must itself be verified.
+Eight corruptions to disposable copies of the selection, script, bindings,
+remaining pairs, unmatched registers, black boxes, cuts and status were
+rejected. This run used CPU 21 on node02 with one core, a 14 GiB address
+space limit and Low effort. FM reported 10,282 s and a 4,316 MB peak.
+
+The 4,128 unmatched DFF0X points are all on the reference side. They
+cover the east ingress at slice 0 and west ingress at slice 7, each
+with 16 channels of 128 data bits and one valid bit. In a separate
+[RTL harness](../synth/dc_fm_openroad/native_fabric_edges.sv) Yosys
+0.53+81 (86282027c) proved all those outputs zero after one transition
+from arbitrary state and inputs, using async2sync and two SAT time steps
+with the first skipped. Independently forcing east valid or west data
+high produced counterexamples. The original run used CPU 21, a
+2,200,000 KiB address space limit and 156.75 MB peak. This checks the RTL
+boundary invariant only. It leaves the FM comparison counts unchanged.
+
+Use the inputs from the matrix shell section. Both FM jobs below return
+nonzero on a timeout. Retain their reports and check the log result before
+running the inventory audit. It writes JSON and also returns nonzero if
+any matched point remains open.
+
+```bash
+flow=$(realpath synth/dc_fm_openroad)
+NATIVE_PREPARE_ONLY=1 bash "$flow/run_native_matrix_fm.sh" "$RUN/L" "$elab" "$partitions" lpu mapped0 mapped1 mapped2
+bash "$flow/run_native_edges.sh" "$RUN/L" "$RUN/edges"
+bash "$flow/run_native_lpu_arithmetic.sh" "$RUN/inventory" "$RUN/L" inventory
+bash "$flow/run_native_lpu_arithmetic.sh" "$RUN/cuts" "$RUN/L" cuts
+(cd "$RUN/cuts" && python3 -B "$flow/native_lpu_arithmetic.py" --base "$RUN/inventory" > checked.json)
+```
