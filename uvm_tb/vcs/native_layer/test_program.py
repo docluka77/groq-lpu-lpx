@@ -89,6 +89,18 @@ class NativeImage(unittest.TestCase):
                 cycle += 1 + row[0].nop_delay_cnt
             self.assertEqual((overlaps, barriers), (5*(8*(stop-first)-1), 5))
 
+    def test_fused_issue(self):
+        for window, rows, writes in [((0,16),18977,97280), ((0,15),17502,89753), ((15,16),1652,8375)]:
+            code = assemble(*window)
+            self.assertEqual(len(code), rows)
+            self.assertEqual(sum(1 for b in code for i,w in enumerate(b) if not i or w.pack144()), writes)
+            for bundle in code:
+                command = {(w.icu_op, w.nop_delay_cnt) for w in bundle}
+                self.assertEqual(len(command), 1)
+                if bundle[0].icu_op == 1:
+                    self.assertIn(bundle[0].nop_delay_cnt, (2,3,11))
+                    self.assertTrue(bundle[3].vxm_op)
+
     def test_invalid_ranges(self):
         for a,b in [(-1,1), (0,0), (2,1), (15,17)]:
             with self.assertRaises(ValueError):

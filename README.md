@@ -77,17 +77,19 @@ python3 -B synth/dc_fm_openroad/check_mxm_programs.py "$run/default/prog_cluster
 ## Stories260K on the eight-LPU cluster
 
 [Five full-width decoder blocks](docs/NATIVE_Q12.md) now run through the
-original eight-slot ICU, a pipelined Q12 VXM extension, 32-bit SXM and four
+[pipelined lockstep ICU](docs/NATIVE_Q12.md#fetch-and-issue), a pipelined Q12 VXM extension, 32-bit SXM and four
 SECDED memory slices for KV. The previous layer interpreter is absent from
 the native build. All 374,592 integer observations match the PyTorch oracle
-and the archived traces. The synchronous SRAM build takes 83,946 busy cycles for 16 tokens. The same input took 84,093 at `5f0cd8c` and
+and the archived traces. The full 16-token image now uses 18,977 issue rows and 97,280 host writes.
+It takes 83,949 busy clocks, including 64 output stalls. The same input took
+83,946 clocks at `31257a8`, 84,093 at `5f0cd8c` and
 64,318 with the [earlier controller](docs/STORIES_FULL_VLIW.md).
 
 | Scope | Recorded result | Evidence |
 |---|---|---|
 | Programmed INT8 tile | 1,024/1,024 signed dots, 768/768 commits. Removing a compiled NIM send triggered the expected fault | [144-bit slice program and VCS evidence](uvm_tb/vcs/linear_vliw/) |
 | Five blocks, two texts | 124,864 integer values per run matched the independent PyTorch reference. Final residual cosines against FP32 were 0.999582 and 0.999491 | [Per-layer errors and commands](docs/STORIES_FULL_VLIW.md) |
-| Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Native trace and image digests](docs/native_layer_measured.json) |
+| Retained history | Prefix of 15 tokens followed by one new token matched all 1,856 records from a single 16-token pass | [Native trace and image digests](docs/native_prefetch_layer.json) |
 | Native cluster structure | The original 105 logical CFG reads are now 8 synchronous stripes and 16 replicated LUTs. Both instruction stores use one bank per slot | [Current storage and historical counts](docs/NATIVE_Q12.md#storage-visible-after-rtl-lowering) |
 | Rebuilt native DC hierarchy | All eight LPU-to-PCS paths restored. The audit checked 2,304 active bits and 768 replay registers | [Netlist and withdrawn baseline](docs/NATIVE_BANKS.md#rebuilt-dc-interconnect) |
 | Matrix shell LEC | Formality proved 46,333 points on the repaired interconnect and matrix shell. Eight LPU links and 32 SRAMs form its boundary | [Coverage and exclusions](docs/NATIVE_BANKS.md#matrix-shell-equivalence) |

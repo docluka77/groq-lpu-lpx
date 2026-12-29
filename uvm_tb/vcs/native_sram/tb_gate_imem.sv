@@ -44,6 +44,14 @@ module tb_gate_imem;
         we_i=0;
         repeat (2) @(negedge clk);
         rst_n=1;
+`ifdef NATIVE_ISSUE_PIPE
+        // Explicit SRAM request and return stages. No speculative issue.
+        repeat (2) begin
+            #1;
+            if ({valid_o,pc_o,fault_o,halt_o,drain_o} !== '0) $fatal(1,"fill");
+            @(negedge clk);
+        end
+`endif
         for (int i=0; i<32768; i++) begin
             if ((i & 255)==0) begin
                 enable_i=0;

@@ -1,10 +1,10 @@
 # Native 144-bit execution of five Stories260K blocks
 
-[Compiler](../compiler/groq_native_layer.py) · [RTL top](../rtl/groq_native_cluster.sv) · [Testbench](../uvm_tb/vcs/native_layer/tb.sv) · [Measured counts and trace hashes](native_layer_measured.json) · [Integer contract and FP32 metrics](STORIES_FULL_VLIW.md)
+[Compiler](../compiler/groq_native_layer.py) · [RTL top](../rtl/groq_native_cluster.sv) · [Testbench](../uvm_tb/vcs/native_layer/tb.sv) · [Measured counts and trace hashes](native_prefetch_layer.json) · [Integer contract and FP32 metrics](STORIES_FULL_VLIW.md)
 
 The native build loads a sparse program of eight 144-bit slots per issue row.
-The existing [ICU](../rtl/groq_icu_slice.sv) owns all eight PCs, delay timers
-and halt bits. The [build manifest](../uvm_tb/vcs/native_layer/dut.f) excludes
+The native [fetch unit](../rtl/groq_native_imem.sv) shares one PC, one
+delay counter and one halt bit across the eight slots. The [build manifest](../uvm_tb/vcs/native_layer/dut.f) excludes
 both `groq_story_layer` and the earlier `groq_vliw_layer` interpreter.
 There is no layer opcode. All outer-program immediates are zero. Trace tags
 leave through a debug port with no path back to arithmetic or sequencing.
@@ -14,7 +14,7 @@ leave through a debug port with no path back to arithmetic or sequencing.
 ```text
                  32,768 rows × 8 logical slots × 144 bits
                                      │
-                         groq_icu_slice (8 PCs)
+                         SRAM response → issue register
                                      │
                   ┌──────────────────┼─────────────────┐
                   │                  │                 │
@@ -120,10 +120,36 @@ technology mapping. They are unsuitable for estimating die area.
 The old port counts above were measured before the split into banks.
 They are preserved to make the design change auditable.
 
+## Fetch and issue
+
+The native outer program uses lockstep rows. A request selects the same
+15-bit row in eight synchronous banks. After two fill clocks, a register
+holds all eight returned words for issue while the following row is in
+flight. A blocked issue repeats the pending read because the macro can
+invalidate its output when disabled. The PC advances once per completed
+row. A dispatched timer continues to count during output backpressure.
+Divergent opcodes, mismatched delay counts and unsupported control flow
+raise a fault before issue. Independent-PC programs still use the
+[general ICU](../rtl/groq_icu_slice.sv) inside the LPUs.
+
+The compiler puts NOP_DELAY in each slot of the producing vector row.
+The vector runs once. The counter covers the following idle clocks.
+Removing 1,366 dedicated delay rows saves 6,830 host writes. The first
+schedule preserves the original wait intervals. On the full input the
+two fill clocks and one additional blocked output clock cost three
+busy cycles compared with [31257a8](native_layer_measured.json).
+In the split run two launches add four fill clocks.
+
+Run `bash uvm_tb/vcs/native_sram/run_prefetch.sh "$run/control"` with
+the ASAP7 platform configured. The directed test checks reset, replay
+under stall, sparse clearing, illegal rows and delays through 65,535.
+The second test checks 32,768 rows and 262,144 slot words with the
+functional macro model. Both are RTL tests.
+
 ## Measured verification
 
 VCS X-2025.06-SP1 and UVM 1.2 ran the complete native cluster against
-the ASAP7 functional memory model on node02, CPU 61, one job, one nested
+the ASAP7 functional memory model on node02, CPU 21, one job, one nested
 library thread and no GPU. The compiler issued the same tile and attention
 counts. The receipt reconstructs all 25,437 original parameter records
 from the physical image before comparing their digest with the baseline.
@@ -131,9 +157,9 @@ Trace hashes for all three seeds matched the previous implementation.
 
 | Seed | Input | Issued rows | MXM tiles | Transfers committed | KV reads / writes | Busy cycles | b13fb09 cycles |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 9710 | A, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 83,946 | 64,318 |
-| 9711 | A, 15 + 1 | 20,606 | 230 | 88,320 | 5,440 / 320 | 145,856 | 125,521 |
-| 9712 | B, full | 20,343 | 115 | 44,160 | 5,440 / 320 | 83,946 | 64,318 |
+| 9710 | A, full | 18,977 | 115 | 44,160 | 5,440 / 320 | 83,949 | 64,318 |
+| 9711 | A, 15 + 1 | 19,154 | 230 | 88,320 | 5,440 / 320 | 145,860 | 125,521 |
+| 9712 | B, full | 18,977 | 115 | 44,160 | 5,440 / 320 | 83,949 | 64,318 |
 
 The [first native schedule](https://github.com/docluka77/groq-lpu-lpx/blob/d17c114/docs/native_layer_measured.json)
 waited for all eight context quotients to retire before starting the next
@@ -149,12 +175,12 @@ checks these dependencies and 635 overlapping head transitions per full run.
 | Overlap | 84,093 | 146,161 | 104,110 |
 | Reduction | 11,460 cycles (11.99%) | 11,360 cycles (7.21%) | 5,080 |
 
-The overlap row above is the `5f0cd8c` baseline. The banked schedule
-tightens the remaining fixed fences from 4/12 to 2/10 delay ticks. A
+The overlap row above is the `5f0cd8c` baseline. The `31257a8` schedule
+tightened the remaining fixed fences from 4/12 to 2/10 delay ticks. A
 producer at cycle t commits at t+3 or t+11. The delay word itself costs
 one clock, so the earliest consumers issue at t+4 or t+12. The resulting
 busy-cycle savings are 147 for full and 305 for split. Each full pass
-includes 63 blocked output cycles and split includes 64. Host loading
+at that revision includes 63 blocked output cycles and split includes 64. Host loading
 is excluded and now takes 164 additional parameter writes. Explicit vector issue and drain
 fences cost additional cycles. The 15 + 1 run still reserves two complete
 sets of matrix tiles. No hardware clock rate is inferred from simulation.

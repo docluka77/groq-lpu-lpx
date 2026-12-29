@@ -46,10 +46,17 @@ def assemble(first, stop):
             bundle[op.target_slice] = op
         code.append(bundle)
 
-    # NOP_DELAY(n) consumes n+1 issue clocks. To observe a result at
-    # +3 or +11 the first consumer must issue at +4 or +12 respectively.
+    # Co-issue the ICU delay field with the producer. The removed
+    # standalone delay row cost one issue clock in addition to its ticks.
     def delay(cycles):
-        emit(*(word(s, icu_op=isa.RTL_ICU_NOP_DELAY, nop_delay_cnt=cycles) for s in range(8)))
+        if not code or not 0 <= cycles < 65535:
+            raise ValueError("delay outside 16-bit interval")
+        for slot, op in enumerate(code[-1]):
+            if op.icu_op or op.nop_delay_cnt:
+                raise ValueError("occupied ICU field")
+            op.target_slice = slot
+            op.icu_op = isa.RTL_ICU_NOP_DELAY
+            op.nop_delay_cnt = cycles + 1
 
     def mark(stage):
         # Passive UVM trace annotation. Hardware never interprets stage tags.
@@ -118,7 +125,7 @@ def assemble(first, stop):
             for h in range(8):
                 for t in range(r+1):
                     vector(isa.RTL_VXM_REDUCE_SUM, r, KV, SCORES, t, 8, h)
-                # One NOP_DELAY(n) occupies 1+n clocks. The last score
+                # Two wait ticks precede EXP. The last score
                 # commits at +3. EXP consumes it after SXM, at issue +1.
                 delay(1)
                 vector(isa.RTL_VXM_SOFTMAX_EXP, r, SCORES, MASS, 0, r+1, h)
