@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Sixteen pages form two physical rows</title><desc id="desc">Page number and width index are taken from each OpenDB instance name. The band through the center contains four page-select flops.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">03     /     INSIDE A SLOT</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Sixteen pages form two physical rows</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">OpenDB   /   physical coordinates in µm   /   lower-left origin   /   ASAP7</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  64 SRAM MACROS</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">891.00 × 389.88 µm   ·   page numbers inside the rectangles</text>
+<rect x="48.00" y="174.00" width="770.00" height="336.93" rx="0" fill="#FBFCFE" stroke="#38566B" stroke-width="1.6"/>
+<path d="M62.47,349.00h17.57v143.98h-17.57ZM109.13,192.21h17.57v143.98h-17.57ZM132.47,192.21h17.57v143.98h-17.57ZM155.80,192.21h17.57v143.98h-17.57ZM179.13,192.21h17.57v143.98h-17.57ZM202.47,192.21h17.57v143.98h-17.57ZM225.80,192.21h17.57v143.98h-17.57ZM85.80,349.00h17.57v143.98h-17.57ZM109.13,349.00h17.57v143.98h-17.57ZM132.47,349.00h17.57v143.98h-17.57ZM155.80,349.00h17.57v143.98h-17.57ZM179.13,349.00h17.57v143.98h-17.57ZM202.47,349.00h17.57v143.98h-17.57ZM225.80,349.00h17.57v143.98h-17.57ZM62.47,192.21h17.57v143.98h-17.57ZM85.80,192.21h17.57v143.98h-17.57Z" fill="#255C9C" opacity="0.86" stroke="none" stroke-width="0"/>
+<path d="M249.13,349.00h17.57v143.98h-17.57ZM295.80,192.21h17.57v143.98h-17.57ZM319.13,192.21h17.57v143.98h-17.57ZM342.47,192.21h17.57v143.98h-17.57ZM365.80,192.21h17.57v143.98h-17.57ZM389.13,192.21h17.57v143.98h-17.57ZM412.47,192.21h17.57v143.98h-17.57ZM272.47,349.00h17.57v143.98h-17.57ZM295.80,349.00h17.57v143.98h-17.57ZM319.13,349.00h17.57v143.98h-17.57ZM342.47,349.00h17.57v143.98h-17.57ZM365.80,349.00h17.57v143.98h-17.57ZM389.13,349.00h17.57v143.98h-17.57ZM412.47,349.00h17.57v143.98h-17.57ZM249.13,192.21h17.57v143.98h-17.57ZM272.47,192.21h17.57v143.98h-17.57Z" fill="#006E68" opacity="0.86" stroke="none" stroke-width="0"/>
+<path d="M435.80,349.00h17.57v143.98h-17.57ZM482.47,192.21h17.57v143.98h-17.57ZM505.80,192.21h17.57v143.98h-17.57ZM529.13,192.21h17.57v143.98h-17.57ZM552.47,192.21h17.57v143.98h-17.57ZM575.80,192.21h17.57v143.98h-17.57ZM599.13,192.21h17.57v143.98h-17.57ZM459.13,349.00h17.57v143.98h-17.57ZM482.47,349.00h17.57v143.98h-17.57ZM505.80,349.00h17.57v143.98h-17.57ZM529.13,349.00h17.57v143.98h-17.57ZM552.47,349.00h17.57v143.98h-17.57ZM575.80,349.00h17.57v143.98h-17.57ZM599.13,349.00h17.57v143.98h-17.57ZM435.80,192.21h17.57v143.98h-17.57ZM459.13,192.21h17.57v143.98h-17.57Z" fill="#724884" opacity="0.86" stroke="none" stroke-width="0"/>
+<path d="M622.47,349.00h17.57v143.98h-17.57ZM669.13,192.21h17.57v143.98h-17.57ZM692.47,192.21h17.57v143.98h-17.57ZM715.80,192.21h17.57v143.98h-17.57ZM739.13,192.21h17.57v143.98h-17.57ZM762.47,192.21h17.57v143.98h-17.57ZM785.80,192.21h17.57v143.98h-17.57ZM645.80,349.00h17.57v143.98h-17.57ZM669.13,349.00h17.57v143.98h-17.57ZM692.47,349.00h17.57v143.98h-17.57ZM715.80,349.00h17.57v143.98h-17.57ZM739.13,349.00h17.57v143.98h-17.57ZM762.47,349.00h17.57v143.98h-17.57ZM785.80,349.00h17.57v143.98h-17.57ZM622.47,192.21h17.57v143.98h-17.57ZM645.80,192.21h17.57v143.98h-17.57Z" fill="#9D4A16" opacity="0.86" stroke="none" stroke-width="0"/>
+<text x="71.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">0</text>
+<text x="257.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">0</text>
+<text x="444.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">0</text>
+<text x="631.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">0</text>
+<text x="117.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">10</text>
+<text x="304.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">10</text>
+<text x="491.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">10</text>
+<text x="677.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">10</text>
+<text x="141.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">11</text>
+<text x="327.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">11</text>
+<text x="514.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">11</text>
+<text x="701.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">11</text>
+<text x="164.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">12</text>
+<text x="351.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">12</text>
+<text x="537.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">12</text>
+<text x="724.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">12</text>
+<text x="187.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">13</text>
+<text x="374.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">13</text>
+<text x="561.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">13</text>
+<text x="747.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">13</text>
+<text x="211.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">14</text>
+<text x="397.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">14</text>
+<text x="584.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">14</text>
+<text x="771.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">14</text>
+<text x="234.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">15</text>
+<text x="421.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">15</text>
+<text x="607.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">15</text>
+<text x="794.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">15</text>
+<text x="94.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+<text x="281.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+<text x="467.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+<text x="654.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+<text x="117.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+<text x="304.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+<text x="491.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+<text x="677.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+<text x="141.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+<text x="327.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+<text x="514.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+<text x="701.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+<text x="164.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+<text x="351.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+<text x="537.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+<text x="724.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+<text x="187.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+<text x="374.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+<text x="561.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+<text x="747.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+<text x="211.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">6</text>
+<text x="397.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">6</text>
+<text x="584.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">6</text>
+<text x="771.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">6</text>
+<text x="234.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">7</text>
+<text x="421.25" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">7</text>
+<text x="607.92" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">7</text>
+<text x="794.58" y="425.98" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">7</text>
+<text x="71.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">8</text>
+<text x="257.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">8</text>
+<text x="444.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">8</text>
+<text x="631.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">8</text>
+<text x="94.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">9</text>
+<text x="281.25" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">9</text>
+<text x="467.92" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">9</text>
+<text x="654.58" y="269.20" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">9</text>
+<text x="151.00" y="540.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#255C9C">Width 0</text>
+<text x="338.00" y="540.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#006E68">Width 1</text>
+<text x="525.00" y="540.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#724884">Width 2</text>
+<text x="712.00" y="540.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#9D4A16">Width 3</text>
+<path d="M427.50,337.50h5.00v5.00h-5.00ZM427.50,338.50h5.00v5.00h-5.00ZM427.50,339.50h5.00v5.00h-5.00ZM427.50,340.50h5.00v5.00h-5.00Z" fill="#A43734" opacity="0.85" stroke="none" stroke-width="0"/>
+<text x="850.00" y="206.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B  /  ONE MACRO</text>
+<text x="850.00" y="252.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Array</text>
+<text x="850.00" y="281.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102F46">2,048 × 39</text>
+<text x="850.00" y="329.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Physical size</text>
+<text x="850.00" y="358.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102F46">20.33 × 166.60 µm</text>
+<text x="850.00" y="406.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Slot registers</text>
+<text x="850.00" y="435.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102F46">4 page bits</text>
+<text x="850.00" y="483.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Clock endpoints</text>
+<text x="850.00" y="512.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102F46">64 SRAM + 4 DFF</text>
+<text x="600.00" y="590.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Column = 8 × width + (page mod 8)    ·    Row = floor(page / 8)</text>
+<text x="600.00" y="630.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">The last column group stores 27 useful bits per word. The other three store 39 each.</text>
+</svg>

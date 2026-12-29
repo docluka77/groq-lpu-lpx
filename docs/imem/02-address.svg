@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">One word spans four 39-bit SRAM columns</title><desc id="desc">An 18-bit host address selects the row, page and slot. Decode is illustrated at row 2048, slot 6.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">02     /     RTL TO MEMORY</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">One word spans four 39-bit SRAM columns</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">groq_native_imem.sv   /   groq_banked_sram.sv   /   2,048 × 39 predictive SRAM</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  HOST WRITE ADDRESS</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Address 0x04006   ·   row 2,048   ·   slot 6</text>
+<rect x="40.00" y="178.00" width="246.89" height="44.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="164.44" y="206.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#FFFFFF">[17:14]  0001</text>
+<rect x="288.89" y="178.00" width="682.44" height="44.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="631.11" y="206.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#FFFFFF">[13:3]  00000000000</text>
+<rect x="973.33" y="178.00" width="184.67" height="44.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1066.67" y="206.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#FFFFFF">[2:0]  110</text>
+<text x="164.00" y="252.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Page 1 of 16</text>
+<text x="630.00" y="252.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Local row 0 of 2,048</text>
+<text x="1063.00" y="252.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Slot 6 of 8</text>
+<text x="40.00" y="301.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B  /  ONE SYNCHRONOUS PORT</text>
+<text x="1160.00" y="301.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">A write takes the port. The read page is registered.</text>
+<path d="M240.00,364.00 L261.00,364.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M268,364.0l-11,-6v12z" fill="#38566B"/>
+<path d="M470.00,364.00 L491.00,364.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M498,364.0l-11,-6v12z" fill="#38566B"/>
+<path d="M700.00,364.00 L721.00,364.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M728,364.0l-11,-6v12z" fill="#38566B"/>
+<path d="M930.00,364.00 L951.00,364.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M958,364.0l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="322.00" width="200.00" height="84.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="140.00" y="357.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Slot select</text>
+<text x="140.00" y="384.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">address[2:0]</text>
+<rect x="270.00" y="322.00" width="200.00" height="84.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="370.00" y="357.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Row address</text>
+<text x="370.00" y="384.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">15 bits</text>
+<rect x="500.00" y="322.00" width="200.00" height="84.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="600.00" y="357.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Page enable</text>
+<text x="600.00" y="384.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">1 of 16</text>
+<rect x="730.00" y="322.00" width="200.00" height="84.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="830.00" y="357.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">Four SRAMs</text>
+<text x="830.00" y="384.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">156 bits</text>
+<rect x="960.00" y="322.00" width="200.00" height="84.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="1060.00" y="357.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">Read mux</text>
+<text x="1060.00" y="384.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">144 bits</text>
+<text x="40.00" y="457.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">C  /  PHYSICAL DATA WIDTH</text>
+<text x="1160.00" y="457.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Width 3 uses 27 active bits plus 12 tied-low inputs.</text>
+<rect x="40.00" y="484.00" width="84.15" height="44.00" rx="0" fill="#38566B" stroke="none" stroke-width="1"/>
+<text x="83.08" y="512.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#FFFFFF">pad</text>
+<rect x="126.15" y="484.00" width="191.85" height="44.00" rx="0" fill="#9D4A16" stroke="none" stroke-width="1"/>
+<text x="223.08" y="512.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#FFFFFF">143:117</text>
+<rect x="320.00" y="484.00" width="278.00" height="44.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="460.00" y="512.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#FFFFFF">116:78</text>
+<rect x="600.00" y="484.00" width="278.00" height="44.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="740.00" y="512.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#FFFFFF">77:39</text>
+<rect x="880.00" y="484.00" width="278.00" height="44.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="1020.00" y="512.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#FFFFFF">38:0</text>
+<text x="600.00" y="570.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">16 pages × 4 columns × 8 slots = 512 SRAM macros   ·   1,536 tied input pins</text>
+<text x="600.00" y="622.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">A write to slot 0 clears slots 1–7 for the same row. Later writes populate the active slots.</text>
+</svg>

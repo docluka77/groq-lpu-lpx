@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Repair trades higher parent power for setup margin</title><desc id="desc">Same 2 ns constraints, 0.15 global activity and 0.5 duty. Parent excludes child internals.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">13     /     VECTORLESS POWER</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Repair trades higher parent power for setup margin</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">ASAP7   /   OpenROAD 2.0   /   estimated RC after global routing   /   2,000 ps</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  REPORTED PARENT POWER   ·   mW</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Abstract slot power in parent report = 0</text>
+<text x="48.00" y="216.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#38566B">A   TT</text>
+<rect x="179.00" y="190.00" width="288.24" height="36.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="323.12" y="214.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Internal  7.418</text>
+<rect x="467.24" y="190.00" width="412.45" height="36.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="673.46" y="214.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Switch  10.615</text>
+<rect x="879.69" y="190.00" width="0.37" height="36.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1145.00" y="216.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">18.0419</text>
+<text x="48.00" y="279.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#38566B">B   TT</text>
+<rect x="179.00" y="253.00" width="352.92" height="36.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="355.46" y="277.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Internal  9.083</text>
+<rect x="531.92" y="253.00" width="435.62" height="36.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="749.73" y="277.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Switch  11.211</text>
+<rect x="967.54" y="253.00" width="0.50" height="36.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1145.00" y="279.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">20.3063</text>
+<text x="48.00" y="342.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#38566B">A   SS</text>
+<rect x="179.00" y="316.00" width="227.41" height="36.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="292.70" y="340.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Internal  5.852</text>
+<rect x="406.41" y="316.00" width="331.55" height="36.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="572.18" y="340.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Switch  8.533</text>
+<rect x="737.96" y="316.00" width="5.17" height="36.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1145.00" y="342.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">14.5181</text>
+<text x="48.00" y="405.00" text-anchor="start" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="700" fill="#38566B">B   SS</text>
+<rect x="179.00" y="379.00" width="277.36" height="36.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="317.68" y="403.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Internal  7.138</text>
+<rect x="456.36" y="379.00" width="349.44" height="36.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="631.07" y="403.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="700" fill="#FFFFFF">Switch  8.993</text>
+<rect x="805.79" y="379.00" width="6.95" height="36.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1145.00" y="405.00" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">16.3095</text>
+<text x="44.00" y="477.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B  /  CHANGE FROM A TO B   ·   mW</text>
+<text x="124.14" y="517.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Corner</text>
+<text x="322.00" y="517.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Internal</text>
+<text x="559.43" y="517.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Switching</text>
+<text x="796.86" y="517.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Leakage</text>
+<text x="1034.29" y="517.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Total</text>
+<path d="M45.00,528.00 L1153.00,528.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<rect x="45.00" y="530.00" width="1108.00" height="35.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="124.14" y="554.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#38566B">TT</text>
+<text x="322.00" y="554.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">+1.664660</text>
+<text x="559.43" y="554.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">+0.596400</text>
+<text x="796.86" y="554.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">+0.003305</text>
+<text x="1034.29" y="554.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#9D4A16">+2.264400</text>
+<text x="124.14" y="590.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#38566B">SS</text>
+<text x="322.00" y="590.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">+1.285470</text>
+<text x="559.43" y="590.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#255C9C">+0.460290</text>
+<text x="796.86" y="590.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">+0.045657</text>
+<text x="1034.29" y="590.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#9D4A16">+1.791400</text>
+<text x="600.00" y="641.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Same SRAM timing table in both corners   ·   estimates exclude internal power of the eight slot blocks</text>
+</svg>

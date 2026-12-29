@@ -1,5 +1,91 @@
 # Groq LPU / TSP & NVIDIA Groq 3 LPX
 
+[简体中文](README.zh-CN.md) · [Physical design guide](docs/imem/README.md) · [Zoomable layout PDF](docs/imem/placement.pdf) · [18-page atlas](docs/imem/imem-atlas.pdf) · [Model execution](docs/model/README.md) · [Eight slices](docs/streaming/README.md) · [Quick start](#quick-start)
+
+This independent SystemVerilog and compiler project studies tensor streaming processors. Follow a 1,152-bit instruction row from eight 144-bit memory slots into the instruction control unit (ICU), then compare the gate replay with the routed timing paths.
+
+**One slot meets both timing checks at 2 ns in TT and SS. With eight slots and the ICU, gate replay reads all 262,144 words correctly while parent setup and hold still fail.** The figures use the predictive ASAP7 platform and parasitics estimated after global routing. Detailed routing and sign-off remain open.
+
+[![Eight 144-bit slots surround the ICU logic](docs/imem/01-parent.svg)](docs/imem/README.md#layout)
+
+[Zoom into the placement and ICU](docs/imem/placement.pdf) · [Measurements and reproduction](docs/imem/measurements.md) · [Path and gate traces](docs/imem/trace.md) · [Editable diagrams](docs/imem/architecture.drawio)
+
+## Placement of eight slots and the ICU
+
+Each slot divides 32,768 rows into 16 pages. Four 2,048 × 39 macros serve one page in parallel. The fourth contributes 27 bits. The eight instances share a single physical design and expand to **512 SRAM macros with 4.50 MiB of useful instruction storage**. The drawing respects instance coordinates and reflections. Red markers locate the 952 parent registers.
+
+<details>
+<summary>Inspect the address fields, SRAM array, slot path, flat layout, M2–M7 guides and clock distribution</summary>
+
+[![One word spans four 39-bit SRAM columns](docs/imem/02-address.svg)](docs/imem/README.md#organization)
+
+[![Sixteen pages form two physical rows](docs/imem/03-array.svg)](docs/imem/README.md#organization)
+
+[![The page register limits single-slot setup](docs/imem/04-leaf.svg)](docs/imem/README.md#organization)
+
+[![Flat and hierarchical maps expose different nets](docs/imem/05-partition.svg)](docs/imem/README.md#partition)
+
+[![Where the routing guides concentrate](docs/imem/06-guides.svg)](docs/imem/README.md#partition)
+
+[![The same root feeds two very different arrivals](docs/imem/07-clocks.svg)](docs/imem/README.md#clocks)
+
+</details>
+
+## Dual-corner timing at 2 ns
+
+Parents A and B start with the same legal placement and constraints. An extra repair before clock synthesis in B inserts 12,707 buffers. Both runs have zero global overflow. SS setup slack improves by 807.8183 ps while hold slack deteriorates by 98.9453 ps. The repaired parent still has 2,721 slew violations.
+
+[![A passing slot still leaves the parent short of 2 ns](docs/imem/09-slack.svg)](docs/imem/README.md#repair)
+
+The worst setup path starts at opcode bit `data_o[138]` of slot 1 and ends at `fault_o`. At SS the data arrives at 7,972.3926 ps against a requirement of approximately 1,800 ps. Orange regions show global guides for the nets on this path.
+
+[![Slot 1 opcode bit 138 reaches the fault output late](docs/imem/10-setup.svg)](docs/imem/README.md#setup)
+
+<details>
+<summary>Inspect the repair sequence, enable-to-register hold path and electrical violations</summary>
+
+[![The extra repair changes the parent network](docs/imem/08-repair.svg)](docs/imem/README.md#repair)
+
+[![Enable reaches the ICU before its hold window closes](docs/imem/11-hold.svg)](docs/imem/README.md#hold)
+
+[![Slew violations persist even at zero overflow](docs/imem/12-electrical.svg)](docs/imem/README.md#hold)
+
+</details>
+
+## Power cost of the extra repair
+
+Parent vectorless power estimates rise from 18.0419 to 20.3063 mW at TT and from 14.5181 to 16.3095 mW at SS. **Parent reports exclude logic and SRAM power inside the eight slots.** The figure separates these estimates from the single-slot and flat IMEM reports.
+
+[![What the macro power column actually covers](docs/imem/14-scope.svg)](docs/imem/README.md#power)
+
+<details>
+<summary>Compare internal, switching and leakage power across the two corners</summary>
+
+[![Repair trades higher parent power for setup margin](docs/imem/13-power.svg)](docs/imem/README.md#power)
+
+</details>
+
+## The first page crossing in gate replay
+
+VCS uses a 10 ns test clock and default cell delays without SDF. Row 2,047 issues a delay instruction. Two idle cycles and one testbench stall follow. When row 2,048 becomes valid, slot 6 returns the correct 144-bit word.
+
+[![A page crossing takes two delay cycles and a stall](docs/imem/16-wave.svg)](docs/imem/README.md#gate)
+
+<details>
+<summary>Inspect the earlier mismatch, five replay outcomes and the remaining sign-off work</summary>
+
+[![Which combinations pass the full memory sweep?](docs/imem/15-gates.svg)](docs/imem/README.md#gate)
+
+[![The old flat read returned the preceding slot word](docs/imem/17-bits.svg)](docs/imem/README.md#gate)
+
+[![Global routing and gate replay answer different questions](docs/imem/18-evidence.svg)](docs/imem/README.md#scope)
+
+</details>
+
+The [physical experiment](https://github.com/docluka77/groq-lpu-lpx/commit/579bc1b84f3b9eab2ee5a7623de2dfdc3bf8f8cc) is archived at [`31257a8`](https://github.com/docluka77/groq-lpu-lpx/tree/31257a80bb4d1bd2ad085560130c272dd2a698b1). The [1,200 ps reduced-memory SoC study](#verification-and-timing) and the [model accuracy tests](docs/model/measurements.md) use different top levels and test fixtures.
+
+## From real checkpoints to eight-chip execution
+
 [简体中文](README.zh-CN.md) · [Model execution](docs/model/README.md) · [20-page PDF](docs/model/decoder-atlas.pdf) · [Editable diagrams](docs/model/architecture.drawio) · [Measurements](docs/model/measurements.md) · [Reproduce the model runs](docs/model/measurements.md#reproduction) · [Quick start](#quick-start) · [Engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
 
 **How far does a real model run in RTL?** This independent SystemVerilog project runs five Stories260K decoder blocks with a 144-bit instruction format and eight LPU instances. A host step connects the final hidden state to a separate RTL vocabulary head. Larger Qwen2.5 checkpoints exercise selected query projections.
@@ -13,6 +99,9 @@
 | [Qwen2.5-7B](docs/model/README.md#qwen) | 64 output rows of layer 0 Q, full K = 3,584 across four images | Combine partial dots, rescale each image and compare with FP64 |
 
 The diagrams use [`76c12f1`](https://github.com/docluka77/groq-lpu-lpx/tree/76c12f147dd09ace9363447ae41366991a01dcf5). The instruction format and measured cycle counts describe this implementation. [Public architecture references](#research-context) and [physical timing](#verification-and-timing) have separate evidence.
+
+<details>
+<summary>Inspect scheduling, attention, KV reuse, per-layer error and Qwen projections</summary>
 
 ## Two levels of 144-bit scheduling
 
@@ -95,6 +184,8 @@ Four programs span the input width of selected Qwen2.5-7B query weights. Their *
 [![Four K ranges reconstruct one output coordinate](docs/model/20-overlays.svg)](docs/model/README.md#qwen)
 
 [Cycle and word ledger](docs/model/trace.md) · [All layer metrics and test conditions](docs/model/measurements.md) · [Chinese model guide](docs/model/README.zh-CN.md)
+
+</details>
 
 ## Eight slices and stream programs
 

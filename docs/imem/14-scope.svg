@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">What the macro power column actually covers</title><desc id="desc">The slot and flat views expose predictive SRAMs. The parent timing abstracts have no internal power in this report.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">14     /     POWER BOUNDARIES</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">What the macro power column actually covers</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">ASAP7   /   OpenROAD 2.0   /   estimated RC after global routing   /   2,000 ps</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  THREE DIFFERENT NETLISTS</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Vectorless estimates at TT and SS</text>
+<path d="M384.00,224.00 L418.00,224.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M425,224.0l-11,-6v12z" fill="#38566B"/>
+<path d="M771.00,224.00 L805.00,224.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M812,224.0l-11,-6v12z" fill="#38566B"/>
+<path d="M384.00,331.00 L418.00,331.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M425,331.0l-11,-6v12z" fill="#38566B"/>
+<path d="M771.00,331.00 L805.00,331.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M812,331.0l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="185.00" width="344.00" height="78.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="212.00" y="217.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">64 physical SRAMs</text>
+<text x="212.00" y="244.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">97.7555 mW TT</text>
+<rect x="427.00" y="185.00" width="344.00" height="78.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="599.00" y="217.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Slot logic + clock</text>
+<text x="599.00" y="244.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">3.2119 mW TT</text>
+<rect x="814.00" y="185.00" width="344.00" height="78.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="986.00" y="217.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">One complete slot</text>
+<text x="986.00" y="244.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">100.967 mW TT</text>
+<rect x="40.00" y="292.00" width="344.00" height="78.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="212.00" y="324.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">8 slot abstracts</text>
+<text x="212.00" y="351.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">0 mW reported</text>
+<rect x="427.00" y="292.00" width="344.00" height="78.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="599.00" y="324.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">ICU + interface</text>
+<text x="599.00" y="351.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">parent nets and cells</text>
+<rect x="814.00" y="292.00" width="344.00" height="78.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="986.00" y="324.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">Parent B only</text>
+<text x="986.00" y="351.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">20.3063 mW TT</text>
+<text x="159.15" y="421.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Scope</text>
+<text x="383.51" y="421.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">TT macro</text>
+<text x="603.94" y="421.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">TT total</text>
+<text x="824.36" y="421.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">SS macro</text>
+<text x="1044.79" y="421.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">SS total</text>
+<path d="M45.00,432.00 L1155.00,432.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<rect x="45.00" y="434.00" width="1110.00" height="37.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="159.15" y="459.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">One slot</text>
+<text x="383.51" y="459.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">97.7555</text>
+<text x="603.94" y="459.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">100.9670</text>
+<text x="824.36" y="459.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">97.7535</text>
+<text x="1044.79" y="459.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">100.3390</text>
+<text x="159.15" y="497.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Flat IMEM</text>
+<text x="383.51" y="497.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">784.3580</text>
+<text x="603.94" y="497.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">823.3710</text>
+<text x="824.36" y="497.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">784.3350</text>
+<text x="1044.79" y="497.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">815.6560</text>
+<rect x="45.00" y="510.00" width="1110.00" height="37.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="159.15" y="535.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Parent A</text>
+<text x="383.51" y="535.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.0000</text>
+<text x="603.94" y="535.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">18.0419</text>
+<text x="824.36" y="535.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#006E68">0.0000</text>
+<text x="1044.79" y="535.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">14.5181</text>
+<text x="159.15" y="573.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">Parent B</text>
+<text x="383.51" y="573.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">0.0000</text>
+<text x="603.94" y="573.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#255C9C">20.3063</text>
+<text x="824.36" y="573.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#006E68">0.0000</text>
+<text x="1044.79" y="573.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#255C9C">16.3095</text>
+<text x="600.00" y="633.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">All values in mW. A zero macro entry means the slot interior is absent from the parent power model.</text>
+</svg>

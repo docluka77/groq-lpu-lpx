@@ -1,0 +1,226 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="Page selection" name="02  Page selection">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="720" grid="1" gridSize="10" math="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" style="text;html=0;strokeColor=none;fillColor=none;fontSize=30;fontStyle=1;fontColor=#102F46;align=left;" vertex="1" parent="1" value="One word spans four 39-bit SRAM columns">
+          <mxGeometry x="40" y="28" width="1120" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="slot" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#724884;fillColor=#EFE7F7;" vertex="1" parent="1" value="Slot select&#10;address[2:0]">
+          <mxGeometry x="40" y="322" width="200" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="addr" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="Row address&#10;15 bits">
+          <mxGeometry x="270" y="322" width="200" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="ports" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#006E68;fillColor=#D9F1ED;" vertex="1" parent="1" value="Page enable&#10;1 of 16">
+          <mxGeometry x="500" y="322" width="200" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="page" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="Four SRAMs&#10;156 bits">
+          <mxGeometry x="730" y="322" width="200" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="data" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#9D4A16;fillColor=#FFE9DA;" vertex="1" parent="1" value="Read mux&#10;144 bits">
+          <mxGeometry x="960" y="322" width="200" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="link-slot-addr" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="slot" target="addr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-addr-ports" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="addr" target="ports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-ports-page" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="ports" target="page">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-page-data" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="page" target="data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Parent repair" name="08  Parent repair">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="720" grid="1" gridSize="10" math="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" style="text;html=0;strokeColor=none;fillColor=none;fontSize=30;fontStyle=1;fontColor=#102F46;align=left;" vertex="1" parent="1" value="The extra repair changes the parent network">
+          <mxGeometry x="40" y="28" width="1120" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="place" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="A   |   Legalize&#10;23,038 cells">
+          <mxGeometry x="40" y="186" width="251" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="cts" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="Clock tree&#10;23,645 cells">
+          <mxGeometry x="329" y="186" width="251" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="grt" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#724884;fillColor=#EFE7F7;" vertex="1" parent="1" value="Global route&#10;2,852,809 µm">
+          <mxGeometry x="618" y="186" width="251" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="replay" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#9D4A16;fillColor=#FFE9DA;" vertex="1" parent="1" value="Gate test&#10;Delay fails">
+          <mxGeometry x="907" y="186" width="251" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="same" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="B   |   Same start&#10;23,038 cells">
+          <mxGeometry x="40" y="309" width="202" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="size" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#9D4A16;fillColor=#FFE9DA;" vertex="1" parent="1" value="Repair&#10;+12,707 BUFs">
+          <mxGeometry x="269" y="309" width="202" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="cts2" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="Legalize + CTS&#10;36,353 cells">
+          <mxGeometry x="498" y="309" width="202" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="grt2" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#724884;fillColor=#EFE7F7;" vertex="1" parent="1" value="Global route&#10;2,913,867 µm">
+          <mxGeometry x="727" y="309" width="202" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="test" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#006E68;fillColor=#D9F1ED;" vertex="1" parent="1" value="Gate test&#10;All rows pass">
+          <mxGeometry x="956" y="309" width="202" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="link-place-cts" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="place" target="cts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-cts-grt" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="cts" target="grt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-grt-replay" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="grt" target="replay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-same-size" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="same" target="size">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-size-cts2" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="size" target="cts2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-cts2-grt2" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="cts2" target="grt2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-grt2-test" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="grt2" target="test">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Power boundaries" name="14  Power boundaries">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="720" grid="1" gridSize="10" math="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" style="text;html=0;strokeColor=none;fillColor=none;fontSize=30;fontStyle=1;fontColor=#102F46;align=left;" vertex="1" parent="1" value="What the macro power column actually covers">
+          <mxGeometry x="40" y="28" width="1120" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="sram" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#006E68;fillColor=#D9F1ED;" vertex="1" parent="1" value="64 physical SRAMs&#10;97.7555 mW TT">
+          <mxGeometry x="40" y="185" width="344" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="single" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="Slot logic + clock&#10;3.2119 mW TT">
+          <mxGeometry x="427" y="185" width="344" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="total" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="One complete slot&#10;100.967 mW TT">
+          <mxGeometry x="814" y="185" width="344" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="abstract" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#9D4A16;fillColor=#FFE9DA;" vertex="1" parent="1" value="8 slot abstracts&#10;0 mW reported">
+          <mxGeometry x="40" y="292" width="344" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ports" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#724884;fillColor=#EFE7F7;" vertex="1" parent="1" value="ICU + interface&#10;parent nets and cells">
+          <mxGeometry x="427" y="292" width="344" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="icu" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="Parent B only&#10;20.3063 mW TT">
+          <mxGeometry x="814" y="292" width="344" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="link-sram-single" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="sram" target="single">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-single-total" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="single" target="total">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-abstract-ports" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="abstract" target="ports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-ports-icu" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="ports" target="icu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Gate replay" name="15  Gate replay">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="720" grid="1" gridSize="10" math="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" style="text;html=0;strokeColor=none;fillColor=none;fontSize=30;fontStyle=1;fontColor=#102F46;align=left;" vertex="1" parent="1" value="Which combinations pass the full memory sweep?">
+          <mxGeometry x="40" y="28" width="1120" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fill" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="Host writes&#10;262,144 words">
+          <mxGeometry x="40" y="187" width="253" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="child" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#006E68;fillColor=#D9F1ED;" vertex="1" parent="1" value="8 routed slots&#10;512 SRAM models">
+          <mxGeometry x="329" y="187" width="253" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="icu" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#724884;fillColor=#EFE7F7;" vertex="1" parent="1" value="Routed parent B&#10;ICU + interface">
+          <mxGeometry x="618" y="187" width="253" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="check" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="Testbench&#10;All bits checked">
+          <mxGeometry x="907" y="187" width="253" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="link-fill-child" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="fill" target="child">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-child-icu" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="child" target="icu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-icu-check" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="icu" target="check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Evidence" name="18  Evidence">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="720" grid="1" gridSize="10" math="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" style="text;html=0;strokeColor=none;fillColor=none;fontSize=30;fontStyle=1;fontColor=#102F46;align=left;" vertex="1" parent="1" value="Global routing and gate replay answer different questions">
+          <mxGeometry x="40" y="28" width="1120" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="cts" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="Clock tree&#10;Propagated">
+          <mxGeometry x="40" y="185" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="grt" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#006E68;fillColor=#D9F1ED;" vertex="1" parent="1" value="Global guides&#10;Zero overflow">
+          <mxGeometry x="328" y="185" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="rc" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="Estimated RC&#10;M2–M7">
+          <mxGeometry x="616" y="185" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="sta" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#9D4A16;fillColor=#FFE9DA;" vertex="1" parent="1" value="2 ns STA&#10;Parent fails">
+          <mxGeometry x="904" y="185" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="net" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#38566B;fillColor=#F1F5F8;" vertex="1" parent="1" value="Gate netlist&#10;Parent + slots">
+          <mxGeometry x="40" y="339" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="model" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#724884;fillColor=#EFE7F7;" vertex="1" parent="1" value="Default delays&#10;No SDF">
+          <mxGeometry x="328" y="339" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="bench" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#255C9C;fillColor=#E9F1FC;" vertex="1" parent="1" value="10 ns clock&#10;15 page delays">
+          <mxGeometry x="616" y="339" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="read" style="rounded=0;whiteSpace=wrap;html=0;strokeWidth=2;align=center;verticalAlign=middle;fontSize=19;fontFamily=Helvetica;fontColor=#102F46;strokeColor=#006E68;fillColor=#D9F1ED;" vertex="1" parent="1" value="Functional check&#10;262,144 / 262,144">
+          <mxGeometry x="904" y="339" width="254" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="link-cts-grt" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="cts" target="grt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-grt-rc" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="grt" target="rc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-rc-sta" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="rc" target="sta">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-net-model" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="net" target="model">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-model-bench" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="model" target="bench">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link-bench-read" style="edgeStyle=none;strokeWidth=2;strokeColor=#38566B;endArrow=block;endSize=8;endFill=1;" edge="1" parent="1" source="bench" target="read">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

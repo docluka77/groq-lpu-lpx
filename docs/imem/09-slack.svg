@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">A passing slot still leaves the parent short of 2 ns</title><desc id="desc">All values in picoseconds. TT and SS use different cell libraries with the same predictive TT SRAM table.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">09     /     DUAL-CORNER STA</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">A passing slot still leaves the parent short of 2 ns</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">ASAP7   /   OpenROAD 2.0   /   estimated RC after global routing   /   2,000 ps</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  WORST SLACK IN ps</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">TT 0.70 V, 25 °C   ·   SS 0.63 V, 100 °C   ·   propagated clocks</text>
+<text x="303.00" y="206.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">TT setup</text>
+<text x="545.00" y="206.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">TT hold</text>
+<text x="787.00" y="206.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">SS setup</text>
+<text x="1029.00" y="206.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">SS hold</text>
+<text x="42.00" y="261.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">One slot</text>
+<rect x="189.00" y="225.00" width="228.00" height="60.00" rx="0" fill="#e2efee" stroke="none" stroke-width="1"/>
+<text x="303.00" y="264.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">+573.1669</text>
+<rect x="431.00" y="225.00" width="228.00" height="60.00" rx="0" fill="#e9f2f2" stroke="none" stroke-width="1"/>
+<text x="545.00" y="264.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">+132.4602</text>
+<rect x="673.00" y="225.00" width="228.00" height="60.00" rx="0" fill="#e8f2f1" stroke="none" stroke-width="1"/>
+<text x="787.00" y="264.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">+199.4973</text>
+<rect x="915.00" y="225.00" width="228.00" height="60.00" rx="0" fill="#e8f2f1" stroke="none" stroke-width="1"/>
+<text x="1029.00" y="264.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">+201.1483</text>
+<text x="42.00" y="334.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">Flat IMEM</text>
+<rect x="189.00" y="298.00" width="228.00" height="60.00" rx="0" fill="#e7caca" stroke="none" stroke-width="1"/>
+<text x="303.00" y="337.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-3112.2170</text>
+<rect x="431.00" y="298.00" width="228.00" height="60.00" rx="0" fill="#efdcdc" stroke="none" stroke-width="1"/>
+<text x="545.00" y="337.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-1608.7848</text>
+<rect x="673.00" y="298.00" width="228.00" height="60.00" rx="0" fill="#dfb9b8" stroke="none" stroke-width="1"/>
+<text x="787.00" y="337.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-4623.5381</text>
+<rect x="915.00" y="298.00" width="228.00" height="60.00" rx="0" fill="#ecd4d4" stroke="none" stroke-width="1"/>
+<text x="1029.00" y="337.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-2272.3320</text>
+<text x="42.00" y="407.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">Parent A</text>
+<rect x="189.00" y="371.00" width="228.00" height="60.00" rx="0" fill="#d8aaa8" stroke="none" stroke-width="1"/>
+<text x="303.00" y="410.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-5889.5308</text>
+<rect x="431.00" y="371.00" width="228.00" height="60.00" rx="0" fill="#ead1d1" stroke="none" stroke-width="1"/>
+<text x="545.00" y="410.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-2508.1240</text>
+<rect x="673.00" y="371.00" width="228.00" height="60.00" rx="0" fill="#d29d9b" stroke="none" stroke-width="1"/>
+<text x="787.00" y="410.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-6980.2109</text>
+<rect x="915.00" y="371.00" width="228.00" height="60.00" rx="0" fill="#e6c8c7" stroke="none" stroke-width="1"/>
+<text x="1029.00" y="410.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-3331.4983</text>
+<text x="42.00" y="480.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">Parent B</text>
+<rect x="189.00" y="444.00" width="228.00" height="60.00" rx="0" fill="#ddb4b3" stroke="none" stroke-width="1"/>
+<text x="303.00" y="483.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-4978.9766</text>
+<rect x="431.00" y="444.00" width="228.00" height="60.00" rx="0" fill="#ead0cf" stroke="none" stroke-width="1"/>
+<text x="545.00" y="483.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-2643.6650</text>
+<rect x="673.00" y="444.00" width="228.00" height="60.00" rx="0" fill="#d7a6a5" stroke="none" stroke-width="1"/>
+<text x="787.00" y="483.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-6172.3926</text>
+<rect x="915.00" y="444.00" width="228.00" height="60.00" rx="0" fill="#e5c7c6" stroke="none" stroke-width="1"/>
+<text x="1029.00" y="483.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#102F46">-3430.4436</text>
+<path d="M40.00,531.00 L1160.00,531.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="42.00" y="580.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#102F46">B − A</text>
+<text x="303.00" y="580.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#006E68">+910.5542</text>
+<text x="545.00" y="580.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#A43734">-135.5410</text>
+<text x="787.00" y="580.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#006E68">+807.8183</text>
+<text x="1029.00" y="580.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="700" fill="#A43734">-98.9453</text>
+<text x="600.00" y="633.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Parent B gains setup slack and loses hold margin at both corners.</text>
+</svg>

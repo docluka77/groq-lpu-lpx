@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">A page crossing takes two delay cycles and a stall</title><desc id="desc">Sampled at the falling edge plus 1 ns. The seven columns are consecutive samples in the default-delay gate replay of parent B.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">16     /     MEASURED WAVEFORM</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">A page crossing takes two delay cycles and a stall</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">VCS X-2025.06-SP1   /   default delays   /   10 ns test clock   /   no SDF</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  PAGE 0 TO PAGE 1</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Falling edge + 1 ns   ·   timestamps in ns</text>
+<rect x="183.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#ecf4f4" stroke="none" stroke-width="1"/>
+<text x="251.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642041</text>
+<text x="251.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2046</text>
+<text x="251.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#006E68">FF</text>
+<text x="251.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">A05F</text>
+<rect x="189.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="251.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Issue</text>
+<rect x="322.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#ecf4f4" stroke="none" stroke-width="1"/>
+<text x="390.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642051</text>
+<text x="390.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2047</text>
+<text x="390.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#006E68">FF</text>
+<text x="390.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">A157</text>
+<rect x="328.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="390.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Issue</text>
+<rect x="461.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#f8f1ee" stroke="none" stroke-width="1"/>
+<text x="529.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642061</text>
+<text x="529.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2047</text>
+<text x="529.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#9D4A16">00</text>
+<text x="529.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">0000</text>
+<rect x="467.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#9D4A16" stroke="none" stroke-width="1"/>
+<text x="529.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Delay</text>
+<rect x="600.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#f8f1ee" stroke="none" stroke-width="1"/>
+<text x="668.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642071</text>
+<text x="668.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2047</text>
+<text x="668.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#9D4A16">00</text>
+<text x="668.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">0000</text>
+<rect x="606.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#9D4A16" stroke="none" stroke-width="1"/>
+<text x="668.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Delay</text>
+<rect x="739.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#f4f1f6" stroke="none" stroke-width="1"/>
+<text x="807.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642081</text>
+<text x="807.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2048</text>
+<text x="807.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#724884">00</text>
+<text x="807.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">0000</text>
+<rect x="745.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="807.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Stall</text>
+<rect x="878.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#ecf4f4" stroke="none" stroke-width="1"/>
+<text x="946.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642091</text>
+<text x="946.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2048</text>
+<text x="946.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#006E68">FF</text>
+<text x="946.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">D0B0</text>
+<rect x="884.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="946.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Issue</text>
+<rect x="1017.00" y="181.00" width="136.00" height="367.00" rx="0" fill="#ecf4f4" stroke="none" stroke-width="1"/>
+<text x="1085.00" y="212.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">2642101</text>
+<text x="1085.00" y="267.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" fill="#102F46">2049</text>
+<text x="1085.00" y="396.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#006E68">FF</text>
+<text x="1085.00" y="460.00" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" fill="#102F46">D0B8</text>
+<rect x="1023.00" y="497.00" width="124.00" height="36.00" rx="2" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="1085.00" y="520.44" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Issue</text>
+<text x="43.00" y="212.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Time</text>
+<text x="43.00" y="267.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">PC</text>
+<text x="43.00" y="336.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Enable</text>
+<text x="43.00" y="396.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Valid [7:0]</text>
+<text x="43.00" y="460.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">S6 [143:128]</text>
+<text x="43.00" y="522.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">Action</text>
+<path d="M183.00,310.00 L322.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M322.00,310.00 L322.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M322.00,310.00 L461.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M461.00,310.00 L461.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M461.00,310.00 L600.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M600.00,310.00 L600.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M600.00,310.00 L739.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M739.00,310.00 L739.00,346.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M739.00,346.00 L878.00,346.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M878.00,346.00 L878.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M878.00,310.00 L1017.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M1017.00,310.00 L1017.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<path d="M1017.00,310.00 L1156.00,310.00" fill="none" stroke="#255C9C" stroke-width="3" stroke-dasharray="none"/>
+<text x="600.00" y="592.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">The delay instruction holds PC 2,047 for two extra samples. The testbench then disables issue at 2,048.</text>
+<text x="600.00" y="631.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Across the sweep: 32,768 issues + 30 delay samples + 128 stalls = 32,926 samples</text>
+</svg>

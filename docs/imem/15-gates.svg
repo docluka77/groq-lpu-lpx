@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Which combinations pass the full memory sweep?</title><desc id="desc">The same row generator checks five gate compositions or delay settings. The two historical failures remain visible.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">15     /     GATE-LEVEL REPLAY</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Which combinations pass the full memory sweep?</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">VCS X-2025.06-SP1   /   default delays   /   10 ns test clock   /   no SDF</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="153.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A  /  REPAIRED COMPOSITION</text>
+<text x="1160.00" y="153.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">32,768 rows × 8 slots × 144 bits</text>
+<path d="M293.00,231.00 L320.00,231.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M327,231.0l-11,-6v12z" fill="#38566B"/>
+<path d="M582.00,231.00 L609.00,231.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M616,231.0l-11,-6v12z" fill="#38566B"/>
+<path d="M871.00,231.00 L898.00,231.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M905,231.0l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="187.00" width="253.00" height="88.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="166.50" y="224.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Host writes</text>
+<text x="166.50" y="251.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">262,144 words</text>
+<rect x="329.00" y="187.00" width="253.00" height="88.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="455.50" y="224.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">8 routed slots</text>
+<text x="455.50" y="251.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">512 SRAM models</text>
+<rect x="618.00" y="187.00" width="253.00" height="88.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="744.50" y="224.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">Routed parent B</text>
+<text x="744.50" y="251.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">ICU + interface</text>
+<rect x="907.00" y="187.00" width="253.00" height="88.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="1033.50" y="224.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">Testbench</text>
+<text x="1033.50" y="251.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">All bits checked</text>
+<text x="40.00" y="330.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B  /  RESULTS BY COMPOSITION</text>
+<text x="1160.00" y="330.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">Default cell delays except the stated unit-delay control</text>
+<text x="211.21" y="368.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Composition</text>
+<text x="500.13" y="368.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Delay mode</text>
+<text x="696.31" y="368.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Result</text>
+<text x="967.39" y="368.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#38566B">Observation</text>
+<path d="M40.00,379.00 L1160.00,379.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<rect x="40.00" y="381.00" width="1120.00" height="39.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="211.21" y="407.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Flat</text>
+<text x="500.13" y="407.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">Default</text>
+<text x="696.31" y="407.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">FAIL</text>
+<text x="967.39" y="407.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Row 2,048 · slot 6</text>
+<text x="211.21" y="447.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Flat</text>
+<text x="500.13" y="447.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">Unit</text>
+<text x="696.31" y="447.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">PASS</text>
+<text x="967.39" y="447.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">262,144 reads</text>
+<rect x="40.00" y="461.00" width="1120.00" height="39.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="211.21" y="487.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Slot × 8 + mapped ICU</text>
+<text x="500.13" y="487.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">Default</text>
+<text x="696.31" y="487.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">PASS</text>
+<text x="967.39" y="487.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">262,144 reads</text>
+<text x="211.21" y="527.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Routed parent A</text>
+<text x="500.13" y="527.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#255C9C">Default</text>
+<text x="696.31" y="527.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#724884">FAIL</text>
+<text x="967.39" y="527.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" fill="#102F46">Delay at row 2,047</text>
+<rect x="40.00" y="541.00" width="1120.00" height="39.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="211.21" y="567.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">Routed parent B</text>
+<text x="500.13" y="567.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#255C9C">Default</text>
+<text x="696.31" y="567.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#724884">PASS</text>
+<text x="967.39" y="567.12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" fill="#102F46">262,144 reads</text>
+<text x="600.00" y="631.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Flipping bit 0 of the first write triggers a mismatch at row 0, slot 0 in parent B.</text>
+</svg>

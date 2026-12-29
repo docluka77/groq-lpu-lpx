@@ -1,5 +1,91 @@
 # Groq LPU / TSP 与 NVIDIA Groq 3 LPX
 
+[English](README.md) · [物理实现图解](docs/imem/README.zh-CN.md) · [可放大版图 PDF](docs/imem/placement.pdf) · [18 页图册](docs/imem/imem-atlas.pdf) · [模型执行](docs/model/README.zh-CN.md) · [八切片架构](docs/streaming/README.zh-CN.md) · [快速开始](#快速开始)
+
+本项目用 SystemVerilog 和编译器研究张量流处理器。下面跟踪一条 1,152 位指令行如何从八个 144 位存储槽进入指令控制单元（ICU），并对照门级回放、布线与静态时序结果。
+
+**单槽在 2 ns 下通过 TT 和 SS 时序检查。八槽接入 ICU 后，门级回放读对了全部 262,144 个槽字，父层建立和保持时序仍有违例。** 本节采用预测型 ASAP7 工艺和全局布线估算寄生参数，尚未完成详细布线及签核。
+
+[![八槽父层展开与ICU单元位置](docs/imem/01-parent.svg)](docs/imem/README.zh-CN.md#layout)
+
+[放大查看全部单元与 ICU 局部版图](docs/imem/placement.pdf) · [实测表及复现方法](docs/imem/measurements.md) · [路径与门级记录](docs/imem/trace.md) · [可编辑结构图](docs/imem/architecture.drawio)
+
+## 八槽 IMEM 与 ICU 的实际布局
+
+单槽将 32,768 行分成 16 页，每页并联四个 2,048 × 39 宏，最后一列仅使用 27 位。八个槽共享同一份子块版图，展开后共 **512 个 SRAM 宏和 4.50 MiB 有效指令容量**。上图按实际坐标和镜像方向绘制，红点对应父层的 952 个寄存器。
+
+<details>
+<summary>查看地址译码、宏阵列、单槽路径、平铺对照、M2–M7 引导分布及父层时钟</summary>
+
+[![18位主机地址和四列数据映射](docs/imem/02-address.svg)](docs/imem/README.zh-CN.md#organization)
+
+[![单槽64个SRAM实际布局](docs/imem/03-array.svg)](docs/imem/README.zh-CN.md#organization)
+
+[![选择页寄存器及输出路径](docs/imem/04-leaf.svg)](docs/imem/README.zh-CN.md#organization)
+
+[![平铺与分层布局对照](docs/imem/05-partition.svg)](docs/imem/README.zh-CN.md#partition)
+
+[![M2到M7引导线分布](docs/imem/06-guides.svg)](docs/imem/README.zh-CN.md#partition)
+
+[![时钟路径及到达时间](docs/imem/07-clocks.svg)](docs/imem/README.zh-CN.md#clocks)
+
+</details>
+
+## 2 ns 双角时序与关键路径
+
+父层 A 与 B 的起始布局和约束相同。B 在时钟树综合前增加一次设计修复，插入 12,707 个缓冲器。两版全局布线溢出均为零。B 的 SS 建立裕量改善 807.8183 ps，保持裕量恶化 98.9453 ps，仍有 2,721 个转换时间违例。
+
+[![四种边界双角时序矩阵](docs/imem/09-slack.svg)](docs/imem/README.zh-CN.md#repair)
+
+最差建立路径从槽 1 的操作码位 `data_o[138]` 到 `fault_o`。SS 下数据在 7,972.3926 ps 到达，输出要求约为 1,800 ps。橙色标出路径相关网络的全局布线引导范围。
+
+[![槽1数据位138到故障输出](docs/imem/10-setup.svg)](docs/imem/README.zh-CN.md#setup)
+
+<details>
+<summary>查看修复步骤、使能信号到 ICU 寄存器的保持路径和电气违例分布</summary>
+
+[![两次父层布线流程对照](docs/imem/08-repair.svg)](docs/imem/README.zh-CN.md#repair)
+
+[![使能端到ICU寄存器的保持路径](docs/imem/11-hold.svg)](docs/imem/README.zh-CN.md#hold)
+
+[![修复前后转换时间违例分布](docs/imem/12-electrical.svg)](docs/imem/README.zh-CN.md#hold)
+
+</details>
+
+## 修复前后的功耗代价
+
+父层无向量功耗估算从 TT 的 18.0419 mW 增至 20.3063 mW，从 SS 的 14.5181 mW 增至 16.3095 mW。**父层报告不计八个槽内部的逻辑和 SRAM 功耗。** 单槽、平铺 IMEM 和分层父模块的覆盖范围见下图。
+
+[![三种功耗边界](docs/imem/14-scope.svg)](docs/imem/README.zh-CN.md#power)
+
+<details>
+<summary>查看内部、开关、漏电功耗与双角增量</summary>
+
+[![父层功耗分解与变化](docs/imem/13-power.svg)](docs/imem/README.zh-CN.md#power)
+
+</details>
+
+## 门级回放中的第一次跨页
+
+VCS 使用 10 ns 测试时钟、默认单元延迟，未反标 SDF。第 2,047 行发出延迟指令，随后空等两拍，测试平台再安排一次停顿。第 2,048 行有效时，槽 6 返回正确的 144 位字。
+
+[![跨页时钟采样波形](docs/imem/16-wave.svg)](docs/imem/README.zh-CN.md#gate)
+
+<details>
+<summary>比较旧版错误读数、五种回放结果以及尚待完成的签核步骤</summary>
+
+[![门级回放对照](docs/imem/15-gates.svg)](docs/imem/README.zh-CN.md#gate)
+
+[![槽6真实读数与历史故障逐位差异](docs/imem/17-bits.svg)](docs/imem/README.zh-CN.md#gate)
+
+[![全局布线与签核边界](docs/imem/18-evidence.svg)](docs/imem/README.zh-CN.md#scope)
+
+</details>
+
+物理结果来自 [`579bc1b`](https://github.com/docluka77/groq-lpu-lpx/commit/579bc1b84f3b9eab2ee5a7623de2dfdc3bf8f8cc)，按 [`31257a8`](https://github.com/docluka77/groq-lpu-lpx/tree/31257a80bb4d1bd2ad085560130c272dd2a698b1) 的归档复核。下文的 [1,200 ps 缩存储全芯片实验](#验证与时序)和[真实模型数值验证](docs/model/measurements.md)各有独立的顶层和测试范围。
+
+## 从真实权重到八芯片模型执行
+
 [English](README.md) · [模型执行图解](docs/model/README.zh-CN.md) · [20 页 PDF](docs/model/decoder-atlas.pdf) · [可编辑图源](docs/model/architecture.drawio) · [实验数据](docs/model/measurements.md) · [复现实验](docs/model/measurements.md#reproduction) · [快速开始](#快速开始) · [开发分支](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression)
 
 **一个真实模型能在 RTL 中执行到哪一步？** 这套独立设计的 SystemVerilog 系统用 144 位指令和八个 LPU 实例执行 Stories260K 的五个解码器块。主机接收最后一层的隐藏状态，完成归一化和打包，再交给独立的 RTL 词表投影测试。更大规模的 Qwen2.5 模型用于验证选定的查询投影。
@@ -13,6 +99,9 @@
 | [Qwen2.5-7B](docs/model/README.zh-CN.md#qwen) | 第 0 层 Q 投影的 64 个输出行，四份程序覆盖完整 K = 3,584 | 合并局部点积、逐份缩放并与 FP64 比较 |
 
 本组图固定到 [`76c12f1`](https://github.com/docluka77/groq-lpu-lpx/tree/76c12f147dd09ace9363447ae41366991a01dcf5)。指令格式和周期数据属于本项目。[公开架构依据](#公开依据)和[物理时序](#验证与时序)分别列出。
+
+<details>
+<summary>展开编译、注意力、KV 追加、逐层对拍和 Qwen 投影</summary>
 
 ## 两级 144 位指令调度
 
@@ -95,6 +184,8 @@
 [![Qwen2.5-7B 四份程序分别缩放后求和](docs/model/20-overlays.svg)](docs/model/README.zh-CN.md#qwen)
 
 [机器字与周期记录](docs/model/trace.md) · [逐层指标与实验条件](docs/model/measurements.md) · [模型执行详解](docs/model/README.zh-CN.md)
+
+</details>
 
 ## 八切片架构与流程序
 
