@@ -64,6 +64,7 @@ python3 -B -m unittest discover -s arch_model -p 'test_*.py' -v
 | IMEM 全局布线 | 512 个宏、1,496 个时钟接收端，溢出 0/0/0。2 ns 下 SS 的 setup 和 hold 裕量为 −4,623.54 和 −2,272.33 ps，时序未收敛 | [双角数据及合法化方法](docs/NATIVE_BANKS.md#compact-imem-global-route) |
 | 初版整体 IMEM 门级验证 | 单位延迟下 262,144 个槽全部一致。默认延迟在第 2,048 行第 6 槽失败。未加 SDF | [跨页诊断](docs/NATIVE_BANKS.md#imem-gate-replay) |
 | 指令槽物理实现 | 单槽 64 宏在 2 ns 下双角建立、保持均通过。八份槽布线网表接回原映射 ICU，VCS 默认延迟下 262,144 个槽位全部一致 | [范围与验收](docs/NATIVE_BANKS.md#physical-instruction-slot) |
+| 外层指令存储与 ICU | 8 槽及父层布线网表在 VCS 默认延迟下通过 262,144 次读取。全局布线零溢出，双角均未满足 2 ns | [时序与失败对照](docs/NATIVE_BANKS.md#routed-imem-with-icu) |
 | KV 布线后门级验证 | 恢复 512 个断连输入，VCS 读回 786,432 位全对。64 个 SRAM，全局布线零溢出，608 个寄存器端点仍无约束 | [导入故障与双角数据](docs/NATIVE_BANKS.md#kv-global-route-and-gate-replay) |
 | 集群网表导入 | VCS 发现两个悬空校验位。修正后 OpenDB 独立导入 13 组探针，944 颗 SRAM 的网表含 5,192 个输入缓冲和 5,143 个输出缓冲 | [引脚检查与范围](docs/NATIVE_BANKS.md#output-aliases-at-sram-boundaries) |
 | 矩阵存储分区 | 3 种设计对应 288 颗宏。缓冲后的指令银行双角时序及电气检查通过。两种 MEM 的门级 ECC 测试通过，时序仍有违例 | [分区实测](docs/NATIVE_BANKS.md#matrix-sram-partitions) |

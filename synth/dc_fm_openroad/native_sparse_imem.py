@@ -3,6 +3,10 @@ from pathlib import Path
 import sys, json, bisect
 from collections import defaultdict
 
+# Two exact geometries. Require an explicit mode to accept the parent.
+NX, NY, COUNT, MIN_CELLS = 31660, 5340, 512, 61605
+MACRO = ("fakeram7_2048x39", 20330, 166600)
+
 def ck(ok, message):
     if not ok:
         raise ValueError(message)
@@ -12,50 +16,50 @@ def geometry(root):
     rows = {}
     for line in lines:
         x,y,ori,w,h,n,step = line.split()
-        ck((int(x),int(w),int(h),int(n),int(step)) == (5400,54,270,31660,54),line)
+        ck((int(x),int(w),int(h),int(n),int(step)) == (5400,54,270,NX,54),line)
         ck(ori in ('R0','MX') and int(y) not in rows, line)
         rows[int(y)] = ori
-    ck(sorted(rows)==list(range(5400,5400+5340*270,270)), 'row gap')
+    ck(sorted(rows)==list(range(5400,5400+NY*270,270)), 'row gap')
     fixed, movable = {}, {}
     for line in (root/'cells.tsv').read_text().splitlines():
         key,x,y,ori,w,h,st,lock,typ = line.split()
         x,y,w,h = map(int,(x,y,w,h))
         ck(key not in fixed and key not in movable,line)
         if lock=='1':
-            ck(typ=='fakeram7_2048x39' and st=='LOCKED' and (w,h)==(20330,166600),line)
+            ck((typ,w,h)==MACRO and st=='LOCKED',line)
             fixed[key]=(x,y,w,h,ori,typ)
         else:
             ck(typ.endswith('_ASAP7_75t_R') and h==270 and w%54==0 and w>0,line)
             movable[key]=(x,y,w,h,ori,typ)
-    ck(len(fixed)==512 and len(movable)>=61605,'incomplete')
+    ck(len(fixed)==COUNT and len(movable)>=MIN_CELLS,'incomplete')
     return rows,fixed,movable
 
 def legalize(root,dest):
     rows,fixed,cells=geometry(root)
     # Keep one full site and one whole placement row clear of macro edges.
-    free=[[(0,31660)] for _ in rows]
+    free=[[(0,NX)] for _ in rows]
     for x,y,w,h,ori,typ in fixed.values():
         lo=(x-5400)//54-1
         hi=(x+w-5400+53)//54+1
         for row in range((y-5400)//270-1,(y+h-5400+269)//270+1):
             spaces=free[row]
-            i=bisect.bisect_right(spaces,(lo,31661))-1
+            i=bisect.bisect_right(spaces,(lo,NX+1))-1
             a,b=spaces[i]
             ck(a<lo<hi<b,'macro clearance')
             spaces[i:i+1]=[(a,lo),(hi,b)]
     def closest(x,y,width):
         best=None
-        r=max(0,min(5339,(y-5400+135)//270))
+        r=max(0,min((NY-1),(y-5400+135)//270))
         target=(x-5400+27)//54
         for gap in range(len(free)):
-            if best and gap*270-135>best[0] and 5400<=y<=5400+5339*270:
+            if best and gap*270-135>best[0] and 5400<=y<=5400+(NY-1)*270:
                 break
             for j in ([r] if gap==0 else (r-gap,r+gap)):
                 if not 0<=j<len(free):continue
                 dy=abs(5400+270*j-y)
                 if best and dy>best[0]: continue
                 spaces=free[j]
-                right=bisect.bisect_right(spaces,(target,31661))
+                right=bisect.bisect_right(spaces,(target,NX+1))
                 for start,step in ((right-1,-1),(right,1)):
                     i=start
                     while 0<=i<len(spaces):
@@ -67,7 +71,7 @@ def legalize(root,dest):
                                 best=(cost,j,i,pos)
                             break
                         i+=step
-            if best and (y<5400 or y>5400+5339*270) and gap*270>best[0]:break
+            if best and (y<5400 or y>5400+(NY-1)*270) and gap*270>best[0]:break
         ck(best is not None,'no legal site')
         cost,j,i,p=best
         a,b=free[j][i]
@@ -94,12 +98,12 @@ def verify(base,result):
     ck(rows==rr and mac==mm and cells.keys()==cc.keys(),'design drift')
     occupied=defaultdict(list)
     for k,(x,y,w,h,o,t) in mm.items():
-        ck(x>=5400 and x+w<=5400+31660*54 and y>=5400 and y+h<=5400+5340*270,k)
+        ck(x>=5400 and x+w<=5400+NX*54 and y>=5400 and y+h<=5400+NY*270,k)
         for j in range((y-5400)//270,(y+h-5401)//270+1):
             occupied[5400+270*j].append((x,x+w,k))
     for k,(x,y,w,h,o,t) in cc.items():
         ck((w,h,t)==(cells[k][2],cells[k][3],cells[k][5]),k)
-        ck(rows.get(y)==o and (x-5400)%54==0 and x>=5400 and x+w<=5400+31660*54,k)
+        ck(rows.get(y)==o and (x-5400)%54==0 and x>=5400 and x+w<=5400+NX*54,k)
         occupied[y].append((x,x+w,k))
     for y,items in occupied.items():
         items.sort()
@@ -109,5 +113,10 @@ def verify(base,result):
     print('IMEM_GEOMETRY_OK',len(rows),len(mm),len(cc))
 
 if __name__=='__main__':
-    cmd,src,out=sys.argv[1:]
+    args=sys.argv[1:]
+    if args[:1] == ['--slot-parent']:
+        NX, NY, COUNT, MIN_CELLS = 34800, 6560, 8, 18000
+        MACRO = ("groq_native_slot", 891000, 389880)
+        args=args[1:]
+    cmd,src,out=args
     {'place':legalize,'verify':verify}[cmd](Path(src),Path(out))

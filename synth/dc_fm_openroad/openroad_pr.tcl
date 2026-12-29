@@ -293,6 +293,12 @@ if {$tech eq "sg13"} {
             read_liberty -corner ss $pdk/lib_unpacked/fakeram7_2048x39.lib
         }
     }
+    set imem_parent [expr {$top eq "groq_native_imem" &&
+        [info exists ::env(OR_IMEM_PARENT)] && $::env(OR_IMEM_PARENT) eq "1"}]
+    if {$imem_parent} {
+        read_lef $work/slot.lef
+        foreach c {tt ss} {read_liberty -corner $c $work/slot_$c.lib}
+    }
     read_verilog $::env(OR_NETLIST)
     link_design $top
 
@@ -341,7 +347,8 @@ if {$tech eq "sg13"} {
         set w_um [expr {double([$m getWidth])/$dbu}]
         set h_um [expr {double([$m getHeight])/$dbu}]
         set cell_area [expr {$cell_area + $w_um * $h_um}]
-        if {[string match fakeram7_* [$m getName]]} {
+        if {($imem_parent && [$m getName] eq "groq_native_slot") ||
+            (!$imem_parent && [string match fakeram7_* [$m getName]])} {
             lappend sram_macros [list [$inst getName] $w_um $h_um]
         }
     }
@@ -351,6 +358,7 @@ if {$tech eq "sg13"} {
         set sorted_macros [lsort -dictionary -index 0 $sram_macros]
         set n_mac [llength $sorted_macros]
         set expected [dict get {groq_native_slot 64 groq_native_params 80 groq_native_imem 512 groq_native_kv 64 groq_native_cluster 944 groq_native_kernel 4 groq_native_lmem 16 groq_native_lmem7w 16} $top]
+        if {$imem_parent} {set expected 8}
         if {$n_mac != $expected} {error "Expected $expected SRAM macros, got $n_mac"}
         # Group the 4 width slices of a page. Alternate facing rows and
         # reserve routing channels on both sides of each long memory edge.
@@ -377,6 +385,13 @@ if {$tech eq "sg13"} {
         }
         set compact [expr {$top eq "groq_native_imem" &&
             [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"}]
+        if {$imem_parent} {
+            if {$compact} {error "OR_STABLE_GPL targets the 512-macro flat floorplan"}
+            set pitch_x 918.00
+            set pitch_y 432.00
+            set cols 2
+            set rows 4
+        }
         if {$compact} {
             # 8 independent slots in a 4x2 array. Within a slot, group all
             # sixteen pages of a 39-bit lane in a single 4x4 rectangle.
@@ -618,7 +633,7 @@ if {$tech eq "sg13"} {
     }
     estimate_parasitics -placement
     repair_design
-    if {$top eq "groq_native_imem" && $compact} {
+    if {$top eq "groq_native_imem" && ($compact || $imem_parent)} {
         write_db $work/sized.odb
         write_sdc $work/sized.sdc
         puts "IMEM_SIZED_CHECKPOINT"
@@ -728,4 +743,16 @@ if {$tech eq "asap7" && ($top eq "groq_lpu_chip_top" || [string match groq_nativ
     report_check_types -max_slew -max_capacitance -violators > $work/limits.rpt
 }
 puts "OPENROAD_DONE top=$top tech=$tech"
+# Export with the very same estimated RC as the reports above. Reading
+# a route guide after reloading the ODB does not recreate that RC.
+if {$tech eq "asap7" && $top eq "groq_native_slot" &&
+    [info exists ::env(OR_SLOT_VIEWS)] && $::env(OR_SLOT_VIEWS) eq "1"} {
+    write_abstract_lef $work/slot.lef
+    foreach corner {tt ss} {
+        report_checks -corner $corner -path_delay max -digits 4 > $work/${corner}_rc_max.rpt
+        report_checks -corner $corner -path_delay min -digits 4 > $work/${corner}_rc_min.rpt
+        write_timing_model -corner $corner -cell_name groq_native_slot -library_name native_slot_$corner $work/slot_$corner.lib
+    }
+    puts "SLOT_ABSTRACT_DONE"
+}
 exit

@@ -1749,3 +1749,64 @@ OpenROAD memory cap.
 # imem_dir contains the archived groq_native_imem_mapped.v from the full cluster.
 bash synth/dc_fm_openroad/run_native_imem_slot.sh "$imem_dir" "$RUN/slot"
 ```
+
+## Routed IMEM with ICU
+
+The [eight-slot parent](native_imem_parent.json) includes the ICU, the
+original slot muxes, eight full-depth banks and all parent clock branches.
+Each instance uses the [same 64-macro slot](#physical-instruction-slot),
+giving 512 SRAMs after expansion. This is the outer instruction store of
+`groq_native_cluster`. The separate 32 matrix IMEM macros and the
+rest of the cluster are outside this physical boundary.
+
+OpenROAD exported LEF and two Liberty views **in the same process as
+global routing**, with estimated wire RC still active. Reloading a saved
+ODB and reading guides had changed TT setup slack from +573.1669 to
++910.824 ps. We discarded that export. Two fresh runs had byte-identical
+slot gates, LEF and Liberty, with the original four slacks intact. The
+checker verifies 161 synchronous inputs, 144 read outputs and one clock
+per slot, including setup, hold and clock-to-output arcs. Twelve damaged
+library views and four parent wiring mutations were rejected on node02.
+
+Dense legalization hit container limits at 10 and 17 GiB. The sparse
+flow works on free intervals in 6,560 rows of 34,800 sites. After
+each legalization it checks the OpenDB readback for grid alignment,
+orientation, bounds and overlap. The two experiments had identical
+input Verilog, slot views, first legalized coordinates and SDC except
+for its timestamp. The second run re-estimated placement RC before
+clock repair and ran an extra design repair after the first legalization.
+It added 12,707 buffers on 6,777 nets and resized 12,695 cells.
+After re-legalization and CTS the parent had 36,353 standard cells.
+The clock check traced eight macro pins and 952 register clocks to
+the root through non-inverting buffers.
+
+| 2 ns parent run | TT setup / hold, ps | SS setup / hold, ps | Slew / cap violations | GRT overflow |
+|---|---:|---:|---:|---:|
+| First legalization and CTS | −5,889.5308 / −2,508.1240 | −6,980.2109 / −3,331.4983 | 5,405 / 15 | 0 / 0 / 0 |
+| Additional repair and CTS | −4,978.9766 / −2,643.6650 | −6,172.3926 / −3,430.4436 | 2,721 / 0 | 0 / 0 / 0 |
+
+**Timing remains open.** Setup improved and hold deteriorated on both
+corners. The worst paths still run from slot 1 to `fault_o` and from
+`enable_i` to ICU register `_12946_`. The [flat IMEM](#compact-imem-global-route)
+has better timing than either parent run. OpenROAD v2.0-17598-ga008522d8
+reported no unconstrained parent endpoints. Both corners use the same
+predictive TT SRAM tables. These are hierarchical global-route estimates
+with abstract block boundaries, before detailed routing or SDF. There is
+no full-cluster timing claim.
+
+VCS X-2025.06-SP1 used the original 10 ns testbench clock and default
+cell delays without SDF. The first routed composition failed the
+`NOP_DELAY` check at row 2,047. The second routed composition passed all
+32,768 rows, 262,144 slot reads, 15 delay instructions and 128 stalls.
+Flipping a write failed at row 0, slot 0. Both builds had 11 TFIPC
+warnings. This functional replay uses the routed parent and child gates
+together. The separate 374,592-value numerical test runs on RTL.
+
+Run on one CPU with a fresh output path. The measured node02 run used
+CPU 21 and at most 14 GiB per container. The flow stops on lost timing
+arcs, stale inputs, placement errors, overflow or replay errors. It
+records negative slacks and electrical violations in `parent/route/parent.json`.
+
+```bash
+bash synth/dc_fm_openroad/run_native_imem_parent.sh "$imem_dir" "$RUN/imem_parent"
+```

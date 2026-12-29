@@ -5,6 +5,9 @@ set top groq_native_imem
 set tech asap7
 set work /work
 set period 2.00
+set parent [expr {[info exists ::env(OR_IMEM_PARENT)] && $::env(OR_IMEM_PARENT) eq "1"}]
+set macro [expr {$parent ? "groq_native_slot" : "fakeram7_2048x39"}]
+set expected [expr {$parent ? 8 : 512}]
 define_corners tt ss
 foreach corner {tt ss} {
     foreach family {AO INVBUF OA SEQ SIMPLE} {
@@ -12,6 +15,7 @@ foreach corner {tt ss} {
         if {[llength $files]!=1} {error "ambiguous $family/$corner library"}
         read_liberty -corner $corner [lindex $files 0]
     }
+    if {$parent} {read_liberty -corner $corner /views/slot_$corner.lib}
     set suffix [expr {$corner eq "tt" ? "" : "_ss"}]
     read_liberty -corner $corner $pdk/lib_unpacked/fakeram7_2048x39${suffix}.lib
 }
@@ -26,9 +30,9 @@ set side [expr {double([$area dx])/$dbu}]
 set height [expr {double([$area dy])/$dbu}]
 set count 0
 foreach inst [$block getInsts] {
-    if {[[$inst getMaster] getName] eq "fakeram7_2048x39"} {incr count}
+    if {[[$inst getMaster] getName] eq $macro} {incr count}
 }
-if {$count!=512} {error "macro count changed"}
+if {$count!=$expected} {error "macro count changed"}
 puts "ASAP7_SRAM_FLOORPLAN macros=$count die_w=$side die_h=$height"
 set_dont_use {*x1p*_ASAP7* *xp*_ASAP7* SDF* ICG*}
 set_routing_layers -signal M2-M7 -clock M4-M7
@@ -38,7 +42,7 @@ set has_sram 1
 set native_checkpoint 0
 switch -- $::env(STEP) {
     dump {}
-    legal - post_cts {
+    legal - relegal - post_cts {
         if {[llength [$block getBlockages]] || [llength [$block getRegions]]} {error "extra constraints"}
         set f [open /work/place.tsv r]
         set seen {}
@@ -54,12 +58,20 @@ switch -- $::env(STEP) {
             if {[$inst getLocation] ne [list $x $y]} {error "placement lost $key"}
         }
         close $f
-        if {[dict size $seen]+512!=[llength [$block getInsts]]} {error "missing cell"}
+        if {[dict size $seen]+$expected!=[llength [$block getInsts]]} {error "missing cell"}
         puts "IMEM_PLACED [dict size $seen]"
         write_db $work/$::env(STEP).odb
         write_sdc $work/$::env(STEP).sdc
     }
+    repair {
+        if {!$parent} {error "post-legalization repair needs the 8-slot geometry"}
+        estimate_parasitics -placement
+        repair_design -max_wire_length 135 -slew_margin 18 -cap_margin 10
+        write_db $work/repair.odb
+        write_sdc $work/repair.sdc
+    }
     clock {
+        if {$parent} {estimate_parasitics -placement}
         clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R \
             -buf_list {BUFx4_ASAP7_75t_R BUFx8_ASAP7_75t_R} -obstruction_aware \
             -sink_clustering_enable -sink_clustering_size 4 -sink_clustering_max_diameter 65

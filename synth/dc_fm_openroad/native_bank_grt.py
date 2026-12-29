@@ -58,7 +58,7 @@ def verify_ties(root, coverage):
             "unconstrained_reported":len(coverage[1:]),"other_unconstrained":0}
 
 
-def mapped_sram_count(path, top):
+def mapped_sram_count(path, top, leaf="fakeram7_2048x39"):
     """Count expanded instances in Yosys write_verilog -noattr output.
 
     This deliberately accepts only the unparameterized mapped module and
@@ -98,7 +98,7 @@ def mapped_sram_count(path, top):
         active.add(name)
         total = 0
         for child, n in defs[name].items():
-            if child == "fakeram7_2048x39":
+            if child == leaf:
                 total += n
             elif child in defs:
                 total += n * count(child)
@@ -113,13 +113,17 @@ def mapped_sram_count(path, top):
     return total
 
 
-def record(root, platform):
+def record(root, platform, *, slot_parent=False):
     text = (root/"openroad.log").read_text()
     top = single(r"^OPENROAD_DONE top=(\w+) tech=asap7$", text)
     n, w, h = single(r"^ASAP7_SRAM_FLOORPLAN macros=(\d+) die_w=([.\d]+) die_h=([.\d]+)$", text)
-    require(int(n) == COUNTS[top], "SRAM instance loss")
-    design = root/(top+"_mapped.v")
-    require(mapped_sram_count(design, top) == int(n), "mapped SRAM count differs from floorplan")
+    if slot_parent:
+        require(top == "groq_native_imem" and int(n) == 8, "IMEM slot loss")
+        design, leaf = root/"parent.v", "groq_native_slot"
+    else:
+        require(int(n) == COUNTS[top], "SRAM instance loss")
+        design, leaf = root/(top+"_mapped.v"), "fakeram7_2048x39"
+    require(mapped_sram_count(design, top, leaf) == int(n), "mapped macro count differs from floorplan")
     require(not re.search(r"^\[ERROR",text,re.M), "OpenROAD error")
     report = text.split("=== OR_METRICS_BEGIN ")[1].split("=== OR_METRICS_END")[0]
     corners = {}
