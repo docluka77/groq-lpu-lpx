@@ -2360,10 +2360,19 @@ The default cluster still consumes one-cycle KV. The separate two-cycle
 implementation changes the instruction schedule and cannot be substituted
 by pin compatibility alone. All eight inner ICUs remain present.
 VCS vlogan analyzed the full composition and the original predictive gate
-models with no errors or warnings. This step checks source parsing only.
-It does not establish full gate elaboration, numerical equivalence of
-the composition or inter-block timing. The logic between the placed
-storage blocks still needs physical implementation.
+models with no errors or warnings.
+
+A separate [VCS build](native_memory_link.json) elaborated the full
+`groq_native_cluster` top and linked an executable on rgsver (node02).
+With CPUs 38–39, -j1 and a 10 GiB per-process virtual address limit,
+VCS X-2025.06-SP1 reported 1135.478, 231.065 and 2.670 CPU seconds for
+compilation, elaboration and linking respectively. The audit matches
+all 228 TFIPC messages to clock loads with connected A and open Y
+against the predictive cell definitions. VCS also reported port
+coercion to inout without naming the ports. That notice remains open.
+This build had no stimulus or SDF. The numerical comparisons are RTL
+tests. Logic between the routed storage blocks still needs placement,
+routing and timing analysis.
 
 ```bash
 python3 -B synth/dc_fm_openroad/native_memory_bind.py \
@@ -2377,4 +2386,16 @@ vlogan -full64 -sverilog +define+SYNTH_ASAP7_SRAM \
     "${cells}"_{AO,INVBUF,OA,SIMPLE}_RVT_TT_201020.v \
     "${cells}_SEQ_RVT_TT_220101.v" "$ASAP7_PDK/verilog/fakeram7_2048x39.v" \
     groq_native_cluster.v
+```
+
+Continue in the same analysis directory with `REPO` set to the checkout.
+
+```bash
+ulimit -v 10485760
+export TMPDIR="$PWD" TMP="$PWD" TEMP="$PWD" MAKEFLAGS=-j1
+vcs -full64 -cc "${VCS_CC:-gcc}" -cpp "${VCS_CXX:-g++}" -j1 \
+    -top groq_native_cluster -o simv_bound >link.log 2>&1
+test -x simv_bound
+python3 -B "$REPO/synth/dc_fm_openroad/native_memory_link.py" \
+    "$PWD" "$ASAP7_PDK" groq_native_cluster.v
 ```

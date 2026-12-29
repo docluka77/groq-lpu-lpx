@@ -1,0 +1,27 @@
+{
+  "top": "groq_native_cluster",
+  "vcs": "X-2025.06-SP1_Full64",
+  "netlist_sha256": "b590191a4005376df0f2d79323e1abc5f68f13d9ab9e7a65ee5ede9d7a64c4b3",
+  "phases": [
+    "compile",
+    "elaborate",
+    "link"
+  ],
+  "cpu_seconds": [
+    1135.478,
+    231.065,
+    2.67
+  ],
+  "tfipc_open_y": {
+    "groq_native_kv": 80,
+    "groq_native_slot": 3,
+    "groq_native_imem": 40,
+    "groq_native_lmem": 102,
+    "groq_native_params": 3
+  },
+  "notices": [
+    "Ports coerced to inout, use -notice for details"
+  ],
+  "functional_simulation": false,
+  "sdf": false
+}
