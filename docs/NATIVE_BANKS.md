@@ -2235,3 +2235,38 @@ when the four unclocked pins occur.
 OR_CPUS=38-39 OR_THREADS=2 OR_NATIVE_MEMORY=8g \
     bash "$flow/run_native_memory_grt.sh" kv "$run/kv/kv.v" "$run/kv_route" pipe
 ```
+
+## Memory abstracts at 2.25 ns
+
+[Second operating point and hashes](native_memory_views.json). The
+2.00 ns target is unchanged. We rerouted each frozen placement at
+2.25 ns with the same 200 ps input and output delays and reset held
+inactive. The exported gate netlists match the corresponding 2.00 ns
+VCS checks byte for byte. Values below are global-route estimates in ps.
+
+| Partition | 2 ns SS setup | 2.25 ns TT setup | TT hold | 2.25 ns SS setup | SS hold |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LPU MEM, 16 SRAMs | −216.2244 | +577.3383 | +42.4195 | +33.7757 | +31.9207 |
+| Two-cycle KV, 64 SRAMs | −148.7457 | +658.7252 | +46.7448 | +101.2543 | +30.7654 |
+
+At 2.25 ns both independent partitions have zero nonpositive paths,
+max slew or capacitance violations and zero global routing overflow.
+Both use the same predictive TT memory timing table for TT and SS
+standard cells. The LPU result covers the regular MEM partition only.
+The two-cycle KV requires the matching compiler and RTL profile.
+
+The checker compared LEF signal names and directions with each Liberty
+model and compared timing arcs by type, source, destination and
+multiplicity. It checked 746 LPU MEM and 1,039 KV signal pins. A fresh
+OpenROAD process loaded both LEFs and all four Liberty files with no
+warnings or errors. The abstracts have no power distribution network.
+Cluster integration, inter-block timing, detail routing and extracted
+signoff remain open.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_CPUS=38-39 bash "$flow/run_native_memory_view.sh" \
+    "$run/lmem_wrapper/native_lmem" "$run/lmem_2250"
+OR_CPUS=38-39 bash "$flow/run_native_memory_view.sh" \
+    "$run/kv_route/repaired/native_kv" "$run/kv_2250"
+```
