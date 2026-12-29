@@ -57,7 +57,7 @@ def check_slot(src, slot, pdk):
     return result, rest.replace(BANK+" ", TOP+" ")
 
 
-def check_clocks(gates):
+def check_clocks(gates, nreg=952):
     drivers = {}
     for a, y in re.findall(r"^ BUFx\w+_ASAP7_75t_R\s+\S+\s+\(\.A\((\S+?)\),\s+\.Y\((\S+?)\)\);",
                            gates, re.M):
@@ -73,7 +73,7 @@ def check_clocks(gates):
             words = single(r"\."+bus+r"\(\{([^}]+)\}\)", body).split(",")
             require(len(words) == n and all(w.strip() for w in words), name+"/"+bus)
     regs = re.findall(r"^ DFF\w+_ASAP7_75t_R\s+\S+\s+\((.*?)\);", gates, re.S | re.M)
-    require(len(regs) == 952, "register count")
+    require(len(regs) == nreg, "register count")
     clocks.extend(single(r"\.CLK\((\S+?)\)", body) for body in regs)
     for clk in clocks:
         seen = set()
@@ -83,14 +83,55 @@ def check_clocks(gates):
             clk = drivers[clk]
 
 
+def check_prefetch_constants(out, gates):
+    # Every legal control opcode has a zero MSB. The response-valid
+    # pipeline samples one on the first edge after reset.
+    lines = (out/"setup_coverage.rpt").read_text().splitlines()
+    require(lines[:1] == ["Warning: There are 9 unconstrained endpoints."], "coverage count")
+    mapped = (out/"parent.v").read_text()
+    tied = {}
+    for kind, pin, net in re.findall(
+            r"^ TIE(LO|HI)x1_ASAP7_75t_R \S+ \(\.([LH])\((\w+)\)\);",gates,re.M):
+        require(kind[0]==pin and net not in tied, "tie ambiguity")
+        tied[net] = int(pin=="H")
+    expected = {}
+    for i in range(8):
+        port = f"slots_o[{144*i+139}]"
+        (inst, net), = re.findall(r"^ BUFx\w+_ASAP7_75t_R (\S+) \(\.A\((\w+)\),\s+\.Y\("+
+                               re.escape(port)+r"\)\);",gates,re.M)
+        require(tied.get(net)==0 and
+                re.search(r"^  BUFx\w+_ASAP7_75t_R "+re.escape(inst)+
+                          r" \(\s+\.A\(1'h0\),\s+\.Y\("+re.escape(port)+r"\)\s+\);", mapped,re.M),
+                "lost constant on "+port)
+        expected[port] = [net, 0]
+    flop = single(r"^  (\w+)/D$", "\n".join(lines))
+    net = single(r"^ DFFASRHQNx1_ASAP7_75t_R "+re.escape(flop)+
+                 r" \(\.CLK\(\w+\),\s+\.D\((\w+)\),",gates)
+    require(tied.get(net)==1 and re.search(
+        r"^  DFFASRHQNx1_ASAP7_75t_R "+re.escape(flop)+r" \(\s+\.CLK\(clk\),\s+\.D\(1'h1\),",
+        mapped,re.M), "missing response tie")
+    expected[flop+"/D"] = [net, 1]
+    require(len({net for net,_ in expected.values()})==9 and
+            Counter(row.strip() for row in lines[1:])==Counter(expected.keys()),"unclassified endpoint")
+    return expected
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ("source", "slot", "pdk", "out"):
         p.add_argument(arg, type=Path)
     p.add_argument("--finish", action="store_true")
+    p.add_argument("--prefetch-map", type=Path)
     args = p.parse_args()
     slot, out = args.slot, args.out
     child, parent = check_slot(args.source, slot, args.pdk)
+    nreg = 952
+    if args.prefetch_map:
+        parent = (args.prefetch_map/"parent.v").read_text()
+        nreg = 1217
+        require(parent.count("  groq_native_slot ") == 8 and
+                len(re.findall(r"^  DFF",parent,re.M)) == nreg and
+                "  assign " not in parent, "prefetch map")
     views = ("slot.lef", "slot_tt.lib", "slot_ss.lib")
     for view in views:
         require(digest(slot/view) == digest(out/view), "stale view "+view)
@@ -101,8 +142,12 @@ def main():
     require((out/"parent.v").read_text() == parent, "different parent")
     result = record(out, args.pdk, slot_parent=True)
     gates = (out/"routed_netlist.v").read_text()
-    check_clocks(gates)
-    require(not result["coverage_lines"] and not any(result["overflow"])
+    check_clocks(gates, nreg)
+    if args.prefetch_map and result["coverage_lines"]:
+        result["constant_endpoints"] = check_prefetch_constants(out,gates)
+    else:
+        require(not result["coverage_lines"], "unknown endpoints")
+    require(not any(result["overflow"])
             and result["period_ns"] == 2, "routing or STA coverage")
     counts = {}
     for stage in ["legal", "relegal", "post_cts"]:
@@ -115,7 +160,8 @@ def main():
         require((run/"openroad.log").read_text().count(f"IMEM_DUMP 6560 {n+8}\n") == 1,
                 "wrong geometry snapshot")
         counts[stage] = n
-    require(counts["legal"] == 23038 and counts["post_cts"] > counts["relegal"] > counts["legal"],
+    nlegal = counts["legal"]
+    require((nlegal >= 6589 if args.prefetch_map else nlegal == 23038) and counts["post_cts"] > counts["relegal"] > counts["legal"],
             "repair or CTS skipped")
     require(sum(line.startswith(" ") and "_ASAP7_75t_R " in line
                 for line in gates.splitlines()) == counts["post_cts"], "routed cell count")
@@ -127,11 +173,14 @@ def main():
         result["stage_warnings"][stage] = dict(Counter(re.findall(r"^\[WARNING ([^\]]+)\]", text, re.M)))
     with (out/"composed.v").open("x") as f:
         f.write((slot/"routed_netlist.v").read_text()+"\n"+gates)
-    result.update(macro_type=TOP, expanded_sram=512, clock_sinks={"slots":8, "registers":952},
+    result.update(macro_type=TOP, expanded_sram=512, clock_sinks={"slots":8, "registers":nreg},
                   slot_paths=child["paths"], slots_share_one_layout=True,
                   slot_routed_sha256=digest(slot/"routed_netlist.v"),
                   original_sha256=digest(args.source/"groq_native_imem_mapped.v"))
     result["sha256"].update({k:digest(out/k) for k in (*views, "composed.v")})
+    if args.prefetch_map:
+        result.update(prefetch_parent_sha256=digest(args.prefetch_map/"parent.v"),
+                      slot_source_sha256=result.pop("original_sha256"))
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

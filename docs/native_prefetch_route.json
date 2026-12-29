@@ -1,0 +1,202 @@
+{
+  "top": "groq_native_imem",
+  "tie_audit": null,
+  "backend": "v2.0-17598-ga008522d8",
+  "period_ns": 2.0,
+  "stage": "global routing with estimated parasitics",
+  "checkpoint": "post_cts with hierarchical ties and sparse legalization, no setup or hold repair",
+  "sram_timing": "same TT table for both standard cell corners",
+  "macros": 8,
+  "die_um": [
+    1890.0,
+    1782.0
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 2846870,
+  "warnings": {
+    "STA-1212": 20
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": -4462.2754,
+      "status": "VIOLATED",
+      "nonpositive_paths": 2575
+    },
+    "tt_hold": {
+      "slack_ps": -1696.8569,
+      "status": "VIOLATED",
+      "nonpositive_paths": 1891
+    },
+    "ss_setup": {
+      "slack_ps": -6341.0913,
+      "status": "VIOLATED",
+      "nonpositive_paths": 2599
+    },
+    "ss_hold": {
+      "slack_ps": -2238.365,
+      "status": "VIOLATED",
+      "nonpositive_paths": 2037
+    }
+  },
+  "electrical": {
+    "max slew": 2660,
+    "max capacitance": 0
+  },
+  "coverage_lines": 10,
+  "coverage_head": [
+    "Warning: There are 9 unconstrained endpoints.",
+    "  slots_o[1003]",
+    "  slots_o[1147]"
+  ],
+  "sha256": {
+    "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+    "parent.v": "4ea8296af35a3484ee2626446829b5779fac0d96b5dab99c888e604fccb48cd3",
+    "global.sdc": "6da6260ae37561e23d909cdfd0c78e88e79180827aecdbfb9e911b7c3ffaf879",
+    "global.odb": "5145d99de5faa802d2619424f74a68248256d85141e3164e2488b027ec4ecf8b",
+    "openroad.log": "44b470ed7e0b6cb2a04b8c09478503007f3e86df2317b3efa8834c14e61a24d9",
+    "post_cts.odb": "4609eb11f053e1eac8def9ad745579e9ceeec3234bd19c26678cb8627c52a85f",
+    "post_cts.sdc": "4b17d0cecbb3727dffe66220d7685b731fa89852055a84538d9633ea05341472",
+    "routed_netlist.v": "67add856f99c78b50e762c7b562cc0d864b3cd0b7c94b3c377ceb31bfa366917",
+    "setup_coverage.rpt": "310e17c9e5952d004257ee781be8a11e79f08cf07f7a381b9d104e58794be451",
+    "limits.rpt": "1fb2a260b029360d1e90c2dd83b91b45083be92895400d250f5c7ba0b48073a0",
+    "slot.lef": "8e25fdd48bb2ad2d7df28331245cf6c94b0df7cb9f1b7f4c9b38d60db58f6b91",
+    "slot_tt.lib": "a1d05f8a4d0726437486a4a3f748b6765803d584698a9ea7d185384b2c9e3626",
+    "slot_ss.lib": "2e63e095c86cde27a943661c5ee9fdbe10b5a525091950ff1b9a2b028fa150be",
+    "composed.v": "aeef55e9f67d3c85c9268be3a817b4c16a9300cdb2fa4a57ff9ca4351eff3271"
+  },
+  "constant_endpoints": {
+    "slots_o[139]": [
+      "net74",
+      0
+    ],
+    "slots_o[283]": [
+      "net73",
+      0
+    ],
+    "slots_o[427]": [
+      "net72",
+      0
+    ],
+    "slots_o[571]": [
+      "net71",
+      0
+    ],
+    "slots_o[715]": [
+      "net70",
+      0
+    ],
+    "slots_o[859]": [
+      "net69",
+      0
+    ],
+    "slots_o[1003]": [
+      "net68",
+      0
+    ],
+    "slots_o[1147]": [
+      "net67",
+      0
+    ],
+    "_11286_/D": [
+      "net66",
+      1
+    ]
+  },
+  "standard_cells": {
+    "legal": 19649,
+    "relegal": 31812,
+    "post_cts": 32541
+  },
+  "stage_warnings": {
+    "dump": {
+      "STA-1212": 20
+    },
+    "legal": {
+      "STA-1212": 20
+    },
+    "repair": {
+      "STA-1212": 20,
+      "RSZ-0065": 1
+    },
+    "relegal": {
+      "STA-1212": 20
+    },
+    "clock": {
+      "STA-1212": 20,
+      "RSZ-0065": 1
+    },
+    "post_cts": {
+      "STA-1212": 20
+    }
+  },
+  "macro_type": "groq_native_slot",
+  "expanded_sram": 512,
+  "clock_sinks": {
+    "slots": 8,
+    "registers": 1217
+  },
+  "slot_paths": {
+    "tt_setup": {
+      "slack_ps": 573.1669,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "tt_hold": {
+      "slack_ps": 132.4602,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_setup": {
+      "slack_ps": 199.4973,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_hold": {
+      "slack_ps": 201.1483,
+      "status": "MET",
+      "nonpositive_paths": 0
+    }
+  },
+  "slots_share_one_layout": true,
+  "slot_routed_sha256": "d0c773b045e059ab13b30630d1c24f40c583bbf96ca5539b11ca41de92ffe898",
+  "prefetch_parent_sha256": "4ea8296af35a3484ee2626446829b5779fac0d96b5dab99c888e604fccb48cd3",
+  "slot_source_sha256": "db16698ec1650ee565c70050e8b59eca524454dcda0b97221744bc68271726ab",
+  "host": "rgsver / node02",
+  "threads": 1,
+  "version": "VCS X-2025.06-SP1_Full64",
+  "gate": {
+    "netlist_sha256": "aeef55e9f67d3c85c9268be3a817b4c16a9300cdb2fa4a57ff9ca4351eff3271",
+    "sdf": false,
+    "default": {
+      "status": "FAIL",
+      "observed": "ICU row=2047 pc=07ff valid=xx halt=0 fault=x",
+      "log_sha256": "e769a2c84244dd5a60440186ad4dd9df03c8d42ea0f6ac9a13e41feb5a71d8e8"
+    },
+    "unit": {
+      "status": "PASS",
+      "observed": "IMEM_GATE_PASS rows=32768 slots=262144 delays=15 stalls=128",
+      "negative_caught": true,
+      "log_sha256": "df24d9faf50b4139623e697a0e3a5d88db9ff0f945091bb5517b4cfb5aacb936"
+    },
+    "trace": {
+      "raw_stable_matches": {
+        "2047": 8,
+        "2048": 8
+      },
+      "transition_x_at_ps": 185425000,
+      "delay_removed_still_fails": true,
+      "bench_sha256": "97a40c1abafa8b8dc18aa431e701e354350a36e80776f85a5d7cba2e0c57843a",
+      "log_sha256": "a02720e024f58711d89425056180727551d4b0cd18a509844ff73b61997b9998"
+    },
+    "TFIPC_messages": {
+      "default": 43,
+      "unit": 43
+    }
+  }
+}

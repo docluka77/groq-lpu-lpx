@@ -17,6 +17,11 @@ if [[ $parent == 1 ]]; then
     (cd "$start"; sha256sum --quiet -c view.sha256)
     grep -F 'ASAP7_SRAM_FLOORPLAN macros=8 die_w=1890.0 die_h=1782.0' "$start/openroad.log"
     mode=(--slot-parent)
+    if [[ ${OR_IMEM_PREFETCH:-0} == 1 ]]; then
+        test "$(grep -c '^  DFF' "$start/parent.v")" = 1217
+        test "$(grep -c '^  groq_native_slot ' "$start/parent.v")" = 8
+        mode=(--prefetch-parent)
+    fi
     rows=6560
 else
     sha256sum --quiet -c "$start/inputs.sha256"

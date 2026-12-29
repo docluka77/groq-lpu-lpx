@@ -2021,3 +2021,46 @@ OR_CPUS=45-48 OR_THREADS=4 OR_NATIVE_MEMORY=7g bash "$flow/run_native_memory_grt
 
 Choose available CPU sets on the target host. The two recorded runs used
 rgsver (node02).
+
+### Pipelined IMEM after global routing
+
+The [routed parent](native_prefetch_route.json) connects 1,217 registers
+and eight instances of the same 64-SRAM slot layout. Its 2 ns clock is
+unchanged. The standalone slot meets both predictive corners. The parent
+fails both. Its nine uncovered endpoints are constant at both mapping
+and routing, including the high opcode bit of each issued slot. The
+checker rejects a missing driver, a shared tie or an extra endpoint.
+
+| Corner | Setup WNS (ps) | Hold WNS (ps) | Nonpositive setup | Nonpositive hold |
+|---|---:|---:|---:|---:|
+| TT | −4,462.28 | −1,696.86 | 2,575 | 1,891 |
+| SS | −6,341.09 | −2,238.37 | 2,599 | 2,037 |
+
+The worst SS setup path ends at slot 6 address bit 8. The worst hold
+path starts at enable_i. There are 2,660 max slew violations and no max
+capacitance violations. Global routing had zero overflow. This run used
+estimated wire parasitics, a common TT SRAM table and no SDF.
+
+Default-delay VCS fails on issue row 2,047 with an unknown valid mask and
+fault bit. A shorter replay checked each of the eight raw responses for
+rows 2,047 and 2,048 at stable samples. All sixteen matched. The raw bus
+went through X during the intervening edge. Removing the programmed delay
+on row 2,047 did not prevent the failure. This localizes the symptom to
+the page transition. The trace alone cannot establish a silicon cause.
+
+On the same composed netlist, +delay_mode_unit passed all 32,768 rows,
+262,144 slot reads, 15 delays and 128 stalls. It detected a flipped
+write at row zero. That diagnostic does not clear the default failure.
+The earlier passing default-delay replay used the original ICU parent.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_IMEM_PREFETCH=1 OR_CLOSED_SLOT="$closed_slot" OR_NATIVE_MEMORY=12g \
+    bash "$flow/run_native_imem_parent.sh" "$imem_input" "$run/parent"
+# After the expected failure, reuse the composed gates for the short trace.
+bash "$flow/trace_native_imem.sh" "$run/parent/parent/route" "$run/trace"
+```
+
+The first run returns nonzero on a gate failure. Run the trace separately.
+Set OR_IMEM_DELAY=unit only in a separate diagnostic directory. The
+default remains the original cell-model simulation.

@@ -114,8 +114,10 @@ def verify(base,result):
 
 if __name__=='__main__':
     args=sys.argv[1:]
-    if args[:1] == ['--slot-parent']:
+    if args[:1] in (['--slot-parent'], ['--prefetch-parent']):
         NX, NY, COUNT, MIN_CELLS = 34800, 6560, 8, 18000
+        if args[0] == '--prefetch-parent':
+            MIN_CELLS = 6589  # mapped logic before tie repair and buffering
         MACRO = ("groq_native_slot", 891000, 389880)
         args=args[1:]
     cmd,src,out=args
