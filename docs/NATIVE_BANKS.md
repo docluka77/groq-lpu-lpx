@@ -2064,3 +2064,38 @@ bash "$flow/trace_native_imem.sh" "$run/parent/parent/route" "$run/trace"
 The first run returns nonzero on a gate failure. Run the trace separately.
 Set OR_IMEM_DELAY=unit only in a separate diagnostic directory. The
 default remains the original cell-model simulation.
+
+### Bounded DC relink
+
+The [DC records](native_prefetch_tiers.json) cover the complete structural
+class.db assembly with the pipelined IMEM. A single link exhausted the
+16 GiB virtual limit after DC reported 14,148,296 KB allocated. The retry
+used three sequential one-core sessions with a 14 GiB limit on rgsver.
+The partitioner checks each retained gate export against its source hash.
+It preserves all 1,607 definitions and copies complete port declarations,
+including DC bus aliases, into the parent views.
+
+| Linked design | Child interface | Direct SRAMs in this tier | Session memory (MB) |
+|---|---|---:|---:|
+| groq_native_lpu_link | None below the LPU except SRAM | 32 | 2,031 |
+| groq_linear32_P_PROGRAM1 | 8 LPU links | 32 | 497 |
+| groq_native_cluster | 1 linear32 | 656 | 4,001 |
+
+Each link completed and check_design returned 1. The SRAM total is
+656 + 32 + 8 × 32 = 944. Each tier still emits DC diagnostics. The records
+include warning counts, unloaded nets, constant outputs and unconnected
+ports. Shared cell definitions may appear in more than one tier.
+
+This checks the structural links of the preserved DC implementations and
+newly synthesized IMEM. The new [IMEM equivalence proof](native_prefetch_lec.json)
+covers 29,580 points. Replacing the IMEM changes the outer boundary of
+the older full hierarchy proof. The DC checks cannot establish a new
+outer equivalence result. A separate older LPU experiment (lpu27) also
+reached its 36-hour limit with 50,363 passing, 820 unverified and zero
+failing or aborted points. That diagnostic used a different proof setup
+from the archived [guided LPU proof](native_lpu_guided.json).
+
+```bash
+OR_CPUS=37 bash synth/dc_fm_openroad/run_native_prefetch_link.sh \
+    "$checked30" "$rtl_snapshot" "$run/imem" "$run/tiers"
+```

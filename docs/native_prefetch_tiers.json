@@ -1,0 +1,108 @@
+{
+  "assembly": "1eababae23940d9ce924e510a08b445df4132af9a4a8a4a78567c3faed6036bf",
+  "definitions": 1607,
+  "expanded_sram": 944,
+  "host": "rgsver / node02",
+  "tool": "DC X-2025.06-SP4",
+  "library": "class.db",
+  "cpu": 37,
+  "workers": 1,
+  "virtual_limit_gib": 14,
+  "tiers": {
+    "core": {
+      "root": "groq_native_lpu_link",
+      "cut": null,
+      "nram": 32,
+      "ncut": 0,
+      "designs": 864,
+      "netlist": "bb72d41c7d5c7dc1648a4b490d402111f47903d8d7b87c9480b91a3936f0c29d",
+      "interface": null,
+      "check_design": 1,
+      "warning_lines": 121858,
+      "error_lines": 0,
+      "summary": {
+        "LINT-28": 17457,
+        "LINT-29": 1358,
+        "LINT-31": 9020,
+        "LINT-52": 8416,
+        "LINT-1": 397,
+        "LINT-32": 43191,
+        "LINT-33": 807,
+        "LINT-55": 1,
+        "LINT-2": 41212
+      },
+      "memory_MB": 2031,
+      "elapsed_seconds": 118,
+      "checks_sha256": "1996b0522c29758fde70985ec7af9445a9f6adcb728cb2e5a174c7876383fe75",
+      "dc_log_sha256": "e44966ed2ebd0a87515c4e7438a0247fcddf91a590dcfe64390d56677d656ece"
+    },
+    "array": {
+      "root": "groq_linear32_P_PROGRAM1",
+      "cut": "groq_native_lpu_link",
+      "nram": 32,
+      "ncut": 8,
+      "designs": 141,
+      "netlist": "11e09cf9055c3d749a8cb284baee4932db98b1f1aeab2e3dd1d171de7c448a63",
+      "interface": "932a2d35d05d714cf59f3e22d43b1ff548a8f0557ae317952c41163d12783b86",
+      "check_design": 1,
+      "warning_lines": 15689,
+      "error_lines": 0,
+      "summary": {
+        "LINT-28": 1475,
+        "LINT-29": 400,
+        "LINT-31": 641,
+        "LINT-52": 1,
+        "LINT-32": 1821,
+        "LINT-33": 1479,
+        "LINT-55": 2,
+        "LINT-2": 9872
+      },
+      "memory_MB": 497,
+      "elapsed_seconds": 43,
+      "checks_sha256": "2587ee0f73ed4938244aac041c50a43c954fddd4fed0338b88052373e433c207",
+      "dc_log_sha256": "a3351b4c4960bffbabd9e3129d504fd40619f70bed55b6c10ea54b2c131e86da"
+    },
+    "parent": {
+      "root": "groq_native_cluster",
+      "cut": "groq_linear32_P_PROGRAM1",
+      "nram": 656,
+      "ncut": 1,
+      "designs": 603,
+      "netlist": "9eb012ced26987a649a6a34d5267d17fd5ebd2b02c3bca64379a979ccadcde9d",
+      "interface": "67a9773f07e9a31e59fcb630546774108f29b10394a72de65646e3484b137eb7",
+      "check_design": 1,
+      "warning_lines": 57809,
+      "error_lines": 0,
+      "summary": {
+        "LINT-28": 26261,
+        "LINT-29": 3058,
+        "LINT-31": 32,
+        "LINT-1": 5,
+        "LINT-32": 17259,
+        "LINT-33": 724,
+        "LINT-55": 2,
+        "LINT-2": 10470
+      },
+      "memory_MB": 4001,
+      "elapsed_seconds": 174,
+      "checks_sha256": "d0254a1916ec8e96a458d35dc03effe33064eeb829361c1b12364c06b58e0add",
+      "dc_log_sha256": "116499cd0a5607c2a25f04805196618f02747ebdafcac603bdbcae6bb5949274"
+    }
+  },
+  "monolithic_link": {
+    "status": "out of memory",
+    "virtual_limit_gib": 16,
+    "allocated_KB": 14148296,
+    "log_sha256": "bab5c157db097eb2e296b344c31241107ef17a062fef33beb7e876d89e44c276"
+  },
+  "new_outer_lec": false,
+  "prior_lpu27": {
+    "status": "INCONCLUSIVE",
+    "passing": 50363,
+    "unverified": 820,
+    "failed": 0,
+    "aborted": 0,
+    "timeout_hours": 36,
+    "fm_sha256": "1bede034acfacffb1fe137549be4578e7d190daba8738fbef0abc38ad1e3e688"
+  }
+}
