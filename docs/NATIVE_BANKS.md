@@ -1495,3 +1495,28 @@ bash "$flow/run_native_lpu_arithmetic.sh" "$RUN/inventory" "$RUN/L" inventory
 bash "$flow/run_native_lpu_arithmetic.sh" "$RUN/cuts" "$RUN/L" cuts
 (cd "$RUN/cuts" && python3 -B "$flow/native_lpu_arithmetic.py" --base "$RUN/inventory" > checked.json)
 ```
+
+### Incremental result
+
+[Continuing the saved FM session](native_lpu_increment.json) with
+`verify -incremental` and high verification and datapath effort retained
+all earlier passing pairs. Another 1,620 passed, including 138 registers,
+1,469 pe_prod16 bits and 13 retained product bits. **62,565 of 72,431
+passed, 9,866 unverified, zero failed and zero aborted.** FM X-2025.06
+again returned INCONCLUSIVE on timeout after 11,779 s elapsed, using
+4,071 MB peak and CPU 21 on node02 under a 14 GiB address space limit.
+The remaining obligations are 6,129 signed product bits, 3,054 pe_prod16
+bits, 680 registers and three ports. This result supersedes the earlier
+count on the same point set.
+
+The checker rereads the parent reports, compares the saved session with
+the original checkpoint, rejects any lost passing pair and checks all
+cutpoints, exclusions, black boxes and unmatched points. A second
+preparation reproduced the checkpoint, pre-match report and Tcl byte for
+byte. To resume from the first timeout, retain the original work directory
+and use a new destination. The command returns nonzero on an incomplete
+proof and records the inventory in `checked.json`.
+
+```bash
+bash "$flow/run_native_lpu_increment.sh" "$RUN/increment" "$RUN/cuts" "$RUN/inventory"
+```

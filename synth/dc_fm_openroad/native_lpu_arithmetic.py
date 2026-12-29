@@ -97,15 +97,45 @@ def binding(log):
     return result
 
 
-def audit(base):
-    result = inventory(base)
-    require(result["top"] == TOP and digest(base/"sub.v") == digest(Path("sub.v")), "different uncut gates")
-    for folder in ("rtl", "sram_ip"):
-        def manifest(d):
-            return {p.name: digest(p) for p in (d/folder).glob("*.sv")}
-        require(manifest(base) == manifest(Path(".")) and manifest(base), "RTL mismatch")
-    for name in ("native_fakeram_bb.sv", "adapter.sv"):
-        require(digest(base/name) == digest(Path(name)), "wrapper mismatch")
+
+def restored(parent, base):
+    import os
+    here = Path.cwd()
+    try:
+        os.chdir(parent)
+        previous = audit(base)
+        require(previous["result"] == "INCONCLUSIVE", "expected an inconclusive checkpoint")
+        ops = binding(Path("fm.log").read_text())
+    finally:
+        os.chdir(here)
+    require(Path("increment.tcl").read_text() == (FLOW/"native_lpu_increment.tcl").read_text(),
+            "incremental script mismatch")
+    require(digest(Path("saved.fss")) == digest(parent/"fmwork/formality_auto.fss"), "checkpoint changed")
+    for name in ("pre_match_boxes.rpt", "black_boxes.rpt", "cutpoints.rpt", "unmatched.rpt",
+                 "final_exclusions.rpt", "final_selection.rpt"):
+        def clean(p):
+            return re.sub(r"^Date +:.*$", "", p.read_text(), flags=re.M)
+        require(clean(Path(name)) == clean(parent/name), "restored boundary mismatch "+name)
+    status = Path("restored_status.rpt").read_text()
+    require(single(r"^Verification (\w+)", status) == previous["result"] and
+            "Only a subset" not in status, "wrong restored result")
+    for key, value in previous["counts"].items():
+        n = re.findall(r"^ +(\d+) "+key+" compare points", status, re.M)
+        require(n == [str(value)] or (not n and not value), "checkpoint count "+key)
+    return ops, previous
+
+def audit(base, parent=None):
+    if parent:
+        cuts, previous = restored(parent, base)
+    else:
+        result = inventory(base)
+        require(result["top"] == TOP and digest(base/"sub.v") == digest(Path("sub.v")), "different uncut gates")
+        for folder in ("rtl", "sram_ip"):
+            def manifest(d):
+                return {p.name: digest(p) for p in (d/folder).glob("*.sv")}
+            require(manifest(base) == manifest(Path(".")) and manifest(base), "RTL mismatch")
+        for name in ("native_fakeram_bb.sv", "adapter.sv"):
+            require(digest(base/name) == digest(Path(name)), "wrapper mismatch")
     expected = {pair for f in REPORTS.values() for pair in PAIR.findall((base/f).read_text())}
     require(len(expected) == 51183, "original count")
     # The uncut inventory timed out before propagation reached these exact
@@ -119,8 +149,10 @@ def audit(base):
     expected = (expected - before) | after
     top, boxes = check_boundary("lpu")
     log = Path("fm.log").read_text()
-    require(not re.search("^Error:", log, re.M) and all(x in log.splitlines() for x in
-            ("BOUNDARY_OK "+top, "MXM_BIND 21248", "set ok [verify]")), "FM error")
+    markers = (("restore_session saved.fss", "set ok [verify -incremental]") if parent else
+               ("BOUNDARY_OK "+top, "MXM_BIND 21248", "set ok [verify]"))
+    require(not re.search("^Error:", log, re.M) and
+            all(log.splitlines().count(x) == 1 for x in markers), "FM error")
     last = log.split("Matching Results")[-1]
     require("0(0) Unmatched reference(implementation) primary inputs, black-box outputs" in last,
             "unmatched primary inputs")
@@ -131,7 +163,8 @@ def audit(base):
     require(unmatched("unmatched.rpt") == unmatched("after.rpt") and
             "4128 Unmatched points (4128 reference, 0 implementation)" in Path("after.rpt").read_text(),
             "changed unmatched points")
-    cuts = binding(log)
+    if not parent:
+        cuts = binding(log)
     summary = Path("complete_status.rpt").read_text()
     state = single(r"^Verification (\w+)", summary)
     require(re.findall(r"^Verification (\w+)", log, re.M) == [state] and
@@ -171,10 +204,18 @@ def audit(base):
     files = ["sub.v", "ops.names", "quick.tcl", "mxm_pins.rpt", "cutpoints.rpt", "fm.log",
              "unmatched.rpt", "after.rpt", "pre_match_boxes.rpt", "black_boxes.rpt",
              "complete_status.rpt", "final_exclusions.rpt", "final_selection.rpt", *REPORTS.values()]
+    extra = {}
+    if parent:
+        files = ["increment.tcl", "restored_status.rpt", "saved.fss", *files[4:]]
+        extra["parent_sha256"] = previous["sha256"]
+        was = set(PAIR.findall((parent/"passing.rpt").read_text()))
+        now = set(PAIR.findall(Path("passing.rpt").read_text()))
+        require(was <= now, "lost earlier passing pairs")
+        extra["new_passing_pairs"] = len(now - was)
     success = (state == "SUCCEEDED" and counts["Passing"] == matched
                and "FM_EQUIV_PASS top="+top in log.splitlines())
     require((state == "SUCCEEDED") == success, "incomplete success")
-    return dict(result=state, matched=matched, passing_all_matched=success,
+    return dict(**extra, result=state, matched=matched, passing_all_matched=success,
                 original=len(original), cuts=len(seen), counts=counts, groups=groups,
                 unmatched_reference_dff0x=4128, unmatched_implementation=0,
                 black_boxes_per_side=boxes, sha256={f:digest(Path(f)) for f in files})
@@ -185,11 +226,12 @@ if __name__ == "__main__":
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--prepare", action="store_true")
     action.add_argument("--base", type=Path)
+    parser.add_argument("--resume-from", type=Path)
     args = parser.parse_args()
     if args.prepare:
         prepare()
     else:
-        info = audit(args.base)
+        info = audit(args.base.resolve(), args.resume_from and args.resume_from.resolve())
         print(json.dumps(info, indent=2))
         if not info["passing_all_matched"]:
             raise SystemExit(1)
