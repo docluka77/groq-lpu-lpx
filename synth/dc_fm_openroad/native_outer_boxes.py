@@ -30,7 +30,14 @@ def expected():
     return result
 
 
-def check(text):
+def imem_dc_name(name):
+    """Apply DC change_names only to the new IMEM instance path."""
+    if name.startswith("imem/"):
+        return re.sub(r"[.\[\]]", "_", name)
+    return name
+
+
+def check(text, *, prefetch=False):
     paths = expected()
     groups = re.findall(r"^(\S[^\n]*)\n\s*Instances : (\d+)(?: of (\d+))?", text, re.M)
     counts = Counter((" ".join(k.split()), int(n), int(t or 0)) for k, n, t in groups if int(n))
@@ -44,7 +51,8 @@ def check(text):
         match = re.fullmatch(r" +([ri]):/WORK/groq_native_cluster/(\S+) *", line)
         if match:
             instances[match[1], label, match[2]] += 1
-    target = Counter((s, k, v) for s in "ri" for k, names in paths.items() for v in names)
+    target = Counter((s, k, imem_dc_name(v) if prefetch and s == "i" else v)
+                     for s in "ri" for k, names in paths.items() for v in names)
     if len(target) != 1538 or instances != target:
         raise ValueError("wrong instance binding or duplicate path")
     return {name:len(entries) for name, entries in paths.items()}

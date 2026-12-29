@@ -101,7 +101,7 @@ def audit(path, base):
     return verify_population(path, expected)
 
 
-def verify_population(path, expected):
+def verify_population(path, expected, *, implementation=None):
     """Check every original pair and every additional arithmetic obligation."""
     hashes = {}
 
@@ -114,7 +114,7 @@ def verify_population(path, expected):
     require(not re.search("^Error:", log, re.M) and all(x in log.splitlines() for x in
             ("OUTER_BOUNDARY_OK", "OPERATORS_BOUND 6144", "set ok [verify]")), "FM error")
     for name in ("pre_match_boxes.rpt", "black_boxes.rpt"):
-        require(sum(check(read(name)).values()) == 769, "boundary")
+        require(sum(check(read(name), prefetch=implementation is not None).values()) == 769, "boundary")
     require(re.search(r"^Don't verify points: +None$", read("final_exclusions.rpt"), re.M)
             and "Verify points: None" in read("final_selection.rpt").splitlines(), "scope")
     for name in ("unmatched.rpt", "after.rpt"):
@@ -150,7 +150,8 @@ def verify_population(path, expected):
                 sources[state][cuts[key][1]] += 1
                 invoked.add(key)
             else:
-                require(ref in expected and ref == impl and ref not in seen and
+                name = ref if implementation is None else implementation[ref]
+                require(ref in expected and name == impl and ref not in seen and
                         KIND[k] == KIND[ik] == expected[ref], "wrong original pair "+ref)
                 seen.add(ref)
     require(invoked == set(cuts), "unaccounted cuts")

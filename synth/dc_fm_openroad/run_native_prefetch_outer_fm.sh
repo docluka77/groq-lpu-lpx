@@ -103,5 +103,5 @@ grep -E '^ +[0-9]+ Passing compare points' complete_status.rpt
 grep -Fx 'Verification SUCCEEDED' complete_status.rpt
 grep -F 'Verify points: None' final_selection.rpt
 grep -F "Don't verify points:   None" final_exclusions.rpt
-python3 -B "$flow/native_outer_boxes.py" pre_match_boxes.rpt black_boxes.rpt
+python3 -B "$flow/native_prefetch_population.py" "$prior" "$out" >verified.json
 echo NATIVE_PREFETCH_OUTER_PASS

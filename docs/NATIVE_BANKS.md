@@ -2515,3 +2515,28 @@ flow="$REPO/synth/dc_fm_openroad"
 bash "$flow/run_native_rows.sh" "$bound/groq_native_cluster.v" "$run/rows"
 python3 -B "$flow/native_rows_receipt.py" "$run/rows"
 ```
+
+### DC names at the new IMEM boundary
+
+The new IMEM DC export applies `change_names` to internal instance
+names while the surrounding hierarchy retains the original spelling.
+In the pre-match reports the 512 implementation paths use names such
+as `imem/banks_0__bank/hard_depth_0__width_0__ram`. The validator
+generates the exact expected instance name for each slot, depth and
+width. It preserves memory pin bus indices and checks for name
+collisions. The original outer proof continues to require its original
+names.
+
+On node02 the independent [DC path test](../synth/dc_fm_openroad/test_native_prefetch_names.py)
+identified all 1,249 sequential instances and 512 RAMs with 53 input
+pins each. The pre-match box inventory matched 769 instances per side.
+A copy with one bank pointing to the wrong depth was rejected.
+All 7,168 reported cut sources matched the declared bindings. Run this
+check after the pre-match and cutpoint reports have been written.
+
+```bash
+python3 -B "$flow/test_native_prefetch_names.py" "$old_outer" "$run/outer"
+```
+
+This checks the point inventory only. The first outer run reached the
+2 h 10 min limit during matching (FM-523), after processing SVF.

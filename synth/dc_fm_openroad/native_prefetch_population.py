@@ -8,6 +8,7 @@ import sys
 from native_arithmetic import KIND, PAIR, TOP, operators, script, verify_population
 from native_bank_receipt import require, digest
 from native_hierarchy_proof import receipt
+from native_outer_boxes import imem_dc_name
 
 PREFIX = TOP+"/imem/"
 
@@ -45,9 +46,27 @@ def population(prior, path):
     return expected
 
 
+def dc_names(expected):
+    names={}
+    for ref, kind in expected.items():
+        if not ref.startswith(PREFIX):
+            names[ref]=ref
+            continue
+        path=ref[len(TOP)+1:]
+        if kind=="pin":
+            # Memory pin names keep bus subscripts. Only instance names change.
+            inst, pin=path.rsplit("/",1)
+            names[ref]=TOP+"/"+imem_dc_name(inst)+"/"+pin
+        else:
+            require(kind=="cell","unknown point type")
+            names[ref]=TOP+"/"+imem_dc_name(path)
+    require(len(set(names.values()))==len(expected),"DC name collision")
+    return names
+
+
 def check(prior,path):
     expected=population(prior,path)
-    data=verify_population(path,expected)
+    data=verify_population(path,expected,implementation=dc_names(expected))
     require(data["outer_proven"] and data["counts"]["Passing"]==94278 and
             data["cuts"]==7168 and data["missing_original"]==0, "incomplete proof")
     return data
