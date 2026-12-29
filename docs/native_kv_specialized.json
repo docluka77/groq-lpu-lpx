@@ -1,0 +1,40 @@
+{
+  "host": "rgsver / node02",
+  "cpu_affinity": [
+    21
+  ],
+  "workers": 1,
+  "nested_threads": 1,
+  "tool": "Yosys 0.53+81 / ABC",
+  "top": "groq_native_kv",
+  "stage": "standalone pre-route",
+  "mapped_sha256": "e116422a9684110786271efe2f8f2bdbd5cea2bfac16cbf7929ee6ffbaeeb615",
+  "macros": 64,
+  "standard_cells": 7236,
+  "dff": 7,
+  "secded_instances": 8,
+  "vcs": "X-2025.06-SP1_Full64",
+  "sdf": false,
+  "rows": 512,
+  "writes": 1536,
+  "reads": 1536,
+  "bits_checked": 786432,
+  "first_negative_mismatch": {
+    "pass_index": 0,
+    "address": 0
+  },
+  "simulation_sha256": "5ef21d822f2d3dce27d4103dd73f5ddc8231e0947cc807d42d651c770ba66a22",
+  "negative_sha256": "4359705fa607e8d4c3c3d62be73a726dabe6e41c3bf51fe037dc26088dc19ea8",
+  "inputs": {
+    "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+    "groq_sram_macro_sp.sv": "0c00226e1574453f81441d876e4078a47b377bebc981cf7a3b8f908b1a60aa5d",
+    "groq_sram_ecc_secded.sv": "1ad80d8bcbdd2fe56f30af23676acecb5d7f163c278f70f9caa29038bc8f23ff",
+    "groq_mem_agu.sv": "50708dc5f7f06dc053f9cfb5c65d41e41fed25abefdf2cb2fa7d42838f595fe5",
+    "groq_mem_slice.sv": "775d2ba607de731dee7f692c99c44de6a61cd6c280975253ae8b86ecad2de246",
+    "groq_native_kv.sv": "cc49e22bf31544bc555ee6c0fea86a1abd41ff843b4b80e1011a78ff89466b7b",
+    "asap7_dff_map_R.v": "d6769ce39b7b02297e9f326c3c367fd02c321b3e930161cef94224ddd8986190",
+    "native_fakeram_bb.sv": "5a0fd2eb7d25d30f18c7771e59c7c8c46818a5a61eac5da51c9e4cffd1e2f7ca",
+    "asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib": "d7645ec4770eb270530bfb853b079e0ba4e4ab1d71c9a4e21dac68d34215b089",
+    "asap7_rvt_tt_comb.lib": "f256684452671ea97d1055a53bad7a442b7e100298ff5c131bf0ab96da1b7a29"
+  }
+}

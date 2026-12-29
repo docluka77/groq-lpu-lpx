@@ -1913,3 +1913,26 @@ python3 -B "$flow/native_prefetch_asap7.py" "$original_groups" "$adapted_import"
 These are pre-placement totals. The cluster needs connected, timed
 child views and a routed parent for full-chip timing. The memory
 experiments below the top have independent netlist hashes.
+
+## KV control specialization
+
+In the [native cache](../rtl/groq_native_kv.sv), repair, MBIST, host
+access and byte masking are fixed at the caller. Flattening down to the
+eight SECDED boundaries before synthesis lets Yosys propagate these
+constants. This optimization is specific to the cache. General LPU
+memory still exposes these controls.
+
+The [standalone gates](native_kv_specialized.json) contain 7,236 standard
+cells including seven flops and retain 64 SRAMs. The corresponding
+subtree in the checked hierarchical map contains 59,811 standard cells.
+The two numbers describe different inputs to placement. Do not subtract
+the difference from the assembled cluster total. VCS X-2025.06-SP1 with
+the public cell and SRAM models checked all 512 addresses in three passes.
+A flipped write triggered a mismatch on the first read. The test covers
+786,432 payload bits without SDF. The physical trial uses the gates
+directly from ABC. A separate XOR expansion experiment changed the
+eight tree sizes and is excluded from this result.
+
+```bash
+bash synth/dc_fm_openroad/run_native_kv_specialize.sh "$run/kv_map"
+```
