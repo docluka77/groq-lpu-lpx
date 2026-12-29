@@ -350,7 +350,7 @@ if {$tech eq "sg13"} {
         if {!$has_sram} {error "Native floorplan requires SRAM macros"}
         set sorted_macros [lsort -dictionary -index 0 $sram_macros]
         set n_mac [llength $sorted_macros]
-        set expected [dict get {groq_native_params 80 groq_native_imem 512 groq_native_kv 64 groq_native_cluster 944 groq_native_kernel 4 groq_native_lmem 16 groq_native_lmem7w 16} $top]
+        set expected [dict get {groq_native_slot 64 groq_native_params 80 groq_native_imem 512 groq_native_kv 64 groq_native_cluster 944 groq_native_kernel 4 groq_native_lmem 16 groq_native_lmem7w 16} $top]
         if {$n_mac != $expected} {error "Expected $expected SRAM macros, got $n_mac"}
         # Group the 4 width slices of a page. Alternate facing rows and
         # reserve routing channels on both sides of each long memory edge.
@@ -366,6 +366,14 @@ if {$tech eq "sg13"} {
             set cols 20
             set rows 4
             set cfg_sites {}
+        }
+        if {$top eq "groq_native_slot"} {
+            set pitch_x 27.00
+            set pitch_y 181.44
+            set margin 13.50
+            set cols 32
+            set rows 2
+            set slot_sites {}
         }
         set compact [expr {$top eq "groq_native_imem" &&
             [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"}]
@@ -391,7 +399,17 @@ if {$tech eq "sg13"} {
             if {$w>=$pitch_x || $h>=$pitch_y} {error "bad pitch for $name"}
             set col [expr {$i % $cols}]
             set row [expr {$i / $cols}]
-            if {$cfg_paired} {
+            if {$top eq "groq_native_slot"} {
+                set key [string map [list "\\" ""] $name]
+                if {![regexp {^hard\.depth\[([0-9]+)\]\.width\[([0-3])\]\.ram$} $key _ page lane] ||
+                    $page>=16} {error "IMEM slot hierarchy mismatch: $name"}
+                set col [expr {$lane*8+($page%8)}]
+                set row [expr {$page/8}]
+                if {[dict exists $slot_sites $col,$row]} {error "duplicate IMEM slot location"}
+                dict set slot_sites $col,$row $key
+                set x [expr {$margin+$col*$pitch_x+3.24}]
+                set y [expr {$margin+$row*$pitch_y+7.29}]
+            } elseif {$cfg_paired} {
                 lassign [native_cfg_site $name] col row
                 if {[dict exists $cfg_sites $col,$row]} {error "duplicate CFG site"}
                 dict set cfg_sites $col,$row $name
@@ -555,6 +573,31 @@ if {$tech eq "sg13"} {
     set_routing_layers -signal M2-M7 -clock M4-M7
     set_global_routing_layer_adjustment M2-M7 0.25
     if {$cfg_paired} {native_cfg_ports}
+    if {$top eq "groq_native_slot"} {
+        # Register and complement at the centroid, along the centre channel.
+        for {set k 0} {$k<4} {incr k} {
+            foreach {offset first} {0 6438 1 3141} {
+                set name [format {_%04d_} [expr {$first+$k}]]
+                set inst [$block findInst $name]
+                if {$inst eq "NULL"} {error "missing cell $name"}
+                set rowpos [expr {720+$k*4}]
+                $inst setOrient R0
+                $inst setLocation [expr {(8180+$offset*65)*54}] [expr {$rowpos*270}]
+                $inst setPlacementStatus FIRM
+            }
+        }
+        set_io_pin_constraint -pin_names {clk} -region top:442-449
+        for {set i 0} {$i<4} {incr i} {
+            foreach {port edge} {data_o top data_i bottom} {
+                set pins {}
+                for {set j 0} {$j<39 && ($i*39+$j)<144} {incr j} {
+                    lappend pins [format {%s[%d]} $port [expr {$i*39+$j}]]
+                }
+                set x [expr {121+216*$i}]
+                set_io_pin_constraint -pin_names $pins -region [format {%s:%d-%d} $edge [expr {$x-68}] [expr {$x+68}]]
+            }
+        }
+    }
     place_pins -hor_layers M4 -ver_layers M5
     if {$top eq "groq_native_imem" && $compact} {
         global_placement -density $gp_dens -bin_grid_count 128 -timing_driven \
@@ -582,7 +625,10 @@ if {$tech eq "sg13"} {
         if {[info exists ::env(IMEM_STOP_AT_SIZED)] && $::env(IMEM_STOP_AT_SIZED) eq "1"} {exit}
     }
     detailed_placement
-    if {$cfg_paired} {
+    if {$top eq "groq_native_slot"} {
+        source /repo/synth/dc_fm_openroad/native_cfg_placement.tcl
+        native_cfg_clock
+    } elseif {$cfg_paired} {
         native_cfg_clock
     } elseif {[string match groq_native_* $top]} {
         clock_tree_synthesis -root_buf BUFx8_ASAP7_75t_R \
@@ -610,26 +656,30 @@ if {$tech eq "sg13"} {
             exit
         }
     }
-    set repair_tns 25
-    if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
-    if {$repair_tns > 0} {
-        repair_timing -setup -max_passes 2 -repair_tns $repair_tns
-    }
-    set repair_hold 1
-    if {[info exists ::env(OR_REPAIR_HOLD)]} { set repair_hold $::env(OR_REPAIR_HOLD) }
-    if {$repair_hold > 0} {
-        set hold_margin_ps 0
-        if {[info exists ::env(OR_HOLD_MARGIN_PS)]} { set hold_margin_ps $::env(OR_HOLD_MARGIN_PS) }
-        if {![string is double -strict $hold_margin_ps] || $hold_margin_ps < 0} {
-            error "OR_HOLD_MARGIN_PS must be nonnegative"
+    if {$top eq "groq_native_slot"} {
+        source /repo/synth/dc_fm_openroad/native_slot_repair.tcl
+    } else {
+        set repair_tns 25
+        if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }
+        if {$repair_tns > 0} {
+            repair_timing -setup -max_passes 2 -repair_tns $repair_tns
         }
-        puts "ASAP7 hold repair margin $hold_margin_ps ps"
-        set hold_buffers [expr {[string match groq_native_* $top] ? 90 : 30}]
-        repair_timing -hold -hold_margin $hold_margin_ps -max_buffer_percent $hold_buffers
-        detailed_placement
-        check_placement
+        set repair_hold 1
+        if {[info exists ::env(OR_REPAIR_HOLD)]} { set repair_hold $::env(OR_REPAIR_HOLD) }
+        if {$repair_hold > 0} {
+            set hold_margin_ps 0
+            if {[info exists ::env(OR_HOLD_MARGIN_PS)]} { set hold_margin_ps $::env(OR_HOLD_MARGIN_PS) }
+            if {![string is double -strict $hold_margin_ps] || $hold_margin_ps < 0} {
+                error "OR_HOLD_MARGIN_PS must be nonnegative"
+            }
+            puts "ASAP7 hold repair margin $hold_margin_ps ps"
+            set hold_buffers [expr {[string match groq_native_* $top] ? 90 : 30}]
+            repair_timing -hold -hold_margin $hold_margin_ps -max_buffer_percent $hold_buffers
+            detailed_placement
+            check_placement
+        }
+        if {$top eq "groq_lpu_chip_top"} {check_placement}
     }
-    if {$top eq "groq_lpu_chip_top"} {check_placement}
     set grt_iters 40
     if {[llength [$block getInsts]] > 100000} { set grt_iters 15 }
     global_route -guide_file $work/route.guide -congestion_iterations $grt_iters -allow_congestion -verbose

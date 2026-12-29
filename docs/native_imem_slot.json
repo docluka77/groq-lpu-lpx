@@ -1,0 +1,101 @@
+{
+  "top": "groq_native_slot",
+  "tie_audit": {
+    "padding": 192,
+    "other_unconstrained": 0
+  },
+  "backend": "v2.0-17598-ga008522d8",
+  "period_ns": 2.0,
+  "stage": "global routing with estimated parasitics",
+  "checkpoint": null,
+  "sram_timing": "same TT table for both standard cell corners",
+  "macros": 64,
+  "die_um": [
+    891.0,
+    389.88
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 460799,
+  "warnings": {
+    "RSZ-0065": 2,
+    "STA-1212": 20
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": 573.1669,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "tt_hold": {
+      "slack_ps": 132.4602,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_setup": {
+      "slack_ps": 199.4973,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_hold": {
+      "slack_ps": 201.1483,
+      "status": "MET",
+      "nonpositive_paths": 0
+    }
+  },
+  "electrical": {
+    "max slew": 0,
+    "max capacitance": 0
+  },
+  "coverage_lines": 193,
+  "coverage_head": [
+    "Warning: There are 192 unconstrained endpoints.",
+    "  hard.depth[0].width[3].ram/wd_in[27]",
+    "  hard.depth[0].width[3].ram/wd_in[28]"
+  ],
+  "sha256": {
+    "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+    "groq_native_slot_mapped.v": "a41d26697fb778bf58e1a3082ee61e266eb3bd0171f0a624bc1ee38e89f7bf03",
+    "global.sdc": "4fbdd2b3a63f70f40fa9943afb731b2da9b5a4f11c620fe05861029029186761",
+    "global.odb": "dc82062d3a32b1e4116e3bfe146a93cec0b281fdc70b33d67b51efcc60bca250",
+    "openroad.log": "a739e778c22ae1fb6f248c484327327f0d7d84f28de1ad0b0f0e085dbf726f06",
+    "routed_netlist.v": "d0c773b045e059ab13b30630d1c24f40c583bbf96ca5539b11ca41de92ffe898",
+    "setup_coverage.rpt": "c6ccd0c739298e5465015b740bc57cc0e816a03bf4699d68ad19e5202865bd13",
+    "limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "composed.v": "28f2d419f4ef196e203f390c6d1760cca3bde7647e6b22a480e75fbe6a3fbe7c"
+  },
+  "checked_clock_sinks": {
+    "page_registers": 4,
+    "macros": 64
+  },
+  "original_imem_sha256": "db16698ec1650ee565c70050e8b59eca524454dcda0b97221744bc68271726ab",
+  "host": "rgsver / node02",
+  "cpu": 21,
+  "threads": 1,
+  "route_limit_gib": 10,
+  "config": "One 32768 x 144 slot, page select buffered in 12 groups",
+  "negative_route_controls_rejected": 4,
+  "same_mapped_routed_and_composed_verilog": true,
+  "replay": {
+    "vcs": "X-2025.06-SP1_Full64",
+    "copies": 8,
+    "upper_logic": "original mapped IMEM and ICU",
+    "delays": "default, no SDF",
+    "rows": 32768,
+    "slots": 262144,
+    "delays_in_program": 15,
+    "stalls": 128,
+    "negative": "IMEM mismatch row=0 slot=0",
+    "tfipc": 3,
+    "sha256": {
+      "sim.log": "22bf0d2b81126b97212981d7a4ea3278a5e95e3fd700f505cc18df1f50590969",
+      "negative.log": "fa41a099f874dcbc3929cc9cf6ec38c71a8774eeb192ba42c367f15429476997",
+      "compile.log": "3176a04135486cba40f2c2a5d8f816bb8d30026feaf8f6838fb3bd05e532aa76"
+    }
+  }
+}

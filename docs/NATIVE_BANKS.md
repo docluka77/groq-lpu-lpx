@@ -1703,3 +1703,49 @@ A new run will have different timestamps and needs its own receipts.
 ```bash
 python3 -B "$flow/native_hierarchy_proof.py" "$assembly" "$partitions" "$outer" "$matrix" "$guided" "$leaves" "$sxm" mapped0 mapped1 mapped2
 ```
+
+## Physical instruction slot
+
+The [repeated 32,768 × 144 slot](native_imem_slot.json) was extracted
+from the original full-depth IMEM mapping. The [adapter](../synth/dc_fm_openroad/native_imem_slot.py)
+first checks the complete source hash and all eight instances. It walks
+the read logic back from the 144 outputs. The only signals shared between
+groups are four page select registers and their complements. Twelve
+groups of up to thirteen bits receive these signals through 96 buffers
+driving 4,320 input connections. Removing those buffers and reversing
+the wiring must reproduce the source logic exactly.
+
+The four registers and their inverters sit in the central channel. The
+64 macros form four groups of 16 pages. The page registers use a separate
+three-buffer branch of the same clock. The route checker traces all 68
+clock inputs through non-inverting buffers to the primary clock. It also
+checks that all 192 unconstrained endpoints are the expected padding
+pins with individual low ties. Mutations of a clock source, a register
+clock connection, a RAM cell type and a tie driver were rejected.
+
+| Slot after global routing at 2 ns | TT setup | TT hold | SS setup | SS hold |
+|---|---:|---:|---:|---:|
+| Slack (ps) | +573.1669 | +132.4602 | +199.4973 | +201.1483 |
+| Nonpositive paths | 0 | 0 | 0 | 0 |
+
+OpenROAD v2.0-17598-ga008522d8 reported 460,799 µm of wire in an
+891.0 × 389.88 µm slot with zero overflow, slew or capacitance violations.
+It emitted two RSZ-0065 and 20 STA-1212 warnings. Both standard-cell
+corners use the same predictive TT SRAM timing data. The numbers use
+estimated global-route parasitics on one slot. They exclude the ICU and
+wires between slots.
+
+VCS X-2025.06-SP1 with default delays exercised eight instances of the
+routed slot with the original mapped IMEM parent and ICU. It checked
+32,768 rows, 262,144 slot payloads, 15 delay instructions and 128 stalls.
+Flipping a write failed at row 0, slot 0. The compile reported three
+TFIPC warnings. Two runs produced byte-identical mapped, routed and
+composed Verilog. This checks the new composition without SDF. The old
+[monolithic route](#imem-gate-replay) still has its separate default-delay
+failure. Both runs used CPU 21 on node02, one thread, with a 10 GiB
+OpenROAD memory cap.
+
+```bash
+# imem_dir contains the archived groq_native_imem_mapped.v from the full cluster.
+bash synth/dc_fm_openroad/run_native_imem_slot.sh "$imem_dir" "$RUN/slot"
+```
