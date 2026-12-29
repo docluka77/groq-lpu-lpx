@@ -2474,3 +2474,44 @@ bash "$flow/run_native_prefetch_outer_fm.sh" \
     "$old_outer" "$linked_tiers" "$imem_dc" "$run/outer"
 python3 -B "$flow/native_prefetch_population.py" "$old_outer" "$run/outer"
 ```
+
+## Native row register file
+
+The [first route](native_rows.json) uses the actual 42,789-cell definition
+from the [linked gate cluster](native_memory_link.json). The extractor
+checks the source hash, 50 instance sites and 8,192 flops, and renames
+only the module for standalone implementation. The 12 narrower packed
+row blocks have a different definition. One routed view does not account
+for placement or wiring of all 50 instances in the parent.
+
+OpenROAD v2.0-17598-ga008522d8 on rgsver (node02, CPUs 38–39, 7 GiB
+container limit) placed the block in a 124.2 µm square. With a 2 ns
+clock and 200 ps I/O delays, estimates after global route were as follows.
+
+| Corner | Setup (ps) | Hold (ps) | Nonpositive setup / hold |
+| --- | ---: | ---: | ---: |
+| TT | +355.0019 | +65.2779 | 0 / 0 |
+| SS | −36.9466 | +34.9186 | 14 / 0 |
+
+The worst path runs from `rd_i[0]` to `data_o[423]`. Slew failed at
+562 pins. Capacitance and GRT overflow counts were zero. OpenROAD
+issued 20 STA-1212 warnings and one RSZ-0065 wire length warning.
+All 8,192 flop clocks trace to the root through six buffer levels.
+The setup coverage report is empty. The LEF and both Liberty models
+agree on 537 inputs and 512 outputs. Each timing model has 532
+setup/hold pairs, 512 clock-to-output arcs and 2,048 combinational arcs
+for the read index. These abstracts have no power grid or extracted
+detail-route parasitics.
+
+VCS X-2025.06-SP1 replayed all 16 rows at default gate delays without
+SDF. The test initializes the file, walks each 32-bit write mask and
+exercises simultaneous reads and writes for every address pair.
+All 544 comparisons (278,528 bits) passed. A flipped write was caught
+on the first read. The checker classified 400 TFIPC warnings on clock
+load instances with only the input connected.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+bash "$flow/run_native_rows.sh" "$bound/groq_native_cluster.v" "$run/rows"
+python3 -B "$flow/native_rows_receipt.py" "$run/rows"
+```

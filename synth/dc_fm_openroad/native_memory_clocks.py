@@ -28,7 +28,7 @@ def trace(gates, registers, macros):
             require(len(inputs) == 1 and name not in sinks, "missing clock or duplicate " + name)
             sinks[name] = (port, inputs[0])
     types = Counter(kind for kind, _ in sinks.values())
-    require(types == {"CLK": registers, "clk": macros}, "wrong inventory " + str(types))
+    require(types["CLK"] == registers and types["clk"] == macros, "wrong inventory " + str(types))
     depth = Counter()
     used = set()
     for name, (_, net) in sinks.items():

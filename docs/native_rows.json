@@ -1,0 +1,86 @@
+{
+  "top": "groq_native_rows",
+  "backend": "v2.0-17598-ga008522d8",
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "stage": "one standalone global route with estimated parasitics",
+  "mapped_cells": 42789,
+  "uses_in_bound_cluster": 50,
+  "period_ns": 2,
+  "die_side_um": 124.2,
+  "clock": {
+    "registers": 8192,
+    "macros": 0,
+    "buffers_on_clock_paths": 2381,
+    "depth_histogram": {
+      "6": 8192
+    }
+  },
+  "warnings": {
+    "STA-1212": 20,
+    "RSZ-0065": 1
+  },
+  "pins": {
+    "input": 537,
+    "output": 512
+  },
+  "arcs": {
+    "min_clock_tree_path": 1,
+    "max_clock_tree_path": 1,
+    "hold_rising": 532,
+    "setup_rising": 532,
+    "combinational": 2048,
+    "rising_edge": 512
+  },
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "electrical": {
+    "max slew": 562,
+    "max capacitance": 0
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": 355.0019,
+      "nonpositive_paths": 0
+    },
+    "tt_hold": {
+      "slack_ps": 65.2779,
+      "nonpositive_paths": 0
+    },
+    "ss_setup": {
+      "slack_ps": -36.9466,
+      "nonpositive_paths": 14
+    },
+    "ss_hold": {
+      "slack_ps": 34.9186,
+      "nonpositive_paths": 0
+    }
+  },
+  "vcs": {
+    "version": "X-2025.06-SP1",
+    "tfipc_clock_loads": 400,
+    "checks": 544,
+    "bits": 278528,
+    "sdf": false,
+    "flip_detected": true
+  },
+  "sha256": {
+    "rows.v": "4e3166a7828a4b5655cb1ab571139f7cabfc54fb70f55bca2ca14b8df01bab80",
+    "rows.tcl": "5a1b0342215bbe964ba0712e64ae78dda38ef17a6dde90c5f7c0746944d1b633",
+    "rows.lef": "666287598cc8dd1db98d52c57482717a6a67cefa9e9a19fffcef72f78dc3f771",
+    "rows_tt.lib": "63ea95670a6357d93c05726d5363a19477f3d10ee0c2552714239277baff53a7",
+    "rows_ss.lib": "2efb98c1f0a92906677cedfdfe6d8edc6fadc299b1fbf653b4a3d1c4bf50371e",
+    "routed_netlist.v": "7ec36956f09a50434eeb76182da67bd315084b0220d48098b4a66e086b95f4d7",
+    "global.odb": "68f398e39c4fdc4e6c2a59a398698a8414e97364c904dba0cfd6732e5f8d864f",
+    "global.sdc": "23009137f61daa8f75dc4496e589950acd757f6f85ca1bbbc6c975a607d342a7",
+    "openroad.log": "5522b483dcace75021920d4c91634c4cbdf26abc7968eeaf2183ef899091129e",
+    "limits.rpt": "bc0e1ab404042ab9b3db341309cbc0dfcf6e4fc3037115da0c60bde0e664637f",
+    "setup_coverage.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compile.log": "d99816baadd76ccd2c7370e4da5b79dbbe97734f5542512fef4454c230a1a1ac",
+    "sim.log": "0fcf5a58085e10d67bc31b377378be33a488d8aeef4e68a9758eb109d8c67e85",
+    "negative.log": "10ef1f2365fbf895931a73ccf50372d102a6bac3da54a904ac76785c96dd5f76"
+  }
+}
