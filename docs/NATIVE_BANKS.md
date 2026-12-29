@@ -2302,3 +2302,35 @@ closure. Use the original pipelined parent run root as the third argument.
 bash synth/dc_fm_openroad/run_native_imem_branch.sh "$original_imem" "$closed_slot" \
     "$prefetch_run" "$run/branch"
 ```
+
+### KV clock groups at 2 ns
+
+[Grouped KV result](native_kv_pipe_group.json). Moving only the seven
+worst launch registers shifted the critical paths to other codeword
+bits. That trial gave SS setup −174.7589 ps and hold −5.8362 ps.
+We kept the two-cycle architecture and grouped all 576 codeword
+registers by location into 59 local groups of up to 16 sinks. The
+64 macros and eight other registers retained their clock connections.
+After hold repair and a new global route, all 648 sink paths traced
+back to the same clock. The 448 padding pins passed the tie audit.
+
+| Standard cells | Setup, ps | Hold, ps | Nonpositive paths | Slew / cap | Overflow |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TT | +528.3487 | +52.0449 | 0 | 0 / 0 | 0 / 0 / 0 |
+| SS | +10.9442 | +45.2176 | 0 | 0 / 0 | 0 / 0 / 0 |
+
+Default-delay VCS checked 1,536 writes and 1,536 reads across 512
+rows, matching all 786,432 payload bits. Flipping the first write
+failed at row zero. The compiler emitted 102 TFIPC warnings for clock
+load cells. The netlist passed without SDF. The small SS setup margin
+comes from estimated global-route parasitics, with the same predictive
+TT SRAM table at both standard cell corners. It requires rechecking
+after detailed routing. This is an isolated KV_PIPE partition, separate
+from the one-cycle KV in the assembled cluster.
+
+In the prepared profile, start from the clock-repaired 2 ns checkpoint.
+
+```bash
+OR_CPUS=38-39 bash "$flow/kv_pipe/group.sh" \
+    "$run/kv_route/repaired/native_kv" "$run/kv_grouped"
+```
