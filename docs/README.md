@@ -1,5 +1,7 @@
 # Engineering documentation
 
+[New results and twelve figures](atlas/README.md) · [十二图技术图解](atlas/README.zh-CN.md) · [Download the atlas](atlas/streaming-atlas.pdf)
+
 [Project home](../README.md) · [中文主页](../README.zh-CN.md) · [Illustrated architecture](ARCHITECTURE.md) · [Figure sources](figures/README.md)
 
 The diagrams cover the [engineering branch](https://github.com/docluka77/groq-lpu-lpx/tree/rgsver/uvm-regression). Links to reports absent from this checkout open the corresponding source revision on GitHub.

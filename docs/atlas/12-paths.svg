@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Which paths limit the clock?</title><desc id="desc">Two different studies separate the worst path from the number of affected endpoints.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">12     /     TIMING DIAGNOSTICS</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Which paths limit the clock?</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">polishA    /    Measured arrival intervals    ·    One launch per nonpositive endpoint</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="154.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    SS DATA-PATH INTERVALS</text>
+<text x="1160.00" y="154.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">First segment   /   Remaining segment   (ps)</text>
+<text x="42.00" y="210.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">Weight bit 86</text>
+<rect x="286.00" y="186.00" width="154.73" height="34.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="364.36" y="209.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">746.3</text>
+<rect x="442.73" y="186.00" width="683.77" height="34.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="785.61" y="209.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">3,265.6</text>
+<text x="42.00" y="260.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">Scale bit 6</text>
+<rect x="286.00" y="236.00" width="193.71" height="34.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="383.86" y="259.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">932.0</text>
+<rect x="481.71" y="236.00" width="580.41" height="34.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="772.92" y="259.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">2,773.4</text>
+<text x="42.00" y="310.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">FIFO west</text>
+<rect x="286.00" y="286.00" width="261.37" height="34.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="417.69" y="309.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">1,254.1</text>
+<rect x="549.37" y="286.00" width="206.60" height="34.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="653.67" y="309.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">993.3</text>
+<text x="42.00" y="360.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">FIFO east</text>
+<rect x="286.00" y="336.00" width="260.88" height="34.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="417.44" y="359.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">1,251.8</text>
+<rect x="548.88" y="336.00" width="198.42" height="34.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="649.09" y="359.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">954.4</text>
+<text x="42.00" y="412.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">DOT splits at the last input delay buffer. FIFO splits at the write-enable driver.</text>
+<path d="M40.00,434.00 L1160.00,434.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="469.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    NONPOSITIVE MAX ENDPOINTS BY WORST LAUNCH</text>
+<rect x="260.00" y="488.00" width="18.00" height="18.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="288.00" y="504.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#102F46">DMA overlap</text>
+<rect x="556.00" y="488.00" width="18.00" height="18.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="584.00" y="504.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#102F46">IMEM row hit</text>
+<rect x="852.00" y="488.00" width="18.00" height="18.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="880.00" y="504.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#102F46">Other</text>
+<text x="40.00" y="560.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">TT</text>
+<text x="158.00" y="560.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">43,945</text>
+<rect x="190.00" y="536.00" width="512.92" height="36.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="447.46" y="560.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">25,802</text>
+<rect x="704.92" y="536.00" width="321.74" height="36.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="866.79" y="560.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">16,222</text>
+<rect x="1028.66" y="536.00" width="36.34" height="36.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="1075.00" y="560.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#724884">1,921</text>
+<text x="40.00" y="618.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#102F46">SS</text>
+<text x="158.00" y="618.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">60,868</text>
+<rect x="190.00" y="594.00" width="383.03" height="36.00" rx="0" fill="#255C9C" stroke="none" stroke-width="1"/>
+<text x="382.52" y="618.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">26,723</text>
+<rect x="575.03" y="594.00" width="235.27" height="36.00" rx="0" fill="#006E68" stroke="none" stroke-width="1"/>
+<text x="693.67" y="618.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">16,468</text>
+<rect x="812.31" y="594.00" width="252.69" height="36.00" rx="0" fill="#724884" stroke="none" stroke-width="1"/>
+<text x="939.65" y="618.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">17,677</text>
+</svg>

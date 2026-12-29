@@ -1,0 +1,101 @@
+{
+  "title": "Where the block mask meets the DOT tree",
+  "canvas": {
+    "width": 1200,
+    "height": 720
+  },
+  "style": {
+    "font_size": 19,
+    "font_family": "DejaVu Sans, Arial, sans-serif",
+    "bg_color": "#FFFFFF"
+  },
+  "nodes": [
+    {
+      "id": "terms",
+      "x": 138,
+      "y": 468,
+      "width": 196,
+      "height": 84,
+      "shape": "rect",
+      "fill": "#E9F1FC",
+      "stroke": "#255C9C",
+      "text_color": "#102F46",
+      "font_size": 19,
+      "label": "Lane products\nlocal zeros"
+    },
+    {
+      "id": "sum",
+      "x": 369,
+      "y": 468,
+      "width": 196,
+      "height": 84,
+      "shape": "rect",
+      "fill": "#D9F1ED",
+      "stroke": "#006E68",
+      "text_color": "#102F46",
+      "font_size": 19,
+      "label": "Reduce\n14 × 3:2"
+    },
+    {
+      "id": "mask",
+      "x": 600,
+      "y": 468,
+      "width": 196,
+      "height": 84,
+      "shape": "rect",
+      "fill": "#FFE9DA",
+      "stroke": "#9D4A16",
+      "text_color": "#102F46",
+      "font_size": 19,
+      "label": "Block mask\nsum or zero"
+    },
+    {
+      "id": "reg",
+      "x": 831,
+      "y": 468,
+      "width": 196,
+      "height": 84,
+      "shape": "rect",
+      "fill": "#EFE7F7",
+      "stroke": "#724884",
+      "text_color": "#102F46",
+      "font_size": 19,
+      "label": "Stage 1\nsum register"
+    },
+    {
+      "id": "align",
+      "x": 1062,
+      "y": 468,
+      "width": 196,
+      "height": 84,
+      "shape": "rect",
+      "fill": "#D9F1ED",
+      "stroke": "#006E68",
+      "text_color": "#102F46",
+      "font_size": 19,
+      "label": "Stage 2\nalign + sum"
+    }
+  ],
+  "edges": [
+    {
+      "from": "terms",
+      "to": "sum",
+      "color": "#38566B"
+    },
+    {
+      "from": "sum",
+      "to": "mask",
+      "color": "#38566B"
+    },
+    {
+      "from": "mask",
+      "to": "reg",
+      "color": "#38566B"
+    },
+    {
+      "from": "reg",
+      "to": "align",
+      "color": "#38566B"
+    }
+  ]
+}

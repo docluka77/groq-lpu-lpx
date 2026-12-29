@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Five decoder blocks on the native cluster</title><desc id="desc">The outer scheduler issues explicit vector and matrix operations.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">04     /     MODEL EXECUTION</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Five decoder blocks on the native cluster</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">groq_native_cluster.sv    /    Native Q12 profile    ·    Stories260K, seed 9710</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="155.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    OUTER INSTRUCTION STREAM</text>
+<text x="40.00" y="307.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">B    /    LINEAR PROJECTION</text>
+<text x="40.00" y="460.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">C    /    CAUSAL ATTENTION</text>
+<path d="M290.00,216.00 L321.00,216.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M328,216.0l-11,-6v12z" fill="#38566B"/>
+<path d="M580.00,216.00 L611.00,216.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M618,216.0l-11,-6v12z" fill="#38566B"/>
+<path d="M870.00,216.00 L901.00,216.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M908,216.0l-11,-6v12z" fill="#38566B"/>
+<path d="M290.00,367.00 L321.00,367.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M328,367.0l-11,-6v12z" fill="#38566B"/>
+<path d="M580.00,367.00 L611.00,367.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M618,367.0l-11,-6v12z" fill="#38566B"/>
+<path d="M870.00,367.00 L901.00,367.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M908,367.0l-11,-6v12z" fill="#38566B"/>
+<path d="M290.00,521.00 L321.00,521.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M328,521.0l-11,-6v12z" fill="#38566B"/>
+<path d="M580.00,521.00 L611.00,521.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M618,521.0l-11,-6v12z" fill="#38566B"/>
+<path d="M870.00,521.00 L901.00,521.00" fill="none" stroke="#38566B" stroke-width="2.6" stroke-dasharray="none"/>
+<path d="M908,521.0l-11,-6v12z" fill="#38566B"/>
+<rect x="40.00" y="174.00" width="250.00" height="84.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="165.00" y="209.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Sparse image</text>
+<text x="165.00" y="236.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">8 × 144 bits</text>
+<rect x="330.00" y="174.00" width="250.00" height="84.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="455.00" y="209.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">ICU</text>
+<text x="455.00" y="236.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">8 PCs</text>
+<rect x="620.00" y="174.00" width="250.00" height="84.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="745.00" y="209.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">SXM + VXM</text>
+<text x="745.00" y="236.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">16 × 32 bits</text>
+<rect x="910.00" y="174.00" width="250.00" height="84.00" rx="3" fill="#F1F5F8" stroke="#38566B" stroke-width="2"/>
+<text x="1035.00" y="209.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#38566B">Local rows</text>
+<text x="1035.00" y="236.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">Q12 results</text>
+<rect x="40.00" y="325.00" width="250.00" height="84.00" rx="3" fill="#EFE7F7" stroke="#724884" stroke-width="2"/>
+<text x="165.00" y="360.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#724884">MXM W</text>
+<text x="165.00" y="387.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">reserve tile</text>
+<rect x="330.00" y="325.00" width="250.00" height="84.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="455.00" y="360.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">Linear DMA</text>
+<text x="455.00" y="387.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">operand staging</text>
+<rect x="620.00" y="325.00" width="250.00" height="84.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="745.00" y="360.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">8 LPUs</text>
+<text x="745.00" y="387.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">INT8 kernels</text>
+<rect x="910.00" y="325.00" width="250.00" height="84.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="1035.00" y="360.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Return DMA</text>
+<text x="1035.00" y="387.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">reduce + store</text>
+<rect x="40.00" y="479.00" width="250.00" height="84.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="165.00" y="514.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">RoPE</text>
+<text x="165.00" y="541.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">rotate Q and K</text>
+<rect x="330.00" y="479.00" width="250.00" height="84.00" rx="3" fill="#E9F1FC" stroke="#255C9C" stroke-width="2"/>
+<text x="455.00" y="514.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#255C9C">KV store</text>
+<text x="455.00" y="541.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">4 ECC slices</text>
+<rect x="620.00" y="479.00" width="250.00" height="84.00" rx="3" fill="#FFE9DA" stroke="#9D4A16" stroke-width="2"/>
+<text x="745.00" y="514.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#9D4A16">Score + EXP</text>
+<text x="745.00" y="541.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">causal mask</text>
+<rect x="910.00" y="479.00" width="250.00" height="84.00" rx="3" fill="#D9F1ED" stroke="#006E68" stroke-width="2"/>
+<text x="1035.00" y="514.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#006E68">Weighted V</text>
+<text x="1035.00" y="541.50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#102F46">context</text>
+<text x="174.00" y="611.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102F46">115</text>
+<text x="174.00" y="638.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">tiles</text>
+<text x="458.00" y="611.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102F46">44,160</text>
+<text x="458.00" y="638.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">commits</text>
+<text x="742.00" y="611.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102F46">640</text>
+<text x="742.00" y="638.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">attention rows</text>
+<text x="1026.00" y="611.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102F46">83,946</text>
+<text x="1026.00" y="638.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#38566B">busy cycles</text>
+</svg>

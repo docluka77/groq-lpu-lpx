@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc"><title id="title">Nine global routes under the same clock constraint</title><desc id="desc">Setup remains negative while hold moves through zero. Fixed scale within each column.</desc>
+<rect x="0.00" y="0.00" width="1200.00" height="720.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0.00" y="0.00" width="1200.00" height="7.00" rx="0" fill="#102F46" stroke="none" stroke-width="1"/>
+<text x="40.00" y="44.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#38566B">GROQ   /   LPU   ·   TSP   ·   LPX</text>
+<text x="1160.00" y="44.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">11     /     TIMING EXPERIMENTS</text>
+<text x="38.00" y="95.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" font-weight="700" fill="#102F46">Nine global routes under the same clock constraint</text>
+<path d="M40.00,117.00 L1160.00,117.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M40.00,663.00 L1160.00,663.00" fill="none" stroke="#BED0DC" stroke-width="1.4" stroke-dasharray="none"/>
+<text x="40.00" y="696.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#38566B">ASAP7    /    TT 0.70 V, 25 °C    ·    SS 0.63 V, 100 °C    ·    Propagated clocks</text>
+<text x="1160.00" y="696.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#38566B">INDEPENDENT IMPLEMENTATION</text>
+<text x="40.00" y="160.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#006E68">A    /    CORE SLACK IN ps</text>
+<text x="1160.00" y="160.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">Slew counts are combined across corners</text>
+<text x="340.00" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">TT setup</text>
+<text x="536.00" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">SS setup</text>
+<text x="732.00" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">TT hold</text>
+<text x="928.00" y="205.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">SS hold</text>
+<text x="1152.00" y="205.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#38566B">Slew</text>
+<rect x="40.00" y="219.00" width="1120.00" height="40.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="54.00" y="246.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Initial</text>
+<path d="M244.00,240.00 L321.00,240.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,229.00 L321.00,250.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,240.00 L258.49,240.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="258.48840884615385" cy="240" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="246.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1055.4</text>
+<path d="M440.00,240.00 L517.00,240.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,229.00 L517.00,250.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,240.00 L447.70,240.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="447.6978760833333" cy="240" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="246.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2160.1</text>
+<path d="M636.00,240.00 L713.00,240.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,229.00 L703.94,250.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,240.00 L661.33,240.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="661.3281625882353" cy="240" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="812.00" y="246.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-470.4</text>
+<path d="M832.00,240.00 L909.00,240.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,229.00 L899.94,250.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,240.00 L837.88,240.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="837.8839142352941" cy="240" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="246.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-685.0</text>
+<text x="1152.00" y="246.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">1,015</text>
+<rect x="40.00" y="261.00" width="1120.00" height="40.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="54.00" y="288.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Reset</text>
+<path d="M244.00,282.00 L321.00,282.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,271.00 L321.00,292.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,282.00 L258.54,282.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="258.54446484615386" cy="282" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="288.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1054.4</text>
+<path d="M440.00,282.00 L517.00,282.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,271.00 L517.00,292.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,282.00 L447.73,282.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="447.7327506666667" cy="282" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="288.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2159.0</text>
+<path d="M636.00,282.00 L713.00,282.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,271.00 L703.94,292.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,282.00 L662.14,282.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="662.1368075294117" cy="282" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="812.00" y="288.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-461.5</text>
+<path d="M832.00,282.00 L909.00,282.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,271.00 L899.94,292.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,282.00 L838.78,282.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="838.7785274117647" cy="282" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="288.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-675.2</text>
+<text x="1152.00" y="288.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">1,003</text>
+<rect x="40.00" y="303.00" width="1120.00" height="40.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="54.00" y="330.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Delay</text>
+<path d="M244.00,324.00 L321.00,324.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,313.00 L321.00,334.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,324.00 L249.18,324.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="249.17538915384617" cy="324" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="330.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1212.6</text>
+<path d="M440.00,324.00 L517.00,324.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,313.00 L517.00,334.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,324.00 L443.00,324.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="442.995617625" cy="324" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="330.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2306.6</text>
+<path d="M636.00,324.00 L713.00,324.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,313.00 L703.94,334.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,324.00 L695.96,324.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="695.9600630588235" cy="324" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="812.00" y="330.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-88.1</text>
+<path d="M832.00,324.00 L909.00,324.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,313.00 L899.94,334.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,324.00 L887.04,324.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="887.0367555294117" cy="324" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="330.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-142.5</text>
+<text x="1152.00" y="330.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">24</text>
+<rect x="40.00" y="345.00" width="1120.00" height="40.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="54.00" y="372.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Trim</text>
+<path d="M244.00,366.00 L321.00,366.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,355.00 L321.00,376.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,366.00 L254.00,366.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="254.00439676923077" cy="366" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="372.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1131.1</text>
+<path d="M440.00,366.00 L517.00,366.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,355.00 L517.00,376.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,366.00 L445.85,366.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="445.85151233333335" cy="366" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="372.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2217.6</text>
+<path d="M636.00,366.00 L713.00,366.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,355.00 L703.94,376.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,366.00 L702.57,366.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="702.5661014117647" cy="366" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="812.00" y="372.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-15.2</text>
+<path d="M832.00,366.00 L909.00,366.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,355.00 L899.94,376.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,366.00 L900.44,366.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="900.4444756470589" cy="366" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="372.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+5.6</text>
+<text x="1152.00" y="372.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">25</text>
+<rect x="40.00" y="387.00" width="1120.00" height="40.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="54.00" y="414.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Leaf</text>
+<path d="M244.00,408.00 L321.00,408.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,397.00 L321.00,418.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,408.00 L253.91,408.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="253.90811715384615" cy="408" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="414.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1132.7</text>
+<path d="M440.00,408.00 L517.00,408.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,397.00 L517.00,418.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,408.00 L445.80,408.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="445.803567" cy="408" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="414.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2219.1</text>
+<path d="M636.00,408.00 L713.00,408.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,397.00 L703.94,418.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,408.00 L706.34,408.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="706.3413208235294" cy="408" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="812.00" y="414.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+26.5</text>
+<path d="M832.00,408.00 L909.00,408.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,397.00 L899.94,418.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,408.00 L901.81,408.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="901.8128018823529" cy="408" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="414.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+20.7</text>
+<text x="1152.00" y="414.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">2</text>
+<rect x="40.00" y="429.00" width="1120.00" height="40.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="54.00" y="456.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Broad trim</text>
+<path d="M244.00,450.00 L321.00,450.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,439.00 L321.00,460.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,450.00 L253.11,450.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="253.10575346153846" cy="450" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="456.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1146.3</text>
+<path d="M440.00,450.00 L517.00,450.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,439.00 L517.00,460.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,450.00 L444.66,450.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="444.66144204166665" cy="450" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="456.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2254.7</text>
+<path d="M636.00,450.00 L713.00,450.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,439.00 L703.94,460.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,450.00 L706.13,450.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="706.1281938823529" cy="450" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="812.00" y="456.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+24.1</text>
+<path d="M832.00,450.00 L909.00,450.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,439.00 L899.94,460.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,450.00 L903.94,450.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="903.9372047058823" cy="450" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="456.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+44.1</text>
+<text x="1152.00" y="456.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">29</text>
+<rect x="40.00" y="471.00" width="1120.00" height="40.00" rx="0" fill="#D9F1ED" stroke="none" stroke-width="1"/>
+<text x="54.00" y="498.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#006E68">Two nets</text>
+<path d="M244.00,492.00 L321.00,492.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,481.00 L321.00,502.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,492.00 L253.63,492.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="253.63112446153846" cy="492" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="498.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">-1137.4</text>
+<path d="M440.00,492.00 L517.00,492.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,481.00 L517.00,502.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,492.00 L445.64,492.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="445.63715716666667" cy="492" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="498.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">-2224.3</text>
+<path d="M636.00,492.00 L713.00,492.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,481.00 L703.94,502.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,492.00 L706.18,492.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="706.1772202352942" cy="492" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="812.00" y="498.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">+24.7</text>
+<path d="M832.00,492.00 L909.00,492.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,481.00 L899.94,502.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,492.00 L902.77,492.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="902.7695314117647" cy="492" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="498.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">+31.2</text>
+<text x="1152.00" y="498.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">1</text>
+<rect x="40.00" y="513.00" width="1120.00" height="40.00" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="54.00" y="540.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">Four bits</text>
+<path d="M244.00,534.00 L321.00,534.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,523.00 L321.00,544.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,534.00 L254.20,534.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="254.19994715384615" cy="534" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="540.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1127.8</text>
+<path d="M440.00,534.00 L517.00,534.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,523.00 L517.00,544.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,534.00 L445.66,534.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="445.6647199583333" cy="534" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="540.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2223.4</text>
+<path d="M636.00,534.00 L713.00,534.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,523.00 L703.94,544.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,534.00 L706.30,534.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="706.3034458823529" cy="534" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="812.00" y="540.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+26.1</text>
+<path d="M832.00,534.00 L909.00,534.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,523.00 L899.94,544.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,534.00 L903.93,534.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="903.9290245882353" cy="534" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="540.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+44.0</text>
+<text x="1152.00" y="540.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">11</text>
+<rect x="40.00" y="555.00" width="1120.00" height="40.00" rx="0" fill="#F1F5F8" stroke="none" stroke-width="1"/>
+<text x="54.00" y="582.00" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">One net</text>
+<path d="M244.00,576.00 L321.00,576.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M321.00,565.00 L321.00,586.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M321.00,576.00 L251.59,576.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="251.59113976923078" cy="576" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="420.00" y="582.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-1171.8</text>
+<path d="M440.00,576.00 L517.00,576.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M517.00,565.00 L517.00,586.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M517.00,576.00 L444.38,576.00" fill="none" stroke="#A43734" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="444.38264108333334" cy="576" r="4.3" fill="#A43734" stroke="none" stroke-width="2"/>
+<text x="616.00" y="582.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">-2263.4</text>
+<path d="M636.00,576.00 L713.00,576.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M703.94,565.00 L703.94,586.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M703.94,576.00 L706.30,576.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="706.3034458823529" cy="576" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="812.00" y="582.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+26.1</text>
+<path d="M832.00,576.00 L909.00,576.00" fill="none" stroke="#BED0DC" stroke-width="2" stroke-dasharray="none"/>
+<path d="M899.94,565.00 L899.94,586.00" fill="none" stroke="#38566B" stroke-width="1.4" stroke-dasharray="none"/>
+<path d="M899.94,576.00 L903.93,576.00" fill="none" stroke="#006E68" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="903.9290245882353" cy="576" r="4.3" fill="#006E68" stroke="none" stroke-width="2"/>
+<text x="1008.00" y="582.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#102F46">+44.0</text>
+<text x="1152.00" y="582.00" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#102F46">25</text>
+<text x="600.00" y="635.00" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#38566B">Two nets has the fewest slew violations among routes that pass hold. All nine have zero overflow.</text>
+</svg>
