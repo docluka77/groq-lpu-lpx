@@ -2920,3 +2920,42 @@ reservation is optional to preserve the original experiment.
 OR_CPUS=38 OR_IMEM_TRUNKS=1 bash synth/dc_fm_openroad/run_native_imem_branch.sh \
     "$original_imem" "$closed_slot" "$prefetch_run" "$run/trunks"
 ```
+
+## Native LPU boundary specialization
+
+The [pin inventory](native_lpu_ports.json) is for the optional
+physical hierarchy derived from the rebound gate build. Each LPU is
+instantiated once in the eight-chip parent. We moved 33,079 tied
+input bits inside each LPU using their exact literals, retained the
+internal output nets and removed 33,057 output bits with no parent
+read. Port names alone would give a wrong result. In particular the
+parent reads west data [14335:14208], west valid [111] and east
+valid [112] from nets whose names end in `unused`.
+
+| Per LPU | Source | Physical interface |
+|---|---:|---:|
+| Inputs including clock and reset | 34,834 | 1,755 |
+| Outputs | 34,721 | 1,664 |
+| Total bits | 69,555 | 3,419 |
+| Total across eight sites | 556,440 | 27,352 |
+
+The independent checker starts with the original parent connections.
+It matches each retained source and width, every constant and each
+consumer slice against the generated boundary. It compares the
+original LPU bodies after declaration removal, all parent logic
+outside the eight pin lists and the rest of the netlist byte for byte.
+The 15,767,055 standard cells and 944 SRAMs are unchanged before
+physical tie insertion. The check rejects a shifted data bus, both
+wrong valid bits, a changed sleep tie and an added reader of a
+discarded bus. This is a structural check on the frozen map. The
+class.db proof and the program replay apply to the original RTL.
+The pin reduction gives no timing, area or routing result by itself.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+old="$run/rebound/groq_native_cluster.v"
+new="$run/partitioned/groq_native_cluster.v"
+python3 -B "$flow/native_lpu_ports.py" "$old" "$run/partitioned"
+python3 -B "$flow/native_lpu_ports_check.py" "$old" "$new"
+python3 -B "$flow/test_native_lpu_ports.py" "$old" "$new"
+```

@@ -1,0 +1,35 @@
+{
+  "all_sites": {
+    "constant": 264632,
+    "input": 14040,
+    "output": 12272,
+    "projected": 1040,
+    "unobserved": 264456
+  },
+  "check_cpu": 37,
+  "generation_cpu": 38,
+  "host": "rgsver/node02",
+  "input_bits": 1755,
+  "netlist_sha256": "629110ddcc3ff84c6fbe25a1d276d5700e40e8e2026f83b5fb115970ba2b1db4",
+  "output_bits": 1664,
+  "per_site": {
+    "constant": 33079,
+    "input": 1755,
+    "output": 1534,
+    "projected": 130,
+    "unobserved": 33057
+  },
+  "port_inventory_sha256": "ec72c4749d37f78d50fcbe6de13eba1328d06334ae54756ff2c3c0c3328096b6",
+  "rejected": [
+    "readback shift",
+    "east valid",
+    "west valid",
+    "tie value",
+    "new reader"
+  ],
+  "sites": 8,
+  "source_sha256": "c29bbce07dc263dfeac907ee544e227ec41c6285e1d265d610b37cbe1ff9d50c",
+  "unchanged_definitions": 173,
+  "unchanged_srams": 944,
+  "unchanged_standard_cells": 15767055
+}
