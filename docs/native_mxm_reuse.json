@@ -1,0 +1,60 @@
+{
+  "cluster_sha256": "c29bbce07dc263dfeac907ee544e227ec41c6285e1d265d610b37cbe1ff9d50c",
+  "physical_input_sha256": "1f0caf29a238729010613e93e85e27372cb9fe6d0b73c28bdabf6dc7be05fde4",
+  "swaps": {
+    "XNOR2x2": 480,
+    "OR3x1": 192,
+    "OAI21x1": 176,
+    "OA21x2": 16,
+    "NOR2x1": 16,
+    "MAJx3": 256,
+    "XOR2x2": 32
+  },
+  "renamed_wires": 1460,
+  "differing_cell_records": 4376,
+  "records": 346184,
+  "multipliers": 256,
+  "cells": 445256,
+  "byte_identical_bodies": 15,
+  "extra_body_after_logic_check": 1,
+  "timing_equivalence": false,
+  "host": "rgsver/node02",
+  "gate_replay": {
+    "netlist_sha256": "1f0caf29a238729010613e93e85e27372cb9fe6d0b73c28bdabf6dc7be05fde4",
+    "models": "native_cluster_rebind.json TT logic models",
+    "sources": {
+      "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+      "groq_mxm_slice.sv": "a62a8f470f2a8ec1e22f46320a805633603f69b0376d333fab1901cc09e4fe3e",
+      "tb_native_mxm.sv": "14123b769300b08c10e61a46fb4aa11d0ea64c570ea498e7de039d792f54e000"
+    },
+    "version": "X-2025.06-SP1_Full64",
+    "cycles": 320,
+    "valid": 180,
+    "checked_bits": 212160,
+    "negative": "activation bit 0, mode 0, cycle 18 detected",
+    "period_ns": 20,
+    "sdf": false,
+    "tfipc": 0,
+    "pctio_l": [
+      "accum_vec_o",
+      "active_bank_o",
+      "zero_skip_gate_mask_o"
+    ],
+    "lint": {
+      "PCTIO-L": 3
+    },
+    "logs_sha256": {
+      "compile.log": "8cc8714e17a51e2f6dc9c5ef294118062c46069e4915cac1489e5369b8304fce",
+      "sim.log": "43b33fc02ab2551778d75edc862b8918705bbe10529af733e78708721292f05a",
+      "negative.log": "768359c85428f9b5cbcb2f5784e18e52c3778b874f0bf8f064a9b0ecda7dc5bf"
+    }
+  },
+  "cpus": "38-39",
+  "gate_vm_limit_gib": 5,
+  "symmetry_vm_limit_gib": 4,
+  "symmetry_model_checks": {
+    "vectors": 64,
+    "pairs": 7,
+    "sim_sha256": "8e1275f8ec51097496086068880f292024afb65de1b3fcad61d71270d714c3e8"
+  }
+}

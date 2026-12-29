@@ -2782,3 +2782,51 @@ test -x simv_bound
 sha256sum --quiet -c inputs.sha256
 python3 -B "$flow/native_memory_link.py" "$PWD" "$ASAP7_PDK" groq_native_cluster.v
 ```
+
+## Native MXM implementation boundary
+
+We extracted the 445,256-cell 16 × 16 MXM from the
+[rebound cluster](native_cluster_rebind.json) on rgsver (node02).
+Each instance has 345,928 local standard cells and 256 instances of
+the same 388-cell signed multiplier. The 16 instances account for
+7,124,096 cells before physical changes.
+
+The [structural check and functional replay](native_mxm_reuse.json)
+cover three module definitions. Fourteen instances use the same
+definition. A fifteenth has an identical body after removing the
+module name. On chip 0 east, 4,376 cell records differ. Comparing
+345,928 local cells and 256 child instances resolves the difference
+with a permutation of 1,460 internal scalar wires and 1,168 input
+swaps on seven cell types. The checker preserves assignments, ports,
+pin names outside those swaps and instance multiplicities. VCS checked
+both input orders through all 64 four-state triples with the exact TT
+models. This permits reuse at the logic level. Swapped inputs may
+have different pin delays.
+
+VCS X-2025.06-SP1 compared the common mapped MXM against
+`groq_mxm_slice` for 320 clocks across the five precision codes 0–4.
+All 663 output bits matched on every cycle, including 180 valid
+cycles. This covers 212,160 comparisons with background writes, bank
+swaps, bubbles, zero gating, clear and accumulator preload. A separate
+activation corruption failed at mode 0, cycle 18. The reference is
+RTL. This checks gate fidelity, without independently evaluating
+floating-point accuracy. The functional clock was 20 ns without SDF.
+The compiler flagged three output ports with PCTIO-L
+(`active_bank_o`, `accum_vec_o` and `zero_skip_gate_mask_o`).
+This result covers the mapped input to OpenROAD. It gives no timing
+credit to the 16 sites in the parent.
+
+The extraction and OpenROAD launcher writes `mxm.v` before physical
+design. The following checks use that input, with a single VCS build
+worker and CPUs 38–39. The physical run uses CPUs 21 and 37 with
+an 11 GiB container limit and a 2 ns clock. All paths are absolute.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+cluster="$run/rebound/groq_native_cluster.v"
+OR_CPUS=21,37 bash "$flow/run_native_mxm.sh" "$cluster" "$run/mxm"
+export OR_CPUS=38-39
+bash "$flow/run_native_mxm_reuse.sh" "$cluster" "$run/mxm/mxm.v" "$run/reuse"
+bash "$flow/run_native_mxm_gate.sh" "$run/mxm/mxm.v" "$run/gate"
+python3 -B "$flow/native_mxm_gate_receipt.py" "$run/gate" "$run/mxm/mxm.v"
+```
