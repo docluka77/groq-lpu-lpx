@@ -1974,3 +1974,50 @@ OR_THREADS=1 bash synth/dc_fm_openroad/run_native_memory_grt.sh lmem \
 
 The compact floorplan and clock repair are opt-in. Existing flow entry
 points keep their previous settings.
+
+### Native memory select paths
+
+Two separate OpenROAD runs used a 2 ns clock and estimated global-route
+parasitics. Both used the same TT SRAM timing table at both standard-cell
+corners. The [route and replay records](native_memory_select.json) include
+the hashes of the experimental Tcl, mapped inputs, routed gates and logs.
+The shared launcher now selects the corresponding settings by profile.
+
+| Partition | SRAMs | Corner | Setup WNS (ps) | Nonpositive setup endpoints | Hold WNS (ps) |
+|---|---:|---|---:|---:|---:|
+| Specialized KV | 64 | TT | −310.23 | 329 | +57.63 |
+| Specialized KV | 64 | SS | −1,035.68 | 513 | +51.48 |
+| LPU MEM with local bank selects | 16 | TT | +272.67 | 0 | +45.86 |
+| LPU MEM with local bank selects | 16 | SS | −294.23 | 258 | +41.82 |
+
+Both runs reported zero overflow, nonpositive hold endpoints, max slew
+violations and max capacitance violations. All uncovered SRAM pins had
+individual low drivers. KV used 256 address pads and 192 write-data pads.
+LPU MEM used 16 and 48. No timing exceptions were added.
+
+The KV map fixes native-only controls before optimizing the memory array.
+The worst SS path runs from the bank select register to fault_o. The LPU
+MEM run starts from the balanced parity trees and duplicates 52 register
+and 52 inverter drivers. The largest select fanout fell from 289 to 9.
+The script collapses the copied names and checks the original pins and
+each clone including clock and reset. The worst remaining SS path runs
+from the SRAM wrapper through the read mux and ECC to stream_out_data[97].
+This experiment covers the 16-macro LPU MEM partition only.
+
+Default-delay VCS functional replay passed 512 KV rows in three passes
+(786,432 payload bits), 4,096 LPU MEM words (524,288 payload bits) and
+144 SECDED injections. Each flipped write failed at address zero as
+expected. The builds reported 3 and 89 TFIPC warnings, respectively.
+These replays have no SDF. Integration into the full physical hierarchy
+and full-chip timing remain open.
+
+```bash
+flow=synth/dc_fm_openroad
+OR_CPUS=38-43 OR_THREADS=6 OR_NATIVE_MEMORY=8g bash "$flow/run_native_memory_grt.sh" kv \
+    "$kv_map/kv.v" "$run/kv" specialized
+OR_CPUS=45-48 OR_THREADS=4 OR_NATIVE_MEMORY=7g bash "$flow/run_native_memory_grt.sh" lmem \
+    "$matrix/native_lmem/groq_native_lmem_mapped.v" "$run/lmem_local" replicas
+```
+
+Choose available CPU sets on the target host. The two recorded runs used
+rgsver (node02).

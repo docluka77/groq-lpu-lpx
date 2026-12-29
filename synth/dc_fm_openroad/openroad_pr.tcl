@@ -295,7 +295,7 @@ if {$tech eq "sg13"} {
     }
     set local_ecc 0
     if {[info exists ::env(OR_LOCAL_ECC)] && $top in {groq_native_lmem groq_native_lmem7w groq_native_kv}} {
-        set local_ecc [expr {$::env(OR_LOCAL_ECC) in {tree specialized}}]
+        set local_ecc [expr {$::env(OR_LOCAL_ECC) in {tree specialized replicas}}]
     }
     set imem_parent [expr {$top eq "groq_native_imem" &&
         [info exists ::env(OR_IMEM_PARENT)] && $::env(OR_IMEM_PARENT) eq "1"}]
@@ -474,7 +474,7 @@ if {$tech eq "sg13"} {
         # cells still need room for the hold buffers on the host pins.
         set gp_dens [expr {$top eq "groq_native_cluster" ? 0.40 : 0.06}]
         if {$local_ecc} {
-            set gp_dens [expr {$::env(OR_LOCAL_ECC) eq "specialized" ? 0.10 : 0.14}]
+            set gp_dens [expr {$top eq "groq_native_kv" ? 0.10 : 0.14}]
         }
         puts "ASAP7_SRAM_FLOORPLAN macros=$n_mac die_w=$die_w die_h=$die_h"
         write_db $work/macro_floorplan.odb
@@ -707,12 +707,16 @@ if {$tech eq "sg13"} {
     if {$top eq "groq_native_slot"} {
         source /repo/synth/dc_fm_openroad/native_slot_repair.tcl
     } elseif {$local_ecc} {
-        repair_timing -setup -max_passes 2 -repair_tns 50 -skip_buffer_removal
+        set replicas [expr {$::env(OR_LOCAL_ECC) eq "replicas"}]
+        set setup_pct [expr {$replicas ? 15 : 50}]
+        set slew_pct [expr {$replicas ? 35 : 28}]
+        set hold_ps [expr {$replicas ? 60 : 95}]
+        repair_timing -setup -max_passes 2 -repair_tns $setup_pct -skip_buffer_removal
         estimate_parasitics -placement
-        repair_design -max_wire_length 120 -slew_margin 28 -cap_margin 15
+        repair_design -max_wire_length 120 -slew_margin $slew_pct -cap_margin 15
         detailed_placement
         estimate_parasitics -placement
-        repair_timing -hold -hold_margin 95 -max_buffer_percent 95
+        repair_timing -hold -hold_margin $hold_ps -max_buffer_percent 95
         detailed_placement
         check_placement
     } else {
