@@ -2089,8 +2089,8 @@ ports. Shared cell definitions may appear in more than one tier.
 This checks the structural links of the preserved DC implementations and
 newly synthesized IMEM. The new [IMEM equivalence proof](native_prefetch_lec.json)
 covers 29,580 points. Replacing the IMEM changes the outer boundary of
-the older full hierarchy proof. The DC checks cannot establish a new
-outer equivalence result. A separate older LPU experiment (lpu27) also
+the older full hierarchy proof. The [subsequent Formality run](#registered-fetch-cluster-equivalence)
+checks the new outer logic. A separate older LPU experiment (lpu27) also
 reached its 36-hour limit with 50,363 passing, 820 unverified and zero
 failing or aborted points. That diagnostic used a different proof setup
 from the archived [guided LPU proof](native_lpu_guided.json).
@@ -2454,16 +2454,18 @@ new passing report.
 | Registered fetch and issue cells | +1,217 |
 | New original pairs | 87,110 |
 | Arithmetic operator and matrix word cut sources | 6,144 + 1,024 |
-| Expected total for the new run | 94,278 |
+| Initial count before accounting for unused issue bits | 94,278 |
+| Unconsumed issue registers with only local feedback | −852 |
+| Integrated compare points | 93,426 |
 
-The 87,110 original pairs include 70,201 black-box pins, 16,714 cells
+The initial 87,110 original pairs include 70,201 black-box pins, 16,714 cells
 and 195 ports. The new IMEM keeps the 32 page flops and the 27,136
 memory input pins. Every cut source requires its own passing pair.
 The checker reproduced the prior 93,933-point result from archived
 reports, rejected that report against the new population and rejected
 a single changed register name even with the old count intact. These
-are checker tests. The new expected count alone establishes no
-equivalence result. The proof uses class.db and SRAM contracts.
+are checker tests. The [completed proof](#registered-fetch-cluster-equivalence) also
+checks which standalone outputs are observed by the cluster. The proof uses class.db and SRAM contracts.
 
 ```bash
 flow="$REPO/synth/dc_fm_openroad"
@@ -2654,3 +2656,62 @@ bash "$flow/run_native_views_2ns.sh" "$run/mem_2ns/native_lmem" \
 
 Omitting the final period argument on the first two commands retains
 the earlier 2.25 ns operating point.
+
+## Registered fetch cluster equivalence
+
+**Formality X-2025.06 returned Verification SUCCEEDED for the integrated
+outer logic.** The [hierarchy receipt](native_prefetch_hierarchy.json)
+binds the new outer proof to the 1,607-definition DC class.db assembly.
+The proof uses the one-cycle KV schedule. A separate check regenerated
+the archived ten-boundary receipt from the original reports and gates.
+The new proof replaces its outer entry. The nine lower boundaries use
+the previously verified implementations. The [DMA check](native_dma_replay.json)
+covers the retained DMA partition. No point counts are added across
+overlapping scopes.
+
+| New outer comparison | Passed |
+| --- | ---: |
+| DFF plus DFF0 | 11,254 + 4,608 |
+| Black-box inputs | 70,201 |
+| Output ports | 195 |
+| Arithmetic operator and matrix writeback sources | 6,144 + 1,024 |
+| Total | **93,426** |
+
+There were zero failed, aborted, unverified or unmatched compare points.
+The run selected no subset and had no user exclusions. Formality
+separately reported 1,040 constant registers outside comparison and
+56 unmatched unread reference points. The 944 SRAM instances use
+black-box contracts. This result covers hierarchical RTL to DC logic.
+It does not prove SRAM internals or equivalence of ASAP7 gate ECOs.
+
+### Why the standalone and integrated counts differ
+
+The [visibility check](../synth/dc_fm_openroad/native_prefetch_visibility.py)
+expands all 1,152 bits at the DC parent connection, including 16 trace
+bits. The parent reads 140 bits. The ICU uses 180 bits for control and
+drain, of which 20 are shared with the parent. That leaves 300 observed
+bits and 852 unconsumed issue registers. For each unconsumed register
+the checker verifies a unique open wire in the parent and the DC
+register's local hold feedback and gated slot output. These bits remain
+covered by the separate 29,580-point IMEM proof. No don't-verify
+directives were introduced. The SVF changed the reference instance
+names to match the gate names. The audit checks 769 instances per
+side before and after this change and every final point pair.
+
+### Run conditions and replay
+
+The rgsver run used CPU 37, one worker and a 25 GiB virtual memory
+limit. Formality reported 20,955 MB peak, 13,991.8 CPU seconds and
+14,595 seconds elapsed. SVF processing accepted 1,684 directives and
+rejected 294. The first match hit FM-523 and saved a session, with
+SVF checksum warnings. The same process continued into verify, reused
+the processed SVF and reached 100% with 93,426 passing points. The
+final reports and the input manifests were checked again after exit.
+To reproduce, use the [original composition check](#hierarchical-logic-equivalence)
+to generate `base_proof.json`, then follow the [new outer run](#outer-comparison-inventory-for-the-registered-fetch-pipeline).
+
+```bash
+python3 -B "$flow/native_prefetch_visibility.py" "$run/outer/outer.v"
+python3 -B "$flow/native_prefetch_hierarchy.py" "$run/base_proof.json" \
+    "$old_outer" "$linked_tiers" "$imem_dc" "$run/outer"
+```

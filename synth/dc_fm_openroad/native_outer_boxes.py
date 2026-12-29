@@ -37,7 +37,7 @@ def imem_dc_name(name):
     return name
 
 
-def check(text, *, prefetch=False):
+def check(text, *, prefetch=False, after_svf=False):
     paths = expected()
     groups = re.findall(r"^(\S[^\n]*)\n\s*Instances : (\d+)(?: of (\d+))?", text, re.M)
     counts = Counter((" ".join(k.split()), int(n), int(t or 0)) for k, n, t in groups if int(n))
@@ -51,7 +51,7 @@ def check(text, *, prefetch=False):
         match = re.fullmatch(r" +([ri]):/WORK/groq_native_cluster/(\S+) *", line)
         if match:
             instances[match[1], label, match[2]] += 1
-    target = Counter((s, k, imem_dc_name(v) if prefetch and s == "i" else v)
+    target = Counter((s, k, imem_dc_name(v) if prefetch and (s == "i" or after_svf) else v)
                      for s in "ri" for k, names in paths.items() for v in names)
     if len(target) != 1538 or instances != target:
         raise ValueError("wrong instance binding or duplicate path")

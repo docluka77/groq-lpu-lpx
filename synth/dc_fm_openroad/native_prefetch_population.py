@@ -9,6 +9,7 @@ from native_arithmetic import KIND, PAIR, TOP, operators, script, verify_populat
 from native_bank_receipt import require, digest
 from native_hierarchy_proof import receipt
 from native_outer_boxes import imem_dc_name
+from native_prefetch_visibility import unused
 
 PREFIX = TOP+"/imem/"
 
@@ -66,9 +67,18 @@ def dc_names(expected):
 
 def check(prior,path):
     expected=population(prior,path)
-    data=verify_population(path,expected,implementation=dc_names(expected))
-    require(data["outer_proven"] and data["counts"]["Passing"]==94278 and
+    # The SVF change_names guide renames the reference as well. Each
+    # post-guide pair must still match bit for bit and name for name.
+    names=dc_names(expected)
+    dead=unused(path/"outer.v")
+    require(len(dead)==852 and all(expected[r]=="cell" for r in dead),"unused issue registers")
+    guided={names[ref]:kind for ref,kind in expected.items() if ref not in dead}
+    require(len(guided)==86258,"integrated reference")
+    data=verify_population(path,guided,prefetch=True)
+    require(data["outer_proven"] and data["counts"]["Passing"]==93426 and
             data["cuts"]==7168 and data["missing_original"]==0, "incomplete proof")
+    data["unused_issue_cells"]=len(dead)
+    data["standalone_imem_passing"]=receipt("prefetch_lec")["passing"]
     return data
 
 
