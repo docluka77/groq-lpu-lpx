@@ -2,7 +2,10 @@ set work /work
 set pdk /asap7
 set top $::env(OR_TOP)
 set tech asap7
-set period 2.25
+set ps 2250
+if {[info exists ::env(OR_VIEW_PS)]} {set ps $::env(OR_VIEW_PS)}
+if {$ps ni {2000 2250}} {error "unsupported period"}
+set period [format %.2f [expr {$ps/1000.0}]]
 set_thread_count 2
 define_corners tt ss
 foreach corner {tt ss} {
@@ -34,7 +37,7 @@ set_routing_layers -signal M2-M7 -clock M4-M7
 set_global_routing_layer_adjustment M2-M7 0.25
 set_propagated_clock [all_clocks]
 check_placement
-puts "NATIVE_CHECKPOINT Recheck at 2250 ps with unchanged 200 ps IO delays and frozen placement"
+puts "NATIVE_CHECKPOINT Recheck at $ps ps with unchanged 200 ps IO delays and frozen placement"
 global_route -guide_file $work/route.guide -congestion_iterations 40 -allow_congestion -verbose
 estimate_parasitics -global_routing
 write_abstract_lef $work/$top.lef

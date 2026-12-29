@@ -48,7 +48,7 @@ def parse(path, layout):
 def check(run):
     route = json.loads((run/"route.json").read_text())
     top = route["top"]
-    require(route["period_ns"] == 2.25 and
+    require(route["period_ns"] in (2.00,2.25) and
             all(p["slack_ps"] > 0 and not p["nonpositive_paths"] for p in route["paths"].values()) and
             not any(route["overflow"]) and not any(route["electrical"].values()), "GRT failure")
     layout = {}
@@ -63,7 +63,7 @@ def check(run):
         require(layout.pop(pin) == "inout", pin)
     sdc = (run/"global.sdc").read_text()
     require("set_case_analysis 1 [get_ports {rst_n}]" in sdc and
-            "create_clock -name core -period 2250.0000" in sdc, "clock/reset drift")
+            ("create_clock -name core -period %.4f " % (route["period_ns"]*1000)) in sdc, "clock/reset drift")
     for direction in ("input", "output"):
         ports = {k for k in layout if layout[k] == direction} - {"clk", "rst_n"}
         matches = re.findall(r"^set_"+direction+r"_delay 200\.0000 .*get_ports \{(\S+)\}\]", sdc, re.M)

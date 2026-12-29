@@ -2619,3 +2619,38 @@ bash "$flow/run_native_lmem_group.sh" "$run/launch/native_lmem" "$run/east" east
 python3 -B "$flow/native_lmem_receipt.py" "$run/launch/native_lmem" \
     "$run/east/native_lmem" "$run/east/gate" east
 ```
+
+## Reusable block views at 2 ns
+
+A fresh OpenROAD process read [three abstract LEFs and six Liberty models](native_views_2ns.json)
+together with the ASAP7 technology LEF. The import completed without
+warnings or errors. Signal names and directions, constraints and timing
+arc sets were checked before import. Clock and signal pin counts below
+exclude VDD and VSS.
+
+| Definition | Inputs | Outputs | Setup / hold pairs | Combinational arcs | Clock-to-output arcs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LPU MEM | 594 | 152 | 447 | 10,236 | 151 |
+| Two-cycle KV | 525 | 514 | 523 | 2 | 514 |
+| 16 × 512-bit register file | 537 | 512 | 532 | 2,048 | 512 |
+
+The two memory views were rerouted from frozen placements with the
+original 2,000 ps clock and 200 ps I/O delays. Their final Verilog
+exports were byte-identical to the gate-tested exports. The four
+reported slacks per block were also identical. The SS setup margins
+are +3.7707 ps for LPU MEM and +10.9442 ps for two-cycle KV.
+The views use the same TT SRAM timing at both standard cell corners.
+The two-cycle KV view requires its matching schedule. Reading the
+abstracts together does not bind them to a parent. There is no PDN,
+post-detail-route extraction or inter-block STA in this test.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+bash "$flow/run_native_memory_view.sh" "$run/east/native_lmem" "$run/mem_2ns" 2000
+bash "$flow/run_native_memory_view.sh" "$kv_group/native_kv" "$run/kv_2ns" 2000
+bash "$flow/run_native_views_2ns.sh" "$run/mem_2ns/native_lmem" \
+    "$run/kv_2ns/native_kv" "$run/repaired" "$run/reload"
+```
+
+Omitting the final period argument on the first two commands retains
+the earlier 2.25 ns operating point.
