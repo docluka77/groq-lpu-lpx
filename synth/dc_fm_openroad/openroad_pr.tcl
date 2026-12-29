@@ -293,6 +293,10 @@ if {$tech eq "sg13"} {
             read_liberty -corner ss $pdk/lib_unpacked/fakeram7_2048x39.lib
         }
     }
+    set local_ecc 0
+    if {[info exists ::env(OR_LOCAL_ECC)] && $top in {groq_native_lmem groq_native_lmem7w groq_native_kv}} {
+        set local_ecc [expr {$::env(OR_LOCAL_ECC) in {tree specialized}}]
+    }
     set imem_parent [expr {$top eq "groq_native_imem" &&
         [info exists ::env(OR_IMEM_PARENT)] && $::env(OR_IMEM_PARENT) eq "1"}]
     if {$imem_parent} {
@@ -385,6 +389,14 @@ if {$tech eq "sg13"} {
         }
         set compact [expr {$top eq "groq_native_imem" &&
             [info exists ::env(OR_STABLE_GPL)] && $::env(OR_STABLE_GPL) eq "1"}]
+        if {$local_ecc} {
+            set pitch_x 27.00
+            set pitch_y 181.44
+            set margin 13.50
+            set cols [expr {$n_mac==16?8:16}]
+            set rows [expr {$n_mac/$cols}]
+            set ecc_sites {}
+        }
         if {$imem_parent} {
             if {$compact} {error "OR_STABLE_GPL targets the 512-macro flat floorplan"}
             set pitch_x 918.00
@@ -430,6 +442,17 @@ if {$tech eq "sg13"} {
                 dict set cfg_sites $col,$row $name
                 set x [expr {$margin+$col*$pitch_x+3.24}]
                 set y [expr {$margin+$row*$pitch_y+7.29}]
+            } elseif {$local_ecc} {
+                set key [string map [list "\\" ""] $name]
+                if {![regexp {gen_banks\[([0-3])\]\.gen_sub_macro\[([0-1])\]\.u_sram_macro[./]gen_asap7_word\.u_asap7_ram_(hi|lo)$} $key _ bank half word]} {error "bad macro $name"}
+                set stripe 0
+                if {$n_mac==64 && ![regexp {stripe\[([0-3])\]} $key _ stripe]} {error "missing stripe"}
+                set col [expr {8*($stripe%2)+4*$half+2*($word eq "hi")+($bank%2)}]
+                set row [expr {2*($stripe/2)+($bank/2)}]
+                if {[dict exists $ecc_sites $col,$row]} {error "duplicate ECC site"}
+                dict set ecc_sites $col,$row $name
+                set x [expr {$margin+$col*$pitch_x+3.24}]
+                set y [expr {$margin+$row*$pitch_y+7.29}]
             } elseif {$compact} {
                 set key [string map [list "\\" ""] $name]
                 if {![regexp {^banks\[([0-7])\]\.bank[./]hard\.depth\[([0-9]+)\]\.width\[([0-3])\]\.ram$} $key _ bank page lane] ||
@@ -450,6 +473,9 @@ if {$tech eq "sg13"} {
         # Avoid a million-bin grid on sparse macro blocks. The standard
         # cells still need room for the hold buffers on the host pins.
         set gp_dens [expr {$top eq "groq_native_cluster" ? 0.40 : 0.06}]
+        if {$local_ecc} {
+            set gp_dens [expr {$::env(OR_LOCAL_ECC) eq "specialized" ? 0.10 : 0.14}]
+        }
         puts "ASAP7_SRAM_FLOORPLAN macros=$n_mac die_w=$die_w die_h=$die_h"
         write_db $work/macro_floorplan.odb
     } elseif {$has_sram} {
@@ -613,6 +639,10 @@ if {$tech eq "sg13"} {
             }
         }
     }
+    if {$local_ecc} {
+        set mid [expr {int($die_h/2)}]
+        set_io_pin_constraint -pin_names {clk} -region [format {left:%d-%d} [expr {$mid-3}] [expr {$mid+3}]]
+    }
     place_pins -hor_layers M4 -ver_layers M5
     if {$top eq "groq_native_imem" && $compact} {
         global_placement -density $gp_dens -bin_grid_count 128 -timing_driven \
@@ -641,6 +671,9 @@ if {$tech eq "sg13"} {
     }
     detailed_placement
     if {$top eq "groq_native_slot"} {
+        source /repo/synth/dc_fm_openroad/native_cfg_placement.tcl
+        native_cfg_clock
+    } elseif {$local_ecc} {
         source /repo/synth/dc_fm_openroad/native_cfg_placement.tcl
         native_cfg_clock
     } elseif {$cfg_paired} {
@@ -673,6 +706,15 @@ if {$tech eq "sg13"} {
     }
     if {$top eq "groq_native_slot"} {
         source /repo/synth/dc_fm_openroad/native_slot_repair.tcl
+    } elseif {$local_ecc} {
+        repair_timing -setup -max_passes 2 -repair_tns 50 -skip_buffer_removal
+        estimate_parasitics -placement
+        repair_design -max_wire_length 120 -slew_margin 28 -cap_margin 15
+        detailed_placement
+        estimate_parasitics -placement
+        repair_timing -hold -hold_margin 95 -max_buffer_percent 95
+        detailed_placement
+        check_placement
     } else {
         set repair_tns 25
         if {[info exists ::env(OR_REPAIR_TNS)]} { set repair_tns $::env(OR_REPAIR_TNS) }

@@ -1936,3 +1936,41 @@ eight tree sizes and is excluded from this result.
 ```bash
 bash synth/dc_fm_openroad/run_native_kv_specialize.sh "$run/kv_map"
 ```
+
+## Balanced LPU memory
+
+The [16-macro LPU MEM run](native_lmem_tree.json) uses a 243 × 389.88 µm
+floorplan, two rows of eight memories and a clock pin at mid-height.
+The mapped SECDED module grew from 603 to 804 XOR/XNOR cells. Its
+longest parity tree fell from 38 to 9 gates. All 80 cone endpoints have
+the same input multiplicities and inversion parity. A second generation
+matched the input to OpenROAD byte for byte.
+
+| 2 ns, global route RC | Setup WNS (ps) | Hold WNS (ps) | Nonpositive setup / hold paths |
+|---|---:|---:|---:|
+| TT | +67.1491 | +66.9819 | 0 / 0 |
+| SS | −591.2284 | +66.8313 | 233 / 0 |
+
+Both standard-cell corners use the same predictive SRAM timing table.
+Global-route overflow was 0/0/0. Seven slew violations and zero
+capacitance violations remain. The largest slew miss is 2.22 ps.
+All 64 raw timing coverage warnings were traced to distinct low ties
+on 16 unused address bits and 48 padded write bits. No exceptions
+were added. SS setup is limited by bank selection through error
+correction to the output. This measurement covers one extracted
+`groq_native_lmem` configuration, excluding the separate `lmem7w` view.
+
+VCS checked all 4,096 words (524,288 payload bits) and 144 single-bit
+injections with the routed gates and caught a flipped write at row 0.
+The gate compilation logged 102 TFIPC warnings. This replay has no SDF.
+The run used a single OpenROAD thread. Its affinity moved from CPU 21
+to 32–35 and then 44 as other server jobs started. Timing data uses
+estimated wire parasitics. Rerun with the original extracted map.
+
+```bash
+OR_THREADS=1 bash synth/dc_fm_openroad/run_native_memory_grt.sh lmem \
+    "$matrix/native_lmem/groq_native_lmem_mapped.v" "$run/lmem" tree
+```
+
+The compact floorplan and clock repair are opt-in. Existing flow entry
+points keep their previous settings.

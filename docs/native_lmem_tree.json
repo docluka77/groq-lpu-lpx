@@ -1,0 +1,104 @@
+{
+  "top": "groq_native_lmem",
+  "tie_audit": null,
+  "backend": "v2.0-17598-ga008522d8",
+  "period_ns": 2.0,
+  "stage": "global routing with estimated parasitics",
+  "checkpoint": null,
+  "sram_timing": "same TT table for both standard cell corners",
+  "macros": 16,
+  "die_um": [
+    243.0,
+    389.88
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 407425,
+  "warnings": {
+    "RSZ-0062": 1,
+    "RSZ-0065": 2,
+    "STA-1212": 20
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": 67.1491,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "tt_hold": {
+      "slack_ps": 66.9819,
+      "status": "MET",
+      "nonpositive_paths": 0
+    },
+    "ss_setup": {
+      "slack_ps": -591.2284,
+      "status": "VIOLATED",
+      "nonpositive_paths": 233
+    },
+    "ss_hold": {
+      "slack_ps": 66.8313,
+      "status": "MET",
+      "nonpositive_paths": 0
+    }
+  },
+  "electrical": {
+    "max slew": 7,
+    "max capacitance": 0
+  },
+  "coverage_lines": 65,
+  "coverage_head": [
+    "Warning: There are 64 unconstrained endpoints.",
+    "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/addr_in[10]",
+    "  gen_banks[0].gen_sub_macro[0].u_sram_macro/gen_asap7_word.u_asap7_ram_hi/wd_in[33]"
+  ],
+  "sha256": {
+    "fakeram7_2048x39.lib": "0b9a2a001ec95b35d4a5f51d23300b0965320b640e145f8cd2d315fa5a4f003b",
+    "fakeram7_2048x39_ss.lib": "4489ee41d52fa5f51b335244e2747349ec8d4aa69f1e4d8339ab4be347a88d6e",
+    "fakeram7_2048x39.lef": "88dea920ee93fbb4bb030de351509b0e94923b0fd0d9b7cc9a5a4eabe2f2115d",
+    "groq_native_lmem_mapped.v": "249e32a501d090035f64052bda2486afabd40f9270c6fca0f7ee871dd6fda7c7",
+    "global.sdc": "bad1603fb4240737ccf483b7434b6932b951fc26c439100231913010148c48f1",
+    "global.odb": "037e7a2b3493eff9be9655d0f9aa8a1f5e2f5617bb228825234f95ec427d45c3",
+    "openroad.log": "6fdeb368f5256724ae9485ee7875e75514251d9c486d32b4caecd5c323de6719",
+    "routed_netlist.v": "afd798d31575cc6fd4dd430ddcd92085814a94120569f02ed9929a1628cc18c4",
+    "setup_coverage.rpt": "57189d1b924de10a15dc8aa390834c6c57811267779e8aad8c9814582ab99473",
+    "limits.rpt": "c3b5092950c7996d9a1fa7a4623fdef052263a5a123b129fe941168a78a51ad1"
+  },
+  "host": "rgsver / node02",
+  "threads": 1,
+  "cpuset_history": [
+    "21",
+    "32-35",
+    "44"
+  ],
+  "vcs_cpu": 44,
+  "vcs": "X-2025.06-SP1_Full64",
+  "gate_test": {
+    "words": 4096,
+    "bits": 524288,
+    "secded": 144,
+    "flipped_write_caught": true,
+    "sdf": false,
+    "TFIPC": 102
+  },
+  "constants": {
+    "low_pins": 64,
+    "high_padding": 48,
+    "address_padding": 16,
+    "unclassified": 0,
+    "pin_driver_sha256": "6f2ffe09b44036946d6bc871e49660bef8ee15c2de43145d6e9677ef147c0858",
+    "routed_sha256": "afd798d31575cc6fd4dd430ddcd92085814a94120569f02ed9929a1628cc18c4"
+  },
+  "tree": {
+    "boundaries": 80,
+    "old_cells": 603,
+    "new_cells": 804,
+    "old_max_xor_depth": 38,
+    "new_max_xor_depth": 9,
+    "source": "877366b2a6b345ca44383ae86a1fab5f3e319ea5cd1614ddd4a79cae80d02881",
+    "result": "249e32a501d090035f64052bda2486afabd40f9270c6fca0f7ee871dd6fda7c7"
+  },
+  "routed_gate_test_sha256": "baa5c7d6d268de610a7a2c8b6d604e9e12f5a2c0eb0fc78de44d8c9ff9c5e316"
+}
