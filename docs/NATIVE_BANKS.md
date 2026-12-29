@@ -1520,3 +1520,51 @@ proof and records the inventory in `checked.json`.
 ```bash
 bash "$flow/run_native_lpu_increment.sh" "$RUN/increment" "$RUN/cuts" "$RUN/inventory"
 ```
+
+## Frozen server regression
+
+VCS X-2025.06-SP1 Full64 and UVM 1.2 ran all **48 suites** from
+`9d0a1884aeca5e5c37eabda821c6b3fbcbeae5ba` on rgsver (node02).
+The [160 case records](../uvm_tb/vcs/snapshot_9d0a188.json) cover 137
+passes and 23 expected failures with named diagnostics. They identify
+the accepted run directory and SHA-256 of each simulation log.
+The [build and retry evidence](native_vcs_rgsver.json) includes the
+compile logs' digests, model and external input hashes, and the original
+timeout evidence. The 472 tracked design, software and bench files
+remained unchanged through `33886a0`. Later changes to the DMA and
+dot-product RTL are outside this snapshot.
+
+The initial run completed 46 suites successfully and returned nonzero.
+The host timeout expired for seed 9262 at 2,400 s and seed 9203 at
+600 s. A separate source copy changed only the two timeout files to
+14,400 s. All three turbo_pool64 and four turbo_pool cases passed
+there. All 70 and 22 generated hex files respectively matched the
+originals by name and SHA-256. Both full-suite replacements are counted
+once. The initial run used CPU 20 and the retries CPU 21, each with
+one worker, single-threaded libraries, a 10 GiB process limit and no GPU.
+The 48 accepted builds reported 28 TFIPC warnings and one PCWM-W
+warning (the five-bit beat into the six-bit local row port of
+`groq_decode_batch`). The native layer build had neither warning.
+
+* The [native regression](native_layer_measured.json) matched the
+  independent integer reference on 124,864 values in each of seeds
+  9710, 9711 and 9712. Each 1,856-record trace also matched the
+  corresponding legacy, ASAP7 and IHP runs byte for byte. The four
+  linked layer suites passed eight positive tests and five named
+  negative tests.
+* In the separate tail_long bench 8,192 requests retired in 512
+  batches with 45,252,608 checks over 11,131,083 cycles. The network
+  stories_decode_stream bench accepted and retired 284 requests with
+  1,568,816 checks over 20,056,256 cycles. These bench counters do
+  not measure throughput of the native VLIW program.
+
+The existing auditor accepts the snapshot as a run index. Run it on
+the original log tree, retaining both initial and recovery directories.
+Compare the regenerated record with the snapshot byte for byte.
+
+```bash
+snapshot=uvm_tb/vcs/snapshot_9d0a188.json
+python3 -B uvm_tb/vcs/audit_snapshot.py "$archive" "$snapshot" > "$check/replayed.json"
+cmp "$snapshot" "$check/replayed.json"
+python3 -B uvm_tb/vcs/native_layer/verify_regression.py "$archive/runs/"{q12_pipeline,linear_vliw,full_layer_vliw,native_layer}
+```
