@@ -115,6 +115,10 @@ def mapped_sram_count(path, top, leaf="fakeram7_2048x39"):
 
 def record(root, platform, *, slot_parent=False):
     text = (root/"openroad.log").read_text()
+    # GRT can report zero overflow yet skip a pin when the minimum layer
+    # excludes its access track. The subsequent RC and slew are incomplete.
+    require("[WARNING GRT-0026]" not in text and "Missing route to pin" not in text,
+            "missing pin route in "+str(root))
     top = single(r"^OPENROAD_DONE top=(\w+) tech=asap7$", text)
     n, w, h = single(r"^ASAP7_SRAM_FLOORPLAN macros=(\d+) die_w=([.\d]+) die_h=([.\d]+)$", text)
     if slot_parent:

@@ -1,0 +1,10 @@
+{
+  "accepted": "6f3d8b8a25b8077d2b79c3c8a734de77c4b0db76200dc2ef0ad640e7a4ed5a99",
+  "rejected": [
+    {
+      "log_sha256": "dd2b4817bad72c2da33e58afa5d3e922546a4766b5bdb4ad95dbc74553aac69a",
+      "printed_pin_warnings": 1000,
+      "suppressed": true
+    }
+  ]
+}

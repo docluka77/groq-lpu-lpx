@@ -2862,3 +2862,28 @@ test -x simv_bound
 sha256sum --quiet -c inputs.sha256
 python3 -B "$flow/native_cluster_coercions.py" "$PWD" "$ASAP7_PDK" groq_native_cluster.v
 ```
+
+## Missing pin routes invalidate timing
+
+A routing sensitivity run on the registered IMEM parent raised the
+minimum signal layer to M6 and used M8–M9 for clocks. OpenROAD
+v2.0-17598-ga008522d8 on node02 reported zero global routing overflow
+and an empty electrical violation file. It also printed 1,000
+GRT-0026 messages before suppressing additional missing pin warnings.
+The warnings concern routes to cell pins. Repeated messages can
+refer to the same pin. These parasitics cannot establish timing or
+electrical compliance, so all slack and limit figures from that run
+are excluded.
+
+The [regression](native_missing_routes.json) used one CPU (38) and a
+10 GiB limit for the rejected route. The native SRAM report reader
+now rejects a missing pin route even if the tool completed. It still
+reproduces the accepted clock branch report with its negative slacks
+and 2,661 slew violations. The original gate export matches both run
+directories byte for byte. Identical gates alone cannot validate the
+route.
+
+```bash
+python3 -B "$flow/test_native_missing_routes.py" "$ASAP7_PDK" \
+    "$branch/route" "$disconnected/route"
+```
