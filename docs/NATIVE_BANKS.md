@@ -3098,3 +3098,38 @@ python3 -B -u uvm_tb/vcs/run.py --out "$compat_run" --jobs 1 \
 python3 -B synth/dc_fm_openroad/native_asap7_matrix.py \
     "$native_run" "$compat_run" "$model"
 ```
+
+## Native cluster parent floorplan
+
+OpenROAD imported the **complete parent** with 508 top-level terminals
+and all 69 physical blocks in one database. The [audited export](native_cluster_floorplan.json)
+includes each block's instance name and bounding box in nm, the exact
+parent cell inventory, all input hashes and database and netlist hashes.
+This is the default one-cycle KV configuration.
+
+- The physical cut retains 2,287,340 standard cells outside the blocks.
+  Replacing Verilog constants added 34,495 TIEHI and 13,464 TIELO cells.
+  The exported 2,335,299 parent cells match the predicted master counts
+  and have no detached scalar pins against the TT model declarations.
+- All 86,494 signal terminals have a net in OpenDB. All 69 locked boxes
+  are inside the core and none overlap. The 4,320 × 3,726 µm outline
+  deliberately reserves space between the two columns of LPUs for the
+  other blocks. Neither available routing capacity nor clock reach has
+  been established.
+- This run loaded TT and SS standard-cell libraries and only geometry
+  for the 13 block masters. OpenROAD reported 13 ORD-2011 missing timing
+  models and 20 STA-1212 library warnings. No top-level setup, hold,
+  electrical, power or routing verdict is available. Standard-cell
+  placement, CTS, routing and cross-boundary timing remain open.
+  The 944 underlying predictive SRAMs are accounted for in the source
+  hierarchy. They are not individually placed at this parent level.
+
+The import ran on CPUs 38–39 in a 16 GiB container. Reuse `net` and
+`views` from the physical interface example.
+
+```bash
+OR_CPUS=38-39 bash "$flow/run_native_cluster_floorplan.sh" \
+    "$net" "$run/parent" "${views[@]}"
+python3 -B "$flow/native_cluster_floorplan_audit.py" \
+    "$run/parent" "$net" "$ASAP7_PDK" > "$run/parent/audited.json"
+```
