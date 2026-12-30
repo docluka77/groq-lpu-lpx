@@ -3366,7 +3366,7 @@ same simulator logs.
 The second stage is opt-in. Neither the default DC/Formality evidence
 nor the LPU 1 placement and routing results apply to this change.
 No clock improvement is claimed. The two-cycle KV trial was not
-combined with this VXM trial.
+combined in this column. See the [joint replay](#joint-vxm-and-kv-pipeline-replay) below.
 
 Use an external fresh directory. Set `base_linear` to the default
 ASAP7 `linear_vliw` suite directory containing `linear.hex` and `simv`.
@@ -3389,4 +3389,49 @@ bash "$profile/mismatch.sh" "$base_linear" \
     "$run/vxm_linear_vliw/linear_vliw" "$run/cross"
 python3 -B "$profile/audit.py" "$run/vxm_src" "$run/vxm_linear_vliw" \
     "$run/vxm_native_layer" "$run/cross" "$model"
+```
+
+## Joint VXM and KV pipeline replay
+
+The [combined RTL replay](native_vxm_kv.json) uses both optional
+profiles in the same VCS simulation. The outer 144-bit programs match
+the two-cycle KV images exactly. The eight-slot matrix kernel matches
+the two-stage VXM program. The generator checks the two source manifests
+for overlap and verifies all 13 changed files against their respective
+single-profile hashes.
+
+| Busy cycles | Default | KV only | VXM only | Both |
+|---|---:|---:|---:|---:|
+| 9710 full | 83,750 | 84,390 | 83,771 | 84,411 |
+| 9711 split 15 + 1 | 145,536 | 146,176 | 145,556 | 146,196 |
+| 9712 alternate | 83,750 | 84,390 | 83,771 | 84,411 |
+
+Each column independently matched the same three fixed-point reference
+traces, **374,592 values per configuration**. The matrix issue and commit
+counts, KV transactions and output IDs agree. Priming one KV read per
+head adds 640 cycles at both VXM latencies. The sink deasserts ready every
+fifth cycle. In 9711 the two-stage VXM shifted the response phase, with
+63 stalls versus 64 for the one-stage VXM. The first comparison flagged
+this difference. The audit now pairs the two runs with each VXM latency
+when checking stalls and still checks the data traces across all four.
+
+VCS X-2025.06-SP1 with UVM 1.2 on rgsver/node02 rejected the two native
+faults and the same-bank GQA head substitution at PC 490. The eight
+program tests, Verilator -Wall and Yosys/slang front-end checks passed.
+The single-worker runs used CPUs 38–39. The joint profile is a functional
+result. It has no new full-cluster DC, Formality or physical timing result.
+
+```bash
+profile="$REPO/synth/dc_fm_openroad/vxm_pipe"
+model="$ASAP7_PDK/verilog/fakeram7_2048x39.v"
+python3 -B "$profile/combined.py" "$run/joint_src"
+cd "$run/joint_src"
+verilator --lint-only -Wall -j 1 --top-module groq_native_cluster \
+    -f uvm_tb/vcs/native_layer/dut.f >lint.log 2>&1
+yosys -m slang -p "read_slang --single-unit -j 1 --top groq_native_cluster --ast-compilation-only $(xargs <uvm_tb/vcs/native_layer/dut.f)" >slang.log 2>&1
+python3 -B uvm_tb/vcs/run.py --out "$run/joint" --jobs 1 \
+    --asap7-sram "$model" native_layer
+python3 -B uvm_tb/vcs/native_layer/test_program.py
+python3 -B "$profile/../kv_pipe/check_head.py" "$run/joint/native_layer" "$run/joint/corrupt"
+python3 -B "$profile/check_combined.py" "$run/joint_src" "$run/joint" "$model"
 ```

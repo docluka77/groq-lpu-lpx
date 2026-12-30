@@ -1,0 +1,202 @@
+{
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "jobs": 1,
+  "profile": "two-stage programmed VXM and two-cycle KV",
+  "manifest_sha256": "b762d18037a4374c4ac213b8735359054266517a9c0f150932e6690b06cf6d1f",
+  "tools": {
+    "vcs": "X-2025.06-SP1_Full64",
+    "uvm": "1.2",
+    "top": "groq_native_cluster",
+    "verilator": "Verilator 5.037 devel rev v5.036-117-gcfbcfd913",
+    "yosys": "0.53+81",
+    "sram_sha256": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+    "physical_image_sha256": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d",
+    "exact_fixed_point_values": 374592,
+    "tests": {
+      "9710": "PASS",
+      "9711": "PASS",
+      "9712": "PASS",
+      "9713": "EXPECTED_FAIL",
+      "9714": "EXPECTED_FAIL"
+    }
+  },
+  "negative_9715": {
+    "head": 1,
+    "bank": 0,
+    "pc": 490,
+    "log_sha256": "a3fe32ddb4951152c4799587f9ce1da311f04f4c0fd4344cde50e0789e414e38"
+  },
+  "busy_cycles": {
+    "9710": {
+      "default": 83750,
+      "kv": 84390,
+      "vxm": 83771,
+      "both": 84411
+    },
+    "9711": {
+      "default": 145536,
+      "kv": 146176,
+      "vxm": 145556,
+      "both": 146196
+    },
+    "9712": {
+      "default": 83750,
+      "kv": 84390,
+      "vxm": 83771,
+      "both": 84411
+    }
+  },
+  "native": {
+    "model": "Stories260K",
+    "vcs": "X-2025.06-SP1_Full64",
+    "image_sha256": {
+      "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
+      "linear.hex": "8c77d6ca173fc1522a61d68c923d0369ccd97e9753248f8f61db630376367cf4",
+      "full.hex": "3e0701410407d8c35fe319c601922ac33a01f82a815becd8921ca9ad6ec49ade",
+      "prefix.hex": "5b3d39325e59606bb72a561262fca59fb16d0d28a9a9a6094c000a55c860dc70",
+      "append.hex": "68cbccc31341f9a7816907510791d0f308d009908775a81d4dcc7432358c60c5",
+      "banked.hex": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d"
+    },
+    "tests": {
+      "9710": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19617,
+          "tiles": 115,
+          "heads": 640,
+          "issue": 44160,
+          "commit": 44160,
+          "words": 256,
+          "stalls": 64,
+          "busy": 84411,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          403,
+          407,
+          261,
+          378,
+          432,
+          383,
+          286,
+          261,
+          376,
+          298,
+          315,
+          421,
+          395,
+          317,
+          426
+        ],
+        "trace_sha256": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+        "exact_values": 124864,
+        "rejected_trace_mutations": [
+          "rope",
+          "cached_value",
+          "normalizer",
+          "gate_tail",
+          "up_tail",
+          "down",
+          "port"
+        ]
+      },
+      "9711": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19794,
+          "tiles": 230,
+          "heads": 640,
+          "issue": 88320,
+          "commit": 88320,
+          "words": 256,
+          "stalls": 63,
+          "busy": 146196,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          403,
+          407,
+          261,
+          378,
+          432,
+          383,
+          286,
+          261,
+          376,
+          298,
+          315,
+          421,
+          395,
+          317,
+          426
+        ],
+        "trace_sha256": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+        "exact_values": 124864,
+        "same_layer_metrics_as": "9710"
+      },
+      "9712": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19617,
+          "tiles": 115,
+          "heads": 640,
+          "issue": 44160,
+          "commit": 44160,
+          "words": 256,
+          "stalls": 64,
+          "busy": 84411,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          410,
+          447,
+          262,
+          423,
+          388,
+          268,
+          420,
+          327,
+          416,
+          400,
+          428,
+          286,
+          278,
+          347,
+          433
+        ],
+        "trace_sha256": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63",
+        "exact_values": 124864
+      },
+      "9713": {
+        "verdict": "EXPECTED_FAIL",
+        "fatal": "KV_HISTORY"
+      },
+      "9714": {
+        "verdict": "EXPECTED_FAIL",
+        "fatal": "NO_DENOM"
+      }
+    },
+    "numeric_baseline": "b13fb09",
+    "program_rows_and_writes": {
+      "full": [
+        19617,
+        98467
+      ],
+      "prefix": [
+        18102,
+        90860
+      ],
+      "append": [
+        1692,
+        8392
+      ]
+    }
+  }
+}
