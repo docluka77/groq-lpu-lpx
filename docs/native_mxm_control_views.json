@@ -1,0 +1,139 @@
+{
+  "top": "groq_native_mxm",
+  "backend": "v2.0-17598-ga008522d8",
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "openroad_limit_gib": 13,
+  "repair": "none after post-CTS checkpoint",
+  "stage": "one standalone global route with estimated parasitics",
+  "mapped_cells": 445256,
+  "multipliers": 256,
+  "period_ns": 2,
+  "die_side_um": 369.9,
+  "clock": {
+    "registers": 5557,
+    "macros": 0,
+    "buffers_on_clock_paths": 1621,
+    "depth_histogram": {
+      "11": 1,
+      "12": 5556
+    }
+  },
+  "warnings": {
+    "STA-1212": 20
+  },
+  "pins": {
+    "input": 920,
+    "output": 663
+  },
+  "wirelength_um": 2780536,
+  "routed_nets": 461044,
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "electrical": {
+    "max slew": 561,
+    "max capacitance": 0
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": -1722.2632,
+      "nonpositive_paths": 440,
+      "start": "prec_mode_i[0]",
+      "end": "_687478_",
+      "reported_starts_by_bus": {
+        "prec_mode_i": 100
+      }
+    },
+    "tt_hold": {
+      "slack_ps": -276.0893,
+      "nonpositive_paths": 2255,
+      "start": "accum_preload_data_i[60]",
+      "end": "_688112_",
+      "reported_starts_by_bus": {
+        "accum_preload_data_i": 100
+      }
+    },
+    "ss_setup": {
+      "slack_ps": -2885.1711,
+      "nonpositive_paths": 1144,
+      "start": "prec_mode_i[0]",
+      "end": "_687478_",
+      "reported_starts_by_bus": {
+        "prec_mode_i": 100
+      }
+    },
+    "ss_hold": {
+      "slack_ps": -468.0992,
+      "nonpositive_paths": 3745,
+      "start": "accum_preload_data_i[60]",
+      "end": "_688112_",
+      "reported_starts_by_bus": {
+        "accum_preload_data_i": 100
+      }
+    }
+  },
+  "setup_coverage": [],
+  "sha256": {
+    "mxm.v": "1f0caf29a238729010613e93e85e27372cb9fe6d0b73c28bdabf6dc7be05fde4",
+    "mxm.tcl": "7114122adf72701e5be84c526c160499886c16d4ad2194fb5a0d2ca688a11361",
+    "mxm.lef": "bcf3f21363946d2a5023e65e6424d03cd4338a00643efd0772bb777221c719d7",
+    "routed_netlist.v": "b8e7c8e43a13003a701b5fe83cfb062d9b01c7c02737d2736bcf06e88efcd9e7",
+    "global.odb": "a63074b5a9018867b3dc163f2570391abff3a7b4049b95d8bd3414c2f84b6c07",
+    "global.sdc": "bbd96bac5b7bc09df47616a98a0c92023805cbaa71b8d8b810b7fb166efdd96a",
+    "limits.rpt": "ac8013c1542b865dc830df9ad4100b43725b586e6ba389c6fc688fe07f4b6a71",
+    "setup_coverage.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "post_cts.odb": "1da11a5c00127bdb91e5f746768477535ce7c65699144d6c7986f0aae1a6f66f",
+    "post_cts.sdc": "0b6150c4175c2479443e09c8091a73f0b530135fcbe26fbf561ac0f2c296727f",
+    "route.guide": "8167c3a9f71cf4bb40b07db2fa1a5a733284752d270a83cb19cd870933e03c88",
+    "tt_max.rpt": "25846c8a21e640eaf87571c9c28f2792af0ef265ab0af5c0319621b82995d8e5",
+    "tt_min.rpt": "8f784e897243234020bf454a1603af1580a05d68953c60d1a1a3972dc0a957e7",
+    "ss_max.rpt": "65a15ddf08ae77fed276585ddf2b77032eb64be9c1825d141a1fae9469a221da",
+    "ss_min.rpt": "e92c489ebf2bcc993ff127b1c676f8d0491eb346fb5d4d5c6021b70c2f1c6e13",
+    "control.tcl": "4cf0bf242386093808b2a52238ddee1c0de38865dc8ede17a9b3306c06493afc",
+    "openroad.log": "1c9881df8ec81808bdb2253643e6377ecd0f5d5ac2d355a40ed03d55c097777f",
+    "mxm_tt.lib": "96c9300bd14000f67135212ece214c942af0a3bf63a88fef848592fe767f865f",
+    "mxm_ss.lib": "83fdcb68dd48af9958f6d9c5a06cad4c6d37f27565819b572fb27256d47879f4"
+  },
+  "gate": {
+    "netlist_sha256": "b8e7c8e43a13003a701b5fe83cfb062d9b01c7c02737d2736bcf06e88efcd9e7",
+    "models": "native_cluster_rebind.json TT logic models",
+    "sources": {
+      "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+      "groq_mxm_slice.sv": "a62a8f470f2a8ec1e22f46320a805633603f69b0376d333fab1901cc09e4fe3e",
+      "tb_native_mxm.sv": "14123b769300b08c10e61a46fb4aa11d0ea64c570ea498e7de039d792f54e000"
+    },
+    "version": "X-2025.06-SP1_Full64",
+    "cycles": 320,
+    "valid": 180,
+    "checked_bits": 212160,
+    "negative": "activation bit 0, mode 0, cycle 18 detected",
+    "period_ns": 20,
+    "sdf": false,
+    "tfipc": 66,
+    "pctio_l": [
+      "accum_vec_o",
+      "active_bank_o",
+      "zero_skip_gate_mask_o"
+    ],
+    "lint": {
+      "PCTIO-L": 3
+    },
+    "logs_sha256": {
+      "compile.log": "03f81b935d0e9d0d4b7d0da2da1f013e2da4b700b939572a3422d38c60ceef3b",
+      "sim.log": "5c2188320215bce4a0cb8f3ab19112840627754b540c2c0b26e53618876c0b0b",
+      "negative.log": "e36007b6e13e2d5ab1b0ee9581660f866cee0593ae88adcd2e0bac5193bd5a96"
+    }
+  },
+  "vcs_cpus": "38-39",
+  "arcs": {
+    "hold_rising": 918,
+    "setup_rising": 918,
+    "rising_edge": 642,
+    "min_clock_tree_path": 1,
+    "max_clock_tree_path": 1,
+    "combinational": 1001
+  }
+}

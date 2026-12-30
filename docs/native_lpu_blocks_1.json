@@ -1,0 +1,125 @@
+{
+  "host": "rgsver/node02",
+  "backend": "v2.0-17598-ga008522d8",
+  "cpus": "38-39",
+  "limit_gib": 10,
+  "stage": "LPU four-block import only",
+  "routed": false,
+  "chip": 1,
+  "cut": {
+    "chip": 1,
+    "source_sha256": "38ab09205a7797c2818a3a53d92c636f33a0c562e06478eda4164577c49757a8",
+    "cut_sha256": "018c54738d8d83e097e4a7053383edff0601ae7150e49f049379438038a732c0",
+    "mxm_sha256": "1f0caf29a238729010613e93e85e27372cb9fe6d0b73c28bdabf6dc7be05fde4",
+    "definitions": 24,
+    "memories": 2,
+    "mxms": 2,
+    "standard_cells": 422454,
+    "master_counts": {
+      "AND2x2_ASAP7_75t_R": 82713,
+      "AND3x1_ASAP7_75t_R": 5563,
+      "AND4x1_ASAP7_75t_R": 62,
+      "AND4x2_ASAP7_75t_R": 1673,
+      "AND5x1_ASAP7_75t_R": 925,
+      "AO211x2_ASAP7_75t_R": 3,
+      "AO21x1_ASAP7_75t_R": 154503,
+      "AO221x1_ASAP7_75t_R": 86,
+      "AO221x2_ASAP7_75t_R": 21472,
+      "AO222x2_ASAP7_75t_R": 22,
+      "AO22x1_ASAP7_75t_R": 1920,
+      "AO31x2_ASAP7_75t_R": 236,
+      "AO32x1_ASAP7_75t_R": 876,
+      "AOI211x1_ASAP7_75t_R": 192,
+      "AOI21x1_ASAP7_75t_R": 1713,
+      "AOI221x1_ASAP7_75t_R": 13,
+      "AOI22x1_ASAP7_75t_R": 2050,
+      "DFFASRHQNx1_ASAP7_75t_R": 33621,
+      "INVx1_ASAP7_75t_R": 37839,
+      "MAJx2_ASAP7_75t_R": 25,
+      "MAJx3_ASAP7_75t_R": 1332,
+      "NAND2x1_ASAP7_75t_R": 4671,
+      "NAND3x1_ASAP7_75t_R": 55,
+      "NOR2x1_ASAP7_75t_R": 56219,
+      "NOR3x1_ASAP7_75t_R": 29,
+      "OA211x2_ASAP7_75t_R": 333,
+      "OA21x2_ASAP7_75t_R": 4169,
+      "OA22x2_ASAP7_75t_R": 85,
+      "OA31x2_ASAP7_75t_R": 18,
+      "OAI21x1_ASAP7_75t_R": 910,
+      "OAI22x1_ASAP7_75t_R": 139,
+      "OR2x2_ASAP7_75t_R": 173,
+      "OR2x4_ASAP7_75t_R": 123,
+      "OR3x1_ASAP7_75t_R": 937,
+      "OR4x1_ASAP7_75t_R": 97,
+      "OR4x2_ASAP7_75t_R": 377,
+      "OR5x1_ASAP7_75t_R": 42,
+      "OR5x2_ASAP7_75t_R": 183,
+      "XNOR2x2_ASAP7_75t_R": 1677,
+      "XOR2x2_ASAP7_75t_R": 5378
+    }
+  },
+  "blocks": {
+    "u_mem_w": {
+      "master": "groq_native_lmem",
+      "box_nm": [
+        32400,
+        27000,
+        275400,
+        416880
+      ],
+      "orientation": "R0",
+      "connected_signals": 746
+    },
+    "u_mxm_e": {
+      "master": "groq_native_mxm",
+      "box_nm": [
+        461700,
+        36720,
+        831600,
+        406620
+      ],
+      "orientation": "R0",
+      "connected_signals": 1583
+    },
+    "u_mxm_w": {
+      "master": "groq_native_mxm",
+      "box_nm": [
+        32400,
+        457380,
+        402300,
+        827280
+      ],
+      "orientation": "R0",
+      "connected_signals": 1583
+    },
+    "u_mem_e": {
+      "master": "groq_native_lmem",
+      "box_nm": [
+        589680,
+        447120,
+        832680,
+        837000
+      ],
+      "orientation": "MY",
+      "connected_signals": 746
+    }
+  },
+  "period_ns": 2,
+  "additional_ties": {
+    "TIEHIx1_ASAP7_75t_R": 33658,
+    "TIELOx1_ASAP7_75t_R": 99585
+  },
+  "logic_after_ties": 555697,
+  "unchanged_signal_pins": 3419,
+  "warnings": {
+    "STA-1212": 20
+  },
+  "sha256": {
+    "floorplan.v": "6a0e4a1e2bc4bbc6960ad4e0d88937226f3c56c0fcc7bec1acf6487ee7f0b5fc",
+    "floorplan.odb": "20b0f3e7d66645cdccf878a2119ade94d463bfce8afbab8c9d0c6bf5e9bf618e",
+    "floorplan.sdc": "f10d84593f23977a380836745ed8cad0b9e43ae32c3b38a87b33c54b8117ba23",
+    "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+    "openroad.log": "8acbc0c27d7c2493724bdce33b85a972d9ed68288748d829c3088c18bd50bbbd",
+    "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+  }
+}

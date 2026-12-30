@@ -3190,3 +3190,40 @@ netlist="$run/mxm_control/routed_netlist.v"
 OR_CPUS=38-39 bash "$flow/run_native_mxm_gate.sh" "$netlist" "$run/mxm_gate"
 python3 -B "$flow/native_mxm_gate_receipt.py" "$run/mxm_gate" "$netlist"
 ```
+
+## Native LPU with two MXMs and two memories
+
+The [TT/SS export](native_mxm_control_views.json) contains 918 paired
+setup and hold arcs, 642 rising-edge arcs, 1,001 combinational arcs and
+two clock tree paths. The parser checks both models for the same arc
+multiset, all 1,583 signal pin names and directions, nonempty timing
+tables and finite data. The MXM views describe the measured **failing**
+control. A macro model cannot carry every internal register-to-register
+path up into its parent. The block timing report remains necessary.
+
+In the [chip 1 import](native_lpu_blocks_1.json) OpenROAD reloaded both
+MXM corners together with the closed 2 ns LPU MEM views. Both east and
+west MXMs and both LPU MEMs have fixed boxes inside the same 864 µm
+outline. All 4,658 block signal pins have nets and the complete external
+3,419-pin LEF section matches the earlier parent contract byte for byte.
+The database retains 422,454 cells outside the four blocks before
+133,243 ties are materialized. The scalar-pin export audit passed.
+The run has 20 STA-1212 warnings from the standard-cell libraries and
+no missing block libraries. The surrounding logic still needs placement,
+CTS and routing. This floorplan has not replaced any routed netlist.
+
+The script compares the exact multiplier and slice bodies after renaming
+the module types. Chip 0 east is different and was rejected in a negative
+test. Its [logical correspondence](native_mxm_reuse.json) cannot justify
+transferring timing. The previous floorplan with mapped logic remains
+available for this case.
+
+```bash
+# Use the earlier per-chip lpu.v and physical abstract directories.
+chip=1
+out="$run/blocks$chip"
+OR_CPUS=38-39 bash "$flow/run_native_lpu_blocks.sh" "$run/lpu$chip/lpu.v" \
+    "$mem_view" "$run/mxm_control" "$run/mxm_gate" "$chip" "$out"
+python3 -B "$flow/native_lpu_blocks_audit.py" "$out" "$ASAP7_PDK" \
+    "$run/pin$chip/block.lef" > "$out/audited.json"
+```
