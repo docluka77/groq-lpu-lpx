@@ -3227,3 +3227,22 @@ OR_CPUS=38-39 bash "$flow/run_native_lpu_blocks.sh" "$run/lpu$chip/lpu.v" \
 python3 -B "$flow/native_lpu_blocks_audit.py" "$out" "$ASAP7_PDK" \
     "$run/pin$chip/block.lef" > "$out/audited.json"
 ```
+
+### Seven independent four-block imports
+
+The [per-chip receipts](native_lpu_blocks_batch.json) cover chips 1–7
+using 14 matching MXM and 14 LPU MEM instances. The seven databases
+contain 32,606 connected signal terminals at those internal boundaries.
+Every export has 555,697 standard cells outside the four blocks, of
+which 133,243 are added ties. The split between TIEHI and TIELO varies
+with the chip ID. The seven floorplan ODB hashes are distinct while
+the block LEF hashes match. Each import was executed separately under
+a 10 GiB limit. This validates the floorplans only. Chip 0 continues
+to use its original two-memory floorplan with both MXMs mapped as cells.
+
+Repeat the preceding import and export audit for each chip from 1
+through 7. Then collect the verified records with
+
+```bash
+python3 -B "$flow/native_lpu_blocks_batch.py" "$run"/blocks{1..7}
+```

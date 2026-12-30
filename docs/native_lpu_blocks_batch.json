@@ -1,0 +1,142 @@
+{
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "container_limit_gib": 10,
+  "concurrent_imports": 1,
+  "tool": "v2.0-17598-ga008522d8",
+  "stage": "LPU four-block import only",
+  "routed": false,
+  "total_signal_terminals": 32606,
+  "per_lpu": {
+    "standard_cells": 422454,
+    "after_ties": 555697,
+    "signal_pins": 3419,
+    "mxm": 2,
+    "lmem": 2,
+    "warnings": {
+      "STA-1212": 20
+    }
+  },
+  "excluded": "chip 0 east has a different MXM implementation",
+  "partitions": [
+    {
+      "chip": 1,
+      "source_sha256": "38ab09205a7797c2818a3a53d92c636f33a0c562e06478eda4164577c49757a8",
+      "cut_sha256": "018c54738d8d83e097e4a7053383edff0601ae7150e49f049379438038a732c0",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33658,
+        "TIELOx1_ASAP7_75t_R": 99585
+      },
+      "sha256": {
+        "floorplan.v": "6a0e4a1e2bc4bbc6960ad4e0d88937226f3c56c0fcc7bec1acf6487ee7f0b5fc",
+        "floorplan.odb": "20b0f3e7d66645cdccf878a2119ade94d463bfce8afbab8c9d0c6bf5e9bf618e",
+        "floorplan.sdc": "f10d84593f23977a380836745ed8cad0b9e43ae32c3b38a87b33c54b8117ba23",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "8acbc0c27d7c2493724bdce33b85a972d9ed68288748d829c3088c18bd50bbbd",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    },
+    {
+      "chip": 2,
+      "source_sha256": "932f69bcc39dcfead0d2fb0df2b3a21ef10ee072dfa668d2eab63d58bc0350a3",
+      "cut_sha256": "96ebfb67bb47d45692489283c5b56a04e006d439a4c0dfd6219884e19be7d6e9",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33658,
+        "TIELOx1_ASAP7_75t_R": 99585
+      },
+      "sha256": {
+        "floorplan.v": "48a8836e05e8cd453d1e41a47a14a5a1d86bdefc0a7f9e630b227b7762ac572c",
+        "floorplan.odb": "a1c17177b489df2da50281d1787875906b6c7a8d1663fd021c12d7bd9470459f",
+        "floorplan.sdc": "2cee92ac4c77e8a64aaf95e91c9c5de42919956af8f622b1d31c910e7280c2ab",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "8acbc0c27d7c2493724bdce33b85a972d9ed68288748d829c3088c18bd50bbbd",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    },
+    {
+      "chip": 3,
+      "source_sha256": "7b5251f63d268a2160e516f3f185b44ffce3357fd45d58ee781b5bdec1da28b8",
+      "cut_sha256": "110fea7e79813969eec757b72d80a2a19f95778d686f09c07436ac0d368b52e6",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33661,
+        "TIELOx1_ASAP7_75t_R": 99582
+      },
+      "sha256": {
+        "floorplan.v": "ef5bb2b9fdc9e2a59fba87c122247246c3bc65b551b63aaef9a61b8deaf4ee5c",
+        "floorplan.odb": "39b617ba74f14df1c6d36a122ef83994a706a00cecd5a2b6000104c0f80a8a8c",
+        "floorplan.sdc": "6febb96c568437a285e2fe568ef1271b44a2eb9331086890fb05e1fd755b847b",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "b275f3029c5ccf5a30b29796de89d85a232bc856a3ffddc79b1932d078bc60c5",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    },
+    {
+      "chip": 4,
+      "source_sha256": "78cb75d2b974113ae47d50c172bd075109842f45ae06a70978265cf58a8c0eec",
+      "cut_sha256": "db3e766035d92241b056f7050a9c1a310d88bab7f8e1363bf4a8021bb66d485d",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33658,
+        "TIELOx1_ASAP7_75t_R": 99585
+      },
+      "sha256": {
+        "floorplan.v": "1115c65b06044d2920c214542d3659705a956898ae5d709b576423a903fd8a1e",
+        "floorplan.odb": "babcc6203d07ea5a0a960237eccf0a3745cbb0d284ca9850348e3da2e1e5e963",
+        "floorplan.sdc": "7c25e2446e2691b051041810f27dae37339adcc2b50404e1df70e91c55819b06",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "8acbc0c27d7c2493724bdce33b85a972d9ed68288748d829c3088c18bd50bbbd",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    },
+    {
+      "chip": 5,
+      "source_sha256": "efead24e803cc31108f4093b1468ac58748bfb6d189c70c090882cea6adaec7b",
+      "cut_sha256": "185035c93f0cd274c100d7900477a934c45ce5309a0b3674804f2cac31c98f0f",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33661,
+        "TIELOx1_ASAP7_75t_R": 99582
+      },
+      "sha256": {
+        "floorplan.v": "23807e9532eb35857b6092fff566d5984842287cf8df515452732fad45f86c2f",
+        "floorplan.odb": "55fb53c95dd4c72eadec4dcc7a2ed0b53f6ad644fd646213bad5de1ba891429d",
+        "floorplan.sdc": "fdf11794fcb9bfbbb33b47d1852778a41c59a4d518e465ba01575b208ececdd5",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "b275f3029c5ccf5a30b29796de89d85a232bc856a3ffddc79b1932d078bc60c5",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    },
+    {
+      "chip": 6,
+      "source_sha256": "6c3ab92d6f1e51503a536efc3843950e9f65f88bdbd58478926a2ea22eb05d4c",
+      "cut_sha256": "063bf1d541419a1af6d5d06c17564dd5c26f50440135a501447fcff3939ada2b",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33661,
+        "TIELOx1_ASAP7_75t_R": 99582
+      },
+      "sha256": {
+        "floorplan.v": "d0a0b60899fe66de9e02cb891e9c34c2ea4145ea1bd45437b6068d39f08f211e",
+        "floorplan.odb": "017ca1b5830f05c2f43bdd769565a32b831571d50b889b7ba4752a6acd3df450",
+        "floorplan.sdc": "7e39a2d3267fd8478e01710cfe98da705cc540f614da90e09f8d3aa8477b8fb5",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "b275f3029c5ccf5a30b29796de89d85a232bc856a3ffddc79b1932d078bc60c5",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    },
+    {
+      "chip": 7,
+      "source_sha256": "7fe70e8d9f1f4e1b1592af202316e71749889c0253990c95f12f1f93a2fb7758",
+      "cut_sha256": "e8e200a333d470991003a6d15e2721b5f904732aa74fa442395e54693f418c9a",
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 33664,
+        "TIELOx1_ASAP7_75t_R": 99579
+      },
+      "sha256": {
+        "floorplan.v": "8f63cfc5a7111c081cf65251066aac75a064fca736c1b0a2965b1bdcb3a9ae80",
+        "floorplan.odb": "94bfb80b51a4efd3a37d7b441c587ee1461d74d857db54c0c40e5f8507305100",
+        "floorplan.sdc": "b2d611cbe70f8d5df3e7cc7533d04551c8496050ea525376aadb95a05eaa9c29",
+        "block.lef": "ccfb5d206d3405d3ec9bb66fa6f804fdca322c53d56e18a499d9e06528d5c8a5",
+        "openroad.log": "70a4fe9be7e7d477d019f1b7e60156129a02d75c6c1fd5877abf55e7c72165da",
+        "views.json": "f9106ec7780bf0ded11872cd7b38934343412e852554cfce38f55d8c409f7755"
+      }
+    }
+  ]
+}
