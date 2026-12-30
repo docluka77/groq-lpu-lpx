@@ -1,0 +1,30 @@
+{
+  "netlist_sha256": "b8e7c8e43a13003a701b5fe83cfb062d9b01c7c02737d2736bcf06e88efcd9e7",
+  "models": "native_cluster_rebind.json TT logic models",
+  "sources": {
+    "groq_pkg.sv": "d167a8af288d55ae956d12b623608b6c05a0cd032fcf6d77f49c6202058718f1",
+    "groq_mxm_slice.sv": "a62a8f470f2a8ec1e22f46320a805633603f69b0376d333fab1901cc09e4fe3e",
+    "tb_native_mxm.sv": "14123b769300b08c10e61a46fb4aa11d0ea64c570ea498e7de039d792f54e000"
+  },
+  "version": "X-2025.06-SP1_Full64",
+  "cycles": 320,
+  "valid": 180,
+  "checked_bits": 212160,
+  "negative": "activation bit 0, mode 0, cycle 18 detected",
+  "period_ns": 20,
+  "sdf": false,
+  "tfipc": 66,
+  "pctio_l": [
+    "accum_vec_o",
+    "active_bank_o",
+    "zero_skip_gate_mask_o"
+  ],
+  "lint": {
+    "PCTIO-L": 3
+  },
+  "logs_sha256": {
+    "compile.log": "03f81b935d0e9d0d4b7d0da2da1f013e2da4b700b939572a3422d38c60ceef3b",
+    "sim.log": "5c2188320215bce4a0cb8f3ab19112840627754b540c2c0b26e53618876c0b0b",
+    "negative.log": "e36007b6e13e2d5ab1b0ee9581660f866cee0593ae88adcd2e0bac5193bd5a96"
+  }
+}

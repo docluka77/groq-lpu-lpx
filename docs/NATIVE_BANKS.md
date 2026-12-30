@@ -3169,3 +3169,24 @@ and LEF independently of any later Liberty export or gate simulation.
 OR_CPUS=38-39 bash "$flow/run_native_mxm_control.sh" "$mxm_run" "$run/mxm_control"
 python3 -B "$flow/native_mxm_route.py" "$run/mxm_control" > "$run/mxm_control/grt.json"
 ```
+
+### Routed MXM functional replay
+
+The [VCS replay](native_mxm_control_gate.json) uses the exact routed
+netlist digest recorded in the control above. On CPUs 38–39 of
+rgsver/node02, VCS X-2025.06-SP1 compared 212,160 bits against RTL in
+320 cycles, including 180 valid cycles. Flipping activation bit 0
+produced the expected mismatch in mode 0 at cycle 18. The Liberty
+export yielded these CPUs for 285 seconds and resumed after the test.
+The compile log has 66 TFIPC warnings on dummy CTS load cells and
+three PCTIO-L messages on outputs read internally. These diagnostics
+are separate from the RTL regression counts.
+
+This uses TT logic models at default model delays with a 20 ns test
+clock and no SDF. The 2 ns STA violations above remain open.
+
+```bash
+netlist="$run/mxm_control/routed_netlist.v"
+OR_CPUS=38-39 bash "$flow/run_native_mxm_gate.sh" "$netlist" "$run/mxm_gate"
+python3 -B "$flow/native_mxm_gate_receipt.py" "$run/mxm_gate" "$netlist"
+```
