@@ -3065,3 +3065,36 @@ python3 -B "$flow/native_cluster_lefs.py" "$run/cut/lef" "${views[@]}" > "$run/c
 python3 -B "$flow/native_cluster_physical.py" "$net" "$run/cut/parent.v" > "$run/cut/counts.json"
 python3 -B "$flow/native_cluster_interfaces.py" "$run/cut" "$net" > "$run/cut/audited.json"
 ```
+
+## ASAP7 SRAM simulation matrix after fetch changes
+
+All four suites accepted by `run.py --asap7-sram` were executed on
+rgsver/node02 with VCS X-2025.06-SP1 and UVM 1.2. The [audit](native_asap7_matrix.json)
+checks the two disjoint runs, all 20 raw simulation logs, compile options,
+verdicts and exact fault IDs. The recorded compiler warning count and
+UVM warning count are both zero for these suites.
+
+| Suite | Passed | Expected failure |
+|---|---:|---|
+| native_layer | 3 | 9713 KV_HISTORY, 9714 NO_DENOM |
+| chip_commercial | 7 | none |
+| prog_cluster | 6 | none |
+| linear_vliw | 1 | 9701 TRANSPORT |
+
+The native run uses the [default scheduler](native_schedule_layer.json)
+and one-cycle KV. Its three traces contain 374,592 fixed-point values
+in total. This matrix includes those values once. The separate opt-in
+KV trial and the historical 48-suite regression are excluded.
+The native run used CPU 21 and the three compatibility suites ran
+sequentially on CPUs 38–39 with one simulation worker. Source and SRAM
+hashes were rechecked after execution.
+
+```bash
+# native_run is the directory with the native_layer replay, audit.json,
+# results.tsv, lint.log and slang.log from the default schedule.
+model="$ASAP7_PDK/verilog/fakeram7_2048x39.v"
+python3 -B -u uvm_tb/vcs/run.py --out "$compat_run" --jobs 1 \
+    --asap7-sram "$model" chip_commercial prog_cluster linear_vliw
+python3 -B synth/dc_fm_openroad/native_asap7_matrix.py \
+    "$native_run" "$compat_run" "$model"
+```
