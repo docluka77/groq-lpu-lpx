@@ -3277,3 +3277,39 @@ OR_CPUS=38-39 bash "$flow/run_native_lpu_resume.sh" "$run/cts1" \
     "$mem_view" "$run/mxm_control" "$run/route1"
 python3 -B "$flow/native_lpu_cts_receipt.py" "$run/cts1" "$run/route1"
 ```
+
+## Hierarchical LPU 1 global routing
+
+The [reloaded route](native_lpu_grt.json) completed on CPUs 38–39
+with an 18 GiB limit. OpenROAD routed 597,257 nets with 9,766,972 µm
+of wire and **0/0/0 global overflow**. The checker rejects missing pin
+routes. The two MXM and two LPU MEM partitions use their measured
+TT/SS block interfaces. The following results apply only to the logic
+and boundary paths visible in this LPU, at 2 ns with estimated RC.
+
+| Corner | Setup WNS (ps) | Nonpositive max paths | Hold WNS (ps) | Nonpositive min paths |
+|---|---:|---:|---:|---:|
+| TT | −3,013.3799 | 14,922 | −1,328.5878 | 5,009 |
+| SS | −5,047.8447 | 23,717 | −1,828.0914 | 5,251 |
+
+All 100 worst setup starts in each corner were in the **inner ICU**.
+The slowest reported path was `u_icu/_12998_` to `u_vxm/_3876_`.
+The worst hold path started at `imem_vliw_bundle_i[596]` and ended at
+`_337133_`. The limits report contains 6,124 slew violations and two
+capacitance violations, on `imem_vliw_bundle_i[210]` and `[211]`.
+The standalone MXM violations remain separate. No top-level cluster
+timing or detailed routing result follows from these figures.
+
+The exported netlist has 33,621 register clock pins plus four macro
+clocks. All reach `clk` through non-inverting buffers. The post-repair
+depths of 36–42 buffers for registers and 19–20 buffers for macros
+include the shared clock trunk and wire repair. They differ from the
+per-tree CTS reports. The audit compared the exact set of 442
+unconstrained endpoints with the constant-driven block terminals.
+Every one is driven directly by its own TIE cell, 416 low and 26 high.
+Each memory contributes 87 endpoints and each MXM contributes 134.
+No exception was added to the SDC.
+
+```bash
+python3 -B "$flow/native_lpu_grt.py" "$run/cts1" "$run/route1" > "$run/route1/verified.json"
+```

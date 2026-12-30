@@ -1,0 +1,120 @@
+{
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "container_limit_gib": 18,
+  "tool": "v2.0-17598-ga008522d8",
+  "chip": 1,
+  "stage": "hierarchical LPU global routing with estimated RC",
+  "period_ns": 2,
+  "closure": false,
+  "clocks_and_constants": {
+    "registers": 33621,
+    "register_clock_depth": {
+      "36": 31764,
+      "41": 507,
+      "39": 480,
+      "40": 353,
+      "37": 185,
+      "38": 76,
+      "42": 256
+    },
+    "macro_clock_depth": {
+      "u_mem_e": 20,
+      "u_mem_w": 19,
+      "u_mxm_e": 19,
+      "u_mxm_w": 19
+    },
+    "unconnected_clocks": 0,
+    "unconstrained_endpoints": 442,
+    "constant_by_block": {
+      "u_mem_e": 87,
+      "u_mem_w": 87,
+      "u_mxm_e": 134,
+      "u_mxm_w": 134
+    },
+    "constant_levels": {
+      "0": 416,
+      "1": 26
+    },
+    "constant_buffer_depth": {
+      "0": 442
+    }
+  },
+  "paths": {
+    "tt_setup": {
+      "slack_ps": -3013.3799,
+      "nonpositive_paths": 14922,
+      "start": "u_icu/_12998_",
+      "end": "u_vxm/_3876_",
+      "worst_100_starts": {
+        "u_icu": 100
+      }
+    },
+    "tt_hold": {
+      "slack_ps": -1328.5878,
+      "nonpositive_paths": 5009,
+      "start": "imem_vliw_bundle_i[596]",
+      "end": "_337133_",
+      "worst_100_starts": {
+        "imem_vliw_bundle_i": 8,
+        "c2c_rx_data_i": 67,
+        "expected_flight_cycles_i": 24,
+        "c2c_rx_valid_i": 1
+      }
+    },
+    "ss_setup": {
+      "slack_ps": -5047.8447,
+      "nonpositive_paths": 23717,
+      "start": "u_icu/_12998_",
+      "end": "u_vxm/_3876_",
+      "worst_100_starts": {
+        "u_icu": 100
+      }
+    },
+    "ss_hold": {
+      "slack_ps": -1828.0914,
+      "nonpositive_paths": 5251,
+      "start": "imem_vliw_bundle_i[596]",
+      "end": "_337133_",
+      "worst_100_starts": {
+        "imem_vliw_bundle_i": 8,
+        "c2c_rx_data_i": 75,
+        "expected_flight_cycles_i": 16,
+        "c2c_rx_valid_i": 1
+      }
+    }
+  },
+  "electrical": {
+    "max slew": 6124,
+    "max capacitance": 2
+  },
+  "cap_pins": [
+    "imem_vliw_bundle_i[210]",
+    "imem_vliw_bundle_i[211]"
+  ],
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "wirelength_um": 9766972,
+  "routed_nets": 597257,
+  "warnings": {
+    "STA-1212": 20
+  },
+  "sha256": {
+    "run.tcl": "3d00a1d9cd5f7a507369e231209ad62a990331cbafb766e9499f8b6040622d64",
+    "metrics.tcl": "381d0a1c40a16b38c8c67d235603a63d5e482e98150d68e527a632f276ddd66f",
+    "openroad.log": "42cd5114ce620df5087ff52925fe2aa4f023e635643a1ad135c0b0be72372bde",
+    "routed_netlist.v": "0e846b7dcc9dc8aebb5864a71f9e63607d4583f82d1b5124431a932d6b9676c9",
+    "global.odb": "5f9deea508200fd23eafeba5c767a92ad01b189a48926aa7a8e08e02531483f3",
+    "global.sdc": "43b5c35cf56f294157f1a0ac23b8be88310a6e4e4062f4a0d0a118349d9a9e79",
+    "limits.rpt": "299c0c397097017f8b9dbe707ff6584cb3d56cbd82c4d6dab6bcd14dc65a391d",
+    "setup_coverage.rpt": "70d483d407a9a1d267a7aaf13d75e5985fcf78bf7f03c1dd060bf103e68414d7",
+    "route.guide": "31a7e7e1585f27f47e56441d443eb6d0fb5098e19eb03e54d64299e3132efab0",
+    "tt_max.rpt": "f3805f2fc3ce8532b6df62321c79a531c1aeba5a5dcbb3ec176823ed64351daa",
+    "tt_min.rpt": "61d148c852c4dc35d77472a5f0b42f2cacc06ca0b816b0727affa3b469199123",
+    "ss_max.rpt": "e7f2317aeae5c07b7017ec2caa8646046e6ff7b2fd5a3a684cb22b16e4cf7782",
+    "ss_min.rpt": "2ff24431cb17aaa33fe10bbf3c6719d363bd8b1390a4d0eae348a1e985e48744"
+  }
+}
