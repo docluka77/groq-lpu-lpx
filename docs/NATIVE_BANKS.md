@@ -3246,3 +3246,34 @@ through 7. Then collect the verified records with
 ```bash
 python3 -B "$flow/native_lpu_blocks_batch.py" "$run"/blocks{1..7}
 ```
+
+## Hierarchical LPU placement and clock tree
+
+Chip 1 passed both placement legality checks with the four blocks
+fixed. [The CTS receipt](native_lpu_cts.json) records the hashes of
+the placement, sizing, legalization and post-CTS databases. OpenROAD
+reported 34,335 inserted buffers, 102,195 affected nets and 49,785
+resized instances before CTS. Clock synthesis reported 5 sinks on
+`clk` at depth 5 and 34,336 on `clk_regs` at depths 19–20. The sink
+figures include clock-tree loads.
+
+The original 16 GiB run exited with status 137 after entering global
+routing. The resulting checkpoint was reopened separately in an 18 GiB
+container with the same TT/SS models, M2–M9 routing settings and 2 ns
+propagated clock. The second run checked placement again. Both runs
+reported **−5,003.0659 ps setup, −1,769.8793 ps hold and −17,549,534 ps
+TNS** using placement-estimated RC. These are the overall pre-route
+extrema. They do not establish routing completion or block closure.
+
+The replay now stops the first process after the saved CTS reports.
+The audit verifies that every command through those reports matches
+the actual first run. It checks the SDC, checkpoint hashes, inputs and
+WNS/TNS after reload. The second process continues through GRT.
+
+```bash
+OR_CPUS=38-39 bash "$flow/run_native_lpu_route.sh" "$run/blocks1" \
+    "$mem_view" "$run/mxm_control" "$run/cts1"
+OR_CPUS=38-39 bash "$flow/run_native_lpu_resume.sh" "$run/cts1" \
+    "$mem_view" "$run/mxm_control" "$run/route1"
+python3 -B "$flow/native_lpu_cts_receipt.py" "$run/cts1" "$run/route1"
+```

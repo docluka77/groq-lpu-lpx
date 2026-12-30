@@ -1,0 +1,56 @@
+{
+  "host": "rgsver/node02",
+  "tool": "v2.0-17598-ga008522d8",
+  "cpus": "38-39",
+  "chip": 1,
+  "stage": "legal placement and CTS, independently reloaded, pre-route RC",
+  "period_ns": 2,
+  "limits_gib": [
+    16,
+    18
+  ],
+  "floorplan": "20b0f3e7d66645cdccf878a2119ade94d463bfce8afbab8c9d0c6bf5e9bf618e",
+  "buffers_added": 34335,
+  "affected_nets": 102195,
+  "resized_instances": 49785,
+  "cts": {
+    "clk": {
+      "sinks": 5,
+      "depth": [
+        5,
+        5
+      ]
+    },
+    "clk_regs": {
+      "sinks": 34336,
+      "depth": [
+        19,
+        20
+      ]
+    }
+  },
+  "placement_estimates": {
+    "setup_ps": -5003.0659,
+    "hold_ps": -1769.8793,
+    "tns_ps": -17549534.0
+  },
+  "reloaded_estimates": {
+    "setup_ps": -5003.0659,
+    "hold_ps": -1769.8793,
+    "tns_ps": -17549534.0
+  },
+  "warnings": {
+    "STA-1212": 20,
+    "RSZ-0065": 1
+  },
+  "sha256": {
+    "placed.odb": "1582ae49bc5a883b89aec8bbcf0e75de902ee16ad671c1be2b63b1eab79e9d92",
+    "placed.sdc": "617f71e51f4694211fed6efd91c71db6481a655b2ef61afdc125c213db4acbdf",
+    "sized.odb": "d18c00fb6a84b1f3a2c701b1b5c17f3e0fcabc1b84741b9998001f764fdfd3bc",
+    "sized.sdc": "703958494c01a8e9ad97f8b11bea3b544d4bde28a004e02efd098342fea8ad87",
+    "legal.odb": "f6ce28bc0168feb0e9ed8b94b60fbc59331e4508dca2eaa997826c90e15bd932",
+    "legal.sdc": "008c98199aeaaadc6714abbd9cbb0eaf54aaa3465cbef77d083eea4231dad1a1",
+    "post_cts.odb": "a18096fa04ad8a1f9acc2df262e84f9b9d377fbcebac91c1872815bc8dd75e04",
+    "post_cts.sdc": "71e96a0e38b6ee213575e549c5f689a8594157e816ba1f89a8d3c2335e3cb19f"
+  }
+}
