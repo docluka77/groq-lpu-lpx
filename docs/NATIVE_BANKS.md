@@ -2970,3 +2970,49 @@ match the full-width build. The 6,125 direct output driver counts,
 No gate stimulus or SDF was used. For replay, use the source analysis
 and diagnostic link above in a clean build directory with `$new`
 as the gate input to both vlogan and `native_cluster_coercions.py`.
+
+## Eight LPU floorplans
+
+OpenROAD v2.0-17598-ga008522d8 on rgsver (node02) imported all
+[eight LPU hierarchies](native_lpu_floorplans.json) separately.
+The source is the same [narrowed cluster](native_lpu_ports_link.json)
+that linked in VCS. Each import includes two mapped MXM slices and
+uses two 243 × 389.88 µm LPU MEM blocks with the [2 ns LEF and both
+Liberty views](native_views_2ns.json). The West block faces inward in
+R0 and the East block in MY. Each memory has 746 connected signal
+terminals. The 16 blocks represent 256 of the cluster's 944 SRAMs.
+Their internal cells are excluded from the following counts.
+
+| Eight independent databases | Count |
+|---|---:|
+| Standard cells before tie insertion | 10,503,723 |
+| Added TIEHI / TIELO | 358,540 / 804,572 |
+| Standard cells in the eight exports | 11,666,835 |
+| Signal pins on the eight LPU boundaries | 27,352 |
+| Missing scalar cell pin connections | 0 |
+
+The importer checks each source hash, master count and memory
+location. The export audit checks every scalar instance against
+the actual TT model's port list, both memory interfaces and the
+per-site SDC with 1,753 data inputs and 1,664 outputs at 200 ps,
+2 ns clocks and functional reset. Each run reported 20 STA-1212
+warnings. These are initial 864 × 864 µm floorplans with fixed
+memories. The standard cells and IO pins still need placement.
+The dimensions are a design choice, with no claim of routability,
+timing closure or power grid completion. The eight dies are separate
+partition work areas. Their areas must not be summed as a chip PPA.
+
+The runs used one 14 GiB container at a time on CPUs 38–39 and one
+export audit worker sharing that affinity or CPU 37. The script writes
+the database, SDC, Verilog, master inventory and source hashes in each
+new directory.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+for chip in {0..7}; do
+    out="$run/lpu$chip"
+    OR_CPUS=38-39 bash "$flow/run_native_lpu_floorplan.sh" \
+        "$run/partitioned/groq_native_cluster.v" "$mem_view" "$chip" "$out"
+    python3 -B "$flow/native_lpu_audit.py" "$out" "$ASAP7_PDK" > "$out/audited.json"
+done
+```

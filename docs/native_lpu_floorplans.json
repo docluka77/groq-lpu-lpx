@@ -1,0 +1,313 @@
+{
+  "host": "rgsver/node02",
+  "tool": "OpenROAD v2.0-17598-ga008522d8",
+  "cpus": "38-39",
+  "openroad_limit_gib": 14,
+  "source": "629110ddcc3ff84c6fbe25a1d276d5700e40e8e2026f83b5fb115970ba2b1db4",
+  "stage": "independent initial floorplans with fixed memory blocks",
+  "die_um": [
+    864,
+    864
+  ],
+  "period_ns": 2,
+  "routed": false,
+  "aggregate": {
+    "standard_cells": 10503723,
+    "standard_cells_after_ties": 11666835,
+    "signal_pins": 27352
+  },
+  "added_ties": {
+    "TIEHIx1_ASAP7_75t_R": 358540,
+    "TIELOx1_ASAP7_75t_R": 804572
+  },
+  "partitions": [
+    {
+      "chip": 0,
+      "definitions": 27,
+      "standard_cells": 1312961,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44813,
+        "TIELOx1_ASAP7_75t_R": 100576
+      },
+      "standard_cells_after_ties": 1458350,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "d50d52679ed4ac2e44fbb13258422a93feb8dcd2f70201ab1ac4f5805e7e6932",
+        "floorplan.v": "e1faddd440d4d80d4ee9aa2e0e35592ae2f575d679a368fec0b787b13fc431b4",
+        "floorplan.odb": "5aa1229c2fc60e940bf447e8d5d2c5012cbcde712574efd616bc8ef15d86d6a6",
+        "floorplan.sdc": "62a4feaed73f9f12fed279d1d3b0b625355e3e3d8a4aabe123646fb5ca011e8e",
+        "openroad.log": "f1c5978a7a7ddb5f09ccee6916f7f5090e8c6220dfba92a66140a64f762293ff"
+      }
+    },
+    {
+      "chip": 1,
+      "definitions": 26,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44816,
+        "TIELOx1_ASAP7_75t_R": 100573
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "38ab09205a7797c2818a3a53d92c636f33a0c562e06478eda4164577c49757a8",
+        "floorplan.v": "84197ddf740fa221457d7d601d9cacb0b7654271278d36dc9a1e626a10a55331",
+        "floorplan.odb": "ba8ffc8f87e8ffecb4c576ca39e2db4c02948adb86a651dafead3a3e492a7b52",
+        "floorplan.sdc": "9a0241375605066423a522029c14f8ae2a19b6f8ca8e9a0fab7a5e7c07d8fd69",
+        "openroad.log": "909176cc702e19d302d3a78002b13539344257fcc1e471e00017714264d46646"
+      }
+    },
+    {
+      "chip": 2,
+      "definitions": 26,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44816,
+        "TIELOx1_ASAP7_75t_R": 100573
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "932f69bcc39dcfead0d2fb0df2b3a21ef10ee072dfa668d2eab63d58bc0350a3",
+        "floorplan.v": "3c4eed5e525e260e2151b8c1cfb5efca2e8c58a9e6f1e7de5775a843866b21f2",
+        "floorplan.odb": "3a84296656b47726e4b3a2fd3e877a5ee6e2e43ecd7dccbf8a8c7a88d2517c71",
+        "floorplan.sdc": "a09956ccc883013a67853b331a54e2c326bcd656387bbea943f01d70fc028def",
+        "openroad.log": "909176cc702e19d302d3a78002b13539344257fcc1e471e00017714264d46646"
+      }
+    },
+    {
+      "chip": 3,
+      "definitions": 26,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44819,
+        "TIELOx1_ASAP7_75t_R": 100570
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "7b5251f63d268a2160e516f3f185b44ffce3357fd45d58ee781b5bdec1da28b8",
+        "floorplan.v": "cfda412cd93a3df33b3be48adbacbd4636e2313ec8ecfa67acd6ebe3810e5859",
+        "floorplan.odb": "6f405668512408570e7ec84200ea61158b06d5a10addf563a7a4744c54d92187",
+        "floorplan.sdc": "c9cf848a0e0d7838df4463e35b8155706a7f2733cf8263659734c25320f56b32",
+        "openroad.log": "bba516f03193ef6ed10bc9cd4629021ff5bda1f3f98cf26f97554895fa064ab8"
+      }
+    },
+    {
+      "chip": 4,
+      "definitions": 26,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44816,
+        "TIELOx1_ASAP7_75t_R": 100573
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "78cb75d2b974113ae47d50c172bd075109842f45ae06a70978265cf58a8c0eec",
+        "floorplan.v": "09f478f1f74bb099ccb512a8591cafdc3fda9f22165ae667144d72ec0018a405",
+        "floorplan.odb": "fa77c2932cd01b9b5d5285e51589c3460d91bed7d5f56c34a45d411a655e868a",
+        "floorplan.sdc": "b5e7c4a946939c082a31b8fbc1adac6d076e2b75b1dd967b57b4dd5c7f706ebc",
+        "openroad.log": "909176cc702e19d302d3a78002b13539344257fcc1e471e00017714264d46646"
+      }
+    },
+    {
+      "chip": 5,
+      "definitions": 26,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44819,
+        "TIELOx1_ASAP7_75t_R": 100570
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "efead24e803cc31108f4093b1468ac58748bfb6d189c70c090882cea6adaec7b",
+        "floorplan.v": "45ed69762f37e85b878b8da6916eade68c1d8732e96197cc3936ea38d00c8543",
+        "floorplan.odb": "65cc4e93ad445551922528065cf6dc58fe147a84d8c1098546e62fb0e75a4e45",
+        "floorplan.sdc": "1f4bac252948d59ee514e28e3e00f7389182559d4b40a5b566a10f2070a5ee0a",
+        "openroad.log": "bba516f03193ef6ed10bc9cd4629021ff5bda1f3f98cf26f97554895fa064ab8"
+      }
+    },
+    {
+      "chip": 6,
+      "definitions": 27,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44819,
+        "TIELOx1_ASAP7_75t_R": 100570
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "6c3ab92d6f1e51503a536efc3843950e9f65f88bdbd58478926a2ea22eb05d4c",
+        "floorplan.v": "e67c269e6a40b29a21dfa5dcb27ab1f3e8f3ce13d422453ef2804b1389e6baca",
+        "floorplan.odb": "805909dac1533b2bd40b8b1e1cc608244346a82e6ff383b003c177a0ed350525",
+        "floorplan.sdc": "60fb7251f9088076d3f8c28507f191787a77948923eec8ba8c9be518a57a2f61",
+        "openroad.log": "bba516f03193ef6ed10bc9cd4629021ff5bda1f3f98cf26f97554895fa064ab8"
+      }
+    },
+    {
+      "chip": 7,
+      "definitions": 26,
+      "standard_cells": 1312966,
+      "additional_ties": {
+        "TIEHIx1_ASAP7_75t_R": 44822,
+        "TIELOx1_ASAP7_75t_R": 100567
+      },
+      "standard_cells_after_ties": 1458355,
+      "signal_pins": 3419,
+      "detached_cell_pins": {},
+      "macros": [
+        [
+          "u_mem_w",
+          "21600",
+          "237024",
+          "R0"
+        ],
+        [
+          "u_mem_e",
+          "599400",
+          "237024",
+          "MY"
+        ]
+      ],
+      "warnings": {
+        "STA-1212": 20
+      },
+      "sha256": {
+        "lpu.v": "7fe70e8d9f1f4e1b1592af202316e71749889c0253990c95f12f1f93a2fb7758",
+        "floorplan.v": "6a61476b15849385d816e9b4e285aed4e40f0787069f12f00b2efea7ebd27308",
+        "floorplan.odb": "ecb465f2663d89107abe7296a0be4379e60fbb7791aca960c876287e034d634a",
+        "floorplan.sdc": "c7b24404cd0a26474d75e62c89c4e9fb4faa115cd812871335a50cd61a8aa1fe",
+        "openroad.log": "91cc3029b958847abff5d32bab1da59e86892cf936a577ab4828fdfe95764212"
+      }
+    }
+  ]
+}
