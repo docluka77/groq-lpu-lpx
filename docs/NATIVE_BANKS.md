@@ -3133,3 +3133,39 @@ OR_CPUS=38-39 bash "$flow/run_native_cluster_floorplan.sh" \
 python3 -B "$flow/native_cluster_floorplan_audit.py" \
     "$run/parent" "$net" "$ASAP7_PDK" > "$run/parent/audited.json"
 ```
+
+## Native MXM post-CTS routing control
+
+[OpenROAD measurements](native_mxm_control.json) cover one extracted
+multiprecision slice, 256 multipliers and 445,256 mapped standard cells.
+This control starts from the saved CTS database and SDC. It intentionally
+performs no additional setup or hold repair. The two runs had identical
+placement-estimated WNS and TNS before diverging. The 369.9 µm square
+block uses a 2 ns clock, 200 ps input/output delays, propagated clocks
+and M2–M7 global routing with estimated parasitics.
+
+| Corner | Setup WNS (ps) | Nonpositive max paths | Hold WNS (ps) | Nonpositive min paths |
+|---|---:|---:|---:|---:|
+| TT | −1,722.2632 | 440 | −276.0893 | 2,255 |
+| SS | −2,885.1711 | 1,144 | −468.0992 | 3,745 |
+
+The 461,044 routed nets total 2,780,536 µm of wire. Overflow was
+0/0/0. There were **561 slew violations** and zero capacitance
+violations. All 5,557 register clocks trace to the root through 1,621
+buffers. The setup coverage report was empty. All 918 timed inputs
+and 663 outputs have delay constraints. The two remaining inputs are
+the clock and functional reset.
+
+At both corners the worst 100 listed max paths all start on
+`prec_mode_i` and the worst 100 min paths all start on
+`accum_preload_data_i`. This sample identifies the first two nets to
+investigate. It does not classify every violation or establish timing
+for all 16 MXM instances. The route checker reads the completed reports
+and LEF independently of any later Liberty export or gate simulation.
+
+```bash
+# mxm_run is the original run_native_mxm.sh directory after post_cts.odb
+# and post_cts.sdc have both been written.
+OR_CPUS=38-39 bash "$flow/run_native_mxm_control.sh" "$mxm_run" "$run/mxm_control"
+python3 -B "$flow/native_mxm_route.py" "$run/mxm_control" > "$run/mxm_control/grt.json"
+```
