@@ -1,0 +1,220 @@
+{
+  "host": "rgsver/node02",
+  "cpus": "38-39",
+  "profile": {
+    "rtl/groq_dragonfly_8chip_cluster.sv": {
+      "base": "0f96e0e6b675dd4c842e8ea29232e3e91ec093fe02ecddd1dcf04dc9967dcd01",
+      "profile": "78a33f457a66d21084eee2dcbc7d3e0fe2bdf7e94fed1519b83c89c049c5039c"
+    },
+    "rtl/groq_matvec_cluster.sv": {
+      "base": "ff753fa83c35638084afa64134e40aabb1d303b1c28e8dd46c12eff6dacc8d1d",
+      "profile": "1ca361fecb44b507554661ad1e2bd62b3ceb9de9b8cecc8679fdaa8ca6860126"
+    },
+    "rtl/groq_linear32.sv": {
+      "base": "c59a3fd4e066faa910570d1df9c30421b10125c0921f60d75ac32bb98a7261ec",
+      "profile": "e11606842e1204d120f79585375b128414d7ad39d8a3b73660843a84b8b53011"
+    },
+    "compiler/groq_linear_vliw.py": {
+      "base": "68ca4369c0685b94c478efcac980fcee92310eac0feaddbd496c4a69064a600c",
+      "profile": "d45ded51c3121334b6a7637284e877100b9a64ff05b4cb3940159321358bdb29"
+    },
+    "uvm_tb/vcs/linear_vliw/tb.sv": {
+      "base": "a75d34361faa3e1f8ae82ce880aff8c561b808ce75d3a59b2013d27109288e13",
+      "profile": "3a8345c10964686681bfc42f108808a6684da95ef0273ed60f5320edafcaf0a7"
+    },
+    "uvm_tb/vcs/native_layer/receipt.py": {
+      "base": "809914138fa17d239756ff92d7d4d1b967ca8161f7f0c70a933f95ddfc6b61ef",
+      "profile": "95a32a2f6b2326d7cd2a61fdd5f6b45f17f62b158d6cab504d3ef6b2bbb7e7ac"
+    }
+  },
+  "period_claim": false,
+  "default": false,
+  "linear": {
+    "ii": 4,
+    "transactions": 48,
+    "delayed_words": 144,
+    "send": 12,
+    "write": 24,
+    "read": 25,
+    "commit": 27,
+    "reply": 28,
+    "dots": 1024,
+    "issue": 768,
+    "retire": 768,
+    "log_sha256": "b2f6ffa78f30718f64671bc85f83a828107c581631d7adbc042a81c1b9c0d308",
+    "transport_rejected": {
+      "drop_delayed_send": "6f63eec7ea5e079a81fa242b34281ff58c7c3d59a265c719a9fbc755caa7ae0b",
+      "old_image": "e1022ca3436523eb1c9df99964e30c05e1c0a5c05470e550a942ec8350ddd852",
+      "new_image": "17353076fef5a0eeb7a80ce8f56acb6ef6773a474630f47441060fde35aea4e5"
+    }
+  },
+  "tools": {
+    "vcs": "X-2025.06-SP1_Full64",
+    "uvm": "1.2",
+    "top": "groq_native_cluster",
+    "verilator": "Verilator 5.037 devel rev v5.036-117-gcfbcfd913",
+    "yosys": "0.53+81",
+    "sram_sha256": "7d7cad73aa879565be0feb744cefabb04b175744aa2c77db39d27fccd4aadc5b",
+    "physical_image_sha256": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d",
+    "exact_fixed_point_values": 374592,
+    "tests": {
+      "9710": "PASS",
+      "9711": "PASS",
+      "9712": "PASS",
+      "9713": "EXPECTED_FAIL",
+      "9714": "EXPECTED_FAIL"
+    }
+  },
+  "native": {
+    "model": "Stories260K",
+    "vcs": "X-2025.06-SP1_Full64",
+    "image_sha256": {
+      "parameters.hex": "21aa6552579686e41fcd9378344b15a716d751ddba75c8d506b84804de3fd6ab",
+      "linear.hex": "8c77d6ca173fc1522a61d68c923d0369ccd97e9753248f8f61db630376367cf4",
+      "full.hex": "21b66199ec2fbbfbf5980009969c634f3bda6b29c9c45b1abf4c55b269686125",
+      "prefix.hex": "244fe9ae1a339cae11dfae142c13a7927c5326da2eab9426dd0f6ae0bf65e89c",
+      "append.hex": "d8a586512529a74e0bf08695e5e39a07a7cb558aa8c972435f9c5ec5e37b0e58",
+      "banked.hex": "e1c896805f432367bb9152af7eab877336153ed221835105de3370479e02768d"
+    },
+    "tests": {
+      "9710": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 18977,
+          "tiles": 115,
+          "heads": 640,
+          "issue": 44160,
+          "commit": 44160,
+          "words": 256,
+          "stalls": 64,
+          "busy": 83771,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          403,
+          407,
+          261,
+          378,
+          432,
+          383,
+          286,
+          261,
+          376,
+          298,
+          315,
+          421,
+          395,
+          317,
+          426
+        ],
+        "trace_sha256": "0d5e0ad50ff033bb25d1e3509a270fcd841ad9ba4ff0f7c7d262bce0e0493fbd",
+        "exact_values": 124864,
+        "rejected_trace_mutations": [
+          "rope",
+          "cached_value",
+          "normalizer",
+          "gate_tail",
+          "up_tail",
+          "down",
+          "port"
+        ]
+      },
+      "9711": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 19154,
+          "tiles": 230,
+          "heads": 640,
+          "issue": 88320,
+          "commit": 88320,
+          "words": 256,
+          "stalls": 63,
+          "busy": 145556,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          403,
+          407,
+          261,
+          378,
+          432,
+          383,
+          286,
+          261,
+          376,
+          298,
+          315,
+          421,
+          395,
+          317,
+          426
+        ],
+        "trace_sha256": "fe2026f92f38f04454ed71582b7a0574c3a17efadf0f24ea40d6fbbbb8977004",
+        "exact_values": 124864,
+        "same_layer_metrics_as": "9710"
+      },
+      "9712": {
+        "verdict": "PASS",
+        "counts": {
+          "commands": 18977,
+          "tiles": 115,
+          "heads": 640,
+          "issue": 44160,
+          "commit": 44160,
+          "words": 256,
+          "stalls": 64,
+          "busy": 83771,
+          "kv_reads": 5440,
+          "kv_writes": 320
+        },
+        "ids": [
+          1,
+          410,
+          447,
+          262,
+          423,
+          388,
+          268,
+          420,
+          327,
+          416,
+          400,
+          428,
+          286,
+          278,
+          347,
+          433
+        ],
+        "trace_sha256": "cc064715f48c12f37393597ea18748b4a0ae0b70e1f0a692f26a62a494954d63",
+        "exact_values": 124864
+      },
+      "9713": {
+        "verdict": "EXPECTED_FAIL",
+        "fatal": "KV_HISTORY"
+      },
+      "9714": {
+        "verdict": "EXPECTED_FAIL",
+        "fatal": "NO_DENOM"
+      }
+    },
+    "numeric_baseline": "b13fb09",
+    "program_rows_and_writes": {
+      "full": [
+        18977,
+        97187
+      ],
+      "prefix": [
+        17502,
+        89660
+      ],
+      "append": [
+        1652,
+        8312
+      ]
+    }
+  }
+}

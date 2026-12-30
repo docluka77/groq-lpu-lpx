@@ -3313,3 +3313,80 @@ No exception was added to the SDC.
 ```bash
 python3 -B "$flow/native_lpu_grt.py" "$run/cts1" "$run/route1" > "$run/route1/verified.json"
 ```
+
+## Optional two-stage VXM schedule for the inner ICUs
+
+The [LPU 1 route](native_lpu_grt.json) identified an issue-to-multiply
+path inside the chip. Its SS trace includes `u_icu/_06225_`, then
+`u_icu/_07206_`, then the one-stage VXM lane 0 multiplier. The pre-route
+mapped gates show that these two ICU cells drive `imem_fetch_en_o[3]`
+and `slice_vliw_bundle_o[542]` respectively. Bit 542 is bit 110 in
+the 144-bit VXM slot, part of the stream A selector. This is distinct
+from the outer eight-slot fetch controller.
+
+The [experimental profile](native_vxm_pipe.json) enables the existing
+two-stage VXM inside the eight LPUs when using the programmed linear32
+transport. It keeps the issue interval at four cycles. It advances
+neither the MXM result nor its VXM read. The additional VXM stage
+delays the NIM send, MEM E operations, monitor, return tags and CRC
+injection together. Autonomous transport retains the original offsets.
+
+| Event relative to each activation | Default | Two stages |
+|---|---:|---:|
+| VXM accumulator byte read | 7 | 7 |
+| NIM send | 11 | 12 |
+| MEM E write / read | 23 / 24 | 24 / 25 |
+| Commit / reply | 26 / 27 | 27 / 28 |
+
+For 48 transactions the compiler moves exactly 144 nonempty 144-bit
+words in a 256-row kernel. The receipt independently reverses each
+move, requires the vacated location to be empty and verifies the
+original kernel digest. The other images, including all outer programs
+and packed model weights, retain their default hashes. **Pair the
+program and the hardware.** Both crossed combinations and a missing
+send at row 44 triggered the expected UVM TRANSPORT fatal. This is
+runtime detection by the schedule monitor, not a loader version check.
+
+On rgsver/node02, VCS X-2025.06-SP1 and UVM 1.2 with the ASAP7 SRAM
+model passed 1,024 standalone dot products, 768 issued and 768
+committed transfers. The three native five-layer Stories260K cases
+had 374,592 exact fixed-point values in aggregate. All three trace
+files matched the [default schedule](native_schedule_layer.json)
+byte for byte. Both native faults fired. Verilator -Wall, the slang
+front end and seven program tests passed. The first archive lacked
+the post-run audit dependency. The corrected archive reproduced the
+source trees byte for byte and the independent audit completed on the
+same simulator logs.
+
+| Measured busy cycles | Default | Two stages | Change |
+|---|---:|---:|---:|
+| Full, seeds 9710 and 9712, each | 83,750 | 83,771 | +21 |
+| Split, seed 9711 | 145,536 | 145,556 | +20 |
+
+The second stage is opt-in. Neither the default DC/Formality evidence
+nor the LPU 1 placement and routing results apply to this change.
+No clock improvement is claimed. The two-cycle KV trial was not
+combined with this VXM trial.
+
+Use an external fresh directory. Set `base_linear` to the default
+ASAP7 `linear_vliw` suite directory containing `linear.hex` and `simv`.
+Runs used CPUs 38–39, one worker and single-threaded nested libraries.
+
+```bash
+profile="$REPO/synth/dc_fm_openroad/vxm_pipe"
+model="$ASAP7_PDK/verilog/fakeram7_2048x39.v"
+python3 -B "$profile/prepare.py" "$run/vxm_src"
+cd "$run/vxm_src"
+verilator --lint-only -Wall -j 1 --top-module groq_native_cluster \
+    -f uvm_tb/vcs/native_layer/dut.f >lint.log 2>&1
+yosys -m slang -p "read_slang --single-unit -j 1 --top groq_native_cluster --ast-compilation-only $(xargs <uvm_tb/vcs/native_layer/dut.f)" >slang.log 2>&1
+for suite in linear_vliw native_layer; do
+    python3 -B uvm_tb/vcs/run.py --out "$run/vxm_$suite" --jobs 1 \
+        --asap7-sram "$model" "$suite"
+done
+python3 -B uvm_tb/vcs/native_layer/test_program.py
+bash "$profile/mismatch.sh" "$base_linear" \
+    "$run/vxm_linear_vliw/linear_vliw" "$run/cross"
+python3 -B "$profile/audit.py" "$run/vxm_src" "$run/vxm_linear_vliw" \
+    "$run/vxm_native_layer" "$run/cross" "$model"
+```
