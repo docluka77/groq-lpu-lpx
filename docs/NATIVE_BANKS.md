@@ -3016,3 +3016,52 @@ for chip in {0..7}; do
     python3 -B "$flow/native_lpu_audit.py" "$out" "$ASAP7_PDK" > "$out/audited.json"
 done
 ```
+
+## Physical interfaces for the native cluster
+
+The [signal audit](native_cluster_interfaces.json) compares the original
+VCS-linked gate definitions against individual LEF pin names, bus indices
+and directions. The 17 remaining Verilog definitions expand to 2,287,340
+parent standard cells and 69 block instances, before materializing ties.
+
+| Boundary | Copies | Input bits per copy | Output bits per copy |
+|---|---:|---:|---:|
+| ID-specific LPU | 8 | 1,755 | 1,664 |
+| Row register file | 50 | 537 | 512 |
+| Registered IMEM | 1 | 166 | 1,195 |
+| CFG | 1 | 340 | 1,536 |
+| One-cycle KV | 1 | 525 | 514 |
+| Matrix kernel | 8 | 158 | 144 |
+
+All **86,494 signal terminals** matched. The LEF exporter read each LPU's
+own database, placed 1,710 M4 pins on the west edge and 1,709 on the east
+edge at 480 nm pitch and wrote the resulting database. The checker
+reconstructs the dictionary order used for placement, independent of LEF
+record order. The eight geometries are byte-identical before renaming.
+Each chip retains its own master name and internal constants. The remaining
+blocks use the previously measured global-route geometry. This comparison
+checks interfaces only. It supplies no timing for the LPUs or parent wires.
+
+For a replay, set `imem_db`, `params_db`, `kv_db` and `kernel_db` to the
+four global ODBs identified by the receipt, and `rows_lef` to the 2 ns row
+view. Use the eight floorplans from the preceding section. The examples
+use fresh output directories.
+
+```bash
+flow="$REPO/synth/dc_fm_openroad"
+for chip in {0..7}; do
+    OR_CPUS=38 bash "$flow/run_native_physical_abstract.sh" \
+        "$run/lpu$chip/floorplan.odb" groq_native_lpu "$run/pin$chip"
+done
+for name in imem params kv kernel; do
+    var="${name}_db"
+    OR_CPUS=38 bash "$flow/run_native_physical_abstract.sh" \
+        "${!var}" "groq_native_$name" "$run/pin_$name"
+done
+net="$run/partitioned/groq_native_cluster.v"
+views=("$rows_lef" "$run"/pin_{imem,params,kv,kernel} "$run"/pin{0..7})
+mkdir "$run/cut"
+python3 -B "$flow/native_cluster_lefs.py" "$run/cut/lef" "${views[@]}" > "$run/cut/masters.json"
+python3 -B "$flow/native_cluster_physical.py" "$net" "$run/cut/parent.v" > "$run/cut/counts.json"
+python3 -B "$flow/native_cluster_interfaces.py" "$run/cut" "$net" > "$run/cut/audited.json"
+```

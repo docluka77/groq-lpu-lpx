@@ -1,0 +1,224 @@
+{
+  "host": "rgsver/node02",
+  "tool": "OpenROAD v2.0-17598-ga008522d8",
+  "stage": "physical interfaces, before parent import",
+  "kv_cycles": 1,
+  "export_cpu": 38,
+  "export_limit_gib": 9,
+  "check_cpu": 21,
+  "signal_terminals": 86494,
+  "masters": {
+    "groq_native_rows": {
+      "inputs": 537,
+      "outputs": 512,
+      "size_um": [
+        124.2,
+        124.2
+      ],
+      "source_sha256": "2f0de31d35e7a02c36c9fdd7b0e1817cb6e377880db81f9b591e0a18711003c7",
+      "abstract_sha256": "2f0de31d35e7a02c36c9fdd7b0e1817cb6e377880db81f9b591e0a18711003c7",
+      "lef_sha256": "2f0de31d35e7a02c36c9fdd7b0e1817cb6e377880db81f9b591e0a18711003c7"
+    },
+    "groq_native_imem": {
+      "inputs": 166,
+      "outputs": 1195,
+      "size_um": [
+        1890.0,
+        1782.0
+      ],
+      "source_sha256": "0f0ab965463fa81d67694f93e1ca65c4730caa499996e6a3546104a0dfc754f1",
+      "abstract_sha256": "cf8af4ee84a434fb84cec4f7d12720e63e72aa571a44da2d9bbe142f32e63085",
+      "lef_sha256": "cf8af4ee84a434fb84cec4f7d12720e63e72aa571a44da2d9bbe142f32e63085"
+    },
+    "groq_native_params": {
+      "inputs": 340,
+      "outputs": 1536,
+      "size_um": [
+        567.0,
+        752.76
+      ],
+      "source_sha256": "c4cf4461a6089f1790b9ea6570c62681d9a15847566529f51ac27c2bdc276b5e",
+      "abstract_sha256": "ef9df52a1c2330a18cb5517a82a189f980f9efe81023b60b8e55ea5d02834e65",
+      "lef_sha256": "ef9df52a1c2330a18cb5517a82a189f980f9efe81023b60b8e55ea5d02834e65"
+    },
+    "groq_native_kv": {
+      "inputs": 525,
+      "outputs": 514,
+      "size_um": [
+        459.0,
+        752.76
+      ],
+      "source_sha256": "bdaa23d572f587f389ab9432e65f70c33620516f5333cc1d1aa628b844862cd8",
+      "abstract_sha256": "8b183a35ed631a7b19e77840b6ee6b03988ad16f89c620ef2837cdc53f240877",
+      "lef_sha256": "8b183a35ed631a7b19e77840b6ee6b03988ad16f89c620ef2837cdc53f240877"
+    },
+    "groq_native_kernel": {
+      "inputs": 158,
+      "outputs": 144,
+      "size_um": [
+        373.68,
+        270.0
+      ],
+      "source_sha256": "bbf2a21a3123ce6288c4a6f5e03e15e3dbfbdb328d2b65825cfb5ef1deb356bd",
+      "abstract_sha256": "2cf1ae80e8d83ab60b8e04342b4f7f368c731c87f815873c8c57bfca22fd2aee",
+      "lef_sha256": "2cf1ae80e8d83ab60b8e04342b4f7f368c731c87f815873c8c57bfca22fd2aee"
+    },
+    "groq_native_lpu_0": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "5aa1229c2fc60e940bf447e8d5d2c5012cbcde712574efd616bc8ef15d86d6a6",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "0e9fd526f4af357b912e2ba4056169c9aea75f0a7f79f21e32c7fb5c79159a1b"
+    },
+    "groq_native_lpu_1": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "ba8ffc8f87e8ffecb4c576ca39e2db4c02948adb86a651dafead3a3e492a7b52",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "a4922bf280c081cd5012c690df646745b5a07848be667305def3b168e15c3e76"
+    },
+    "groq_native_lpu_2": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "3a84296656b47726e4b3a2fd3e877a5ee6e2e43ecd7dccbf8a8c7a88d2517c71",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "9d3b3730d9da05789c09f23f5eef6662c1510ce5a04a0fc1614b7c401c09403d"
+    },
+    "groq_native_lpu_3": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "6f405668512408570e7ec84200ea61158b06d5a10addf563a7a4744c54d92187",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "6584d8c53f4d50d0396a1fd6a4b12293467efd2e82baf7c183813cd7a72e5027"
+    },
+    "groq_native_lpu_4": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "fa77c2932cd01b9b5d5285e51589c3460d91bed7d5f56c34a45d411a655e868a",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "b385de6f89887a91a0d164c52ebb6d3c75836cf645d703a2d87d1be9a37cbdc5"
+    },
+    "groq_native_lpu_5": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "65cc4e93ad445551922528065cf6dc58fe147a84d8c1098546e62fb0e75a4e45",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "ac3b4f632f927031bebc0d4c5ef7255de8db8a100acd979ceb4896f2615396de"
+    },
+    "groq_native_lpu_6": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "805909dac1533b2bd40b8b1e1cc608244346a82e6ff383b003c177a0ed350525",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "29dee763a2e005da2885e5c3b38076c7ec00b33745dc579a34d2cab484067c7f"
+    },
+    "groq_native_lpu_7": {
+      "inputs": 1755,
+      "outputs": 1664,
+      "size_um": [
+        864.0,
+        864.0
+      ],
+      "source_sha256": "ecb465f2663d89107abe7296a0be4379e60fbb7791aca960c876287e034d634a",
+      "abstract_sha256": "f7216e37c495ddff7a49b74c9b762c6d524f1a801f64f67a35d5d0cbc11ebc63",
+      "lef_sha256": "d08fa30f9c216e7336537cd90f5bc4277ed0cb524aeac0a188144d619f36ad35"
+    }
+  },
+  "cut": {
+    "source_sha256": "629110ddcc3ff84c6fbe25a1d276d5700e40e8e2026f83b5fb115970ba2b1db4",
+    "parent_sha256": "1a06e37f8942498d8d20b961f1dfe69ad3d8590b0ac41452ba81c414483949a4",
+    "definitions": 17,
+    "instances": {
+      "groq_native_rows": 50,
+      "groq_native_lpu_0": 1,
+      "groq_native_lpu_1": 1,
+      "groq_native_lpu_2": 1,
+      "groq_native_lpu_3": 1,
+      "groq_native_lpu_4": 1,
+      "groq_native_lpu_5": 1,
+      "groq_native_lpu_6": 1,
+      "groq_native_lpu_7": 1,
+      "groq_native_imem": 1,
+      "groq_native_params": 1,
+      "groq_native_kv": 1,
+      "groq_native_kernel": 8
+    },
+    "standard_cells": 2287340,
+    "master_counts": {
+      "AND2x2_ASAP7_75t_R": 129562,
+      "AND3x1_ASAP7_75t_R": 70038,
+      "AND4x1_ASAP7_75t_R": 71,
+      "AND4x2_ASAP7_75t_R": 74148,
+      "AND5x1_ASAP7_75t_R": 16715,
+      "AO211x2_ASAP7_75t_R": 1709,
+      "AO21x1_ASAP7_75t_R": 268581,
+      "AO221x1_ASAP7_75t_R": 561,
+      "AO221x2_ASAP7_75t_R": 4596,
+      "AO222x2_ASAP7_75t_R": 19,
+      "AO22x1_ASAP7_75t_R": 1942,
+      "AO31x2_ASAP7_75t_R": 22045,
+      "AO32x1_ASAP7_75t_R": 6495,
+      "AO33x2_ASAP7_75t_R": 9,
+      "AOI211x1_ASAP7_75t_R": 7518,
+      "AOI21x1_ASAP7_75t_R": 96742,
+      "AOI221x1_ASAP7_75t_R": 4372,
+      "AOI22x1_ASAP7_75t_R": 10006,
+      "BUFx2_ASAP7_75t_R": 2959,
+      "DFFASRHQNx1_ASAP7_75t_R": 34241,
+      "DFFHQNx1_ASAP7_75t_R": 71359,
+      "INVx1_ASAP7_75t_R": 206942,
+      "MAJx2_ASAP7_75t_R": 1894,
+      "MAJx3_ASAP7_75t_R": 131384,
+      "NAND2x1_ASAP7_75t_R": 120464,
+      "NAND3x1_ASAP7_75t_R": 32901,
+      "NOR2x1_ASAP7_75t_R": 297993,
+      "NOR3x1_ASAP7_75t_R": 7596,
+      "OA211x2_ASAP7_75t_R": 2637,
+      "OA21x2_ASAP7_75t_R": 76644,
+      "OA221x2_ASAP7_75t_R": 86,
+      "OA222x2_ASAP7_75t_R": 860,
+      "OA22x2_ASAP7_75t_R": 1362,
+      "OA31x2_ASAP7_75t_R": 1558,
+      "OA33x2_ASAP7_75t_R": 28,
+      "OAI21x1_ASAP7_75t_R": 107847,
+      "OAI22x1_ASAP7_75t_R": 6483,
+      "OR2x2_ASAP7_75t_R": 700,
+      "OR2x4_ASAP7_75t_R": 3651,
+      "OR3x1_ASAP7_75t_R": 19034,
+      "OR4x1_ASAP7_75t_R": 73,
+      "OR4x2_ASAP7_75t_R": 27719,
+      "OR5x1_ASAP7_75t_R": 44,
+      "OR5x2_ASAP7_75t_R": 11379,
+      "XNOR2x2_ASAP7_75t_R": 75931,
+      "XOR2x2_ASAP7_75t_R": 328442
+    }
+  }
+}
