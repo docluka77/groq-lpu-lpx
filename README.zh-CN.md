@@ -442,3 +442,7 @@ SS 最差路径从 DOT 权重位 86 发出，经过最后一个输入延迟缓�
 [Abts 等，ISCA 2020](https://doi.org/10.1109/ISCA45697.2020.00023) 介绍功能切片，[ISCA 2022](https://doi.org/10.1145/3470496.3527405) 讨论软件调度的片间通信。[NVIDIA 的 Groq 3 LPX 介绍](https://developer.nvidia.com/blog/inside-nvidia-groq-3-lpx-the-low-latency-inference-accelerator-for-the-nvidia-vera-rubin-platform/)提供机架层面的背景。本项目自行设计八切片布局、144 位编码、Q12 扩展和 RTL，尚未验证厂商二进制兼容性。
 
 项目独立开发，与 Groq 或 NVIDIA 无隶属关系。仓库代码采用 [MIT 许可证](LICENSE)，第三方材料遵循其各自授权。
+
+## 引用 RTL 与编译器
+
+请使用[本项目引用信息](CITATION.cff)，并注明提交号、工作负载和所用的检查点或合成输入生成器。架构论文、模型及 ASAP7 单元的来源见[第三方声明](THIRD_PARTY_NOTICES.md)。

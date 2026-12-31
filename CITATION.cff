@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Cite the revision used for the RTL, compiler or measurements. Credit the architecture papers and model providers separately."
+type: software
+title: "Groq LPU / TSP and NVIDIA Groq 3 LPX: An Independent RTL and Compiler Study"
+authors:
+  - name: "docluka77"
+    website: "https://github.com/docluka77"
+repository-code: "https://github.com/docluka77/groq-lpu-lpx"
+license: MIT
+keywords:
+  - tensor streaming processor
+  - VLIW
+  - compiler
+  - SystemVerilog
+  - accelerator verification

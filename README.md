@@ -442,3 +442,7 @@ The retained route uses propagated clocks and global-route parasitic estimates. 
 The public references are [Abts et al., ISCA 2020](https://doi.org/10.1109/ISCA45697.2020.00023) on functional slicing, [Abts et al., ISCA 2022](https://doi.org/10.1145/3470496.3527405) on scheduled interconnect, and [NVIDIA’s Groq 3 LPX overview](https://developer.nvidia.com/blog/inside-nvidia-groq-3-lpx-the-low-latency-inference-accelerator-for-the-nvidia-vera-rubin-platform/) for rack-level context. The eight-position layout, 144-bit format, Q12 extensions and RTL are project designs. Vendor binary compatibility is unverified.
 
 Independent project, unaffiliated with Groq or NVIDIA. [MIT license](LICENSE) for repository code. Third-party materials retain their own terms.
+
+## Citing the RTL and compiler
+
+Use [CITATION.cff](CITATION.cff) for this implementation. Include the revision and workload, and identify the checkpoint or synthetic input generator used. See [third-party notices](THIRD_PARTY_NOTICES.md) for the architecture papers, model sources and ASAP7 cells.
